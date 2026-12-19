@@ -855,8 +855,8 @@
       ],
       "flags": [
         {
-          "severity": "warning",
-          "note": "ERC 2025: Bei Schock die Person in Rückenlage belassen und Vitalzeichen wiederholt kontrollieren. Das passive Anheben der Beine (Schocklage) bringt nur eine kurze (< 7 min) Verbesserung mit unklarem Nutzen und wird nicht mehr routinemäßig empfohlen (im Einzelfall, ohne Trauma, erwägbar).",
+          "severity": "info",
+          "note": "ERC 2025: Bei Schockzeichen die Person in Rückenlage belassen und die Vitalzeichen wiederholt kontrollieren. Das passive Anheben der Beine (Schocklage) kann als überbrückende Maßnahme bis zum Eintreffen des Rettungsdienstes erwogen werden; die Verbesserung ist jedoch kurz (< 7 min) und von unklarer klinischer Bedeutung, daher keine Routinemaßnahme. Die Daten stammen von Personen ohne Hinweis auf ein Trauma.",
           "provenance": "ai",
           "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
         }
@@ -2385,6 +2385,14 @@
       "tags": [
         "Kapitel 4",
         "Hyperventilation"
+      ],
+      "flags": [
+        {
+          "severity": "warning",
+          "note": "Die Rückatmung in einen Beutel ist umstritten und wird in aktuellen Fachquellen nicht mehr als Behandlung genannt (MSD Manual 2025: Aufklärung, Beruhigung, angeleitete langsame Atmung mit verlängerter Ausatmung). Rückatmung senkt den Sauerstoffpartialdruck rasch (Callaham 1989: im Mittel −16 mmHg nach 30 s, −27 mmHg nach 3 min); beschrieben sind Todesfälle, bei denen hinter einer vermeintlichen Hyperventilation ein Sauerstoffmangel oder eine Myokardischämie steckte. Hyperventilation ist eine Ausschlussdiagnose (u. a. Herzinfarkt, Lungenembolie, Asthma, Stoffwechselentgleisung). Vorrang haben Beruhigung und Atemanleitung; Rückatmung allenfalls nach Ausschluss organischer Ursachen, kurz und unter Überwachung (SpO2).",
+          "provenance": "ai",
+          "reference": "Callaham M, Ann Emerg Med 1989;18(6):622–8 (PMID 2499228); MSD Manual Professional „Hyperventilationssyndrom“ (Review Nov. 2025)"
+        }
       ]
     },
     {
@@ -2406,6 +2414,14 @@
       "tags": [
         "Kapitel 4",
         "Hyperventilation"
+      ],
+      "flags": [
+        {
+          "severity": "warning",
+          "note": "Die Rückatmung in einen Beutel ist umstritten und wird in aktuellen Fachquellen nicht mehr als Behandlung genannt (MSD Manual 2025: Aufklärung, Beruhigung, angeleitete langsame Atmung mit verlängerter Ausatmung). Rückatmung senkt den Sauerstoffpartialdruck rasch (Callaham 1989: im Mittel −16 mmHg nach 30 s, −27 mmHg nach 3 min); beschrieben sind Todesfälle, bei denen hinter einer vermeintlichen Hyperventilation ein Sauerstoffmangel oder eine Myokardischämie steckte. Hyperventilation ist eine Ausschlussdiagnose (u. a. Herzinfarkt, Lungenembolie, Asthma, Stoffwechselentgleisung). Vorrang haben Beruhigung und Atemanleitung; Rückatmung allenfalls nach Ausschluss organischer Ursachen, kurz und unter Überwachung (SpO2).",
+          "provenance": "ai",
+          "reference": "Callaham M, Ann Emerg Med 1989;18(6):622–8 (PMID 2499228); MSD Manual Professional „Hyperventilationssyndrom“ (Review Nov. 2025)"
+        }
       ]
     },
     {
@@ -3527,8 +3543,8 @@
       ],
       "flags": [
         {
-          "severity": "warning",
-          "note": "ERC 2025: Bei Schock die Person in Rückenlage belassen und Vitalzeichen wiederholt kontrollieren. Das passive Anheben der Beine (Schocklage) bringt nur eine kurze (< 7 min) Verbesserung mit unklarem Nutzen und wird nicht mehr routinemäßig empfohlen (im Einzelfall, ohne Trauma, erwägbar).",
+          "severity": "info",
+          "note": "ERC 2025: Bei Schockzeichen die Person in Rückenlage belassen und die Vitalzeichen wiederholt kontrollieren. Das passive Anheben der Beine (Schocklage) kann als überbrückende Maßnahme bis zum Eintreffen des Rettungsdienstes erwogen werden; die Verbesserung ist jedoch kurz (< 7 min) und von unklarer klinischer Bedeutung, daher keine Routinemaßnahme. Die Daten stammen von Personen ohne Hinweis auf ein Trauma.",
           "provenance": "ai",
           "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
         }
@@ -3556,8 +3572,8 @@
       ],
       "flags": [
         {
-          "severity": "warning",
-          "note": "ERC 2025: Bei Schock die Person in Rückenlage belassen und Vitalzeichen wiederholt kontrollieren. Das passive Anheben der Beine (Schocklage) bringt nur eine kurze (< 7 min) Verbesserung mit unklarem Nutzen und wird nicht mehr routinemäßig empfohlen (im Einzelfall, ohne Trauma, erwägbar).",
+          "severity": "info",
+          "note": "ERC 2025: Bei Schockzeichen die Person in Rückenlage belassen und die Vitalzeichen wiederholt kontrollieren. Das passive Anheben der Beine (Schocklage) kann als überbrückende Maßnahme bis zum Eintreffen des Rettungsdienstes erwogen werden; die Verbesserung ist jedoch kurz (< 7 min) und von unklarer klinischer Bedeutung, daher keine Routinemaßnahme. Die Daten stammen von Personen ohne Hinweis auf ein Trauma.",
           "provenance": "ai",
           "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
         }
@@ -4356,6 +4372,14 @@
       "tags": [
         "Kapitel 8",
         "Krampfanfälle"
+      ],
+      "flags": [
+        {
+          "severity": "info",
+          "note": "Richtig bleibt: Während des Anfalls nichts in den Mund geben (keine Tabletten oder Getränke, kein Beißkeil). Abweichend gilt für ärztlich verordnete Anfalls-Notfallmedikamente (z. B. Midazolam bukkal oder als Nasenspray, Diazepam rektal): Sie sind ausdrücklich für die Gabe durch eingewiesene Laien (Angehörige, Betreuende) vorgesehen. Laut DGN-Leitlinie gilt jeder Anfall > 5 min als Status epilepticus; dann wird durch Laien oder Rettungsdienst ein Benzodiazepin als Erstmedikament gegeben, und der Rettungsdienst soll immer alarmiert werden. Liegt ein individueller Notfallplan vor, kann die Unterstützung bei dessen Anwendung angezeigt sein (Ausbildungsstand und Vorgaben der eigenen Organisation beachten).",
+          "provenance": "ai",
+          "reference": "S2k-Leitlinie Status epilepticus im Erwachsenenalter (DGN, AWMF 030-079), Rosenow F et al., Nervenarzt 2021;92:1002–1030, Kap. 5.1 Prähospitalphase"
+        }
       ]
     },
     {
@@ -4676,6 +4700,14 @@
       "tags": [
         "Kapitel 9",
         "Nesseltiere"
+      ],
+      "flags": [
+        {
+          "severity": "info",
+          "note": "Die Evidenz ist sehr gering und artabhängig. Systematische Übersicht für die ILCOR (2025): Erste Maßnahme ist Spülen mit Meerwasser (kein Süßwasser, es kann Nesselkapseln auslösen); danach, wenn verfügbar, Wärme (gut verträglich heißes Wasser bzw. Wärmepack, in Studien ca. 40–45 °C) oder Kältepack zur Schmerzlinderung. Essig wurde v. a. bei tropischen Arten (Würfelquallen, Portugiesische Galeere) untersucht, mit uneinheitlichen Ergebnissen; Ethanol, Isopropanol und Ammoniak sollen nicht verwendet werden. Rasierschaum bzw. Abschaben mit Sand wurde in keiner der Studien untersucht.\nFür die in Nord- und Ostsee verbreitete Gelbe Haarqualle (Feuerqualle, Cyanea capillata) zeigte ein Labormodell, dass Spülen mit Meerwasser die Giftabgabe steigerte, Essig dagegen nicht, und Wärme (Hot-Pack) die Giftwirkung stark minderte.",
+          "provenance": "ai",
+          "reference": "Pek JH et al. (ILCOR First Aid Task Force), Cureus 2025;17(5):e84289; Doyle TK et al., Toxins 2017;9(7):215; Cochrane Review CD009688 (2023)"
+        }
       ]
     },
     {
@@ -4902,6 +4934,14 @@
       "tags": [
         "Kapitel 9",
         "Wunden"
+      ],
+      "flags": [
+        {
+          "severity": "info",
+          "note": "Die Angaben der Unterlage (ca. 20 °C, max. 10 min, nur Extremitäten, Auskühlung vermeiden) entsprechen den deutschen AWMF-S2k-Leitlinien: Kinder (2024): nur kleinere Verbrennungen an den Extremitäten max. 10 min mit handwarmem Wasser kühlen; keine Kühlung bei > 15 % VKOF, bei Neugeborenen/Säuglingen sowie an Rumpf und Kopf; Hypothermie unbedingt verhindern. Erwachsene (2024): Verbrennungen > 10 % VKOF nicht kühlen, Wärmeerhalt sicherstellen.\nInternational wird abweichend gelehrt: Die ERC-Leitlinien 2021 (auf Basis ILCOR) empfahlen, Verbrennungen sofort mit kühlem oder kaltem (nicht eiskaltem) Wasser mindestens 20 min zu kühlen – mit besonderer Vorsicht bei großflächigen Verbrennungen sowie bei Säuglingen und Kleinkindern (Unterkühlung). Die ERC-Leitlinien 2025 Erste Hilfe behandeln die Kühlung von Verbrennungen nicht mehr.",
+          "provenance": "ai",
+          "reference": "AWMF S2k 006-128 (Kinder, V. 3.0, 2024), Empf. 7–8; AWMF S2k 044-001 (Erwachsene, V. 8.0), Empf. 29; ERC-Leitlinien 2021 Erste Hilfe (Notfall Rettungsmed 2021;24:577–602)"
+        }
       ]
     },
     {
@@ -5055,10 +5095,16 @@
       ],
       "flags": [
         {
-          "severity": "warning",
-          "note": "ERC 2025: Bei Schock die Person in Rückenlage belassen und Vitalzeichen wiederholt kontrollieren. Das passive Anheben der Beine (Schocklage) bringt nur eine kurze (< 7 min) Verbesserung mit unklarem Nutzen und wird nicht mehr routinemäßig empfohlen (im Einzelfall, ohne Trauma, erwägbar).",
+          "severity": "info",
+          "note": "ERC 2025: Bei Schockzeichen die Person in Rückenlage belassen und die Vitalzeichen wiederholt kontrollieren. Das passive Anheben der Beine (Schocklage) kann als überbrückende Maßnahme bis zum Eintreffen des Rettungsdienstes erwogen werden; die Verbesserung ist jedoch kurz (< 7 min) und von unklarer klinischer Bedeutung, daher keine Routinemaßnahme. Die Daten stammen von Personen ohne Hinweis auf ein Trauma.",
           "provenance": "ai",
           "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+        },
+        {
+          "severity": "info",
+          "note": "Das Hochhalten der verletzten Gliedmaße ist als Blutstillungsmaßnahme nicht belegt. ERC 2015: Starke Blutungen nicht durch körpernahe Druckpunkte oder das Anheben einer Extremität zu stillen versuchen. ERC 2021/2025: keine vergleichende Evidenz für Hochlagern; empfohlen sind fester direkter manueller Druck auf die Wunde (ggf. mit hämostyptischer Wundauflage), danach Druckverband, bei nicht stillbarer lebensbedrohlicher Extremitätenblutung so früh wie möglich ein Tourniquet. Hochhalten darf diese Maßnahmen nicht verzögern.",
+          "provenance": "ai",
+          "reference": "ERC-Leitlinien Erste Hilfe 2015 (Notfall Rettungsmed 2015;18:1003–1015) und 2021 (Notfall Rettungsmed 2021;24:577–602); ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
         }
       ]
     },
@@ -5784,6 +5830,14 @@
       "tags": [
         "Kapitel 10",
         "Verbrennungen"
+      ],
+      "flags": [
+        {
+          "severity": "info",
+          "note": "Die Angaben der Unterlage (ca. 20 °C, max. 10 min, nur Extremitäten, Auskühlung vermeiden) entsprechen den deutschen AWMF-S2k-Leitlinien: Kinder (2024): nur kleinere Verbrennungen an den Extremitäten max. 10 min mit handwarmem Wasser kühlen; keine Kühlung bei > 15 % VKOF, bei Neugeborenen/Säuglingen sowie an Rumpf und Kopf; Hypothermie unbedingt verhindern. Erwachsene (2024): Verbrennungen > 10 % VKOF nicht kühlen, Wärmeerhalt sicherstellen.\nInternational wird abweichend gelehrt: Die ERC-Leitlinien 2021 (auf Basis ILCOR) empfahlen, Verbrennungen sofort mit kühlem oder kaltem (nicht eiskaltem) Wasser mindestens 20 min zu kühlen – mit besonderer Vorsicht bei großflächigen Verbrennungen sowie bei Säuglingen und Kleinkindern (Unterkühlung). Die ERC-Leitlinien 2025 Erste Hilfe behandeln die Kühlung von Verbrennungen nicht mehr.",
+          "provenance": "ai",
+          "reference": "AWMF S2k 006-128 (Kinder, V. 3.0, 2024), Empf. 7–8; AWMF S2k 044-001 (Erwachsene, V. 8.0), Empf. 29; ERC-Leitlinien 2021 Erste Hilfe (Notfall Rettungsmed 2021;24:577–602)"
+        }
       ]
     },
     {
@@ -5796,6 +5850,14 @@
       "tags": [
         "Kapitel 10",
         "Verbrennungen"
+      ],
+      "flags": [
+        {
+          "severity": "info",
+          "note": "Die Angaben der Unterlage (ca. 20 °C, max. 10 min, nur Extremitäten, Auskühlung vermeiden) entsprechen den deutschen AWMF-S2k-Leitlinien: Kinder (2024): nur kleinere Verbrennungen an den Extremitäten max. 10 min mit handwarmem Wasser kühlen; keine Kühlung bei > 15 % VKOF, bei Neugeborenen/Säuglingen sowie an Rumpf und Kopf; Hypothermie unbedingt verhindern. Erwachsene (2024): Verbrennungen > 10 % VKOF nicht kühlen, Wärmeerhalt sicherstellen.\nInternational wird abweichend gelehrt: Die ERC-Leitlinien 2021 (auf Basis ILCOR) empfahlen, Verbrennungen sofort mit kühlem oder kaltem (nicht eiskaltem) Wasser mindestens 20 min zu kühlen – mit besonderer Vorsicht bei großflächigen Verbrennungen sowie bei Säuglingen und Kleinkindern (Unterkühlung). Die ERC-Leitlinien 2025 Erste Hilfe behandeln die Kühlung von Verbrennungen nicht mehr.",
+          "provenance": "ai",
+          "reference": "AWMF S2k 006-128 (Kinder, V. 3.0, 2024), Empf. 7–8; AWMF S2k 044-001 (Erwachsene, V. 8.0), Empf. 29; ERC-Leitlinien 2021 Erste Hilfe (Notfall Rettungsmed 2021;24:577–602)"
+        }
       ]
     },
     {
@@ -6004,6 +6066,14 @@
       "tags": [
         "Kapitel 10",
         "Unterkühlung"
+      ],
+      "flags": [
+        {
+          "severity": "info",
+          "note": "Aktuelle Empfehlungen koppeln das Entkleiden nicht an das Kältezittern: Nasse Kleidung soll schonend entfernt (ggf. aufgeschnitten) und durch trockene Kleidung bzw. Decken ersetzt werden – möglichst an einem geschützten Ort, mit minimaler Bewegung und bei Bewusstseinsminderung liegend. Ist das nicht möglich, den Patienten samt nasser Kleidung in Decken und eine äußere wind- und wasserdichte Hülle (Dampfsperre) einpacken. Zittern ist kein verlässliches Stadienzeichen (kann z. B. bei Erschöpfung oder unter Medikamenten fehlen); vorhandenes Zittern spricht meist für eine Kerntemperatur ≥ 30 °C.",
+          "provenance": "ai",
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752) und Special Circumstances (Resuscitation 2025;215:110753); Paal P et al., Accidental Hypothermia: 2021 Update, IJERPH 2022;19:501"
+        }
       ]
     },
     {
@@ -6025,6 +6095,14 @@
       "tags": [
         "Kapitel 10",
         "Unterkühlung"
+      ],
+      "flags": [
+        {
+          "severity": "warning",
+          "note": "ERC 2025 / ICAR: Aktive äußere Wiedererwärmung ist nicht schädlich und bei mittelgradiger bzw. schwerer Unterkühlung (Bewusstseinstrübung, Bewusstlosigkeit) sogar notwendig – präklinisch v. a. Ganzkörperisolation und chemische oder elektrische Wärmepackungen auf Brust und Rücken (nicht direkt auf die Haut). Dem Rettungskollaps beugt man durch schonende, horizontale Rettung ohne ruckartige Bewegungen vor, nicht durch Verzicht auf Wärmezufuhr. Bei leichter Unterkühlung (wach, zitternd) genügen meist Schutz vor Kälte, Isolation und warme, gezuckerte Getränke.",
+          "provenance": "ai",
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752) und Special Circumstances (Resuscitation 2025;215:110753); Paal P et al., Accidental Hypothermia: 2021 Update, IJERPH 2022;19:501"
+        }
       ]
     },
     {
@@ -6069,6 +6147,14 @@
       "tags": [
         "Kapitel 10",
         "Unterkühlung"
+      ],
+      "flags": [
+        {
+          "severity": "warning",
+          "note": "ERC 2025 / ICAR: Bei mittelgradiger und schwerer Unterkühlung (Bewusstseinstrübung bzw. Bewusstlosigkeit) ist aktive Wiedererwärmung notwendig; präklinisch: Ganzkörperisolation, chemische oder elektrische Wärmepackungen auf Brust und Rücken (nicht direkt auf die Haut), nasse Kleidung an einem geschützten Ort schonend entfernen bzw. aufschneiden, sonst Dampfsperre über der nassen Kleidung. Weiterhin gilt: horizontal lagern, ruckartige Bewegungen vermeiden (Rettungskollaps), Gliedmaßen nicht massieren, rasch in eine geeignete Klinik transportieren (bei Kreislaufinstabilität oder Kreislaufstillstand Zentrum mit extrakorporaler Wiedererwärmung).",
+          "provenance": "ai",
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752) und Special Circumstances (Resuscitation 2025;215:110753); Paal P et al., Accidental Hypothermia: 2021 Update, IJERPH 2022;19:501"
+        }
       ]
     },
     {
