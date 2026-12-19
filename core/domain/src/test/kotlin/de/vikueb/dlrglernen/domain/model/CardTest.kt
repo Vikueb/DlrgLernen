@@ -6,46 +6,62 @@ import org.junit.Test
 
 class CardTest {
     @Test
-    fun questionAnswerRequiresNonBlankQuestionAndAnswer() {
-        assertThrows(IllegalArgumentException::class.java) { QuestionAnswer(" ", "answer") }
-        assertThrows(IllegalArgumentException::class.java) { QuestionAnswer("question", "") }
+    fun questionAnswerRequiresValidQuestionAndAnswer() {
+        assertInvalid { QuestionAnswer(" ", "answer") }
+        assertInvalid { QuestionAnswer("question", "") }
+        assertInvalid { QuestionAnswer("q".repeat(TextField.QUESTION.maxLength + 1), "answer") }
     }
 
     @Test
-    fun multipleChoiceRequiresAtLeastTwoNonBlankOptions() {
-        assertThrows(IllegalArgumentException::class.java) { MultipleChoice("q", listOf("a"), setOf(0)) }
-        assertThrows(IllegalArgumentException::class.java) { MultipleChoice("q", listOf("a", " "), setOf(0)) }
+    fun multipleChoiceRequiresTwoToMaxValidOptions() {
+        assertInvalid { MultipleChoice("q", listOf("a"), setOf(0)) }
+        assertInvalid { MultipleChoice("q", listOf("a", " "), setOf(0)) }
+        assertInvalid { MultipleChoice("q", List(CardLimits.MAX_OPTIONS + 1) { "o$it" }, setOf(0)) }
     }
 
     @Test
     fun multipleChoiceRequiresValidCorrectIndices() {
-        assertThrows(IllegalArgumentException::class.java) { MultipleChoice("q", listOf("a", "b"), emptySet()) }
-        assertThrows(IllegalArgumentException::class.java) { MultipleChoice("q", listOf("a", "b"), setOf(2)) }
-        assertThrows(IllegalArgumentException::class.java) { MultipleChoice("q", listOf("a", "b"), setOf(-1)) }
+        assertInvalid { MultipleChoice("q", listOf("a", "b"), emptySet()) }
+        assertInvalid { MultipleChoice("q", listOf("a", "b"), setOf(2)) }
+        assertInvalid { MultipleChoice("q", listOf("a", "b"), setOf(-1)) }
     }
 
     @Test
     fun multipleChoiceRejectsBlankQuestionAndBlankExplanation() {
-        assertThrows(IllegalArgumentException::class.java) { MultipleChoice("", listOf("a", "b"), setOf(0)) }
-        assertThrows(IllegalArgumentException::class.java) { MultipleChoice("q", listOf("a", "b"), setOf(0), " ") }
+        assertInvalid { MultipleChoice("", listOf("a", "b"), setOf(0)) }
+        assertInvalid { MultipleChoice("q", listOf("a", "b"), setOf(0), " ") }
     }
 
     @Test
     fun validMultipleChoiceExposesQuestion() {
-        val content = MultipleChoice("Welche Farbe?", listOf("rot", "blau"), setOf(1), "Weil.")
-        assertThat(content.question).isEqualTo("Welche Farbe?")
+        assertThat(MultipleChoice("Welche Farbe?", listOf("rot", "blau"), setOf(1), "Weil.").question).isEqualTo("Welche Farbe?")
     }
 
     @Test
-    fun cardIdAndDeckIdMustNotBeBlank() {
-        assertThrows(IllegalArgumentException::class.java) { CardId(" ") }
-        assertThrows(IllegalArgumentException::class.java) { DeckId("") }
+    fun idsMustMatchTheSafeIdPattern() {
+        assertInvalid { CardId(" ") }
+        assertInvalid { CardId("a/b") }
+        assertInvalid { CardId("x".repeat(101)) }
+        assertThat(CardId("San-A_1.2").value).isEqualTo("San-A_1.2")
+        assertInvalid { DeckId("") }
+        assertInvalid { DeckId("x".repeat(65)) }
     }
 
     @Test
-    fun cardRejectsBlankTagsAndSourceReference() {
-        assertThrows(IllegalArgumentException::class.java) { card(tags = listOf("ok", " ")) }
-        assertThrows(IllegalArgumentException::class.java) { card(sourceReference = "") }
+    fun derivedIdsAreDeterministicPerNormalizedQuestionAndValid() {
+        val deck = DeckId("d".repeat(64))
+        val id = CardId.derive(deck, "Was ist ein AED?")
+        assertThat(id).isEqualTo(CardId.derive(deck, "  was ist ein  AED "))
+        assertThat(id).isNotEqualTo(CardId.derive(deck, "Was ist CPR?"))
+        assertThat(id.value).startsWith("${deck.value}.q-")
+    }
+
+    @Test
+    fun cardRejectsInvalidTagsSourceReferenceAndTooManyEntries() {
+        assertInvalid { card(tags = listOf("ok", " ")) }
+        assertInvalid { card(tags = List(CardLimits.MAX_TAGS + 1) { "t$it" }) }
+        assertInvalid { card(sourceReference = "") }
+        assertInvalid { card(contentFlags = List(CardLimits.MAX_FLAGS + 1) { flag() }) }
     }
 
     @Test
@@ -54,18 +70,19 @@ class CardTest {
     }
 
     @Test
-    fun contentFlagRequiresNonBlankNoteAndReference() {
-        assertThrows(IllegalArgumentException::class.java) { ContentFlag(ContentFlag.Severity.INFO, " ") }
-        assertThrows(IllegalArgumentException::class.java) { ContentFlag(ContentFlag.Severity.WARNING, "note", "") }
+    fun contentFlagRequiresValidNoteAndReference() {
+        assertInvalid { ContentFlag(ContentFlag.Severity.INFO, " ", Provenance.AI) }
+        assertInvalid { ContentFlag(ContentFlag.Severity.WARNING, "note", Provenance.AI, "") }
     }
 
     @Test
     fun cardCanCarryContentFlagsWithoutChangingItsContent() {
-        val flag = ContentFlag(ContentFlag.Severity.WARNING, "Kompressionstiefe geändert", "ERC-Leitlinien 2025")
-        val flagged = card(contentFlags = listOf(flag))
-        assertThat(flagged.contentFlags).containsExactly(flag)
+        val flagged = card(contentFlags = listOf(flag()))
+        assertThat(flagged.contentFlags).containsExactly(flag())
         assertThat(flagged.content).isEqualTo(card().content)
     }
+
+    private fun flag() = ContentFlag(ContentFlag.Severity.WARNING, "Kompressionstiefe geändert", Provenance.AI, "ERC-Leitlinien 2025")
 
     private fun card(
         tags: List<String> = emptyList(),
@@ -73,10 +90,14 @@ class CardTest {
         contentFlags: List<ContentFlag> = emptyList(),
     ) = Card(
         id = CardId("c1"),
-        deckId = DeckId("d1"),
         content = QuestionAnswer("Was ist ein AED?", "Ein automatisierter externer Defibrillator."),
+        provenance = Provenance.AUTHOR,
         sourceReference = sourceReference,
         tags = tags,
         contentFlags = contentFlags,
     )
+
+    private fun assertInvalid(block: () -> Unit) {
+        assertThrows(IllegalArgumentException::class.java, block)
+    }
 }

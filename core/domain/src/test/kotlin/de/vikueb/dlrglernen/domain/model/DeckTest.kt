@@ -8,25 +8,17 @@ class DeckTest {
     private val deckId = DeckId("san-a")
 
     @Test
-    fun deckRequiresNonBlankTitleAndPositiveVersion() {
+    fun deckRequiresValidTitleAndPositiveVersion() {
         assertThrows(IllegalArgumentException::class.java) { deck(title = " ") }
         assertThrows(IllegalArgumentException::class.java) { deck(version = 0) }
-    }
-
-    @Test
-    fun deckRequiresAllCardsToBelongToIt() {
-        assertThrows(IllegalArgumentException::class.java) { deck(cards = listOf(card("1", DeckId("other")))) }
+        assertThrows(IllegalArgumentException::class.java) { ImportedDeck(deckId, "", "", 1, emptyList()) }
+        assertThrows(IllegalArgumentException::class.java) { ImportedDeck(deckId, "t", "‮", 1, emptyList()) }
     }
 
     @Test
     fun deckRequiresUniqueCardIds() {
         assertThrows(IllegalArgumentException::class.java) { deck(cards = listOf(card("1"), card("1"))) }
-    }
-
-    @Test
-    fun cardsWithoutIdAreAllowedMultipleTimes() {
-        val cards = listOf(card(null), card(null))
-        assertThat(deck(cards = cards).cards).hasSize(2)
+        assertThrows(IllegalArgumentException::class.java) { ImportedDeck(deckId, "t", "", 1, listOf(card("1"), card("1"))) }
     }
 
     @Test
@@ -42,8 +34,5 @@ class DeckTest {
         cards: List<Card> = emptyList(),
     ) = Deck(deckId, title, "Sanitätsausbildung A", version, Deck.Origin.BUNDLED, cards)
 
-    private fun card(
-        id: String?,
-        deck: DeckId = deckId,
-    ) = Card(id?.let(::CardId), deck, QuestionAnswer("Frage $id", "Antwort"))
+    private fun card(id: String) = Card(CardId(id), QuestionAnswer("Frage $id", "Antwort"), Provenance.AUTHOR)
 }

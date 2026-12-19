@@ -3,11 +3,15 @@ package de.vikueb.dlrglernen.domain.format
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.CardLimits
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.ImportedDeck
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
+import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
+import de.vikueb.dlrglernen.domain.model.TextField
 import org.junit.Test
 
 class DeckFormatTest {
@@ -22,168 +26,261 @@ class DeckFormatTest {
           "cards": [
             {
               "id": "san-a-001", "type": "qa", "question": "Wie tief wird gedrückt?", "answer": "4-5 cm",
-              "source": "Kapitel 4, S. 32", "tags": ["HLW"],
-              "flags": [{ "severity": "warning", "note": "Heute 5-6 cm", "reference": "ERC-Leitlinien 2025" }]
+              "provenance": "author", "source": "Kapitel 4, S. 32", "tags": ["HLW"],
+              "flags": [{ "severity": "warning", "note": "Heute 5-6 cm", "provenance": "ai", "reference": "ERC-Leitlinien 2025" }]
             },
-            { "type": "mc", "question": "Notruf?", "options": ["110", "112"], "correct": [1], "explanation": "EU-weit" }
+            {
+              "type": "mc", "question": "Notruf?", "options": ["110", "112"], "correct": [1], "explanation": "EU-weit",
+              "provenance": "user"
+            }
           ]
         }
         """.trimIndent()
 
     private val expectedDeck =
-        Deck(
+        ImportedDeck(
             id = deckId,
             title = "San A",
             description = "Sanitätsausbildung A",
             version = 3,
-            origin = Deck.Origin.USER,
             cards =
                 listOf(
                     Card(
                         id = CardId("san-a-001"),
-                        deckId = deckId,
                         content = QuestionAnswer("Wie tief wird gedrückt?", "4-5 cm"),
+                        provenance = Provenance.AUTHOR,
                         sourceReference = "Kapitel 4, S. 32",
                         tags = listOf("HLW"),
-                        contentFlags = listOf(ContentFlag(ContentFlag.Severity.WARNING, "Heute 5-6 cm", "ERC-Leitlinien 2025")),
+                        contentFlags =
+                            listOf(
+                                ContentFlag(ContentFlag.Severity.WARNING, "Heute 5-6 cm", Provenance.AI, "ERC-Leitlinien 2025"),
+                            ),
                     ),
-                    Card(null, deckId, MultipleChoice("Notruf?", listOf("110", "112"), setOf(1), "EU-weit")),
+                    Card(
+                        id = CardId.derive(deckId, "Notruf?"),
+                        content = MultipleChoice("Notruf?", listOf("110", "112"), setOf(1), "EU-weit"),
+                        provenance = Provenance.USER,
+                    ),
                 ),
         )
 
     @Test
-    fun decodesValidDeck() {
-        assertThat(format.decode(validJson, Deck.Origin.USER)).isEqualTo(DeckParseResult.Success(expectedDeck))
+    fun decodesValidDeckDerivingMissingIds() {
+        assertThat(format.decode(validJson)).isEqualTo(DeckParseResult.Success(expectedDeck))
     }
 
     @Test
     fun encodeThenDecodeRoundTripsAndSkipsArchivedCards() {
-        val archived = Card(CardId("old"), deckId, QuestionAnswer("Alt?", "alt"), archived = true)
-        val json = format.encode(expectedDeck.copy(origin = Deck.Origin.BUNDLED, cards = expectedDeck.cards + archived))
+        val archived = Card(CardId("old"), QuestionAnswer("Alt?", "alt"), Provenance.AUTHOR, archived = true)
+        val json = encoded(stored(expectedDeck, extra = listOf(archived)))
 
         assertThat(json).contains("\"formatVersion\": 1")
         assertThat(json).doesNotContain("Alt?")
+        assertThat(format.decode(json)).isEqualTo(DeckParseResult.Success(expectedDeck))
+    }
+
+    @Test
+    fun roundTripsCardsAtEveryLimit() {
+        fun text(field: TextField) = ("\"\\\n\täö🚑<&>" + "x".repeat(field.maxLength)).take(field.maxLength)
+        val flag = ContentFlag(ContentFlag.Severity.INFO, text(TextField.FLAG_NOTE), Provenance.AI, text(TextField.FLAG_REFERENCE))
+        val common =
+            Card(
+                id = CardId("i".repeat(100)),
+                content = QuestionAnswer(text(TextField.QUESTION), text(TextField.ANSWER)),
+                provenance = Provenance.AI,
+                sourceReference = text(TextField.SOURCE),
+                tags = List(CardLimits.MAX_TAGS) { text(TextField.TAG).dropLast(2) + it.toString().padStart(2, '0') },
+                contentFlags = List(CardLimits.MAX_FLAGS) { flag },
+            )
+        val mc =
+            common.copy(
+                id = CardId("m".repeat(100)),
+                content =
+                    MultipleChoice(
+                        question = text(TextField.QUESTION).dropLast(1) + "?",
+                        options = List(CardLimits.MAX_OPTIONS) { text(TextField.OPTION).dropLast(1) + it },
+                        correctIndices = (0 until CardLimits.MAX_OPTIONS).toSet(),
+                        explanation = text(TextField.EXPLANATION),
+                    ),
+            )
+        val deck =
+            ImportedDeck(DeckId("d".repeat(64)), text(TextField.TITLE), text(TextField.DESCRIPTION), Int.MAX_VALUE, listOf(common, mc))
+
+        assertThat(format.decode(encoded(stored(deck)))).isEqualTo(DeckParseResult.Success(deck))
+    }
+
+    @Test
+    fun roundTripsTheMaximumNumberOfCards() {
+        val cards = List(DeckFormatLimits().maxCards) { Card(CardId("c$it"), QuestionAnswer("Frage $it?", "Antwort"), Provenance.AUTHOR) }
+        val deck = ImportedDeck(deckId, "Groß", "", 1, cards)
+        assertThat(format.decode(encoded(stored(deck)))).isEqualTo(DeckParseResult.Success(deck))
+    }
+
+    @Test
+    fun encodeRejectsDecksThatCouldNotBeImportedAgain() {
+        val cards =
+            List(3) { Card(CardId("c$it"), QuestionAnswer("Frage $it?", "a".repeat(TextField.ANSWER.maxLength)), Provenance.AUTHOR) }
+        val deck = stored(ImportedDeck(deckId, "t", "", 1, cards))
+
         assertThat(
-            format.decode(json, Deck.Origin.BUNDLED),
-        ).isEqualTo(DeckParseResult.Success(expectedDeck.copy(origin = Deck.Origin.BUNDLED)))
+            DeckFormat(DeckFormatLimits(maxCards = 2)).encode(deck),
+        ).isEqualTo(DeckEncodeResult.TooManyCards(count = 3, maxCards = 2))
+        val tooLarge = DeckFormat(DeckFormatLimits(maxInputBytes = 10_000)).encode(deck)
+        assertThat(tooLarge).isInstanceOf(DeckEncodeResult.TooLarge::class.java)
+        assertThat((tooLarge as DeckEncodeResult.TooLarge).maxBytes).isEqualTo(10_000)
     }
 
     @Test
-    fun rejectsMalformedJsonAndNonObjectRoot() {
-        assertThat(errorsOf("{ not json").single().path).isEqualTo("$")
-        assertThat(errorsOf("[1, 2]").single().path).isEqualTo("$")
+    fun rejectsMalformedJsonNonObjectRootAndOversizedInput() {
+        assertThat(errorsOf("{ not json")).containsExactly(ValidationError("$", "is not valid JSON"))
+        assertThat(errorsOf("[1, 2]")).containsExactly(ValidationError("$", "must be an object"))
+        val small = DeckFormat(DeckFormatLimits(maxInputBytes = 20))
+        assertThat(small.decode("\"" + "ä".repeat(10) + "\"")).isEqualTo(failure("$", "must be at most 20 bytes (UTF-8)"))
+        assertThat(small.decode("x".repeat(21))).isEqualTo(failure("$", "must be at most 20 bytes (UTF-8)"))
     }
 
     @Test
-    fun rejectsMissingOrUnsupportedFormatVersion() {
-        assertThat(errorsOf("""{"deck": {}}""")).containsExactly(ValidationError("$.formatVersion", "missing or not an integer"))
-        assertThat(errorsOf(validJson.replace("\"formatVersion\": 1", "\"formatVersion\": 2")).single().path).isEqualTo("$.formatVersion")
+    fun rejectsMissingQuotedOrUnsupportedFormatVersionWithoutFurtherChecks() {
+        assertThat(errorsOf("""{"deck": 1}""")).containsExactly(ValidationError("$.formatVersion", "is required"))
+        assertThat(errorsOf(validJson.replace("\"formatVersion\": 1", "\"formatVersion\": \"1\"")))
+            .containsExactly(ValidationError("$.formatVersion", "must be an integer"))
+        assertThat(errorsOf(validJson.replace("\"formatVersion\": 1", "\"formatVersion\": 2")))
+            .containsExactly(ValidationError("$.formatVersion", "unsupported version, supported: 1..1"))
     }
 
     @Test
-    fun reportsSchemaViolationsWithPath() {
-        val errors = errorsOf(validJson.replace("\"question\": \"Notruf?\",", ""))
-        assertThat(errors.single().path).isEqualTo("$.cards[1]")
-        assertThat(errors.single().message).contains("question")
-        assertThat(errorsOf(validJson.replace("\"tags\"", "\"unknown\"")).single().path).isEqualTo("$.cards[0]")
-        assertThat(errorsOf(validJson.replace("\"version\": 3", "\"version\": \"drei\"")).single().path).isEqualTo("$.deck.version")
+    fun reportsDeckErrorsWithPreciseFieldPaths() {
+        assertThat(errorsOf(validJson.replace("\"version\": 3", "\"version\": \"3\"")))
+            .containsExactly(ValidationError("$.deck.version", "must be an integer"))
+        assertThat(errorsOf(validJson.replace("\"version\": 3", "\"version\": 0")))
+            .containsExactly(ValidationError("$.deck.version", "must be at least 1"))
+        assertThat(errorsOf(validJson.replace("\"id\": \"san-a\"", "\"id\": \"san a\""))).containsExactly(
+            ValidationError("$.deck.id", "must match ${DeckId.PATTERN.pattern}"),
+        )
+        assertThat(errorsOf(validJson.replace("\"title\": \"San A\"", "\"title\": \" \"")))
+            .containsExactly(ValidationError("$.deck.title", "must not be blank"))
+        assertThat(errorsOf(validJson.replace("\"deck\": {", "\"deck\": { \"extra\": true,")))
+            .containsExactly(ValidationError("$.deck", "unknown field \"extra\""))
     }
 
     @Test
-    fun reportsDomainInvariantViolationsPerCard() {
+    fun reportsCardErrorsWithPreciseFieldPathsInOnePass() {
         val json =
             validJson
                 .replace("\"Wie tief wird gedrückt?\"", "\"  \"")
-                .replace("\"correct\": [1]", "\"correct\": [5]")
-        val errors = errorsOf(json)
-        assertThat(errors.map { it.path }).containsExactly("$.cards[0]", "$.cards[1]").inOrder()
-        assertThat(errors[0].message).contains("question")
+                .replace("\"4-5 cm\"", "\"4-5\\u202Ecm\"")
+                .replace("\"correct\": [1]", "\"correct\": [1, 5, 1]")
+                .replace("\"warning\"", "\"critical\"")
+                .replace("\"provenance\": \"user\"", "\"provenance\": \"USER\"")
+        assertThat(errorsOf(json))
+            .containsExactly(
+                ValidationError("$.cards[0].question", "must not be blank"),
+                ValidationError("$.cards[0].answer", "must not contain control or bidi formatting characters"),
+                ValidationError("$.cards[0].flags[0].severity", "must be one of \"info\", \"warning\""),
+                ValidationError("$.cards[1].correct[1]", "must be the index of an option"),
+                ValidationError("$.cards[1].correct[2]", "duplicate index"),
+                ValidationError("$.cards[1].provenance", "must be one of \"author\", \"ai\", \"user\""),
+            ).inOrder()
     }
 
     @Test
-    fun rejectsUnknownTypeMissingAnswerAndUnknownSeverity() {
-        assertThat(errorsOf(validJson.replace("\"type\": \"mc\"", "\"type\": \"essay\"")).single().path).isEqualTo("$.cards[1]")
-        assertThat(errorsOf(validJson.replace("\"answer\": \"4-5 cm\",", "")).single().message).contains("answer")
-        assertThat(errorsOf(validJson.replace("\"type\": \"mc\"", "\"type\": \"qa\"")).single().message).contains("answer")
-        assertThat(errorsOf(validJson.replace("\"type\": \"qa\"", "\"type\": \"mc\"")).single().message).contains("options")
-        assertThat(errorsOf(validJson.replace("\"warning\"", "\"critical\"")).single().path).isEqualTo("$.cards[0]")
+    fun rejectsFieldsThatDoNotBelongToTheCardType() {
+        assertThat(errorsOf(validJson.replace("\"answer\": \"4-5 cm\",", "\"answer\": \"4-5 cm\", \"options\": [\"a\", \"b\"],")))
+            .containsExactly(ValidationError("$.cards[0].options", "not allowed for this card type"))
+        assertThat(errorsOf(validJson.replace("\"type\": \"mc\",", "\"type\": \"mc\", \"answer\": \"x\",")))
+            .containsExactly(ValidationError("$.cards[1].answer", "not allowed for this card type"))
     }
 
     @Test
-    fun rejectsDeckLevelViolations() {
-        assertThat(errorsOf(validJson.replace("\"type\": \"mc\"", "\"id\": \"san-a-001\", \"type\": \"mc\"")).single().path).isEqualTo("$")
-        assertThat(errorsOf(validJson.replace("\"title\": \"San A\"", "\"title\": \"\"")).single().path).isEqualTo("$")
-        assertThat(errorsOf(validJson.replace("\"id\": \"san-a\"", "\"id\": \" \"")).single().path).isEqualTo("$.deck.id")
+    fun reportsMissingAndMistypedCardFields() {
+        assertThat(errorsOf(validJson.replace("\"answer\": \"4-5 cm\",", "")))
+            .containsExactly(ValidationError("$.cards[0].answer", "is required"))
+        assertThat(errorsOf(validJson.replace("\"type\": \"mc\"", "\"type\": \"<essay>\"")))
+            .containsExactly(ValidationError("$.cards[1].type", "must be one of \"qa\", \"mc\""))
+        assertThat(errorsOf(validJson.replace("\"options\": [\"110\", \"112\"]", "\"options\": [\"110\"]")))
+            .containsExactly(ValidationError("$.cards[1].options", "must contain at least 2 entries"))
+        assertThat(errorsOf(validJson.replace("\"correct\": [1]", "\"correct\": []")))
+            .containsExactly(ValidationError("$.cards[1].correct", "must not be empty"))
+        assertThat(errorsOf(validJson.replace("\"tags\": [\"HLW\"]", "\"tags\": \"HLW\"")))
+            .containsExactly(ValidationError("$.cards[0].tags", "must be an array"))
+        assertThat(errorsOf(validJson.replace("\"source\": \"Kapitel 4, S. 32\"", "\"source\": null")))
+            .containsExactly(ValidationError("$.cards[0].source", "must be a string"))
+        assertThat(errorsOf(validJson.replace("\"provenance\": \"author\",", "")))
+            .containsExactly(ValidationError("$.cards[0].provenance", "is required"))
+        assertThat(errorsOf(validJson.replace("\"id\": \"san-a-001\"", "\"id\": \"../etc\"")))
+            .containsExactly(ValidationError("$.cards[0].id", "must match ${CardId.PATTERN.pattern}"))
+        assertThat(errorsOf(validJson.replace("\"cards\": [", "\"cards\": [ 42,")))
+            .containsExactly(ValidationError("$.cards[0]", "must be an object"))
     }
 
     @Test
-    fun enforcesLimits() {
-        val tight =
-            DeckFormat(
-                DeckFormatLimits(maxQuestionLength = 5, maxTags = 0, maxFlags = 0, maxOptions = 1, maxTextLength = 4),
-            )
-        val errors = (tight.decode(validJson, Deck.Origin.USER) as DeckParseResult.Failure).errors
-        assertThat(errors.map { it.path }).containsAtLeast(
-            "$.cards[0].question",
-            "$.cards[0].tags",
-            "$.cards[0].flags",
-            "$.cards[1].options",
-            "$.deck.description",
-        )
+    fun rejectsDuplicateIdsAndDuplicateQuestionsOfCardsWithoutId() {
+        val duplicateId = validJson.replace("\"type\": \"mc\"", "\"id\": \"san-a-001\", \"type\": \"mc\"")
+        assertThat(errorsOf(duplicateId)).containsExactly(ValidationError("$.cards[1].id", "duplicate id"))
+
+        val sameQuestion = """{ "type": "qa", "question": "notruf", "answer": "112", "provenance": "user" }"""
+        val duplicateQuestion = validJson.replace("\"cards\": [", "\"cards\": [ $sameQuestion,")
+        assertThat(errorsOf(duplicateQuestion))
+            .containsExactly(ValidationError("$.cards[2].question", "duplicate question (cards without id need distinct questions)"))
     }
 
     @Test
     fun tooManyCardsIsReportedWithoutCheckingEachCard() {
-        val result = DeckFormat(DeckFormatLimits(maxCards = 1, maxQuestionLength = 1)).decode(validJson, Deck.Origin.USER)
-        assertThat(result).isEqualTo(DeckParseResult.Failure(listOf(ValidationError("$.cards", "must contain at most 1 entries"))))
+        val result = DeckFormat(DeckFormatLimits(maxCards = 1)).decode(validJson.replace("\"4-5 cm\"", "\"\""))
+        assertThat(result).isEqualTo(failure("$.cards", "must contain at most 1 entries"))
     }
 
     @Test
-    fun enforcesFieldLimitsOfNestedValues() {
-        val tight = DeckFormat(DeckFormatLimits(maxShortTextLength = 2, maxTextLength = 5))
-        val paths = ((tight.decode(validJson, Deck.Origin.USER)) as DeckParseResult.Failure).errors.map { it.path }
-        assertThat(paths).containsAtLeast(
-            "$.deck.id",
-            "$.cards[0].id",
-            "$.cards[0].answer",
-            "$.cards[0].source",
-            "$.cards[0].tags[0]",
-            "$.cards[0].flags[0].note",
-            "$.cards[0].flags[0].reference",
-            "$.cards[1].options[0]",
-            "$.cards[1].explanation",
-        )
+    fun enforcesCountLimitsPerCard() {
+        val tags = List(CardLimits.MAX_TAGS + 1) { "\"t$it\"" }.joinToString()
+        assertThat(errorsOf(validJson.replace("\"tags\": [\"HLW\"]", "\"tags\": [$tags]")))
+            .containsExactly(ValidationError("$.cards[0].tags", "must contain at most ${CardLimits.MAX_TAGS} entries"))
     }
 
     @Test
-    fun rejectsOversizedInputBeforeParsing() {
-        val errors =
-            (
-                DeckFormat(
-                    DeckFormatLimits(maxInputLength = 10),
-                ).decode(validJson, Deck.Origin.USER) as DeckParseResult.Failure
-            ).errors
-        assertThat(errors.single().path).isEqualTo("$")
+    fun errorMessagesNeverEchoLargeOrUnsafeInput() {
+        val hugeKey = "k".repeat(1_000_000)
+        val errors = errorsOf(validJson.replace("\"provenance\": \"user\"", "\"provenance\": \"user\", \"$hugeKey‮\": 1"))
+        assertThat(errors.single().path).isEqualTo("$.cards[1]")
+        assertThat(errors.single().message).isEqualTo("unknown field \"${"k".repeat(40)}…\"")
+
+        val unsafe = errorsOf(validJson.replace("\"provenance\": \"user\"", "\"provenance\": \"user\", \"<b>\\n\": 1")).single()
+        assertThat(unsafe.message).isEqualTo("unknown field \"\\u003cb\\u003e\\u000a\"")
+    }
+
+    @Test
+    fun capsNumberOfReportedErrors() {
+        val cards = List(150) { """{ "type": "qa", "question": " ", "answer": "a", "provenance": "user" }""" }.joinToString(",")
+        val json = """{ "formatVersion": 1, "deck": { "id": "d", "title": "t", "version": 1 }, "cards": [$cards] }"""
+        assertThat(errorsOf(json)).hasSize(DeckFormatLimits().maxErrors)
     }
 
     @Test
     fun deeplyNestedInputFailsGracefully() {
         val depth = 100_000
-        assertThat(errorsOf("[".repeat(depth) + "]".repeat(depth))).isNotEmpty()
-        assertThat(
-            errorsOf(validJson.replace("\"version\": 3", "\"version\": 3, \"x\": ${"[".repeat(depth) + "]".repeat(depth)}")),
-        ).isNotEmpty()
+        val nested = "[".repeat(depth) + "]".repeat(depth)
+        assertThat(errorsOf(nested)).isNotEmpty()
+        assertThat(errorsOf(validJson.replace("\"version\": 3", "\"version\": 3, \"x\": $nested"))).isNotEmpty()
     }
 
-    @Test
-    fun capsNumberOfReportedErrors() {
-        val cards = List(150) { """{ "type": "qa", "question": " ", "answer": "a" }""" }.joinToString(",")
-        val json = """{ "formatVersion": 1, "deck": { "id": "d", "title": "t", "version": 1 }, "cards": [$cards] }"""
-        assertThat(errorsOf(json)).hasSize(DeckFormatLimits().maxErrors)
+    private fun stored(
+        deck: ImportedDeck,
+        extra: List<Card> = emptyList(),
+    ) = Deck(deck.id, deck.title, deck.description, deck.version, Deck.Origin.USER, deck.cards + extra)
+
+    private fun encoded(deck: Deck): String {
+        val result = format.encode(deck)
+        assertThat(result).isInstanceOf(DeckEncodeResult.Success::class.java)
+        return (result as DeckEncodeResult.Success).json
     }
+
+    private fun failure(
+        path: String,
+        message: String,
+    ) = DeckParseResult.Failure(listOf(ValidationError(path, message)))
 
     private fun errorsOf(json: String): List<ValidationError> {
-        val result = format.decode(json, Deck.Origin.USER)
+        val result = format.decode(json)
         assertThat(result).isInstanceOf(DeckParseResult.Failure::class.java)
         return (result as DeckParseResult.Failure).errors
     }

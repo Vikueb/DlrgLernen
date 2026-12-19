@@ -1,0 +1,47 @@
+package de.vikueb.dlrglernen.domain.model
+
+/**
+ * Rules for every user-visible text, shared by the domain model, the deck file reader and (later) the UI.
+ * Lengths count UTF-16 code units (Kotlin `String.length`). Line breaks and tabs are allowed; other control
+ * characters (Unicode category Cc) and bidi embedding/override/isolate characters are not.
+ */
+enum class TextField(
+    val maxLength: Int,
+    private val allowBlank: Boolean = false,
+) {
+    TITLE(200),
+    DESCRIPTION(4_000, allowBlank = true),
+    QUESTION(1_000),
+    ANSWER(4_000),
+    OPTION(300),
+    EXPLANATION(4_000),
+    SOURCE(300),
+    TAG(50),
+    FLAG_NOTE(2_000),
+    FLAG_REFERENCE(300),
+    ;
+
+    /** Why [value] is not acceptable for this field, or null if it is. */
+    fun violation(value: String): String? =
+        when {
+            !allowBlank && value.isBlank() -> "must not be blank"
+            value.length > maxLength -> "must be at most $maxLength characters"
+            value.any(::isForbidden) -> "must not contain control or bidi formatting characters"
+            else -> null
+        }
+
+    internal fun requireValid(value: String) {
+        violation(value)?.let { throw IllegalArgumentException("${name.lowercase()} $it") }
+    }
+
+    private fun isForbidden(char: Char) =
+        (char.isISOControl() && char != '\n' && char != '\t') || char in '‪'..'‮' || char in '⁦'..'⁩'
+}
+
+/** Count limits per card. */
+object CardLimits {
+    const val MIN_OPTIONS = 2
+    const val MAX_OPTIONS = 10
+    const val MAX_TAGS = 20
+    const val MAX_FLAGS = 10
+}

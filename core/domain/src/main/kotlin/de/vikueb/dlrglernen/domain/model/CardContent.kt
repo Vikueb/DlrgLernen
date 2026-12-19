@@ -10,8 +10,8 @@ data class QuestionAnswer(
     val answer: String,
 ) : CardContent {
     init {
-        requireNotBlank(question, "question")
-        requireNotBlank(answer, "answer")
+        TextField.QUESTION.requireValid(question)
+        TextField.ANSWER.requireValid(answer)
     }
 }
 
@@ -22,11 +22,13 @@ data class MultipleChoice(
     val explanation: String? = null,
 ) : CardContent {
     init {
-        requireNotBlank(question, "question")
-        require(options.size >= 2) { "multiple choice needs at least 2 options" }
-        options.forEach { requireNotBlank(it, "option") }
+        TextField.QUESTION.requireValid(question)
+        require(options.size in CardLimits.MIN_OPTIONS..CardLimits.MAX_OPTIONS) {
+            "multiple choice needs ${CardLimits.MIN_OPTIONS} to ${CardLimits.MAX_OPTIONS} options"
+        }
+        options.forEach(TextField.OPTION::requireValid)
         require(correctIndices.isNotEmpty()) { "multiple choice needs at least 1 correct option" }
         require(correctIndices.all { it in options.indices }) { "correct option index out of range" }
-        requireNotBlankIfPresent(explanation, "explanation")
+        explanation?.let(TextField.EXPLANATION::requireValid)
     }
 }

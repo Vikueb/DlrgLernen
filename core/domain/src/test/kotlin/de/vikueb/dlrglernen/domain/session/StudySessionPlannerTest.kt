@@ -3,7 +3,7 @@ package de.vikueb.dlrglernen.domain.session
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
-import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import de.vikueb.dlrglernen.domain.model.ReviewState
 import de.vikueb.dlrglernen.domain.model.ReviewState.Phase
@@ -115,5 +115,5 @@ class StudySessionPlannerTest {
         id: String,
         review: ReviewState? = null,
         archived: Boolean = false,
-    ) = StudyItem(Card(CardId(id), DeckId("d"), QuestionAnswer("Frage $id", "Antwort"), archived = archived), review)
+    ) = StudyItem(Card(CardId(id), QuestionAnswer("Frage $id", "Antwort"), Provenance.AUTHOR, archived = archived), review)
 }

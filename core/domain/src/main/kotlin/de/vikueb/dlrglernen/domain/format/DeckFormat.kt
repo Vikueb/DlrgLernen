@@ -1,108 +1,129 @@
 package de.vikueb.dlrglernen.domain.format
 
+import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.Deck
-import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.ImportedDeck
+import de.vikueb.dlrglernen.domain.model.MultipleChoice
+import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.intOrNull
+
+sealed interface DeckParseResult {
+    data class Success(
+        val deck: ImportedDeck,
+    ) : DeckParseResult
+
+    data class Failure(
+        val errors: List<ValidationError>,
+    ) : DeckParseResult
+}
+
+sealed interface DeckEncodeResult {
+    data class Success(
+        val json: String,
+    ) : DeckEncodeResult
+
+    data class TooManyCards(
+        val count: Int,
+        val maxCards: Int,
+    ) : DeckEncodeResult
+
+    data class TooLarge(
+        val bytes: Int,
+        val maxBytes: Int,
+    ) : DeckEncodeResult
+}
 
 /**
- * Versioned JSON deck file format. [decode] treats its input as untrusted: it never throws, enforces [limits]
- * and reports every problem it finds (up to [DeckFormatLimits.maxErrors]) with its path.
+ * A problem in a deck file. [path] is a JSONPath-like location such as `$.cards[3].question`; [message] is a
+ * fixed text that never echoes file content (except a short, escaped excerpt of unknown field names).
  */
+data class ValidationError(
+    val path: String,
+    val message: String,
+)
+
+/**
+ * File-level limits for untrusted deck files; per-field rules live in the domain (`TextField`, `CardLimits`).
+ * [maxInputBytes] is also the contract for callers reading a file (e.g. via SAF): stop reading beyond it.
+ */
+data class DeckFormatLimits(
+    val maxInputBytes: Int = 4 * 1024 * 1024,
+    val maxCards: Int = 5_000,
+    val maxErrors: Int = 100,
+)
+
+/** Versioned JSON deck file format: [decode] never throws on bad input; [encode] only yields re-importable files. */
 class DeckFormat(
     private val limits: DeckFormatLimits = DeckFormatLimits(),
 ) {
-    fun decode(
-        json: String,
-        origin: Deck.Origin,
-    ): DeckParseResult {
-        if (json.length > limits.maxInputLength) {
-            return failure(ValidationError(ROOT, "file must be at most ${limits.maxInputLength} characters"))
+    fun decode(json: String): DeckParseResult {
+        if (json.length > limits.maxInputBytes || json.utf8Size() > limits.maxInputBytes) {
+            return DeckParseResult.Failure(listOf(ValidationError("$", "must be at most ${limits.maxInputBytes} bytes (UTF-8)")))
         }
-        val file =
+        val root =
             try {
-                decodeFile(json)
-            } catch (e: SerializationException) {
-                return failure(e.toValidationError())
-            } catch (e: UnsupportedFormat) {
-                return failure(e.error)
+                Json.parseToJsonElement(json)
+            } catch (_: SerializationException) {
+                return DeckParseResult.Failure(listOf(ValidationError("$", "is not valid JSON")))
             }
-        val errors = LimitValidator(limits).validate(file).ifEmpty { return toDeck(file, origin) }
-        return failure(errors)
+        return DeckFileReader(limits).read(root)
     }
 
-    fun encode(deck: Deck): String = json.encodeToString(DeckFileDto.serializer(), deck.toDto())
-
-    private fun decodeFile(text: String): DeckFileDto {
-        val root = json.parseToJsonElement(text) as? JsonObject ?: throw UnsupportedFormat(ROOT, "must be a JSON object")
-        val version = (root[FORMAT_VERSION_KEY] as? JsonPrimitive)?.intOrNull
-        when {
-            version == null -> throw UnsupportedFormat(VERSION_PATH, "missing or not an integer")
-            version != FORMAT_VERSION -> throw UnsupportedFormat(VERSION_PATH, "unsupported version, expected $FORMAT_VERSION")
-        }
-        // Decoding from the text (not the tree) keeps absolute paths in kotlinx error messages.
-        return json.decodeFromString(DeckFileDto.serializer(), text)
-    }
-
-    private fun toDeck(
-        file: DeckFileDto,
-        origin: Deck.Origin,
-    ): DeckParseResult {
-        val errors = mutableListOf<ValidationError>()
-        val deckId = domainOrNull("$ROOT.deck.id", errors) { DeckId(file.deck.id) } ?: return failure(errors)
-        val cards = file.cards.mapIndexed { index, card -> domainOrNull("$ROOT.cards[$index]", errors) { card.toDomain(deckId) } }
-        if (errors.isNotEmpty()) return failure(errors)
-        val deck =
-            domainOrNull(ROOT, errors) {
-                with(file.deck) { Deck(deckId, title, description, version, origin, cards.filterNotNull()) }
-            }
-        return deck?.let(DeckParseResult::Success) ?: failure(errors)
-    }
-
-    private fun <T> domainOrNull(
-        path: String,
-        errors: MutableList<ValidationError>,
-        build: () -> T,
-    ): T? =
-        try {
-            build()
-        } catch (e: IllegalArgumentException) {
-            errors += ValidationError(path, e.message.orEmpty())
-            null
-        }
-
-    private fun failure(vararg errors: ValidationError) = failure(errors.toList())
-
-    private fun failure(errors: List<ValidationError>) = DeckParseResult.Failure(errors.take(limits.maxErrors))
-
-    private class UnsupportedFormat(
-        path: String,
-        message: String,
-    ) : Exception(message) {
-        val error = ValidationError(path, message)
+    fun encode(deck: Deck): DeckEncodeResult {
+        val cards = deck.activeCards
+        if (cards.size > limits.maxCards) return DeckEncodeResult.TooManyCards(cards.size, limits.maxCards)
+        val dto =
+            DeckFileDto(FORMAT_VERSION, DeckMetaDto(deck.id.value, deck.title, deck.description, deck.version), cards.map { it.toDto() })
+        val json = prettyJson.encodeToString(DeckFileDto.serializer(), dto)
+        val bytes = json.utf8Size()
+        return if (bytes > limits.maxInputBytes) DeckEncodeResult.TooLarge(bytes, limits.maxInputBytes) else DeckEncodeResult.Success(json)
     }
 
     companion object {
+        /** Current version; [decode] accepts 1..[FORMAT_VERSION] (see docs/deck-format.md, "Evolution"). */
         const val FORMAT_VERSION = 1
-        private const val ROOT = "$"
-        private const val FORMAT_VERSION_KEY = "formatVersion"
-        private const val VERSION_PATH = "$ROOT.$FORMAT_VERSION_KEY"
-        private val pathInMessage = Regex("""at (?:path|element): (\$\S*)""")
 
-        private val json =
+        private val prettyJson =
             Json {
                 prettyPrint = true
                 explicitNulls = false
             }
-
-        /** kotlinx messages end with the offending location; keep only the first line (no input excerpts). */
-        private fun SerializationException.toValidationError(): ValidationError {
-            val text = message.orEmpty().lineSequence().first()
-            val path = pathInMessage.find(text)?.groupValues?.get(1) ?: ROOT
-            return ValidationError(path, text)
-        }
     }
 }
+
+private fun Card.toDto(): CardDto {
+    val qa = content as? QuestionAnswer
+    val mc = content as? MultipleChoice
+    return CardDto(
+        id = id.value,
+        type = if (mc != null) WireNames.TYPE_MC else WireNames.TYPE_QA,
+        question = question,
+        answer = qa?.answer,
+        options = mc?.options,
+        correct = mc?.correctIndices?.sorted(),
+        explanation = mc?.explanation,
+        provenance = WireNames.wireName(provenance),
+        source = sourceReference,
+        tags = tags,
+        flags =
+            contentFlags.map {
+                ContentFlagDto(
+                    WireNames.wireName(it.severity),
+                    it.note,
+                    WireNames.wireName(it.provenance),
+                    it.reference,
+                )
+            },
+    )
+}
+
+/** UTF-8 size without allocating; lone surrogates are over-counted, which is fine for a limit. */
+internal fun String.utf8Size(): Int = sumOf(::utf8Bytes)
+
+private fun utf8Bytes(char: Char): Int =
+    when {
+        char.code < 0x80 -> 1
+        char.code < 0x800 || char.isSurrogate() -> 2
+        else -> 3
+    }

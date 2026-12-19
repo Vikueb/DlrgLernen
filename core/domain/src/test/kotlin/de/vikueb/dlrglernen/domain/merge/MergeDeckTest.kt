@@ -10,104 +10,131 @@ import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.ImportedDeck
+import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import org.junit.Test
 
 class MergeDeckTest {
-    private val existingId = DeckId("san-a")
-    private val importedId = DeckId("upload")
+    private val keep = card("1", "Was ist ein AED?", "Defibrillator")
+    private val change = card("2", "Wie tief drücken?", "4-5 cm")
+    private val drop = card("3", "Veraltete Frage?", "alt")
+    private val renamed = card("old-4", "Eigene Frage?", "eigene Antwort")
+    private val existing = deck(keep, change, drop, renamed)
 
-    private val keep = card(existingId, "1", "Was ist ein AED?", "Defibrillator")
-    private val change = card(existingId, "2", "Wie tief drücken?", "4-5 cm")
-    private val drop = card(existingId, "3", "Veraltete Frage?", "alt")
-    private val adHoc = card(existingId, null, "Eigene Frage?", "eigene Antwort")
-    private val existing = deck(existingId, version = 1, keep, change, drop, adHoc)
+    private val changeImported = card("2", "Wie tief drücken?", "5-6 cm")
+    private val renamedImported = card("new-4", "eigene frage", "eigene Antwort")
+    private val fresh = card("5", "Neue Frage?", "neu")
+    private val imported = imported(keep, changeImported, renamedImported, fresh)
 
-    private val keepImported = card(importedId, "1", "Was ist ein AED?", "Defibrillator")
-    private val changeImported = card(importedId, "2", "Wie tief drücken?", "5-6 cm")
-    private val adHocImported = card(importedId, null, "eigene frage", "eigene Antwort")
-    private val fresh = card(importedId, "4", "Neue Frage?", "neu")
-    private val imported = deck(importedId, version = 2, keepImported, changeImported, adHocImported, fresh)
+    @Test
+    fun resultKeepsExistingIdOriginAndVersionButTakesTitleAndDescription() {
+        ImportStrategy.entries.forEach { strategy ->
+            val deck = mergeDeck(existing, imported, strategy).deck
+            assertThat(deck.id).isEqualTo(existing.id)
+            assertThat(deck.origin).isEqualTo(Deck.Origin.BUNDLED)
+            assertThat(deck.version).isEqualTo(1)
+            assertThat(deck.title).isEqualTo("Neu")
+            assertThat(deck.description).isEqualTo("neu beschrieben")
+        }
+    }
 
     @Test
     fun extendAddsOnlyUnknownCardsAndLeavesExistingUntouched() {
         val result = mergeDeck(existing, imported, ImportStrategy.EXTEND)
 
-        assertThat(result.deck.cards).containsExactly(keep, change, drop, adHoc, fresh.copy(deckId = existingId)).inOrder()
-        assertThat(result.deck.version).isEqualTo(1)
-        assertThat(result.summary).isEqualTo(MergeSummary(added = 1, unchanged = 4))
+        assertThat(result.deck.cards).containsExactly(keep, change, drop, renamed, fresh).inOrder()
+        assertThat(result.summary).isEqualTo(MergeSummary(added = 1, updated = 0, unchanged = 4, archived = 0, removed = 0))
         assertThat(result.discardsProgress).isFalse()
     }
 
     @Test
-    fun replaceSwapsTheDeckAndStatesThatProgressIsDiscarded() {
-        val result = mergeDeck(existing, imported, ImportStrategy.REPLACE)
+    fun extendRestoresArchivedCardsThatAreImportedAgain() {
+        val archivedMatch = drop.copy(archived = true)
+        val archivedOther = card("9", "Anderes?", "x").copy(archived = true)
 
-        assertThat(result.deck).isEqualTo(imported.copy(id = existingId, cards = imported.cards.map { it.copy(deckId = existingId) }))
-        assertThat(result.summary).isEqualTo(MergeSummary(added = 4, removed = 4))
-        assertThat(result.changes.filterIsInstance<Removed>().map { it.previous }).containsExactlyElementsIn(existing.cards)
+        val result = mergeDeck(deck(archivedMatch, archivedOther), imported(drop), ImportStrategy.EXTEND)
+
+        assertThat(result.changes).containsExactly(Updated(archivedMatch, drop), Unchanged(archivedOther)).inOrder()
+        assertThat(result.summary).isEqualTo(MergeSummary(added = 0, updated = 1, unchanged = 0, archived = 0, removed = 0))
+    }
+
+    @Test
+    fun replaceSwapsTheCardsAndStatesThatProgressIsDiscarded() {
+        val archived = card("9", "Archiviert?", "x").copy(archived = true)
+        val result = mergeDeck(deck(keep, archived), imported, ImportStrategy.REPLACE)
+
+        assertThat(result.deck.cards).isEqualTo(imported.cards)
+        assertThat(result.changes.filterIsInstance<Removed>().map { it.previous }).containsExactly(keep, archived)
+        assertThat(result.summary).isEqualTo(MergeSummary(added = 4, updated = 0, unchanged = 0, archived = 0, removed = 2))
         assertThat(result.discardsProgress).isTrue()
     }
 
     @Test
-    fun updateUpdatesChangedCardsKeepsIdentityAddsNewAndArchivesMissing() {
+    fun updateUpdatesChangedCardsAddsNewAndArchivesMissing() {
         val result = mergeDeck(existing, imported, ImportStrategy.UPDATE)
 
-        val updated = changeImported.copy(deckId = existingId)
         assertThat(result.changes)
             .containsExactly(
                 Unchanged(keep),
-                Updated(previous = change, result = updated),
-                Updated(adHoc, adHocImported.copy(deckId = existingId)),
-                Added(fresh.copy(deckId = existingId)),
+                Updated(previous = change, result = changeImported),
+                Updated(previous = renamed, result = renamedImported),
+                Added(fresh),
                 Archived(drop),
             ).inOrder()
         assertThat(result.deck.cards.last()).isEqualTo(drop.copy(archived = true))
-        assertThat(result.deck.version).isEqualTo(2)
-        assertThat(result.summary).isEqualTo(MergeSummary(added = 1, updated = 2, unchanged = 1, archived = 1))
+        assertThat(result.summary).isEqualTo(MergeSummary(added = 1, updated = 2, unchanged = 1, archived = 1, removed = 0))
         assertThat(result.discardsProgress).isFalse()
     }
 
     @Test
-    fun updateAssignsImportedIdToCardMatchedByQuestionAndReactivatesArchivedCards() {
-        val archived = card(existingId, null, "Frage?", "Antwort").copy(archived = true)
-        val withId = card(importedId, "9", "frage", "Antwort")
+    fun updateReactivatesArchivedCardsAndDoesNotCountStillArchivedOnes() {
+        val archivedMatch = drop.copy(archived = true)
+        val stillArchived = card("9", "Anderes?", "x").copy(archived = true)
 
-        val result = mergeDeck(deck(existingId, 1, archived), deck(importedId, 1, withId), ImportStrategy.UPDATE)
+        val result = mergeDeck(deck(archivedMatch, stillArchived), imported(drop), ImportStrategy.UPDATE)
 
-        assertThat(result.changes).containsExactly(Updated(archived, withId.copy(deckId = existingId)))
+        assertThat(result.changes).containsExactly(Updated(archivedMatch, drop), Unchanged(stillArchived)).inOrder()
+        assertThat(result.summary).isEqualTo(MergeSummary(added = 0, updated = 1, unchanged = 0, archived = 0, removed = 0))
     }
 
     @Test
-    fun updateLeavesAlreadyArchivedMissingCardsUnchanged() {
-        val archived = drop.copy(archived = true)
-        val result = mergeDeck(deck(existingId, 1, archived), deck(importedId, 1), ImportStrategy.UPDATE)
-        assertThat(result.changes).containsExactly(Unchanged(archived))
+    fun exactIdMatchesAreClaimedBeforeQuestionMatches() {
+        val target = card("1", "Frage?", "a")
+        val byQuestion = card("other", "Frage?", "b")
+        val byId = card("1", "Ganz anders?", "c")
+
+        val result = mergeDeck(deck(target), imported(byQuestion, byId), ImportStrategy.UPDATE)
+
+        assertThat(result.changes).containsExactly(Added(byQuestion), Updated(target, byId)).inOrder()
     }
 
     @Test
-    fun explicitIdMatchTakesPrecedenceOverEarlierQuestionMatch() {
-        val target = card(existingId, "1", "Frage?", "a")
-        val byQuestion = card(importedId, null, "Frage?", "b")
-        val byId = card(importedId, "1", "Frage?", "c")
+    fun eachExistingCardMatchesAtMostOnce() {
+        val target = card("1", "Frage?", "a")
+        val first = card("a", "Frage?", "a")
+        val second = card("b", "frage", "a")
 
-        val result = mergeDeck(deck(existingId, 1, target), deck(importedId, 1, byQuestion, byId), ImportStrategy.UPDATE)
+        val result = mergeDeck(deck(target), imported(first, second), ImportStrategy.UPDATE)
 
-        assertThat(result.changes)
-            .containsExactly(Added(byQuestion.copy(deckId = existingId)), Updated(target, byId.copy(deckId = existingId)))
-            .inOrder()
+        assertThat(result.changes).containsExactly(Updated(target, first), Added(second)).inOrder()
+    }
+
+    @Test
+    fun bundledDeckNeedsUpdateWhenMissingOrOutdated() {
+        assertThat(needsBundledUpdate(storedVersion = null, assetVersion = 1)).isTrue()
+        assertThat(needsBundledUpdate(storedVersion = 1, assetVersion = 2)).isTrue()
+        assertThat(needsBundledUpdate(storedVersion = 2, assetVersion = 2)).isFalse()
+        assertThat(needsBundledUpdate(storedVersion = 3, assetVersion = 2)).isFalse()
     }
 
     private fun card(
-        deck: DeckId,
-        id: String?,
+        id: String,
         question: String,
         answer: String,
-    ) = Card(id?.let(::CardId), deck, QuestionAnswer(question, answer))
+    ) = Card(CardId(id), QuestionAnswer(question, answer), Provenance.AUTHOR)
 
-    private fun deck(
-        id: DeckId,
-        version: Int,
-        vararg cards: Card,
-    ) = Deck(id, "San A v$version", "", version, Deck.Origin.BUNDLED, cards.toList())
+    private fun deck(vararg cards: Card) = Deck(DeckId("san-a"), "Alt", "", 1, Deck.Origin.BUNDLED, cards.toList())
+
+    private fun imported(vararg cards: Card) = ImportedDeck(DeckId("upload"), "Neu", "neu beschrieben", 7, cards.toList())
 }

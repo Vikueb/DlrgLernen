@@ -7,51 +7,53 @@ import de.vikueb.dlrglernen.domain.merge.CardChange.Unchanged
 import de.vikueb.dlrglernen.domain.merge.CardChange.Updated
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.ImportedDeck
 
 /**
- * Merges [imported] into [existing] according to [strategy]. The result always keeps the existing deck id;
- * EXTEND keeps the existing deck metadata, REPLACE and UPDATE take it from the import.
+ * Merges [imported] into [existing] according to [strategy]. The result keeps the id, origin and version of
+ * [existing] and takes title, description and cards from [imported].
  */
 fun mergeDeck(
     existing: Deck,
-    imported: Deck,
+    imported: ImportedDeck,
     strategy: ImportStrategy,
 ): MergeResult {
-    val incoming = imported.cards.map { it.copy(deckId = existing.id) }
     val changes =
         when (strategy) {
-            ImportStrategy.EXTEND -> extend(existing.cards, incoming)
-            ImportStrategy.REPLACE -> existing.cards.map(::Removed) + incoming.map(::Added)
-            ImportStrategy.UPDATE -> update(existing.cards, incoming)
+            ImportStrategy.EXTEND -> extend(existing.cards, imported.cards)
+            ImportStrategy.REPLACE -> existing.cards.map(::Removed) + imported.cards.map(::Added)
+            ImportStrategy.UPDATE -> update(existing.cards, imported.cards)
         }
-    val meta = if (strategy == ImportStrategy.EXTEND) existing else imported
-    return MergeResult(meta.copy(id = existing.id, cards = changes.mapNotNull { it.result }), changes)
+    val deck = existing.copy(title = imported.title, description = imported.description, cards = changes.mapNotNull { it.result })
+    return MergeResult(deck, changes)
 }
+
+/** Whether a bundled deck must be installed ([storedVersion] null) or updated from its asset. */
+fun needsBundledUpdate(
+    storedVersion: Int?,
+    assetVersion: Int,
+): Boolean = storedVersion == null || assetVersion > storedVersion
 
 private fun extend(
     existing: List<Card>,
-    incoming: List<Card>,
+    imported: List<Card>,
 ): List<CardChange> {
-    val matching = CardMatching(existing, incoming)
-    return existing.map(::Unchanged) + incoming.filterIndexed { i, _ -> matching.matches[i] == null }.map(::Added)
+    val matching = CardMatching(existing, imported)
+    val kept = existing.map { if (it.archived && it.id in matching.claimed) Updated(it, it.copy(archived = false)) else Unchanged(it) }
+    return kept + imported.zip(matching.matches).filter { it.second == null }.map { Added(it.first) }
 }
 
 private fun update(
     existing: List<Card>,
-    incoming: List<Card>,
+    imported: List<Card>,
 ): List<CardChange> {
-    val matching = CardMatching(existing, incoming)
-    val merged =
-        incoming.zip(matching.matches) { card, previous ->
-            if (previous == null) Added(card) else updated(previous, card)
-        }
-    return merged + matching.unmatched.map { if (it.archived) Unchanged(it) else Archived(it) }
+    val matching = CardMatching(existing, imported)
+    val merged = imported.zip(matching.matches) { card, previous -> previous?.let { changeOf(it, card) } ?: Added(card) }
+    val missing = existing.filterNot { it.id in matching.claimed }.map { if (it.archived) Unchanged(it) else Archived(it) }
+    return merged + missing
 }
 
-private fun updated(
+private fun changeOf(
     previous: Card,
-    card: Card,
-): CardChange {
-    val result = card.copy(id = card.id ?: previous.id)
-    return if (result == previous) Unchanged(previous) else Updated(previous, result)
-}
+    result: Card,
+): CardChange = if (previous == result) Unchanged(previous) else Updated(previous, result)

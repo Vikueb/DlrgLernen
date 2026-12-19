@@ -2,7 +2,10 @@ package de.vikueb.dlrglernen.domain.merge
 
 import de.vikueb.dlrglernen.domain.model.Card
 
-/** What a merge does to one card. Changes carrying a `previous` card refer to an existing card and its progress. */
+/**
+ * What a merge does to one card. A change carrying `previous` refers to a stored card: the repository finds it
+ * by `previous.id` (the result may carry a different id when it was matched by question).
+ */
 sealed interface CardChange {
     /** The card after the merge, or null if it is removed. */
     val result: Card?
@@ -11,7 +14,7 @@ sealed interface CardChange {
         override val result: Card,
     ) : CardChange
 
-    /** Content changed; the review progress of [previous] is kept. */
+    /** Content, id or archived flag changed; the review progress of [previous] is kept. */
     data class Updated(
         val previous: Card,
         override val result: Card,

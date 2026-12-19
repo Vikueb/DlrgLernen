@@ -7,11 +7,12 @@ package de.vikueb.dlrglernen.domain.model
 data class ContentFlag(
     val severity: Severity,
     val note: String,
+    val provenance: Provenance,
     val reference: String? = null,
 ) {
     init {
-        requireNotBlank(note, "flag note")
-        requireNotBlankIfPresent(reference, "flag reference")
+        TextField.FLAG_NOTE.requireValid(note)
+        reference?.let(TextField.FLAG_REFERENCE::requireValid)
     }
 
     enum class Severity { INFO, WARNING }
