@@ -2,6 +2,7 @@ package de.vikueb.dlrglernen.domain.session
 
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.ReviewState
+import java.time.Instant
 
 /** A card together with its scheduling state; [review] is null for a new card. */
 data class StudyItem(
@@ -9,20 +10,34 @@ data class StudyItem(
     val review: ReviewState?,
 )
 
-/** Per-day card counts, used both for limits and for what was already studied today. */
-data class DailyCounts(
+/** How many new cards and reviews (cards in [ReviewState.Phase.REVIEW]) may be studied per day. */
+data class DailyLimits(
     val newCards: Int = 20,
     val reviews: Int = 200,
+) {
+    init {
+        require(newCards >= 0 && reviews >= 0) { "daily limits must not be negative" }
+    }
+}
+
+/** How many new cards and reviews were already studied today. */
+data class DailyCounts(
+    val newCards: Int = 0,
+    val reviews: Int = 0,
 ) {
     init {
         require(newCards >= 0 && reviews >= 0) { "daily counts must not be negative" }
     }
 }
 
-/** Cards to study now: due reviews (including (re)learning steps) first, then new cards. */
+/**
+ * Cards to study now: [due] cards (reviews and (re)learning steps) first, then [newCards].
+ * [nextDue] is the earliest time a further card becomes due, or null if none is scheduled.
+ */
 data class StudySession(
-    val reviews: List<StudyItem>,
+    val due: List<StudyItem>,
     val newCards: List<StudyItem>,
+    val nextDue: Instant?,
 ) {
-    val items: List<StudyItem> get() = reviews + newCards
+    val items: List<StudyItem> get() = due + newCards
 }
