@@ -3,8 +3,8 @@ package de.vikueb.dlrglernen.data.repository
 import de.vikueb.dlrglernen.data.db.ChatMessageEntity
 import de.vikueb.dlrglernen.data.db.DlrgDatabase
 import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.DeckId
-import de.vikueb.dlrglernen.domain.repository.ChatMessage
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
