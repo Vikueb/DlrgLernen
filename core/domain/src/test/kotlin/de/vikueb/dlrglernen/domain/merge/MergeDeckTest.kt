@@ -28,15 +28,30 @@ class MergeDeckTest {
     private val imported = imported(keep, changeImported, renamedImported, fresh)
 
     @Test
-    fun resultKeepsExistingIdOriginAndVersionButTakesTitleAndDescription() {
+    fun resultAlwaysKeepsExistingIdOriginAndVersion() {
         ImportStrategy.entries.forEach { strategy ->
             val deck = mergeDeck(existing, imported, strategy).deck
             assertThat(deck.id).isEqualTo(existing.id)
             assertThat(deck.origin).isEqualTo(Deck.Origin.BUNDLED)
             assertThat(deck.version).isEqualTo(1)
+        }
+    }
+
+    @Test
+    fun replaceAndUpdateTakeTitleAndDescriptionFromImport() {
+        listOf(ImportStrategy.REPLACE, ImportStrategy.UPDATE).forEach { strategy ->
+            val deck = mergeDeck(existing, imported, strategy).deck
             assertThat(deck.title).isEqualTo("Neu")
             assertThat(deck.description).isEqualTo("neu beschrieben")
         }
+    }
+
+    @Test
+    fun extendKeepsExistingTitleAndDescription() {
+        val deck = mergeDeck(existing, imported, ImportStrategy.EXTEND).deck
+
+        assertThat(deck.title).isEqualTo(existing.title)
+        assertThat(deck.description).isEqualTo(existing.description)
     }
 
     @Test

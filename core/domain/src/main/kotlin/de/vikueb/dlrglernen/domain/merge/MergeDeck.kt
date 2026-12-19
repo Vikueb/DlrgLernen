@@ -10,8 +10,8 @@ import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.ImportedDeck
 
 /**
- * Merges [imported] into [existing] according to [strategy]. The result keeps the id, origin and version of
- * [existing] and takes title, description and cards from [imported].
+ * Merges [imported] into [existing] according to [strategy]. The result always keeps the id, origin and version of
+ * [existing]; REPLACE and UPDATE also take title and description from [imported], EXTEND leaves them untouched.
  */
 fun mergeDeck(
     existing: Deck,
@@ -24,7 +24,13 @@ fun mergeDeck(
             ImportStrategy.REPLACE -> existing.cards.map(::Removed) + imported.cards.map(::Added)
             ImportStrategy.UPDATE -> update(existing.cards, imported.cards)
         }
-    val deck = existing.copy(title = imported.title, description = imported.description, cards = changes.mapNotNull { it.result })
+    val cards = changes.mapNotNull { it.result }
+    val deck =
+        if (strategy == ImportStrategy.EXTEND) {
+            existing.copy(cards = cards)
+        } else {
+            existing.copy(title = imported.title, description = imported.description, cards = cards)
+        }
     return MergeResult(deck, changes)
 }
 
