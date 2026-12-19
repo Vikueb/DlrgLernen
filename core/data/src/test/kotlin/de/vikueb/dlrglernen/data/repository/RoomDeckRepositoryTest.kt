@@ -1,0 +1,157 @@
+package de.vikueb.dlrglernen.data.repository
+
+import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.data.NOW
+import de.vikueb.dlrglernen.data.deck
+import de.vikueb.dlrglernen.data.firstReview
+import de.vikueb.dlrglernen.data.inMemoryDatabase
+import de.vikueb.dlrglernen.data.qa
+import de.vikueb.dlrglernen.data.rowCount
+import de.vikueb.dlrglernen.domain.merge.ImportStrategy
+import de.vikueb.dlrglernen.domain.merge.mergeDeck
+import de.vikueb.dlrglernen.domain.model.Card
+import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.ContentFlag
+import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.ImportedDeck
+import de.vikueb.dlrglernen.domain.model.MultipleChoice
+import de.vikueb.dlrglernen.domain.model.Provenance
+import de.vikueb.dlrglernen.domain.repository.ChatMessage
+import de.vikueb.dlrglernen.domain.repository.DeckSummary
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.time.Clock
+import java.time.Duration
+import java.time.ZoneOffset
+
+@RunWith(RobolectricTestRunner::class)
+class RoomDeckRepositoryTest {
+    private val db = inMemoryDatabase()
+    private val decks = RoomDeckRepository(db)
+    private val reviews = RoomReviewRepository(db)
+    private val chats = RoomChatRepository(db, Clock.fixed(NOW, ZoneOffset.UTC))
+    private val sanA = DeckId("san-a")
+
+    @After
+    fun closeDb() = db.close()
+
+    @Test
+    fun storesAndLoadsADeckWithAllCardFieldsInOrder() =
+        runTest {
+            val mc =
+                Card(
+                    id = CardId("mc"),
+                    content = MultipleChoice("Notruf?", listOf("110", "112"), setOf(1), "EU-weit"),
+                    provenance = Provenance.AI,
+                    sourceReference = "Kap. 1",
+                    tags = listOf("Notruf"),
+                    contentFlags = listOf(ContentFlag(ContentFlag.Severity.INFO, "Hinweis", Provenance.AI, "ERC")),
+                    archived = true,
+                )
+            val stored = deck(qa("2"), mc, qa("1"), origin = Deck.Origin.USER, version = 3).copy(description = "Beschreibung")
+
+            decks.create(stored)
+
+            assertThat(decks.deck(sanA)).isEqualTo(stored)
+        }
+
+    @Test
+    fun returnsNullForAnUnknownDeck() =
+        runTest {
+            assertThat(decks.deck(DeckId("unknown"))).isNull()
+        }
+
+    @Test
+    fun refusesToCreateADeckTwice() =
+        runTest {
+            decks.create(deck(qa("1")))
+
+            assertThat(runCatching { decks.create(deck(qa("2"))) }.isFailure).isTrue()
+            assertThat(decks.deck(sanA)?.cards).containsExactly(qa("1"))
+        }
+
+    @Test
+    fun summarizesActiveNewAndDueCardsOrderedByTitle() =
+        runTest {
+            decks.create(deck(qa("due"), qa("later"), qa("new"), qa("archived").copy(archived = true)))
+            decks.create(deck(id = "empty", title = "Anfang"))
+            reviews.saveReview(sanA, CardId("due"), firstReview(at = NOW - Duration.ofDays(1)))
+            reviews.saveReview(sanA, CardId("later"), firstReview())
+
+            assertThat(decks.observeSummaries(NOW).first())
+                .containsExactly(
+                    DeckSummary(DeckId("empty"), "Anfang", "", Deck.Origin.BUNDLED, 1, cardCount = 0, newCount = 0, dueCount = 0),
+                    DeckSummary(sanA, "San A", "", Deck.Origin.BUNDLED, 1, cardCount = 3, newCount = 1, dueCount = 1),
+                ).inOrder()
+        }
+
+    @Test
+    fun updateMergeKeepsProgressAndChatOfMatchedCardsAndArchivesMissingOnes() =
+        runTest {
+            val existing = deck(qa("1", answer = "alt"), qa("old-2", question = "Eigene Frage?"), qa("3"))
+            decks.create(existing)
+            reviews.saveReview(sanA, CardId("old-2"), firstReview())
+            reviews.saveReview(sanA, CardId("3"), firstReview())
+            chats.append(sanA, CardId("old-2"), ChatMessage.Role.USER, "Warum?")
+            val imported = ImportedDeck(sanA, "San A neu", "neu", 2, listOf(qa("new"), qa("new-2", question = "eigene frage"), qa("1")))
+            val result = mergeDeck(existing, imported, ImportStrategy.UPDATE).let { it.copy(deck = it.deck.copy(version = 2)) }
+
+            decks.applyMerge(sanA, result)
+
+            assertThat(decks.deck(sanA)).isEqualTo(result.deck)
+            val states = reviews.studyItems(sanA).associate { it.card.id.value to it.review }
+            assertThat(states.keys).containsExactly("new", "new-2", "1").inOrder()
+            assertThat(states["new-2"]).isNotNull()
+            assertThat(chats.observe(sanA, CardId("new-2")).first().map { it.text }).containsExactly("Warum?")
+            decks.applyMerge(sanA, mergeDeck(result.deck, imported.copy(cards = imported.cards + qa("3")), ImportStrategy.UPDATE))
+            assertThat(reviews.studyItems(sanA).single { it.card.id.value == "3" }.review).isNotNull()
+        }
+
+    @Test
+    fun replaceMergeDeletesOldCardsWithTheirProgress() =
+        runTest {
+            val existing = deck(qa("1"), qa("2"))
+            decks.create(existing)
+            reviews.saveReview(sanA, CardId("1"), firstReview())
+            chats.append(sanA, CardId("1"), ChatMessage.Role.USER, "Frage")
+            val imported = ImportedDeck(sanA, "San A", "", 1, listOf(qa("1"), qa("3")))
+
+            decks.applyMerge(sanA, mergeDeck(existing, imported, ImportStrategy.REPLACE))
+
+            assertThat(decks.deck(sanA)?.cards).containsExactly(qa("1"), qa("3")).inOrder()
+            assertThat(reviews.studyItems(sanA).map { it.review }).containsExactly(null, null)
+            assertNoProgressOrChatsLeft()
+        }
+
+    @Test
+    fun refusesToApplyAMergeOfAnotherOrMissingDeck() =
+        runTest {
+            val other = deck(qa("1"), id = "other")
+            val result = mergeDeck(other, ImportedDeck(other.id, "x", "", 1, emptyList()), ImportStrategy.EXTEND)
+
+            assertThat(runCatching { decks.applyMerge(sanA, result) }.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
+            assertThat(runCatching { decks.applyMerge(other.id, result) }.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
+        }
+
+    @Test
+    fun deletesADeckWithItsCardsProgressAndChats() =
+        runTest {
+            decks.create(deck(qa("1")))
+            reviews.saveReview(sanA, CardId("1"), firstReview())
+            chats.append(sanA, CardId("1"), ChatMessage.Role.USER, "Frage")
+
+            decks.delete(sanA)
+
+            assertThat(decks.deck(sanA)).isNull()
+            assertThat(db.rowCount("cards")).isEqualTo(0)
+            assertNoProgressOrChatsLeft()
+        }
+
+    private fun assertNoProgressOrChatsLeft() =
+        listOf("review_states", "review_logs", "chat_messages").forEach { assertThat(db.rowCount(it)).isEqualTo(0) }
+}

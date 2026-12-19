@@ -33,13 +33,4 @@ internal object DatabaseModule {
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
             .build()
     }
-
-    @Provides
-    fun deckDao(database: DlrgDatabase) = database.deckDao()
-
-    @Provides
-    fun reviewDao(database: DlrgDatabase) = database.reviewDao()
-
-    @Provides
-    fun chatDao(database: DlrgDatabase) = database.chatDao()
 }
