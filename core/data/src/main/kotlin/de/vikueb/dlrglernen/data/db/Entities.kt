@@ -5,12 +5,12 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import de.vikueb.dlrglernen.domain.model.CardContent
+import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.Rating
 import de.vikueb.dlrglernen.domain.model.ReviewState
-import de.vikueb.dlrglernen.domain.repository.ChatMessage
 import java.time.Instant
 
 @Entity(tableName = "decks")

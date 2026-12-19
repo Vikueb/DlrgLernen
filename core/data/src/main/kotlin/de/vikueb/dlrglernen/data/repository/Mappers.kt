@@ -8,12 +8,12 @@ import de.vikueb.dlrglernen.data.db.ReviewLogEntity
 import de.vikueb.dlrglernen.data.db.ReviewStateEntity
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.DeckSummary
 import de.vikueb.dlrglernen.domain.model.ReviewLog
 import de.vikueb.dlrglernen.domain.model.ReviewState
-import de.vikueb.dlrglernen.domain.repository.ChatMessage
-import de.vikueb.dlrglernen.domain.repository.DeckSummary
 
 /** Row id of a card that is not stored yet; Room assigns one on insert. */
 internal const val NEW_ROW = 0L

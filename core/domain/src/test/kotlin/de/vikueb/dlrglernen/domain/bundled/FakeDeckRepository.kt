@@ -3,8 +3,8 @@ package de.vikueb.dlrglernen.domain.bundled
 import de.vikueb.dlrglernen.domain.merge.MergeResult
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.DeckSummary
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
-import de.vikueb.dlrglernen.domain.repository.DeckSummary
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map

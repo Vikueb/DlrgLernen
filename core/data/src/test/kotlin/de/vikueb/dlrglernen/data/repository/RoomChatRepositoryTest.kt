@@ -7,9 +7,9 @@ import de.vikueb.dlrglernen.data.deck
 import de.vikueb.dlrglernen.data.inMemoryDatabase
 import de.vikueb.dlrglernen.data.qa
 import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.ChatMessage
+import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
 import de.vikueb.dlrglernen.domain.model.DeckId
-import de.vikueb.dlrglernen.domain.repository.ChatMessage
-import de.vikueb.dlrglernen.domain.repository.ChatMessage.Role
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After

@@ -3,20 +3,9 @@ package de.vikueb.dlrglernen.domain.repository
 import de.vikueb.dlrglernen.domain.merge.MergeResult
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.DeckSummary
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
-
-/** Overview of a stored deck without its cards. Counts cover active (non-archived) cards only. */
-data class DeckSummary(
-    val id: DeckId,
-    val title: String,
-    val description: String,
-    val origin: Deck.Origin,
-    val version: Int,
-    val cardCount: Int,
-    val newCount: Int,
-    val dueCount: Int,
-)
 
 interface DeckRepository {
     /** All decks ordered by title; [DeckSummary.dueCount] counts cards due at [now]. */
