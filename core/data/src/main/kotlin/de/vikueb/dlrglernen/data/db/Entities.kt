@@ -61,14 +61,20 @@ internal data class ReviewStateEntity(
     val step: Int,
 )
 
+/**
+ * One review. The history outlives the card (its row reference becomes null) and the deck (no foreign key on
+ * [deckId]), so statistics and streaks survive removals; [cardId] keeps the card id at review time.
+ */
 @Entity(
     tableName = "review_logs",
-    foreignKeys = [ForeignKey(CardEntity::class, ["rowId"], ["cardRowId"], onDelete = ForeignKey.CASCADE)],
-    indices = [Index("cardRowId")],
+    foreignKeys = [ForeignKey(CardEntity::class, ["rowId"], ["cardRowId"], onDelete = ForeignKey.SET_NULL)],
+    indices = [Index("cardRowId"), Index("deckId", "reviewedAt"), Index("reviewedAt")],
 )
 internal data class ReviewLogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val cardRowId: Long,
+    val deckId: String,
+    val cardRowId: Long?,
+    val cardId: String,
     val rating: Rating,
     val reviewedAt: Instant,
     val previousPhase: ReviewState.Phase?,

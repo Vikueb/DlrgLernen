@@ -153,5 +153,5 @@ class RoomDeckRepositoryTest {
         }
 
     private fun assertNoProgressOrChatsLeft() =
-        listOf("review_states", "review_logs", "chat_messages").forEach { assertThat(db.rowCount(it)).isEqualTo(0) }
+        listOf("review_states", "chat_messages").forEach { assertThat(db.rowCount(it)).isEqualTo(0) }
 }

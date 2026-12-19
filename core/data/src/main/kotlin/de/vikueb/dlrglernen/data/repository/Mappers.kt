@@ -37,14 +37,21 @@ internal fun ReviewState.toEntity(cardRowId: Long) =
 
 internal fun ReviewStateEntity.toDomain() = ReviewState(phase, stability, difficulty, due, lastReview, reps, lapses, step)
 
-internal fun ReviewLog.toEntity(cardRowId: Long) =
-    ReviewLogEntity(
-        cardRowId = cardRowId,
-        rating = rating,
-        reviewedAt = reviewedAt,
-        previousPhase = previousPhase,
-        previousDue = previousDue,
-        elapsedDays = elapsedDays,
-    )
+internal fun ReviewLog.toEntity(
+    deckId: DeckId,
+    cardId: CardId,
+    cardRowId: Long,
+) = ReviewLogEntity(
+    deckId = deckId.value,
+    cardRowId = cardRowId,
+    cardId = cardId.value,
+    rating = rating,
+    reviewedAt = reviewedAt,
+    previousPhase = previousPhase,
+    previousDue = previousDue,
+    elapsedDays = elapsedDays,
+)
+
+internal fun ReviewLogEntity.toDomain() = ReviewLog(rating, reviewedAt, previousPhase, previousDue, elapsedDays)
 
 internal fun ChatMessageEntity.toDomain() = ChatMessage(role, text, createdAt)
