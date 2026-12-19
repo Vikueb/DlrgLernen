@@ -136,6 +136,22 @@ class MergeDeckTest {
     }
 
     @Test
+    fun resultTakesAGivenVersion() {
+        ImportStrategy.entries.forEach { strategy ->
+            assertThat(mergeDeck(existing, imported, strategy, version = 7).deck.version).isEqualTo(7)
+        }
+    }
+
+    @Test
+    fun updateArchivesOnlyMissingCardsAllowedByThePredicate() {
+        val userCard = card("u", "Eigene?", "meins").copy(provenance = Provenance.USER)
+
+        val result = mergeDeck(deck(keep, drop, userCard), imported(keep), ImportStrategy.UPDATE) { it.provenance == Provenance.AUTHOR }
+
+        assertThat(result.changes).containsExactly(Unchanged(keep), Archived(drop), Unchanged(userCard)).inOrder()
+    }
+
+    @Test
     fun bundledDeckNeedsUpdateWhenMissingOrOutdated() {
         assertThat(needsBundledUpdate(storedVersion = null, assetVersion = 1)).isTrue()
         assertThat(needsBundledUpdate(storedVersion = 1, assetVersion = 2)).isTrue()
