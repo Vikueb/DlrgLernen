@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.security.GeneralSecurityException
 
 /** Stores the user's API key encrypted at rest. */
 interface SecretStore {
@@ -59,7 +58,7 @@ class DataStoreSecretStore(
     private fun decrypt(ciphertext: ByteArray): String? =
         try {
             encryptor.decrypt(ciphertext, ASSOCIATED_DATA).decodeToString()
-        } catch (_: GeneralSecurityException) {
+        } catch (_: UndecryptableException) {
             null
         }
 

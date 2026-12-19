@@ -3,7 +3,7 @@ package de.vikueb.dlrglernen.security
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertThrows
 import org.junit.Test
-import java.security.GeneralSecurityException
+import java.security.KeyStoreException
 
 class TinkEncryptorTest {
     private val encryptor = testEncryptor()
@@ -30,7 +30,7 @@ class TinkEncryptorTest {
     fun rejectsOtherAssociatedData() {
         val ciphertext = encryptor.encrypt(plaintext, associatedData)
 
-        assertThrows(GeneralSecurityException::class.java) { encryptor.decrypt(ciphertext, "other".toByteArray()) }
+        assertThrows(UndecryptableException::class.java) { encryptor.decrypt(ciphertext, "other".toByteArray()) }
     }
 
     @Test
@@ -38,13 +38,20 @@ class TinkEncryptorTest {
         val ciphertext = encryptor.encrypt(plaintext, associatedData)
         ciphertext[ciphertext.lastIndex] = (ciphertext.last() + 1).toByte()
 
-        assertThrows(GeneralSecurityException::class.java) { encryptor.decrypt(ciphertext, associatedData) }
+        assertThrows(UndecryptableException::class.java) { encryptor.decrypt(ciphertext, associatedData) }
     }
 
     @Test
     fun rejectsCiphertextOfAnotherKey() {
         val ciphertext = testEncryptor().encrypt(plaintext, associatedData)
 
-        assertThrows(GeneralSecurityException::class.java) { encryptor.decrypt(ciphertext, associatedData) }
+        assertThrows(UndecryptableException::class.java) { encryptor.decrypt(ciphertext, associatedData) }
+    }
+
+    @Test
+    fun passesKeyLoadingFailuresThroughUnwrapped() {
+        val failing = TinkEncryptor { throw KeyStoreException("keystore busy") }
+
+        assertThrows(KeyStoreException::class.java) { failing.decrypt(byteArrayOf(1), associatedData) }
     }
 }

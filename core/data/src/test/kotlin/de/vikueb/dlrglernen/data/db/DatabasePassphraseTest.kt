@@ -1,61 +1,108 @@
 package de.vikueb.dlrglernen.data.db
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.data.FakeEncryptor
+import de.vikueb.dlrglernen.security.KeyLoss
+import de.vikueb.dlrglernen.security.PreferencesKeyLossSignal
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import java.io.File
+import java.security.KeyStoreException
+import java.util.Collections
 
+@RunWith(RobolectricTestRunner::class)
 class DatabasePassphraseTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val file get() = File(folder.root, "db.key")
-    private var resets = 0
+    private val keyFile get() = File(folder.root, "db.key")
+    private val databaseFile get() = File(folder.root, "dlrg.db")
+    private val keyLoss =
+        PreferencesKeyLossSignal(ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("loss", Context.MODE_PRIVATE))
+    private var deletes = 0
+    private var deleteSucceeds = true
 
-    private fun obtain(encryptor: FakeEncryptor = FakeEncryptor()) = DatabasePassphrase(file, encryptor).obtain { resets++ }
+    private fun obtain(encryptor: FakeEncryptor = FakeEncryptor()) =
+        DatabasePassphrase(keyFile, databaseFile, encryptor, keyLoss) {
+            deletes++
+            databaseFile.delete() && deleteSucceeds
+        }.obtain()
+
+    private fun createDatabase() = databaseFile.writeText("encrypted pages")
 
     @Test
-    fun createsA32BytePassphraseAndResetsTheDatabaseOnFirstStart() {
-        val passphrase = obtain()
+    fun createsARandomRawKeySilentlyOnFirstStart() {
+        val key = obtain().decodeToString()
 
-        assertThat(passphrase.size).isEqualTo(32)
-        assertThat(resets).isEqualTo(1)
+        assertThat(key).matches("x'[0-9a-f]{64}'")
+        assertThat(deletes).isEqualTo(0)
+        assertThat(keyLoss.losses.value).isEmpty()
+        keyFile.delete()
+        assertThat(obtain().decodeToString()).isNotEqualTo(key)
     }
 
     @Test
-    fun returnsTheSamePassphraseLater() {
+    fun returnsTheSameKeyLater() {
         val first = obtain()
+        createDatabase()
 
         assertThat(obtain()).isEqualTo(first)
-        assertThat(resets).isEqualTo(1)
+        assertThat(deletes).isEqualTo(0)
     }
 
     @Test
     fun storesOnlyCiphertext() {
-        val passphrase = obtain()
+        val rawKey = obtain().decodeToString().removeSurrounding("x'", "'").hexToByteArray()
 
-        assertThat(file.readBytes()).isNotEqualTo(passphrase)
-        assertThat(FakeEncryptor().decrypt(file.readBytes(), "db_passphrase".toByteArray())).isEqualTo(passphrase)
+        assertThat(Collections.indexOfSubList(keyFile.readBytes().toList(), rawKey.toList())).isEqualTo(-1)
     }
 
     @Test
-    fun replacesAnUndecryptablePassphraseAndResetsTheDatabase() {
+    fun resetsTheDatabaseAndSignalsWhenTheKeyFileCannotBeDecrypted() {
         val first = obtain()
+        createDatabase()
 
         val second = obtain(FakeEncryptor(key = 2))
 
         assertThat(second).isNotEqualTo(first)
-        assertThat(resets).isEqualTo(2)
+        assertThat(databaseFile.exists()).isFalse()
+        assertThat(keyLoss.losses.value).containsExactly(KeyLoss.DATABASE)
         assertThat(obtain(FakeEncryptor(key = 2))).isEqualTo(second)
     }
 
     @Test
-    fun generatesRandomPassphrases() {
-        val first = obtain()
-        file.delete()
+    fun resetsTheDatabaseAndSignalsWhenTheKeyFileIsMissing() {
+        createDatabase()
 
-        assertThat(obtain()).isNotEqualTo(first)
+        obtain()
+
+        assertThat(deletes).isEqualTo(1)
+        assertThat(keyLoss.losses.value).containsExactly(KeyLoss.DATABASE)
+    }
+
+    @Test
+    fun failsIfTheLostDatabaseCannotBeDeleted() {
+        createDatabase()
+        deleteSucceeds = false
+
+        assertThat(runCatching { obtain() }.isFailure).isTrue()
+        assertThat(keyFile.exists()).isFalse()
+    }
+
+    @Test
+    fun keepsKeyAndDatabaseOnOtherErrors() {
+        val first = obtain()
+        createDatabase()
+        val unavailable = FakeEncryptor().apply { failure = KeyStoreException("busy") }
+
+        assertThat(runCatching { obtain(unavailable) }.exceptionOrNull()).isInstanceOf(KeyStoreException::class.java)
+        assertThat(databaseFile.exists()).isTrue()
+        assertThat(keyLoss.losses.value).isEmpty()
+        assertThat(obtain()).isEqualTo(first)
     }
 }
