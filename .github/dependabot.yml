@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Hilt/Room cannot read Kotlin 2.5 metadata yet; lift once they support it.
+      - dependency-name: "org.jetbrains.kotlin*"
+        versions: [">= 2.5.0"]
     groups:
       androidx:
         patterns: ["androidx.*"]
