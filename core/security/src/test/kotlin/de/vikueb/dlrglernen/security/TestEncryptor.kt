@@ -6,10 +6,14 @@ import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.aead.PredefinedAeadParameters
 
-/** A [TinkEncryptor] with a fresh in-memory keyset: the Android Keystore is not available in unit tests. */
-fun testEncryptor(): TinkEncryptor {
+/** A fresh AES256-GCM key in memory: the Android Keystore is not available in unit tests. */
+fun inMemoryAead(): Aead {
     AeadConfig.register()
     val configuration = RegistryConfiguration.get()
-    val aead = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM, configuration).getPrimitive(configuration, Aead::class.java)
-    return TinkEncryptor(aead)
+    return KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM, configuration).getPrimitive(configuration, Aead::class.java)
+}
+
+fun testEncryptor(): TinkEncryptor {
+    val aead = inMemoryAead()
+    return TinkEncryptor { aead }
 }
