@@ -20,5 +20,6 @@ dependencies {
     ksp(libs.room.compiler)
     implementation(libs.sqlcipher)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.timber)
     testImplementation(libs.room.testing)
 }
