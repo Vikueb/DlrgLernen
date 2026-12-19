@@ -58,6 +58,17 @@ class SyncBundledDecksTest {
         }
 
     @Test
+    fun anUpdateKeepsCardsTheUserAddedToABundledDeck() =
+        runTest {
+            val userCard = card("mine", "eigene").copy(provenance = Provenance.USER)
+            val decks = FakeDeckRepository(bundled(version = 1, card("1", "a"), userCard))
+
+            sync(decks, file("san-a.json", version = 2, "1" to "a"))
+
+            assertThat(decks.deck(sanA)?.activeCards).containsExactly(card("1", "a"), userCard).inOrder()
+        }
+
+    @Test
     fun neverTouchesAUserDeckWithTheSameId() =
         runTest {
             val userDeck = bundled(version = 1, card("1", "mine")).copy(origin = Deck.Origin.USER)

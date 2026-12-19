@@ -8,6 +8,7 @@ import de.vikueb.dlrglernen.domain.merge.needsBundledUpdate
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.ImportedDeck
+import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 
 /** A deck file shipped with the app; [name] identifies it in reports. */
@@ -31,7 +32,7 @@ data class BundledDeckSyncReport(
 
 /**
  * Installs bundled decks missing from [decks] and updates stored ones whose bundled version is newer (strategy
- * UPDATE: progress is kept, cards missing from the asset are archived). A USER deck with the same id is never
+ * UPDATE: progress is kept, author cards missing from the asset are archived, cards the user added stay). A USER deck with the same id is never
  * touched. An invalid file is a programming error: with [failOnInvalidFile] (debug builds, tests) it throws before
  * anything is written, otherwise it is skipped and reported.
  */
@@ -76,8 +77,8 @@ class SyncBundledDecks(
             }
 
             else -> {
-                val merged = mergeDeck(stored, asset, ImportStrategy.UPDATE)
-                decks.applyMerge(stored.id, merged.copy(deck = merged.deck.copy(version = asset.version)))
+                val merged = mergeDeck(stored, asset, ImportStrategy.UPDATE, asset.version) { it.provenance == Provenance.AUTHOR }
+                decks.applyMerge(stored.id, merged)
                 Outcome.UPDATED
             }
         }
