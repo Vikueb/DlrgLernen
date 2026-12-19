@@ -167,6 +167,15 @@ class DeckFormatTest {
     }
 
     @Test
+    fun deeplyNestedInputFailsGracefully() {
+        val depth = 100_000
+        assertThat(errorsOf("[".repeat(depth) + "]".repeat(depth))).isNotEmpty()
+        assertThat(
+            errorsOf(validJson.replace("\"version\": 3", "\"version\": 3, \"x\": ${"[".repeat(depth) + "]".repeat(depth)}")),
+        ).isNotEmpty()
+    }
+
+    @Test
     fun capsNumberOfReportedErrors() {
         val cards = List(150) { """{ "type": "qa", "question": " ", "answer": "a" }""" }.joinToString(",")
         val json = """{ "formatVersion": 1, "deck": { "id": "d", "title": "t", "version": 1 }, "cards": [$cards] }"""

@@ -48,16 +48,16 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 
 ## Phase 1 – Domäne (reines Kotlin, 100 % TDD)
 
-- [ ] 1.1 Modelle: `Deck`, `Card` (Frage/Antwort, Multiple Choice), `CardId` (stabiler Schlüssel),
+- [~] 1.1 Modelle: `Deck`, `Card` (Frage/Antwort, Multiple Choice), `CardId` (stabiler Schlüssel),
       `ReviewState`, `ContentFlag` (Hinweis „nicht mehr aktueller Stand“ + Begründung + Quelle)
-- [ ] 1.2 FSRS-Scheduler (Rating Again/Hard/Good/Easy → nächstes Fälligkeitsdatum, Stabilität, Schwierigkeit)
-- [ ] 1.3 Lernsitzung: Auswahl fälliger/neuer Karten, Tageslimits, Reihenfolge
-- [ ] 1.4 Import-Merge-Strategien als reine Funktionen:
+- [~] 1.2 FSRS-Scheduler (Rating Again/Hard/Good/Easy → nächstes Fälligkeitsdatum, Stabilität, Schwierigkeit)
+- [~] 1.3 Lernsitzung: Auswahl fälliger/neuer Karten, Tageslimits, Reihenfolge
+- [~] 1.4 Import-Merge-Strategien als reine Funktionen:
       - **Erweitern**: neue Karten hinzufügen, bestehende unverändert
       - **Ersetzen**: Deck komplett ersetzen (Lernfortschritt verworfen, explizite Warnung)
       - **Updaten**: Abgleich über stabilen Schlüssel → geänderte Inhalte aktualisieren (Fortschritt bleibt),
         neue hinzufügen, entfallene Karten archivieren
-- [ ] 1.5 Deck-Format (JSON, versioniert) + Schema + Parser mit Validierung
+- [~] 1.5 Deck-Format (JSON, versioniert) + Schema + Parser mit Validierung
 
 ## Phase 2 – Persistenz & Sicherheit
 
