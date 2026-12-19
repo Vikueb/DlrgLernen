@@ -31,6 +31,7 @@ internal fun Project.configureAndroid(android: CommonExtension) {
         compileSdk = BuildConfig.COMPILE_SDK
         compileSdkMinor = BuildConfig.COMPILE_SDK_MINOR
         defaultConfig.minSdk = BuildConfig.MIN_SDK
+        defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         compileOptions.sourceCompatibility = BuildConfig.javaVersion
         compileOptions.targetCompatibility = BuildConfig.javaVersion
         testOptions.unitTests.isIncludeAndroidResources = true
@@ -44,6 +45,10 @@ internal fun Project.configureAndroid(android: CommonExtension) {
     dependencies {
         add("testImplementation", lib("robolectric"))
         add("testImplementation", lib("androidx-test-core"))
+        // Instrumented tests are run on an emulator on demand (not in CI).
+        listOf("androidx-test-runner", "androidx-test-ext-junit", "androidx-test-core", "truth").forEach {
+            add("androidTestImplementation", lib(it))
+        }
     }
 }
 

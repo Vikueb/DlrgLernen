@@ -46,7 +46,7 @@ kover.reports {
         packages("hilt_aggregated_deps", "dagger.hilt.internal.*")
         annotatedBy("androidx.compose.ui.tooling.preview.Preview", "dagger.Module")
         // Needs the Android Keystore, which Robolectric lacks; the logic on top is tested with in-memory keysets.
-        classes("*.KeystoreAead")
+        classes("*.AndroidKeystoreMasterKey")
     }
     verify.rule { minBound(80) }
 }
