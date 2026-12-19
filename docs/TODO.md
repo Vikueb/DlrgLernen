@@ -1,0 +1,105 @@
+# DLRG Lernen – Umsetzungsplan
+
+Status-Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt (mit grüner CI)
+
+Vorgehen pro Feature (siehe `CLAUDE.md`): PM schneidet Feature → Designer (bei UI) →
+Developer (TDD: Test rot → grün → refactor) → Tester (Lücken/Edge Cases) →
+Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Commit, Push, CI grün.
+
+## Architektur-Entscheidungen
+
+- **Kotlin, Jetpack Compose, Material 3**, Single-Activity, Navigation Compose (type-safe routes).
+- **Module**: `:app` (UI, DI, Navigation) · `:core:domain` (reines Kotlin: Modelle, FSRS, Merge-Logik, Use Cases) ·
+  `:core:data` (Room + SQLCipher, Repositories, Asset-Decks) · `:core:ai` (Anthropic-Java-SDK, Prompts, Parsing) ·
+  `:core:security` (Keystore, Secret-Storage).
+- **DI**: Hilt. **Async**: Coroutines/Flow. **Serialisierung**: kotlinx.serialization.
+- **AI**: BYOK – jeder Nutzer hinterlegt seinen eigenen Anthropic-API-Key. Direktaufruf der Messages-API via
+  offiziellem `com.anthropic:anthropic-java` SDK. Default-Modell `claude-opus-5-5`, in Einstellungen wählbar
+  (Opus 5.5 / Sonnet 5.5 / Haiku 5.5). Streaming für Chat, Structured Outputs für Kartengenerierung,
+  PDFs werden als `document`-Block direkt übergeben (kein lokales PDF-Parsing nötig).
+- **Lernalgorithmus**: FSRS (aktuelle Version), rein in `:core:domain`, vollständig unit-getestet.
+- **Mitgelieferte Datensätze**: versionierte JSON-Dateien unter `app/src/main/assets/decks/`, erzeugt aus
+  den Lehrgangsmaterialien in diesem Repo (`<Lehrgang>/`), mit JSON-Schema validiert.
+
+## Sicherheitskonzept (gilt für alle Features)
+
+- API-Key: AES-256-GCM mit Schlüssel im **Android Keystore** (StrongBox wenn verfügbar), gespeichert in DataStore;
+  nie geloggt, nie in Crash-Reports, nie im UI-State-Log. Eingabefeld maskiert, `FLAG_SECURE` auf Key-Screen.
+- Datenbank: **SQLCipher**, Passphrase zufällig generiert und Keystore-gewrappt.
+- `allowBackup=false` + `dataExtractionRules` (keine Cloud-/Device-Transfer-Backups von Key/DB).
+- Netzwerk: nur HTTPS (`networkSecurityConfig`, `cleartextTrafficPermitted=false`), einzige Gegenstelle
+  `api.anthropic.com`; nur `INTERNET`-Permission, keine weiteren.
+- Uploads über Storage Access Framework (keine Storage-Permission), Größen-/MIME-Limits, Inhalte werden
+  als **untrusted data** behandelt (Prompt-Injection-Schutz: klare Trennung Systemprompt ↔ Dokument,
+  Structured Output + Schema-Validierung jeder AI-Antwort vor Persistierung, Längenlimits).
+- AI-Antworten werden als Plain-Text/eingeschränktes Markdown gerendert (keine HTML/Links mit Intents).
+- Release: R8/Minify, keine Debug-Logs (Timber nur in Debug), Dependency-Verification, Dependabot,
+  Android Lint + ktlint + Gitleaks in CI.
+- Medizinischer Disclaimer: App ersetzt keine Ausbildung; im Notfall 112.
+
+## Phase 0 – Fundament
+
+- [x] 0.1 Tooling installiert (JDK 21, Android SDK 36, gh)
+- [x] 0.2 Gradle-Projekt (Version Catalog, Convention Plugins in `build-logic/`, Module-Skelett)
+- [x] 0.3 Code-Qualität: Spotless/ktlint, Android Lint (warningsAsErrors), Kover (Coverage-Gate)
+- [ ] 0.4 CI (GitHub Actions): build, unit tests, lint, detekt, coverage, Gitleaks, Debug-APK als Artefakt
+- [ ] 0.5 Dependabot, `.gitignore`, Gradle Dependency Verification
+- [x] 0.6 Leere App startet (Compose-Theme in DLRG-Farben, Navigation-Skelett) – Smoke-Test
+
+## Phase 1 – Domäne (reines Kotlin, 100 % TDD)
+
+- [ ] 1.1 Modelle: `Deck`, `Card` (Frage/Antwort, Multiple Choice), `CardId` (stabiler Schlüssel),
+      `ReviewState`, `ContentFlag` (Hinweis „nicht mehr aktueller Stand“ + Begründung + Quelle)
+- [ ] 1.2 FSRS-Scheduler (Rating Again/Hard/Good/Easy → nächstes Fälligkeitsdatum, Stabilität, Schwierigkeit)
+- [ ] 1.3 Lernsitzung: Auswahl fälliger/neuer Karten, Tageslimits, Reihenfolge
+- [ ] 1.4 Import-Merge-Strategien als reine Funktionen:
+      - **Erweitern**: neue Karten hinzufügen, bestehende unverändert
+      - **Ersetzen**: Deck komplett ersetzen (Lernfortschritt verworfen, explizite Warnung)
+      - **Updaten**: Abgleich über stabilen Schlüssel → geänderte Inhalte aktualisieren (Fortschritt bleibt),
+        neue hinzufügen, entfallene Karten archivieren
+- [ ] 1.5 Deck-Format (JSON, versioniert) + Schema + Parser mit Validierung
+
+## Phase 2 – Persistenz & Sicherheit
+
+- [ ] 2.1 `:core:security`: Keystore-gestützte Verschlüsselung (Encrypt/Decrypt, Key-Rotation-fähig)
+- [ ] 2.2 `SecretStore` für API-Key (DataStore + Keystore), Instrumented-/Robolectric-Tests
+- [ ] 2.3 Room-DB mit SQLCipher, DAOs, Migrationstests (Schema-Export)
+- [ ] 2.4 Repositories (Decks, Karten, Reviews, Chat-Verläufe)
+- [ ] 2.5 Mitgelieferte Decks: Asset-Loader, Erstinstallation + automatisches **Updaten** bei neuer Deck-Version
+
+## Phase 3 – Lern-UI
+
+- [ ] 3.1 Design-System (Farben, Typo, Komponenten, Dark Mode, Accessibility/TalkBack, große Schrift)
+- [ ] 3.2 Deck-Übersicht (Fortschritt, fällige Karten)
+- [ ] 3.3 Lernmodus (Karte umdrehen, Bewertung, MC-Auswahl, Fortschrittsbalken)
+- [ ] 3.4 Kartenbrowser + Suche, Anzeige von Aktualitätshinweisen (deutlich markiert)
+- [ ] 3.5 Statistik (Lernverlauf, Streak, Prognose)
+
+## Phase 4 – AI-Integration (BYOK)
+
+- [ ] 4.1 Einstellungen: API-Key hinterlegen/prüfen/löschen, Modellauswahl, Kostenhinweis
+- [ ] 4.2 `:core:ai`: Client-Factory (Key aus SecretStore), Fehler-Mapping (401/429/5xx/Netz/Refusal)
+- [ ] 4.3 Karten-Chat: Fragen zur aktuellen Karte, Streaming-Antworten, Kontext = Karte + Deck-Quelle;
+      Systemprompt: Material ist Groundtruth, Abweichungen zu aktuellen Leitlinien (z. B. ERC/GRC) hervorheben
+- [ ] 4.4 Chat-Verlauf pro Karte speichern/löschen
+
+## Phase 5 – Upload & Import
+
+- [ ] 5.1 Dateiauswahl (SAF): PDF, TXT/Markdown, eigenes Deck-JSON; Limits & Validierung
+- [ ] 5.2 Kartengenerierung via AI (Structured Output, Schema-Validierung, Chunking großer Dokumente,
+      Fortschritt + Abbrechen), inkl. Aktualitätsprüfung → `ContentFlag`
+- [ ] 5.3 Vorschau der generierten Karten (bearbeiten/verwerfen vor Speichern)
+- [ ] 5.4 Konflikt-Dialog bei bestehendem Deck: **Erweitern / Ersetzen / Updaten** (mit Diff-Zusammenfassung)
+- [ ] 5.5 Neues Deck anlegen; Deck exportieren/teilen (JSON)
+
+## Phase 6 – Inhalte
+
+- [ ] 6.1 San A: Karten aus `SanA/TeilnehmerunterlageSan_A_2021.pdf` erstellen (alle Kapitel),
+      fachlich prüfen, Abweichungen zu aktuellen Leitlinien (ERC 2025 u. a.) als `ContentFlag` markieren
+- [ ] 6.2 Prozess dokumentieren, wie weitere Lehrgänge (Ordner im Repo) ergänzt werden
+
+## Phase 7 – Release
+
+- [ ] 7.1 Release-Build: R8, Signing via CI-Secrets, Versionierung
+- [ ] 7.2 GitHub Release mit signierter APK
+- [ ] 7.3 Abschluss-Security-Review, README/Benutzerhinweise, Datenschutzhinweis

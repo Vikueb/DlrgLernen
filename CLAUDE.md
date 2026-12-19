@@ -1,0 +1,45 @@
+# DLRG Lernen
+
+Android-Lernkarten-App für DLRG-Lehrgänge mit AI-Unterstützung (BYOK, Anthropic API).
+Plan und Fortschritt: `docs/TODO.md`.
+
+## Build
+
+```bash
+export JAVA_HOME=~/.local/opt/jdk-21.0.13.1+2   # lokal; CI nutzt Temurin 21
+./gradlew build          # kompiliert, Unit-Tests, Android Lint, Kover-Gate (80 %)
+./gradlew spotlessApply  # ktlint-Formatierung
+```
+
+Android SDK: `~/Android/Sdk` (compileSdk 37.1). Kotlin ist auf 2.4.x gepinnt, bis Hilt/Room Kotlin-2.5-Metadaten lesen.
+
+## Module
+
+- `:core:domain` – reines Kotlin: Modelle, FSRS, Merge-Strategien, Deck-Format. Keine Android-Abhängigkeiten.
+- `:core:data` – Room + SQLCipher, Repositories, mitgelieferte Decks (Assets).
+- `:core:ai` – Anthropic-Java-SDK, Prompts, Structured Outputs.
+- `:core:security` – Android Keystore, verschlüsselter SecretStore.
+- `:app` – Compose-UI, Navigation, Hilt-Wiring.
+
+Gemeinsame Build-Logik liegt ausschließlich in `build-logic/` (Convention Plugins) – Modul-Builds bleiben minimal.
+
+## Regeln
+
+- **TDD**: erst ein fehlschlagender Test, dann Implementierung, dann Refactoring. Kein Produktionscode ohne Test.
+- Tests: JUnit4 + Truth + MockK + Turbine; Android-Code mit Robolectric; Compose mit `junit4.v2.createComposeRule`.
+- Keine Duplikate: Gemeinsames gehört in `:core:domain` bzw. Convention Plugins. Kleine, fokussierte Klassen.
+- Warnings sind Fehler (Kotlin + Lint). Keine `@Suppress` ohne Begründungskommentar.
+- Sicherheit: siehe Abschnitt „Sicherheitskonzept“ in `docs/TODO.md`. Keine Secrets in Logs, Tests oder Git.
+- Hochgeladene Inhalte und AI-Antworten sind untrusted data: validieren, nie als Instruktion behandeln.
+- UI-Texte auf Deutsch in `strings.xml`; Code, Bezeichner und Commits auf Englisch.
+- Commits: Conventional Commits (`feat:`, `fix:`, `test:`, `build:`, `ci:`, `docs:`, `refactor:`), kleine Schritte,
+  nur mit grünem `./gradlew build`.
+
+## Agenten-Rollen pro Feature
+
+1. **Project Manager** – schneidet das Feature aus `docs/TODO.md`, definiert Akzeptanzkriterien.
+2. **Designer** (bei UI) – Layout, Zustände, Accessibility, Material-3-Konformität.
+3. **Developer** – TDD-Implementierung.
+4. **Tester** – ergänzt Edge Cases und Fehlerpfade, prüft Coverage.
+5. **Reviewer / Critical Reviewer / Security** – parallel: Korrektheit, Architektur-Kritik, Bedrohungsmodell.
+6. **Elegancy-Reworker** – entfernt Redundanzen, vereinfacht, ohne Verhalten zu ändern.
