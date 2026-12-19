@@ -10,6 +10,7 @@ import dagger.hilt.components.SingletonComponent
 import de.vikueb.dlrglernen.data.db.DatabasePassphrase
 import de.vikueb.dlrglernen.data.db.DlrgDatabase
 import de.vikueb.dlrglernen.security.Encryptor
+import de.vikueb.dlrglernen.security.KeyLossSignal
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import java.io.File
 import javax.inject.Singleton
@@ -23,10 +24,15 @@ internal object DatabaseModule {
     fun database(
         @ApplicationContext context: Context,
         encryptor: Encryptor,
+        keyLoss: KeyLossSignal,
     ): DlrgDatabase {
         val passphrase =
-            DatabasePassphrase(File(context.noBackupFilesDir, "db.key"), encryptor)
-                .obtain { context.deleteDatabase(DlrgDatabase.NAME) }
+            DatabasePassphrase(
+                keyFile = File(context.noBackupFilesDir, "db.key"),
+                databaseFile = context.getDatabasePath(DlrgDatabase.NAME),
+                encryptor = encryptor,
+                keyLoss = keyLoss,
+            ) { context.deleteDatabase(DlrgDatabase.NAME) }.obtain()
         System.loadLibrary("sqlcipher")
         return Room
             .databaseBuilder(context, DlrgDatabase::class.java, DlrgDatabase.NAME)

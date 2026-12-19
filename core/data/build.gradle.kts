@@ -14,7 +14,8 @@ android.sourceSets.named("test") { assets.directories.add("$projectDir/schemas")
 
 dependencies {
     api(projects.core.domain)
-    implementation(projects.core.security)
+    api(projects.core.security)
+    implementation(libs.androidx.core.ktx)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     implementation(libs.sqlcipher)
