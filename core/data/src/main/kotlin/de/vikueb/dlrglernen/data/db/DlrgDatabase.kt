@@ -1,0 +1,22 @@
+package de.vikueb.dlrglernen.data.db
+
+import androidx.room.Database
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
+
+@Database(
+    entities = [DeckEntity::class, CardEntity::class, ReviewStateEntity::class, ReviewLogEntity::class, ChatMessageEntity::class],
+    version = 1,
+)
+@TypeConverters(Converters::class)
+internal abstract class DlrgDatabase : RoomDatabase() {
+    abstract fun deckDao(): DeckDao
+
+    abstract fun reviewDao(): ReviewDao
+
+    abstract fun chatDao(): ChatDao
+
+    companion object {
+        const val NAME = "dlrg.db"
+    }
+}

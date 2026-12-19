@@ -31,7 +31,18 @@ dependencies {
 kover.reports {
     filters.excludes {
         // Framework entry points and generated code are covered by smoke tests, not unit tests.
-        classes("*.DlrgLernenApp", "*.MainActivity", "*Hilt_*", "*_Factory*", "*_HiltModules*", "*ComposableSingletons*", "*.BuildConfig")
+        classes(
+            "*.DlrgLernenApp",
+            "*.MainActivity",
+            "*Hilt_*",
+            "*_Factory*",
+            "*Module_*Factory",
+            "*_HiltModules*",
+            "*ComposableSingletons*",
+            "*.BuildConfig",
+        )
+        // Room-generated DAO and database implementations; the queries are tested through the repositories.
+        classes("*_Impl", "*_Impl$*")
         packages("hilt_aggregated_deps", "dagger.hilt.internal.*")
         annotatedBy("androidx.compose.ui.tooling.preview.Preview", "dagger.Module")
         // Needs the Android Keystore, which Robolectric lacks; the logic on top is tested with in-memory keysets.
