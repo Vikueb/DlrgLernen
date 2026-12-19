@@ -5,11 +5,10 @@ import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.DeckSummary
 import kotlinx.coroutines.flow.Flow
-import java.time.Instant
 
 interface DeckRepository {
-    /** All decks ordered by title; [DeckSummary.dueCount] counts cards due at [now]. */
-    fun observeSummaries(now: Instant): Flow<List<DeckSummary>>
+    /** All decks, ordered by title (German collation). */
+    fun observeSummaries(): Flow<List<DeckSummary>>
 
     /** The stored deck with all its cards (including archived ones) in deck order, or null. */
     suspend fun deck(id: DeckId): Deck?
@@ -18,15 +17,22 @@ interface DeckRepository {
     suspend fun create(deck: Deck)
 
     /**
-     * Persists [result], computed by `mergeDeck` from the stored deck [deckId], in one transaction. The deck's
-     * title, description and version are taken from `result.deck`. Updated, unchanged and archived cards keep
-     * their review progress and chat; removed cards are deleted with it.
+     * Persists [result], computed by `mergeDeck` from the stored deck `result.deck.id`, in one transaction. The
+     * changes are authoritative; the deck's title, description and version come from `result.deck`. Updated,
+     * unchanged and archived cards keep their review progress and chat; removed cards lose them (the review history
+     * stays).
      */
-    suspend fun applyMerge(
-        deckId: DeckId,
-        result: MergeResult,
-    )
+    suspend fun applyMerge(result: MergeResult)
 
-    /** Deletes the deck with its cards, review progress and chats. */
+    /**
+     * Reads the stored deck, merges it with [merge] and applies the result, all in one transaction. Returns the
+     * applied result, or null if the deck is not stored or [merge] returned null (nothing to do).
+     */
+    suspend fun update(
+        id: DeckId,
+        merge: (Deck) -> MergeResult?,
+    ): MergeResult?
+
+    /** Deletes the deck with its cards, review progress and chats (the review history stays). */
     suspend fun delete(id: DeckId)
 }

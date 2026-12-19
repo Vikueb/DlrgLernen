@@ -22,7 +22,7 @@ internal fun Deck.toEntity() = DeckEntity(id.value, origin, version, title, desc
 
 internal fun DeckEntity.toDomain(cards: List<Card>) = Deck(DeckId(id), title, description, version, origin, cards)
 
-internal fun DeckSummaryRow.toDomain() = DeckSummary(DeckId(id), title, description, origin, version, cardCount, newCount, dueCount)
+internal fun DeckSummaryRow.toDomain() = DeckSummary(DeckId(id), title, description, origin, version, cardCount)
 
 internal fun Card.toEntity(
     deckId: DeckId,

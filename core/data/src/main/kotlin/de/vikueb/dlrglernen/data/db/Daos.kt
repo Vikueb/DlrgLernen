@@ -22,9 +22,10 @@ internal interface CardRowLookup {
     ): Long?
 }
 
-internal data class CardRowId(
+internal data class CardRow(
     val rowId: Long,
     val cardId: String,
+    val position: Int,
 )
 
 internal data class DeckSummaryRow(
@@ -34,26 +35,19 @@ internal data class DeckSummaryRow(
     val origin: Deck.Origin,
     val version: Int,
     val cardCount: Int,
-    val newCount: Int,
-    val dueCount: Int,
 )
 
 @Dao
 internal interface DeckDao {
+    /** Unordered: titles are sorted with a German collator in Kotlin. */
     @Query(
         """
-        SELECT d.id, d.title, d.description, d.origin, d.version,
-            COUNT(c.rowId) AS cardCount,
-            COUNT(c.rowId) - COUNT(s.cardRowId) AS newCount,
-            COUNT(CASE WHEN s.due <= :now THEN 1 END) AS dueCount
-        FROM decks d
-        LEFT JOIN cards c ON c.deckId = d.id AND c.archived = 0
-        LEFT JOIN review_states s ON s.cardRowId = c.rowId
+        SELECT d.id, d.title, d.description, d.origin, d.version, COUNT(c.rowId) AS cardCount
+        FROM decks d LEFT JOIN cards c ON c.deckId = d.id AND c.archived = 0
         GROUP BY d.id
-        ORDER BY d.title COLLATE NOCASE, d.id
         """,
     )
-    fun observeSummaries(now: Instant): Flow<List<DeckSummaryRow>>
+    fun observeSummaries(): Flow<List<DeckSummaryRow>>
 
     @Query("SELECT * FROM decks WHERE id = :id")
     suspend fun deck(id: String): DeckEntity?
@@ -61,8 +55,8 @@ internal interface DeckDao {
     @Query("SELECT * FROM cards WHERE deckId = :deckId ORDER BY position")
     suspend fun cards(deckId: String): List<CardEntity>
 
-    @Query("SELECT rowId, cardId FROM cards WHERE deckId = :deckId")
-    suspend fun cardRowIds(deckId: String): List<CardRowId>
+    @Query("SELECT rowId, cardId, position FROM cards WHERE deckId = :deckId")
+    suspend fun cardRows(deckId: String): List<CardRow>
 
     @Insert
     suspend fun insert(deck: DeckEntity)
@@ -78,7 +72,7 @@ internal interface DeckDao {
     suspend fun updateCards(cards: List<CardEntity>)
 
     @Delete(entity = CardEntity::class)
-    suspend fun deleteCards(cards: List<CardRowId>)
+    suspend fun deleteCards(cards: List<CardRow>)
 
     @Query("DELETE FROM decks WHERE id = :id")
     suspend fun delete(id: String)
@@ -95,8 +89,21 @@ internal data class StudiedCounts(
     val reviews: Int,
 )
 
+internal data class ScheduleRow(
+    val deckId: String,
+    @Embedded val state: ReviewStateEntity?,
+)
+
 @Dao
 internal interface ReviewDao : CardRowLookup {
+    @Query(
+        """
+        SELECT c.deckId, s.* FROM cards c LEFT JOIN review_states s ON s.cardRowId = c.rowId
+        WHERE c.archived = 0 ORDER BY c.deckId, c.position
+        """,
+    )
+    fun observeSchedules(): Flow<List<ScheduleRow>>
+
     @Transaction
     @Query("SELECT * FROM cards WHERE deckId = :deckId AND archived = 0 ORDER BY position")
     suspend fun activeCardsWithState(deckId: String): List<CardWithState>

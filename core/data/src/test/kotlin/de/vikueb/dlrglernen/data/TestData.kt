@@ -3,6 +3,7 @@ package de.vikueb.dlrglernen.data
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import de.vikueb.dlrglernen.data.db.DatabaseAccess
 import de.vikueb.dlrglernen.data.db.DlrgDatabase
 import de.vikueb.dlrglernen.domain.fsrs.FsrsScheduler
 import de.vikueb.dlrglernen.domain.fsrs.ReviewResult
@@ -13,11 +14,14 @@ import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import de.vikueb.dlrglernen.domain.model.Rating
+import kotlinx.coroutines.Dispatchers
 import java.time.Instant
 
 /** Plain in-memory Room: SQLCipher's native library is not available under Robolectric. */
 internal fun inMemoryDatabase(): DlrgDatabase =
     Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), DlrgDatabase::class.java).build()
+
+internal fun DlrgDatabase.access() = DatabaseAccess({ this }, Dispatchers.IO)
 
 internal val NOW: Instant = Instant.parse("2026-12-19T08:00:00Z")
 

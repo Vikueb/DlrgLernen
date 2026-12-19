@@ -4,13 +4,21 @@ import de.vikueb.dlrglernen.domain.fsrs.ReviewResult
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.ReviewLog
+import de.vikueb.dlrglernen.domain.model.ReviewState
 import de.vikueb.dlrglernen.domain.session.DailyCounts
 import de.vikueb.dlrglernen.domain.session.StudyItem
+import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 
 interface ReviewRepository {
     /** The active cards of a deck in deck order, each with its review state (null for new cards). */
     suspend fun studyItems(deckId: DeckId): List<StudyItem>
+
+    /**
+     * The scheduling state of every active card per deck (null for new cards), without card content; decks without
+     * active cards are missing. Emits again after every change.
+     */
+    fun observeSchedules(): Flow<Map<DeckId, List<ReviewState?>>>
 
     /** Stores the new state of the reviewed card and appends the review log, in one transaction. */
     suspend fun saveReview(

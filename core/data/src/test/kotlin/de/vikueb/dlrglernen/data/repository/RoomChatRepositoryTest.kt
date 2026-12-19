@@ -3,6 +3,7 @@ package de.vikueb.dlrglernen.data.repository
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.data.NOW
+import de.vikueb.dlrglernen.data.access
 import de.vikueb.dlrglernen.data.deck
 import de.vikueb.dlrglernen.data.inMemoryDatabase
 import de.vikueb.dlrglernen.data.qa
@@ -22,7 +23,7 @@ import java.time.ZoneOffset
 @RunWith(RobolectricTestRunner::class)
 class RoomChatRepositoryTest {
     private val db = inMemoryDatabase()
-    private val chats = RoomChatRepository(db, Clock.fixed(NOW, ZoneOffset.UTC))
+    private val chats = RoomChatRepository(db.access(), Clock.fixed(NOW, ZoneOffset.UTC))
     private val sanA = DeckId("san-a")
     private val card = CardId("1")
 
@@ -32,7 +33,7 @@ class RoomChatRepositoryTest {
     @Test
     fun appendsMessagesOldestFirstStampedByTheClock() =
         runTest {
-            RoomDeckRepository(db).create(deck(qa("1"), qa("2")))
+            RoomDeckRepository(db.access()).create(deck(qa("1"), qa("2")))
 
             chats.observe(sanA, card).test {
                 assertThat(awaitItem()).isEmpty()
@@ -47,7 +48,7 @@ class RoomChatRepositoryTest {
     @Test
     fun clearsOnlyTheChatOfOneCard() =
         runTest {
-            RoomDeckRepository(db).create(deck(qa("1"), qa("2")))
+            RoomDeckRepository(db.access()).create(deck(qa("1"), qa("2")))
             chats.append(sanA, card, Role.USER, "a")
             chats.append(sanA, CardId("2"), Role.USER, "b")
 

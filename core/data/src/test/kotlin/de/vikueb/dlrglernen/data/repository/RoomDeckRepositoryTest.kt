@@ -2,6 +2,7 @@ package de.vikueb.dlrglernen.data.repository
 
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.data.NOW
+import de.vikueb.dlrglernen.data.access
 import de.vikueb.dlrglernen.data.deck
 import de.vikueb.dlrglernen.data.firstReview
 import de.vikueb.dlrglernen.data.inMemoryDatabase
@@ -26,15 +27,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.Clock
-import java.time.Duration
 import java.time.ZoneOffset
 
 @RunWith(RobolectricTestRunner::class)
 class RoomDeckRepositoryTest {
     private val db = inMemoryDatabase()
-    private val decks = RoomDeckRepository(db)
-    private val reviews = RoomReviewRepository(db)
-    private val chats = RoomChatRepository(db, Clock.fixed(NOW, ZoneOffset.UTC))
+    private val decks = RoomDeckRepository(db.access())
+    private val reviews = RoomReviewRepository(db.access())
+    private val chats = RoomChatRepository(db.access(), Clock.fixed(NOW, ZoneOffset.UTC))
     private val sanA = DeckId("san-a")
 
     @After
@@ -76,17 +76,17 @@ class RoomDeckRepositoryTest {
         }
 
     @Test
-    fun summarizesActiveNewAndDueCardsOrderedByTitle() =
+    fun summarizesDecksWithTheirActiveCardCountOrderedByGermanTitle() =
         runTest {
-            decks.create(deck(qa("due"), qa("later"), qa("new"), qa("archived").copy(archived = true)))
-            decks.create(deck(id = "empty", title = "Anfang"))
-            reviews.saveReview(sanA, CardId("due"), firstReview(at = NOW - Duration.ofDays(1)))
-            reviews.saveReview(sanA, CardId("later"), firstReview())
+            decks.create(deck(qa("1"), qa("2"), qa("archived").copy(archived = true), title = "Zelt"))
+            decks.create(deck(id = "u", title = "Übung", origin = Deck.Origin.USER))
+            decks.create(deck(id = "a", title = "anfang"))
 
-            assertThat(decks.observeSummaries(NOW).first())
+            assertThat(decks.observeSummaries().first())
                 .containsExactly(
-                    DeckSummary(DeckId("empty"), "Anfang", "", Deck.Origin.BUNDLED, 1, cardCount = 0, newCount = 0, dueCount = 0),
-                    DeckSummary(sanA, "San A", "", Deck.Origin.BUNDLED, 1, cardCount = 3, newCount = 1, dueCount = 1),
+                    DeckSummary(DeckId("a"), "anfang", "", Deck.Origin.BUNDLED, 1, cardCount = 0),
+                    DeckSummary(DeckId("u"), "Übung", "", Deck.Origin.USER, 1, cardCount = 0),
+                    DeckSummary(sanA, "Zelt", "", Deck.Origin.BUNDLED, 1, cardCount = 2),
                 ).inOrder()
         }
 
@@ -101,14 +101,14 @@ class RoomDeckRepositoryTest {
             val imported = ImportedDeck(sanA, "San A neu", "neu", 2, listOf(qa("new"), qa("new-2", question = "eigene frage"), qa("1")))
             val result = mergeDeck(existing, imported, ImportStrategy.UPDATE).let { it.copy(deck = it.deck.copy(version = 2)) }
 
-            decks.applyMerge(sanA, result)
+            decks.applyMerge(result)
 
             assertThat(decks.deck(sanA)).isEqualTo(result.deck)
             val states = reviews.studyItems(sanA).associate { it.card.id.value to it.review }
             assertThat(states.keys).containsExactly("new", "new-2", "1").inOrder()
             assertThat(states["new-2"]).isNotNull()
             assertThat(chats.observe(sanA, CardId("new-2")).first().map { it.text }).containsExactly("Warum?")
-            decks.applyMerge(sanA, mergeDeck(result.deck, imported.copy(cards = imported.cards + qa("3")), ImportStrategy.UPDATE))
+            decks.applyMerge(mergeDeck(result.deck, imported.copy(cards = imported.cards + qa("3")), ImportStrategy.UPDATE))
             assertThat(reviews.studyItems(sanA).single { it.card.id.value == "3" }.review).isNotNull()
         }
 
@@ -121,7 +121,7 @@ class RoomDeckRepositoryTest {
             chats.append(sanA, CardId("1"), ChatMessage.Role.USER, "Frage")
             val imported = ImportedDeck(sanA, "San A", "", 1, listOf(qa("1"), qa("3")))
 
-            decks.applyMerge(sanA, mergeDeck(existing, imported, ImportStrategy.REPLACE))
+            decks.applyMerge(mergeDeck(existing, imported, ImportStrategy.REPLACE))
 
             assertThat(decks.deck(sanA)?.cards).containsExactly(qa("1"), qa("3")).inOrder()
             assertThat(reviews.studyItems(sanA).map { it.review }).containsExactly(null, null)
@@ -129,13 +129,39 @@ class RoomDeckRepositoryTest {
         }
 
     @Test
-    fun refusesToApplyAMergeOfAnotherOrMissingDeck() =
+    fun refusesToApplyAMergeOfAMissingDeck() =
         runTest {
             val other = deck(qa("1"), id = "other")
             val result = mergeDeck(other, ImportedDeck(other.id, "x", "", 1, emptyList()), ImportStrategy.EXTEND)
 
-            assertThat(runCatching { decks.applyMerge(sanA, result) }.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
-            assertThat(runCatching { decks.applyMerge(other.id, result) }.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
+            assertThat(runCatching { decks.applyMerge(result) }.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
+        }
+
+    @Test
+    fun updatesTheStoredDeckInOneStep() =
+        runTest {
+            decks.create(deck(qa("1", answer = "alt")))
+            val imported = ImportedDeck(sanA, "San A", "", 2, listOf(qa("1"), qa("2")))
+
+            val result = decks.update(sanA) { stored -> mergeDeck(stored, imported, ImportStrategy.UPDATE, version = 2) }
+
+            assertThat(decks.deck(sanA)).isEqualTo(result?.deck)
+            assertThat(result?.deck?.cards).containsExactly(qa("1"), qa("2")).inOrder()
+            assertThat(decks.update(sanA) { null }).isNull()
+            assertThat(decks.update(DeckId("missing")) { error("not called") }).isNull()
+        }
+
+    @Test
+    fun writesOnlyCardRowsThatChanged() =
+        runTest {
+            val stored = deck(qa("1"), qa("2"), qa("3"))
+            decks.create(stored)
+            countCardUpdates()
+            val imported = ImportedDeck(sanA, "San A", "", 1, listOf(qa("1"), qa("2", answer = "neu"), qa("3")))
+
+            decks.applyMerge(mergeDeck(stored, imported, ImportStrategy.UPDATE))
+
+            assertThat(db.rowCount("card_updates")).isEqualTo(1)
         }
 
     @Test
@@ -150,6 +176,12 @@ class RoomDeckRepositoryTest {
             assertThat(decks.deck(sanA)).isNull()
             assertThat(db.rowCount("cards")).isEqualTo(0)
             assertNoProgressOrChatsLeft()
+        }
+
+    private fun countCardUpdates() =
+        db.openHelper.writableDatabase.run {
+            execSQL("CREATE TABLE card_updates (rowId INTEGER)")
+            execSQL("CREATE TRIGGER count_card_updates AFTER UPDATE ON cards BEGIN INSERT INTO card_updates VALUES (NEW.rowId); END")
         }
 
     private fun assertNoProgressOrChatsLeft() =
