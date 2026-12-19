@@ -96,7 +96,7 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 
 ## Phase 6 – Inhalte
 
-- [~] 6.1 San A: Karten aus `SanA/TeilnehmerunterlageSan_A_2021.pdf` erstellen (alle Kapitel),
+- [x] 6.1 San A: Karten aus `SanA/TeilnehmerunterlageSan_A_2021.pdf` erstellen (alle Kapitel),
       fachlich prüfen, Abweichungen zu aktuellen Leitlinien (ERC 2025 u. a.) als `ContentFlag` markieren
 - [ ] 6.2 Prozess dokumentieren, wie weitere Lehrgänge (Ordner im Repo) ergänzt werden
 
