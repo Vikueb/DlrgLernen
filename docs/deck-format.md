@@ -1,8 +1,8 @@
 # Deck file format
 
-Decks (bundled in `app/src/main/assets/decks/` and user imports/exports) are UTF-8 JSON files.
-Schema: [`deck-format.schema.json`](deck-format.schema.json). Parser/encoder: `DeckFormat` in `:core:domain`
-(`de.vikueb.dlrglernen.domain.format`).
+Decks (bundled in `app/src/main/assets/decks/`, user imports and exports) are UTF-8 JSON files.
+Schema: [`deck-format.schema.json`](deck-format.schema.json) (kept in sync with the code by `DeckFormatSchemaTest`).
+Reader/encoder: `DeckFormat` in `:core:domain` (`de.vikueb.dlrglernen.domain.format`).
 
 ```json
 {
@@ -14,12 +14,17 @@ Schema: [`deck-format.schema.json`](deck-format.schema.json). Parser/encoder: `D
       "type": "qa",
       "question": "Wie tief wird bei der Herzdruckmassage gedrückt?",
       "answer": "4–5 cm",
+      "provenance": "author",
       "source": "Teilnehmerunterlage San A 2021, Kap. 4, S. 32",
       "tags": ["HLW"],
-      "flags": [{ "severity": "warning", "note": "Aktuell 5–6 cm.", "reference": "ERC-Leitlinien 2025" }]
+      "flags": [
+        { "severity": "warning", "note": "Aktuell 5–6 cm.", "provenance": "ai", "reference": "ERC-Leitlinien 2025" }
+      ]
     },
-    { "id": "san-a-notruf-001", "type": "mc", "question": "Europaweite Notrufnummer?",
-      "options": ["110", "112", "116117"], "correct": [1], "explanation": "112 gilt EU-weit." }
+    {
+      "id": "san-a-notruf-001", "type": "mc", "question": "Europaweite Notrufnummer?",
+      "options": ["110", "112", "116117"], "correct": [1], "explanation": "112 gilt EU-weit.", "provenance": "author"
+    }
   ]
 }
 ```
@@ -28,19 +33,53 @@ Schema: [`deck-format.schema.json`](deck-format.schema.json). Parser/encoder: `D
 
 | Field | Notes |
 |---|---|
-| `formatVersion` | Must be `1`. Bumped on incompatible changes; other versions are rejected. |
-| `deck.id`, `deck.title` | Required, non-blank. |
-| `deck.version` | Integer ≥ 1. Increase it whenever a bundled deck's content changes (triggers an automatic update). |
-| `cards[].id` | Optional but recommended: a stable key, unique within the deck. Without it, cards are matched on re-import by their normalized question (case, whitespace and punctuation ignored), so editing a question then creates a new card. |
-| `cards[].type` | `qa` (needs `answer`) or `mc` (needs ≥ 2 `options` and ≥ 1 valid zero-based index in `correct`; optional `explanation`). |
+| `formatVersion` | Integer (not a string). Currently `1`. |
+| `deck.id` | `[A-Za-z0-9._-]{1,64}`. |
+| `deck.title`, `deck.description` | Title required and non-blank; description optional. |
+| `deck.version` | Integer ≥ 1. Raise it whenever a bundled deck's content changes (triggers the automatic update). |
+| `cards[].id` | Optional, `[A-Za-z0-9._-]{1,100}`, unique within the deck. Strongly recommended: it keeps review progress when the question text is edited. If missing, the id is derived as `<deck id>.q-<hash of the normalized question>`, so cards without id need distinct questions. |
+| `cards[].type` | `qa`: requires `answer`. `mc`: requires `options` (2–10) and `correct` (distinct zero-based indices into `options`), optional `explanation`. Fields of the other type are rejected. |
+| `cards[].provenance`, `flags[].provenance` | Who wrote it: `author` (course material), `ai` or `user`. |
 | `cards[].source` | Optional reference into the source material. |
 | `cards[].flags` | Optional notes that the content may not match current knowledge (`info`/`warning`, `note`, optional `reference`). The source material stays ground truth; flags only annotate. |
 
-Unknown fields are rejected. Archived cards are not exported.
+Unknown fields are rejected. Exports contain only active (non-archived) cards and always include card ids.
 
-## Limits (untrusted input)
+Cards are matched on re-import first by id, then by normalized question (Unicode NFKC, format characters removed,
+punctuation treated as a word separator, whitespace collapsed, lowercased), so `1,5` and `15` stay different.
 
-Files may be user-uploaded, so `DeckFormat.decode` never throws and returns either the deck or a list of
-`ValidationError(path, message)` (paths like `$.cards[3].question`, at most 100 errors). Defaults
-(`DeckFormatLimits`): 8 000 000 characters per file, 5000 cards, question 1000 characters, answer/explanation/
-description/flag note 4000, ids/title/source/options/tags/references 300, ≤ 10 options, ≤ 20 tags, ≤ 10 flags.
+## Text rules and limits
+
+Files may be user-uploaded and are untrusted. All text fields reject control characters except line feed and tab,
+as well as bidi embedding/override/isolate characters (U+202A–U+202E, U+2066–U+2069). Lengths count UTF-16 code
+units (`String.length`, an emoji counts as 2):
+
+| Field | Max length |
+|---|---|
+| title | 200 |
+| question | 1000 |
+| answer, explanation, description | 4000 |
+| flag note | 2000 |
+| option, source, flag reference | 300 |
+| tag | 50 |
+
+Per card at most 10 options, 20 tags and 10 flags; at most 5000 cards per file. These rules live in the domain
+(`TextField`, `CardLimits`) and apply to every card, not only to files, so any stored deck can be exported again.
+
+**Input size contract:** a file may be at most `DeckFormatLimits.maxInputBytes` (default 4 MiB, UTF-8). Callers
+reading a file (e.g. via the Storage Access Framework) must stop reading once this many bytes are exceeded and
+reject the file instead of loading it completely; `decode` checks the limit again. `encode` returns
+`TooManyCards`/`TooLarge` instead of producing a file that could not be imported again.
+
+`decode` never throws. It returns the deck or a list of `ValidationError(path, message)` (paths like
+`$.cards[3].question`, at most 100 errors). Messages are fixed texts and never echo file content, except a short
+(≤ 40 characters), escaped excerpt of unknown field names.
+
+## Evolution
+
+- `formatVersion` changes only for incompatible changes; adding optional fields also bumps it, because unknown
+  fields are rejected.
+- The reader accepts every version from `1` to the current one. Each older version gets a pure upgrade function
+  (`vN → vN+1`, applied on the parsed JSON before validation), so validation only exists for the current version.
+- Newer versions than the app knows are rejected with an error at `$.formatVersion`.
+- The encoder always writes the current version.

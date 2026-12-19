@@ -66,6 +66,8 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - [ ] 2.3 Room-DB mit SQLCipher, DAOs, Migrationstests (Schema-Export)
 - [ ] 2.4 Repositories (Decks, Karten, Reviews, Chat-Verläufe)
 - [ ] 2.5 Mitgelieferte Decks: Asset-Loader, Erstinstallation + automatisches **Updaten** bei neuer Deck-Version
+      (`needsBundledUpdate`). Eine Nutzerdatei (USER) darf nie implizit einem BUNDLED-Deck zugeordnet werden –
+      Updates mitgelieferter Decks kommen nur aus den Assets; Nutzerimporte in ein BUNDLED-Deck nur nach expliziter Auswahl.
 
 ## Phase 3 – Lern-UI
 

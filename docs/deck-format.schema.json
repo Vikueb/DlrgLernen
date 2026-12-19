@@ -1,21 +1,21 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "DLRG Lernen deck file",
-  "description": "Versioned deck file (formatVersion 1). Limits mirror DeckFormatLimits in :core:domain.",
+  "description": "Deck file, formatVersion 1. Lengths count UTF-16 code units. Limits are checked against :core:domain by DeckFormatSchemaTest.",
   "type": "object",
   "additionalProperties": false,
   "required": ["formatVersion", "deck", "cards"],
   "properties": {
-    "formatVersion": { "const": 1 },
+    "formatVersion": { "type": "integer", "minimum": 1, "maximum": 1 },
     "deck": {
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "title", "version"],
       "properties": {
-        "id": { "$ref": "#/$defs/shortText" },
-        "title": { "$ref": "#/$defs/shortText" },
-        "description": { "type": "string", "maxLength": 4000 },
-        "version": { "type": "integer", "minimum": 1 }
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" },
+        "title": { "$ref": "#/$defs/text", "maxLength": 200 },
+        "description": { "$ref": "#/$defs/cleanText", "maxLength": 4000 },
+        "version": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
       }
     },
     "cards": {
@@ -25,43 +25,87 @@
     }
   },
   "$defs": {
-    "shortText": { "type": "string", "pattern": "\\S", "maxLength": 300 },
-    "longText": { "type": "string", "pattern": "\\S", "maxLength": 4000 },
+    "cleanText": {
+      "type": "string",
+      "description": "No control characters except line feed and tab, no bidi embedding/override/isolate characters.",
+      "pattern": "^[^\\u0000-\\u0008\\u000B-\\u001F\\u007F-\\u009F\\u202A-\\u202E\\u2066-\\u2069]*$"
+    },
+    "text": {
+      "$ref": "#/$defs/cleanText",
+      "pattern": "\\S"
+    },
+    "provenance": { "enum": ["author", "ai", "user"] },
     "card": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "question"],
+      "required": ["type", "question", "provenance"],
       "properties": {
-        "id": { "$ref": "#/$defs/shortText", "description": "Stable key; strongly recommended so updates keep review progress." },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,100}$",
+          "description": "Stable key, unique within the deck. If missing, it is derived from deck id and normalized question."
+        },
         "type": { "enum": ["qa", "mc"] },
-        "question": { "type": "string", "pattern": "\\S", "maxLength": 1000 },
-        "answer": { "$ref": "#/$defs/longText" },
-        "options": { "type": "array", "minItems": 2, "maxItems": 10, "items": { "$ref": "#/$defs/shortText" } },
-        "correct": { "type": "array", "minItems": 1, "maxItems": 10, "items": { "type": "integer", "minimum": 0 } },
-        "explanation": { "$ref": "#/$defs/longText" },
-        "source": { "$ref": "#/$defs/shortText", "description": "Reference into the source material, e.g. chapter and page." },
-        "tags": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/shortText" } },
-        "flags": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/contentFlag" } }
+        "question": { "$ref": "#/$defs/text", "maxLength": 1000 },
+        "answer": { "$ref": "#/$defs/text", "maxLength": 4000 },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 10,
+          "items": { "$ref": "#/$defs/text", "maxLength": 300 }
+        },
+        "correct": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 0 },
+          "description": "Zero-based indices into options."
+        },
+        "explanation": { "$ref": "#/$defs/text", "maxLength": 4000 },
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "source": {
+          "$ref": "#/$defs/text",
+          "maxLength": 300,
+          "description": "Reference into the source material, e.g. chapter and page."
+        },
+        "tags": {
+          "type": "array",
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/text", "maxLength": 50 }
+        },
+        "flags": {
+          "type": "array",
+          "maxItems": 10,
+          "items": { "$ref": "#/$defs/contentFlag" }
+        }
       },
       "allOf": [
         {
           "if": { "properties": { "type": { "const": "qa" } } },
-          "then": { "required": ["answer"] }
+          "then": {
+            "required": ["answer"],
+            "not": { "anyOf": [{ "required": ["options"] }, { "required": ["correct"] }, { "required": ["explanation"] }] }
+          }
         },
         {
           "if": { "properties": { "type": { "const": "mc" } } },
-          "then": { "required": ["options", "correct"] }
+          "then": {
+            "required": ["options", "correct"],
+            "not": { "required": ["answer"] }
+          }
         }
       ]
     },
     "contentFlag": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["severity", "note"],
+      "required": ["severity", "note", "provenance"],
       "properties": {
         "severity": { "enum": ["info", "warning"] },
-        "note": { "$ref": "#/$defs/longText" },
-        "reference": { "$ref": "#/$defs/shortText", "description": "E.g. \"ERC-Leitlinien 2025\"." }
+        "note": { "$ref": "#/$defs/text", "maxLength": 2000 },
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "reference": { "$ref": "#/$defs/text", "maxLength": 300, "description": "E.g. \"ERC-Leitlinien 2025\"." }
       }
     }
   }
