@@ -42,22 +42,22 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - [x] 0.1 Tooling installiert (JDK 21, Android SDK 36, gh)
 - [x] 0.2 Gradle-Projekt (Version Catalog, Convention Plugins in `build-logic/`, Module-Skelett)
 - [x] 0.3 Code-Qualität: Spotless/ktlint, Android Lint (warningsAsErrors), Kover (Coverage-Gate)
-- [ ] 0.4 CI (GitHub Actions): build, unit tests, lint, detekt, coverage, Gitleaks, Debug-APK als Artefakt
-- [ ] 0.5 Dependabot, `.gitignore`, Gradle Dependency Verification
+- [x] 0.4 CI (GitHub Actions): build, unit tests, lint, coverage, Gitleaks, Debug-APK als Artefakt
+- [~] 0.5 Dependabot, `.gitignore` (erledigt) · Gradle Dependency Verification (nach Phase 2, wenn die Abhängigkeiten stehen)
 - [x] 0.6 Leere App startet (Compose-Theme in DLRG-Farben, Navigation-Skelett) – Smoke-Test
 
 ## Phase 1 – Domäne (reines Kotlin, 100 % TDD)
 
-- [~] 1.1 Modelle: `Deck`, `Card` (Frage/Antwort, Multiple Choice), `CardId` (stabiler Schlüssel),
+- [x] 1.1 Modelle: `Deck`, `Card` (Frage/Antwort, Multiple Choice), `CardId` (stabiler Schlüssel),
       `ReviewState`, `ContentFlag` (Hinweis „nicht mehr aktueller Stand“ + Begründung + Quelle)
-- [~] 1.2 FSRS-Scheduler (Rating Again/Hard/Good/Easy → nächstes Fälligkeitsdatum, Stabilität, Schwierigkeit)
-- [~] 1.3 Lernsitzung: Auswahl fälliger/neuer Karten, Tageslimits, Reihenfolge
-- [~] 1.4 Import-Merge-Strategien als reine Funktionen:
+- [x] 1.2 FSRS-Scheduler (Rating Again/Hard/Good/Easy → nächstes Fälligkeitsdatum, Stabilität, Schwierigkeit)
+- [x] 1.3 Lernsitzung: Auswahl fälliger/neuer Karten, Tageslimits, Reihenfolge
+- [x] 1.4 Import-Merge-Strategien als reine Funktionen:
       - **Erweitern**: neue Karten hinzufügen, bestehende unverändert
       - **Ersetzen**: Deck komplett ersetzen (Lernfortschritt verworfen, explizite Warnung)
       - **Updaten**: Abgleich über stabilen Schlüssel → geänderte Inhalte aktualisieren (Fortschritt bleibt),
         neue hinzufügen, entfallene Karten archivieren
-- [~] 1.5 Deck-Format (JSON, versioniert) + Schema + Parser mit Validierung
+- [x] 1.5 Deck-Format (JSON, versioniert) + Schema + Parser mit Validierung
 
 ## Phase 2 – Persistenz & Sicherheit
 
@@ -96,7 +96,7 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 
 ## Phase 6 – Inhalte
 
-- [ ] 6.1 San A: Karten aus `SanA/TeilnehmerunterlageSan_A_2021.pdf` erstellen (alle Kapitel),
+- [~] 6.1 San A: Karten aus `SanA/TeilnehmerunterlageSan_A_2021.pdf` erstellen (alle Kapitel),
       fachlich prüfen, Abweichungen zu aktuellen Leitlinien (ERC 2025 u. a.) als `ContentFlag` markieren
 - [ ] 6.2 Prozess dokumentieren, wie weitere Lehrgänge (Ordner im Repo) ergänzt werden
 
