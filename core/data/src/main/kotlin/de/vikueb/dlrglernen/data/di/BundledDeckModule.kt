@@ -10,12 +10,20 @@ import dagger.hilt.components.SingletonComponent
 import de.vikueb.dlrglernen.data.bundled.AssetDeckSource
 import de.vikueb.dlrglernen.domain.bundled.SyncBundledDecks
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
 internal object BundledDeckModule {
-    /** Invalid bundled decks crash debuggable builds and are skipped in release builds. */
+    @Provides
+    @Singleton
+    @ApplicationScope
+    fun applicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Invalid bundled decks are errors in debuggable builds and skipped (and reported) in release builds. */
     @Provides
     fun syncBundledDecks(
         @ApplicationContext context: Context,

@@ -111,6 +111,30 @@ class SyncBundledDecksTest {
             assertThat(report).isEqualTo(BundledDeckSyncReport(installed = listOf(sanA), invalidFiles = listOf("broken.json")))
         }
 
+    @Test
+    fun reportsADeckThatFailsToSyncAndContinuesWithTheOthers() =
+        runTest {
+            val decks = FakeDeckRepository().apply { failingDeck = DeckId("broken") }
+            val broken =
+                file("san-a.json", version = 1, "1" to "a").let {
+                    it.copy(name = "broken.json", json = it.json.replace("\"san-a\"", "\"broken\""))
+                }
+
+            val report = sync(decks, broken, file("san-a.json", version = 1, "1" to "a"), strict = false)
+
+            assertThat(report).isEqualTo(BundledDeckSyncReport(installed = listOf(sanA), failed = listOf(DeckId("broken"))))
+        }
+
+    @Test
+    fun rethrowsADeckFailureInStrictMode() =
+        runTest {
+            val decks = FakeDeckRepository().apply { failingDeck = sanA }
+
+            assertThat(runCatching { sync(decks, file("san-a.json", version = 1, "1" to "a")) }.exceptionOrNull())
+                .hasMessageThat()
+                .isEqualTo("storage failure")
+        }
+
     private suspend fun sync(
         decks: FakeDeckRepository,
         vararg files: BundledDeckFile,

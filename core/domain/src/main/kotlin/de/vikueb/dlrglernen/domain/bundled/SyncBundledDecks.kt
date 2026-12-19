@@ -10,6 +10,7 @@ import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.ImportedDeck
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
+import kotlin.coroutines.cancellation.CancellationException
 
 /** A deck file shipped with the app; [name] identifies it in reports. */
 data class BundledDeckFile(
@@ -28,13 +29,17 @@ data class BundledDeckSyncReport(
     val updated: List<DeckId> = emptyList(),
     val invalidFiles: List<String> = emptyList(),
     val blockedByUserDeck: List<DeckId> = emptyList(),
+    val failed: List<DeckId> = emptyList(),
 )
 
 /**
  * Installs bundled decks missing from [decks] and updates stored ones whose bundled version is newer (strategy
- * UPDATE: progress is kept, author cards missing from the asset are archived, cards the user added stay). A USER deck with the same id is never
- * touched. An invalid file is a programming error: with [failOnInvalidFile] (debug builds, tests) it throws before
- * anything is written, otherwise it is skipped and reported.
+ * UPDATE in one transaction: progress is kept, author cards missing from the asset are archived, cards the user
+ * added stay). A USER deck with the same id is never touched.
+ *
+ * Invalid files and decks that fail to sync are skipped and reported. With [failOnInvalidFile] (debug builds,
+ * tests) they are programming errors instead: an invalid file throws before anything is written, a failing deck
+ * rethrows.
  */
 class SyncBundledDecks(
     private val source: BundledDeckSource,
@@ -51,38 +56,54 @@ class SyncBundledDecks(
                     errors.joinToString { "${it.path} ${it.message}" }
             }
         }
-        val outcomes = parsed.mapNotNull { (it.second as? DeckParseResult.Success)?.deck }.groupBy({ sync(it) }, { it.id })
+        val outcomes = mutableMapOf<Outcome, MutableList<DeckId>>()
+        for (asset in parsed.mapNotNull { (it.second as? DeckParseResult.Success)?.deck }) {
+            val outcome =
+                try {
+                    sync(asset)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (failOnInvalidFile) throw e
+                    Outcome.FAILED
+                }
+            outcomes.getOrPut(outcome, ::mutableListOf) += asset.id
+        }
         return BundledDeckSyncReport(
             installed = outcomes[Outcome.INSTALLED].orEmpty(),
             updated = outcomes[Outcome.UPDATED].orEmpty(),
             invalidFiles = invalid.map { it.first },
             blockedByUserDeck = outcomes[Outcome.BLOCKED_BY_USER_DECK].orEmpty(),
+            failed = outcomes[Outcome.FAILED].orEmpty(),
         )
     }
 
     private suspend fun sync(asset: ImportedDeck): Outcome {
-        val stored = decks.deck(asset.id)
-        return when {
-            stored?.origin == Deck.Origin.USER -> {
-                Outcome.BLOCKED_BY_USER_DECK
-            }
-
-            !needsBundledUpdate(stored?.version, asset.version) -> {
-                Outcome.UP_TO_DATE
-            }
-
-            stored == null -> {
-                decks.create(Deck(asset.id, asset.title, asset.description, asset.version, Deck.Origin.BUNDLED, asset.cards))
-                Outcome.INSTALLED
-            }
-
-            else -> {
-                val merged = mergeDeck(stored, asset, ImportStrategy.UPDATE, asset.version) { it.provenance == Provenance.AUTHOR }
-                decks.applyMerge(merged)
+        var outcome: Outcome? = null
+        decks.update(asset.id) { stored ->
+            val decided = decide(stored, asset).also { outcome = it }
+            if (decided ==
                 Outcome.UPDATED
+            ) {
+                mergeDeck(stored, asset, ImportStrategy.UPDATE, asset.version) { it.provenance == Provenance.AUTHOR }
+            } else {
+                null
             }
+        }
+        return outcome ?: Outcome.INSTALLED.also {
+            decks.create(Deck(asset.id, asset.title, asset.description, asset.version, Deck.Origin.BUNDLED, asset.cards))
         }
     }
 
-    private enum class Outcome { INSTALLED, UPDATED, UP_TO_DATE, BLOCKED_BY_USER_DECK }
+    private fun decide(
+        stored: Deck,
+        asset: ImportedDeck,
+    ): Outcome =
+        when {
+            stored.origin == Deck.Origin.USER -> Outcome.BLOCKED_BY_USER_DECK
+            needsBundledUpdate(stored.version, asset.version) -> Outcome.UPDATED
+            else -> Outcome.UP_TO_DATE
+        }
+
+    private enum class Outcome { INSTALLED, UPDATED, UP_TO_DATE, BLOCKED_BY_USER_DECK, FAILED }
 }
