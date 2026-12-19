@@ -8,9 +8,13 @@ import de.vikueb.dlrglernen.data.inMemoryDatabase
 import de.vikueb.dlrglernen.data.qa
 import de.vikueb.dlrglernen.data.rowCount
 import de.vikueb.dlrglernen.domain.fsrs.FsrsScheduler
+import de.vikueb.dlrglernen.domain.merge.ImportStrategy
+import de.vikueb.dlrglernen.domain.merge.mergeDeck
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.ImportedDeck
 import de.vikueb.dlrglernen.domain.model.Rating
+import de.vikueb.dlrglernen.domain.session.DailyCounts
 import de.vikueb.dlrglernen.domain.session.StudyItem
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -62,5 +66,43 @@ class RoomReviewRepositoryTest {
 
             assertThat(runCatching { reviews.saveReview(sanA, CardId("2"), firstReview()) }.isFailure).isTrue()
             assertThat(db.rowCount("review_logs")).isEqualTo(0)
+        }
+
+    @Test
+    fun countsFirstReviewsAsNewAndReviewPhaseReviewsButNoStepRepeats() =
+        runTest {
+            val decks = RoomDeckRepository(db)
+            decks.create(deck(qa("new"), qa("step"), qa("graduated"), qa("old")))
+            decks.create(deck(qa("other"), id = "other"))
+            val scheduler = FsrsScheduler()
+            val graduated = firstReview(Rating.EASY, at = NOW - Duration.ofDays(10))
+            val step = firstReview(Rating.AGAIN, at = NOW - Duration.ofDays(1))
+            reviews.saveReview(sanA, CardId("graduated"), graduated)
+            reviews.saveReview(sanA, CardId("step"), step)
+            reviews.saveReview(sanA, CardId("old"), firstReview(at = NOW - Duration.ofDays(1)))
+
+            reviews.saveReview(sanA, CardId("new"), firstReview(at = NOW))
+            reviews.saveReview(sanA, CardId("step"), scheduler.review(step.state, Rating.GOOD, NOW))
+            reviews.saveReview(sanA, CardId("graduated"), scheduler.review(graduated.state, Rating.GOOD, NOW))
+            reviews.saveReview(DeckId("other"), CardId("other"), firstReview(at = NOW))
+
+            assertThat(reviews.studiedSince(sanA, NOW)).isEqualTo(DailyCounts(newCards = 1, reviews = 1))
+        }
+
+    @Test
+    fun keepsReviewLogsOfRemovedCardsAndDeletedDecks() =
+        runTest {
+            val decks = RoomDeckRepository(db)
+            val stored = deck(qa("1"))
+            decks.create(stored)
+            val review = firstReview()
+            reviews.saveReview(sanA, CardId("1"), review)
+
+            decks.applyMerge(sanA, mergeDeck(stored, ImportedDeck(sanA, "San A", "", 1, listOf(qa("2"))), ImportStrategy.REPLACE))
+            decks.delete(sanA)
+
+            assertThat(reviews.reviewLogs(NOW - Duration.ofDays(1))).containsExactly(review.log)
+            assertThat(reviews.reviewLogs(NOW + Duration.ofSeconds(1))).isEmpty()
+            assertThat(db.rowCount("review_states")).isEqualTo(0)
         }
 }

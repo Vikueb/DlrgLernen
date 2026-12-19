@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "741ca1c3617991a12c925a16a2c176a2",
+    "identityHash": "244d536204c4dc2255b7e1e5532788ee",
     "entities": [
       {
         "tableName": "decks",
@@ -223,7 +223,7 @@
       },
       {
         "tableName": "review_logs",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `cardRowId` INTEGER NOT NULL, `rating` TEXT NOT NULL, `reviewedAt` INTEGER NOT NULL, `previousPhase` TEXT, `previousDue` INTEGER, `elapsedDays` INTEGER, FOREIGN KEY(`cardRowId`) REFERENCES `cards`(`rowId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `deckId` TEXT NOT NULL, `cardRowId` INTEGER, `cardId` TEXT NOT NULL, `rating` TEXT NOT NULL, `reviewedAt` INTEGER NOT NULL, `previousPhase` TEXT, `previousDue` INTEGER, `elapsedDays` INTEGER, FOREIGN KEY(`cardRowId`) REFERENCES `cards`(`rowId`) ON UPDATE NO ACTION ON DELETE SET NULL )",
         "fields": [
           {
             "fieldPath": "id",
@@ -232,9 +232,20 @@
             "notNull": true
           },
           {
+            "fieldPath": "deckId",
+            "columnName": "deckId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
             "fieldPath": "cardRowId",
             "columnName": "cardRowId",
-            "affinity": "INTEGER",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cardId",
+            "columnName": "cardId",
+            "affinity": "TEXT",
             "notNull": true
           },
           {
@@ -280,12 +291,31 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_review_logs_cardRowId` ON `${TABLE_NAME}` (`cardRowId`)"
+          },
+          {
+            "name": "index_review_logs_deckId_reviewedAt",
+            "unique": false,
+            "columnNames": [
+              "deckId",
+              "reviewedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_review_logs_deckId_reviewedAt` ON `${TABLE_NAME}` (`deckId`, `reviewedAt`)"
+          },
+          {
+            "name": "index_review_logs_reviewedAt",
+            "unique": false,
+            "columnNames": [
+              "reviewedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_review_logs_reviewedAt` ON `${TABLE_NAME}` (`reviewedAt`)"
           }
         ],
         "foreignKeys": [
           {
             "table": "cards",
-            "onDelete": "CASCADE",
+            "onDelete": "SET NULL",
             "onUpdate": "NO ACTION",
             "columns": [
               "cardRowId"
@@ -365,7 +395,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '741ca1c3617991a12c925a16a2c176a2')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '244d536204c4dc2255b7e1e5532788ee')"
     ]
   }
 }

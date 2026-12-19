@@ -3,7 +3,10 @@ package de.vikueb.dlrglernen.domain.repository
 import de.vikueb.dlrglernen.domain.fsrs.ReviewResult
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.ReviewLog
+import de.vikueb.dlrglernen.domain.session.DailyCounts
 import de.vikueb.dlrglernen.domain.session.StudyItem
+import java.time.Instant
 
 interface ReviewRepository {
     /** The active cards of a deck in deck order, each with its review state (null for new cards). */
@@ -15,4 +18,17 @@ interface ReviewRepository {
         cardId: CardId,
         result: ReviewResult,
     )
+
+    /**
+     * What was studied in [deckId] since [since], for the daily limits: first reviews of new cards count as new
+     * cards, reviews of cards in the REVIEW phase as reviews. (Re)learning step repeats count for neither, because
+     * `planStudySession` exempts step cards from the daily limits.
+     */
+    suspend fun studiedSince(
+        deckId: DeckId,
+        since: Instant,
+    ): DailyCounts
+
+    /** All reviews since [since], oldest first, also of cards and decks deleted since; for statistics and streaks. */
+    suspend fun reviewLogs(since: Instant): List<ReviewLog>
 }

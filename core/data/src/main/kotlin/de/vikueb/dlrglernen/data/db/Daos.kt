@@ -90,6 +90,11 @@ internal data class CardWithState(
     val state: ReviewStateEntity?,
 )
 
+internal data class StudiedCounts(
+    val newCards: Int,
+    val reviews: Int,
+)
+
 @Dao
 internal interface ReviewDao : CardRowLookup {
     @Transaction
@@ -101,6 +106,22 @@ internal interface ReviewDao : CardRowLookup {
 
     @Insert
     suspend fun insert(log: ReviewLogEntity)
+
+    /** Phase names are pinned by StoredNamesTest. */
+    @Query(
+        """
+        SELECT COUNT(CASE WHEN previousPhase IS NULL THEN 1 END) AS newCards,
+            COUNT(CASE WHEN previousPhase = 'REVIEW' THEN 1 END) AS reviews
+        FROM review_logs WHERE deckId = :deckId AND reviewedAt >= :since
+        """,
+    )
+    suspend fun studiedSince(
+        deckId: String,
+        since: Instant,
+    ): StudiedCounts
+
+    @Query("SELECT * FROM review_logs WHERE reviewedAt >= :since ORDER BY reviewedAt, id")
+    suspend fun logsSince(since: Instant): List<ReviewLogEntity>
 }
 
 @Dao
