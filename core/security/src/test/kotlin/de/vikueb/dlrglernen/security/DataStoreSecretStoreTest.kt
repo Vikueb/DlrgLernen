@@ -22,7 +22,7 @@ class DataStoreSecretStoreTest {
     private fun TestScope.dataStore(): DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
 
     @Test
-    fun `has no key initially`() =
+    fun hasNoKeyInitially() =
         runTest {
             val store = DataStoreSecretStore(dataStore(), testEncryptor())
 
@@ -31,7 +31,7 @@ class DataStoreSecretStoreTest {
         }
 
     @Test
-    fun `saves, reports and clears the key`() =
+    fun savesReportsAndClearsTheKey() =
         runTest {
             val store = DataStoreSecretStore(dataStore(), testEncryptor())
 
@@ -47,7 +47,7 @@ class DataStoreSecretStoreTest {
         }
 
     @Test
-    fun `stores only ciphertext`() =
+    fun storesOnlyCiphertext() =
         runTest {
             DataStoreSecretStore(dataStore(), testEncryptor()).saveApiKey(key)
 
@@ -55,7 +55,7 @@ class DataStoreSecretStoreTest {
         }
 
     @Test
-    fun `treats an undecryptable key as absent and removes it`() =
+    fun treatsAnUndecryptableKeyAsAbsentAndRemovesIt() =
         runTest {
             val dataStore = dataStore()
             DataStoreSecretStore(dataStore, testEncryptor()).saveApiKey(key)

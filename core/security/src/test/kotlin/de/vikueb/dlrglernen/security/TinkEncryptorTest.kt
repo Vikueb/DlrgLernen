@@ -11,14 +11,14 @@ class TinkEncryptorTest {
     private val associatedData = "entry".toByteArray()
 
     @Test
-    fun `decrypts what it encrypted`() {
+    fun decryptsWhatItEncrypted() {
         val ciphertext = encryptor.encrypt(plaintext, associatedData)
 
         assertThat(encryptor.decrypt(ciphertext, associatedData)).isEqualTo(plaintext)
     }
 
     @Test
-    fun `ciphertext hides the plaintext and is randomized`() {
+    fun ciphertextHidesThePlaintextAndIsRandomized() {
         val first = encryptor.encrypt(plaintext, associatedData)
         val second = encryptor.encrypt(plaintext, associatedData)
 
@@ -27,14 +27,14 @@ class TinkEncryptorTest {
     }
 
     @Test
-    fun `rejects other associated data`() {
+    fun rejectsOtherAssociatedData() {
         val ciphertext = encryptor.encrypt(plaintext, associatedData)
 
         assertThrows(GeneralSecurityException::class.java) { encryptor.decrypt(ciphertext, "other".toByteArray()) }
     }
 
     @Test
-    fun `rejects tampered ciphertext`() {
+    fun rejectsTamperedCiphertext() {
         val ciphertext = encryptor.encrypt(plaintext, associatedData)
         ciphertext[ciphertext.lastIndex] = (ciphertext.last() + 1).toByte()
 
@@ -42,7 +42,7 @@ class TinkEncryptorTest {
     }
 
     @Test
-    fun `rejects ciphertext of another key`() {
+    fun rejectsCiphertextOfAnotherKey() {
         val ciphertext = testEncryptor().encrypt(plaintext, associatedData)
 
         assertThrows(GeneralSecurityException::class.java) { encryptor.decrypt(ciphertext, associatedData) }
