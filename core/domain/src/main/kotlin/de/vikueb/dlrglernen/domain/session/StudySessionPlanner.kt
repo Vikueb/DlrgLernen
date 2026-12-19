@@ -1,6 +1,5 @@
 package de.vikueb.dlrglernen.domain.session
 
-import de.vikueb.dlrglernen.domain.model.ReviewState.Phase
 import java.time.Instant
 
 /**
@@ -13,12 +12,12 @@ fun planStudySession(
     limits: DailyCounts = DailyCounts(),
     studiedToday: DailyCounts = DailyCounts(newCards = 0, reviews = 0),
 ): StudySession {
-    val (newCards, seen) = items.filterNot { it.card.archived }.partition { it.review.phase == Phase.NEW }
+    val (newCards, seen) = items.filterNot { it.card.archived }.partition { it.review == null }
     return StudySession(
         reviews =
             seen
-                .filter { it.review.due <= now }
-                .sortedBy { it.review.due }
+                .filter { it.dueAt() <= now }
+                .sortedBy { it.dueAt() }
                 .take(remaining(limits.reviews, studiedToday.reviews)),
         newCards = newCards.take(remaining(limits.newCards, studiedToday.newCards)),
     )
@@ -28,3 +27,5 @@ private fun remaining(
     limit: Int,
     used: Int,
 ) = (limit - used).coerceAtLeast(0)
+
+private fun StudyItem.dueAt() = checkNotNull(review).due

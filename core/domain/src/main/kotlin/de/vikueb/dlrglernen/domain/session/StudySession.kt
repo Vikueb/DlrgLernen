@@ -3,10 +3,10 @@ package de.vikueb.dlrglernen.domain.session
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.ReviewState
 
-/** A card together with its scheduling state. */
+/** A card together with its scheduling state; [review] is null for a new card. */
 data class StudyItem(
     val card: Card,
-    val review: ReviewState,
+    val review: ReviewState?,
 )
 
 /** Per-day card counts, used both for limits and for what was already studied today. */

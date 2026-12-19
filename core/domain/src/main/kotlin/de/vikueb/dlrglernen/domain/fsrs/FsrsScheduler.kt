@@ -1,10 +1,17 @@
 package de.vikueb.dlrglernen.domain.fsrs
 
 import de.vikueb.dlrglernen.domain.model.Rating
+import de.vikueb.dlrglernen.domain.model.ReviewLog
 import de.vikueb.dlrglernen.domain.model.ReviewState
 import de.vikueb.dlrglernen.domain.model.ReviewState.Phase
 import java.time.Duration
 import java.time.Instant
+
+/** The state after a review plus the log entry describing it. */
+data class ReviewResult(
+    val state: ReviewState,
+    val log: ReviewLog,
+)
 
 /**
  * FSRS-6 scheduler following the reference implementation py-fsrs, including learning and relearning steps.
@@ -15,68 +22,72 @@ class FsrsScheduler(
 ) {
     private val model = MemoryModel(config)
 
+    /** Reviews a card; [state] is null for a new card. */
     fun review(
-        state: ReviewState,
+        state: ReviewState?,
         rating: Rating,
         now: Instant,
-    ): ReviewState {
-        val reviewed = updateMemory(state, rating, now)
+    ): ReviewResult {
+        val elapsed = state?.let { elapsedDays(it.lastReview, now) }
+        val (stability, difficulty) = nextMemory(state, elapsed, rating)
         val next =
-            when (state.phase) {
-                Phase.NEW -> {
-                    stepped(config.learningSteps, 0, rating, Phase.LEARNING, reviewed.stability)
+            when (state?.phase) {
+                null -> {
+                    stepped(config.learningSteps, 0, rating, Phase.LEARNING, stability)
                 }
 
                 Phase.LEARNING -> {
-                    stepped(config.learningSteps, state.step, rating, Phase.LEARNING, reviewed.stability)
+                    stepped(config.learningSteps, state.step, rating, Phase.LEARNING, stability)
                 }
 
                 Phase.RELEARNING -> {
-                    stepped(config.relearningSteps, state.step, rating, Phase.RELEARNING, reviewed.stability)
+                    stepped(config.relearningSteps, state.step, rating, Phase.RELEARNING, stability)
                 }
 
                 Phase.REVIEW -> {
                     if (rating == Rating.AGAIN && config.relearningSteps.isNotEmpty()) {
                         Schedule(Phase.RELEARNING, 0, config.relearningSteps.first())
                     } else {
-                        graduate(reviewed.stability)
+                        graduate(stability)
                     }
                 }
             }
-        return reviewed.copy(
-            phase = next.phase,
-            step = next.step,
-            due = now + next.interval,
-            lastReview = now,
-            reps = state.reps + 1,
-            lapses = state.lapses + if (state.phase == Phase.REVIEW && rating == Rating.AGAIN) 1 else 0,
+        val lapse = state?.phase == Phase.REVIEW && rating == Rating.AGAIN
+        return ReviewResult(
+            state =
+                ReviewState(
+                    phase = next.phase,
+                    stability = stability,
+                    difficulty = difficulty,
+                    due = now + next.interval,
+                    lastReview = now,
+                    reps = (state?.reps ?: 0) + 1,
+                    lapses = (state?.lapses ?: 0) + if (lapse) 1 else 0,
+                    step = next.step,
+                ),
+            log = ReviewLog(rating, now, state?.phase, state?.due, elapsed),
         )
     }
 
-    /** Predicted probability of recalling the card at [now]; 0 for cards never reviewed. */
+    /** Predicted probability of recalling the card at [now]. */
     fun retrievability(
         state: ReviewState,
         now: Instant,
-    ): Double = state.lastReview?.let { model.retrievability(state.stability, elapsedDays(it, now)) } ?: 0.0
+    ): Double = model.retrievability(state.stability, elapsedDays(state.lastReview, now))
 
-    private fun updateMemory(
-        state: ReviewState,
+    private fun nextMemory(
+        state: ReviewState?,
+        elapsed: Long?,
         rating: Rating,
-        now: Instant,
-    ): ReviewState {
-        val lastReview = state.lastReview
-        if (state.phase == Phase.NEW || lastReview == null) {
-            return state.copy(stability = model.initialStability(rating), difficulty = model.initialDifficulty(rating))
-        }
-        val elapsed = elapsedDays(lastReview, now)
+    ): Pair<Double, Double> {
+        if (state == null || elapsed == null) return model.initialStability(rating) to model.initialDifficulty(rating)
         val stability =
             if (elapsed < 1) {
                 model.shortTermStability(state.stability, rating)
             } else {
-                val retrievability = model.retrievability(state.stability, elapsed)
-                model.nextStability(state.difficulty, state.stability, retrievability, rating)
+                model.nextStability(state.difficulty, state.stability, model.retrievability(state.stability, elapsed), rating)
             }
-        return state.copy(stability = stability, difficulty = model.nextDifficulty(state.difficulty, rating))
+        return stability to model.nextDifficulty(state.difficulty, rating)
     }
 
     private fun stepped(

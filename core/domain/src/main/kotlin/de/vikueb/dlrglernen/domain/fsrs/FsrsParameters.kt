@@ -1,18 +1,47 @@
 package de.vikueb.dlrglernen.domain.fsrs
 
-/** The 21 FSRS-6 model weights w0..w20. */
+/** The 21 FSRS-6 model weights w0..w20, each within the bounds py-fsrs enforces. */
 @JvmInline
 value class FsrsParameters(
     val weights: List<Double>,
 ) {
     init {
-        require(weights.size == COUNT) { "FSRS-6 needs $COUNT parameters, got ${weights.size}" }
+        require(weights.size == BOUNDS.size) { "FSRS-6 needs ${BOUNDS.size} parameters, got ${weights.size}" }
+        val outOfBounds = weights.indices.filterNot { weights[it] in BOUNDS[it] }
+        require(outOfBounds.isEmpty()) { "FSRS parameters out of bounds at indices $outOfBounds" }
     }
 
     operator fun get(index: Int): Double = weights[index]
 
     companion object {
-        private const val COUNT = 21
+        private const val S_MIN = 0.001
+        private const val S_MAX = 100.0
+
+        /** `LOWER_BOUNDS_PARAMETERS`..`UPPER_BOUNDS_PARAMETERS` of py-fsrs. */
+        private val BOUNDS =
+            listOf(
+                S_MIN..S_MAX,
+                S_MIN..S_MAX,
+                S_MIN..S_MAX,
+                S_MIN..S_MAX,
+                1.0..10.0,
+                0.001..4.0,
+                0.001..4.0,
+                0.001..0.75,
+                0.0..4.5,
+                0.0..0.8,
+                0.001..3.5,
+                0.001..5.0,
+                0.001..0.25,
+                0.001..0.9,
+                0.0..4.0,
+                0.0..1.0,
+                1.0..6.0,
+                0.0..2.0,
+                0.0..2.0,
+                0.0..0.8,
+                0.1..0.8,
+            )
 
         /** Default parameters of py-fsrs / ts-fsrs (FSRS-6). */
         val DEFAULT =

@@ -82,10 +82,10 @@ class StudySessionPlannerTest {
     private fun due(
         hoursAgo: Long,
         phase: Phase = Phase.REVIEW,
-    ) = ReviewState.NEW.copy(phase = phase, stability = 1.0, difficulty = 5.0, due = now - Duration.ofHours(hoursAgo), reps = 1)
+    ) = ReviewState(phase, 1.0, 5.0, now - Duration.ofHours(hoursAgo), now - Duration.ofDays(1), 1, 0, 0)
 
     private fun item(
         id: String,
-        review: ReviewState = ReviewState.NEW,
+        review: ReviewState? = null,
     ) = StudyItem(Card(CardId(id), DeckId("d"), QuestionAnswer("Frage $id", "Antwort")), review)
 }
