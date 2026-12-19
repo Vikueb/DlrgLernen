@@ -1,0 +1,132 @@
+package de.vikueb.dlrglernen.domain.bundled
+
+import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.model.Card
+import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.Provenance
+import de.vikueb.dlrglernen.domain.model.QuestionAnswer
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+
+class SyncBundledDecksTest {
+    private val sanA = DeckId("san-a")
+
+    @Test
+    fun installsANewBundledDeck() =
+        runTest {
+            val decks = FakeDeckRepository()
+
+            val report = sync(decks, file("san-a.json", version = 2, "1" to "a", "2" to "b"))
+
+            assertThat(
+                decks.deck(sanA),
+            ).isEqualTo(Deck(sanA, "San A", "Beschreibung", 2, Deck.Origin.BUNDLED, listOf(card("1", "a"), card("2", "b"))))
+            assertThat(report).isEqualTo(BundledDeckSyncReport(installed = listOf(sanA)))
+        }
+
+    @Test
+    fun leavesAnUpToDateDeckUntouched() =
+        runTest {
+            val decks = FakeDeckRepository(bundled(version = 2, card("1", "a")))
+
+            val report = sync(decks, file("san-a.json", version = 2, "1" to "changed"))
+
+            assertThat(decks.writes).isEqualTo(0)
+            assertThat(report).isEqualTo(BundledDeckSyncReport())
+        }
+
+    @Test
+    fun updatesAnOutdatedDeckArchivingCardsMissingFromTheAsset() =
+        runTest {
+            val decks = FakeDeckRepository(bundled(version = 1, card("1", "a"), card("2", "b")).copy(title = "Alt"))
+
+            val report = sync(decks, file("san-a.json", version = 3, "1" to "neu", "3" to "c"))
+
+            assertThat(decks.deck(sanA)).isEqualTo(
+                Deck(
+                    sanA,
+                    "San A",
+                    "Beschreibung",
+                    3,
+                    Deck.Origin.BUNDLED,
+                    listOf(card("1", "neu"), card("3", "c"), card("2", "b").copy(archived = true)),
+                ),
+            )
+            assertThat(report).isEqualTo(BundledDeckSyncReport(updated = listOf(sanA)))
+        }
+
+    @Test
+    fun neverTouchesAUserDeckWithTheSameId() =
+        runTest {
+            val userDeck = bundled(version = 1, card("1", "mine")).copy(origin = Deck.Origin.USER)
+            val decks = FakeDeckRepository(userDeck)
+
+            val report = sync(decks, file("san-a.json", version = 5, "1" to "a"))
+
+            assertThat(decks.deck(sanA)).isEqualTo(userDeck)
+            assertThat(report).isEqualTo(BundledDeckSyncReport(blockedByUserDeck = listOf(sanA)))
+        }
+
+    @Test
+    fun failsLoudlyOnAnInvalidFileInStrictModeBeforeWritingAnything() =
+        runTest {
+            val decks = FakeDeckRepository()
+
+            val error =
+                runCatching {
+                    sync(
+                        decks,
+                        file("san-a.json", version = 1, "1" to "a"),
+                        BundledDeckFile("broken.json", "{}"),
+                    )
+                }.exceptionOrNull()
+
+            assertThat(decks.writes).isEqualTo(0)
+            assertThat(error).isInstanceOf(IllegalStateException::class.java)
+            assertThat(error).hasMessageThat().contains("broken.json")
+            assertThat(error).hasMessageThat().contains("$.formatVersion")
+        }
+
+    @Test
+    fun skipsAndReportsAnInvalidFileOtherwise() =
+        runTest {
+            val decks = FakeDeckRepository()
+
+            val report =
+                sync(decks, BundledDeckFile("broken.json", "not json"), file("san-a.json", version = 1, "1" to "a"), strict = false)
+
+            assertThat(report).isEqualTo(BundledDeckSyncReport(installed = listOf(sanA), invalidFiles = listOf("broken.json")))
+        }
+
+    private suspend fun sync(
+        decks: FakeDeckRepository,
+        vararg files: BundledDeckFile,
+        strict: Boolean = true,
+    ) = SyncBundledDecks({ files.toList() }, decks, failOnInvalidFile = strict)()
+
+    private fun card(
+        id: String,
+        answer: String,
+    ) = Card(CardId(id), QuestionAnswer("Frage $id?", answer), Provenance.AUTHOR)
+
+    private fun bundled(
+        version: Int,
+        vararg cards: Card,
+    ) = Deck(sanA, "San A", "Beschreibung", version, Deck.Origin.BUNDLED, cards.toList())
+
+    private fun file(
+        name: String,
+        version: Int,
+        vararg cards: Pair<String, String>,
+    ) = BundledDeckFile(
+        name,
+        """
+        {"formatVersion": 1, "deck": {"id": "san-a", "title": "San A", "description": "Beschreibung", "version": $version},
+         "cards": [${cards.joinToString { (id, answer) ->
+            """{"id": "$id", "type": "qa", "question": "Frage $id?", "answer": "$answer", "provenance": "author"}"""
+        }}]}
+        """.trimIndent(),
+    )
+}
