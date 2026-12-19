@@ -1,7 +1,6 @@
 package de.vikueb.dlrglernen.security.di
 
 import android.content.Context
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.google.crypto.tink.Aead
 import dagger.Lazy
@@ -18,6 +17,9 @@ import de.vikueb.dlrglernen.security.KeysetAead
 import de.vikueb.dlrglernen.security.PreferencesKeyLossSignal
 import de.vikueb.dlrglernen.security.SecretStore
 import de.vikueb.dlrglernen.security.TinkEncryptor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import javax.inject.Singleton
 
 @Module
@@ -51,5 +53,12 @@ internal object SecurityModule {
     fun secretStore(
         @ApplicationContext context: Context,
         encryptor: Encryptor,
-    ): SecretStore = DataStoreSecretStore(PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("secrets") }, encryptor)
+    ): SecretStore =
+        DataStoreSecretStore(
+            DataStoreSecretStore.preferences(
+                CoroutineScope(Dispatchers.IO + SupervisorJob()),
+            ) { context.preferencesDataStoreFile("secrets") },
+            encryptor,
+            Dispatchers.IO,
+        )
 }

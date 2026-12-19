@@ -11,13 +11,18 @@ class ApiKeyTest {
 
     @Test
     fun acceptsPrintableAsciiUpToTheMaximumLength() {
-        assertThat(ApiKey.parse("!".repeat(ApiKey.MAX_LENGTH))).isNotNull()
+        assertThat(ApiKey.parse("sk-ant-" + "!".repeat(ApiKey.MAX_LENGTH - 7))).isNotNull()
     }
 
     @Test
     fun rejectsBlankTooLongWhitespaceControlAndNonAsciiInput() {
         listOf("", "   ", "a".repeat(ApiKey.MAX_LENGTH + 1), "sk ant", "sk\tant", "sk\u0000ant", "sk-änt", "sk‮ant")
             .forEach { assertThat(ApiKey.parse(it)).isNull() }
+    }
+
+    @Test
+    fun requiresTheAnthropicKeyPrefix() {
+        listOf("sk-ant-", "sk-abc", "ant-sk-abc", "SK-ANT-abc").forEach { assertThat(ApiKey.parse(it)).isNull() }
     }
 
     @Test

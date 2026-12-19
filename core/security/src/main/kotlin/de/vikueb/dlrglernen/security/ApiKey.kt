@@ -9,9 +9,13 @@ value class ApiKey private constructor(
 
     companion object {
         const val MAX_LENGTH = 256
-        private val PATTERN = Regex("[!-~]{1,$MAX_LENGTH}")
+        private const val PREFIX = "sk-ant-"
+        private val PATTERN = Regex("$PREFIX[!-~]{1,${MAX_LENGTH - PREFIX.length}}")
 
-        /** The trimmed key, or null if it is blank, too long or contains whitespace, control or non-ASCII characters. */
+        /**
+         * The trimmed key, or null unless it starts with `sk-ant-` and consists of at most [MAX_LENGTH] printable ASCII
+         * characters (no whitespace or control characters).
+         */
         fun parse(raw: String): ApiKey? = raw.trim().takeIf(PATTERN::matches)?.let(::ApiKey)
     }
 }
