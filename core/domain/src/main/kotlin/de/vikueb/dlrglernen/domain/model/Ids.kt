@@ -1,7 +1,6 @@
 package de.vikueb.dlrglernen.domain.model
 
 import java.security.MessageDigest
-import java.util.HexFormat
 
 /** Stable identifier of a card; survives content edits and re-imports. */
 @JvmInline
@@ -22,7 +21,7 @@ value class CardId(
             question: String,
         ): CardId {
             val digest = MessageDigest.getInstance("SHA-256").digest(CardKey.normalize(question).toByteArray())
-            return CardId("${deckId.value}.q-${HexFormat.of().formatHex(digest, 0, HASH_BYTES)}")
+            return CardId("${deckId.value}.q-${digest.toHexString(0, HASH_BYTES)}")
         }
     }
 }
