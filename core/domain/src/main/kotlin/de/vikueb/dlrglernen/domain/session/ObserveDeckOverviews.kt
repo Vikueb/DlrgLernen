@@ -1,0 +1,43 @@
+package de.vikueb.dlrglernen.domain.session
+
+import de.vikueb.dlrglernen.domain.model.DeckSummary
+import de.vikueb.dlrglernen.domain.repository.DeckRepository
+import de.vikueb.dlrglernen.domain.repository.ReviewRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+
+/** A deck with what can be studied in it now, today ([dueToday] includes learning steps within the learn-ahead). */
+data class DeckOverview(
+    val summary: DeckSummary,
+    val dueToday: Int,
+    val newToday: Int,
+    val nextDue: Instant?,
+)
+
+/**
+ * The deck list with "due today / new today" counts that match the session [planStudySession] would plan: the same
+ * limits, learn-ahead and what was already studied since local midnight in [zone]. Recounts on every tick of the
+ * ticker (provided by the app layer) and whenever decks or review states change; it works on scheduling states
+ * only, so it stays cheap for a few decks of several hundred cards.
+ */
+class ObserveDeckOverviews(
+    private val decks: DeckRepository,
+    private val reviews: ReviewRepository,
+    private val zone: ZoneId,
+    private val limits: DailyLimits = DailyLimits(),
+    private val learnAhead: Duration = DEFAULT_LEARN_AHEAD,
+) {
+    operator fun invoke(ticker: Flow<Instant>): Flow<List<DeckOverview>> =
+        combine(ticker, decks.observeSummaries(), reviews.observeSchedules()) { now, summaries, schedules ->
+            val startOfDay = now.atZone(zone).truncatedTo(ChronoUnit.DAYS).toInstant()
+            summaries.map { summary ->
+                val studied = reviews.studiedSince(summary.id, startOfDay)
+                val counts = countStudyCards(schedules[summary.id].orEmpty(), now, limits, studied, learnAhead)
+                DeckOverview(summary, counts.due, counts.new, counts.nextDue)
+            }
+        }
+}
