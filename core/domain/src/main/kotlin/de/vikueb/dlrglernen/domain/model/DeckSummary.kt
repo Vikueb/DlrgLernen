@@ -1,6 +1,6 @@
 package de.vikueb.dlrglernen.domain.model
 
-/** Overview of a stored deck without its cards. Counts cover active (non-archived) cards only. */
+/** A stored deck without its cards; [cardCount] counts active (non-archived) cards. */
 data class DeckSummary(
     val id: DeckId,
     val title: String,
@@ -8,6 +8,4 @@ data class DeckSummary(
     val origin: Deck.Origin,
     val version: Int,
     val cardCount: Int,
-    val newCount: Int,
-    val dueCount: Int,
 )

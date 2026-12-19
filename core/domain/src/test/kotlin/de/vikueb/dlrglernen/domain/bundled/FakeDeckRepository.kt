@@ -8,46 +8,38 @@ import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
-import java.time.Instant
 
-/** In-memory [DeckRepository] without review progress; counts its writes. */
+/** In-memory [DeckRepository] without review progress; counts its writes. [failingDeck] cannot be read. */
 class FakeDeckRepository(
     vararg decks: Deck,
 ) : DeckRepository {
     private val decks = MutableStateFlow(decks.associateBy { it.id })
     var writes = 0
         private set
+    var failingDeck: DeckId? = null
 
-    override fun observeSummaries(now: Instant): Flow<List<DeckSummary>> =
-        decks.map { all ->
-            all.values.map {
-                DeckSummary(
-                    it.id,
-                    it.title,
-                    it.description,
-                    it.origin,
-                    it.version,
-                    it.activeCards.size,
-                    it.activeCards.size,
-                    0,
-                )
-            }
-        }
+    override fun observeSummaries(): Flow<List<DeckSummary>> =
+        decks.map { all -> all.values.map { DeckSummary(it.id, it.title, it.description, it.origin, it.version, it.activeCards.size) } }
 
-    override suspend fun deck(id: DeckId): Deck? = decks.value[id]
+    override suspend fun deck(id: DeckId): Deck? {
+        check(id != failingDeck) { "storage failure" }
+        return decks.value[id]
+    }
 
     override suspend fun create(deck: Deck) {
         check(deck.id !in decks.value) { "deck exists" }
         store(deck)
     }
 
-    override suspend fun applyMerge(
-        deckId: DeckId,
-        result: MergeResult,
-    ) {
-        check(deckId in decks.value) { "deck missing" }
+    override suspend fun applyMerge(result: MergeResult) {
+        check(result.deck.id in decks.value) { "deck missing" }
         store(result.deck)
     }
+
+    override suspend fun update(
+        id: DeckId,
+        merge: (Deck) -> MergeResult?,
+    ): MergeResult? = deck(id)?.let(merge)?.also { applyMerge(it) }
 
     override suspend fun delete(id: DeckId) {
         writes++

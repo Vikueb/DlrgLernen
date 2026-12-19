@@ -1,6 +1,6 @@
 package de.vikueb.dlrglernen.data.repository
 
-import androidx.room.withTransaction
+import de.vikueb.dlrglernen.data.db.DatabaseAccess
 import de.vikueb.dlrglernen.data.db.DlrgDatabase
 import de.vikueb.dlrglernen.domain.merge.CardChange
 import de.vikueb.dlrglernen.domain.merge.MergeResult
@@ -11,56 +11,63 @@ import de.vikueb.dlrglernen.domain.model.DeckSummary
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.time.Instant
+import java.text.Collator
+import java.util.Locale
 import javax.inject.Inject
 
 internal class RoomDeckRepository
     @Inject
     constructor(
-        private val db: DlrgDatabase,
+        private val db: DatabaseAccess,
     ) : DeckRepository {
-        private val dao = db.deckDao()
-
-        override fun observeSummaries(now: Instant): Flow<List<DeckSummary>> =
-            dao.observeSummaries(now).map { rows -> rows.map { it.toDomain() } }
-
-        override suspend fun deck(id: DeckId): Deck? =
-            db.withTransaction {
-                dao.deck(id.value)?.toDomain(dao.cards(id.value).map { it.toDomain() })
+        override fun observeSummaries(): Flow<List<DeckSummary>> =
+            db.observe { deckDao().observeSummaries() }.map { rows ->
+                val collator = Collator.getInstance(Locale.GERMAN)
+                rows.map { it.toDomain() }.sortedWith(compareBy(collator) { it: DeckSummary -> it.title }.thenBy { it.id.value })
             }
+
+        override suspend fun deck(id: DeckId): Deck? = db.transaction { load(id) }
 
         override suspend fun create(deck: Deck) =
-            db.withTransaction {
-                dao.insert(deck.toEntity())
-                dao.insertCards(deck.cards.mapIndexed { position, card -> card.toEntity(deck.id, position) })
+            db.transaction {
+                deckDao().insert(deck.toEntity())
+                deckDao().insertCards(deck.cards.mapIndexed { position, card -> card.toEntity(deck.id, position) })
             }
 
-        override suspend fun applyMerge(
-            deckId: DeckId,
-            result: MergeResult,
-        ) {
-            require(result.deck.id == deckId) { "the merge result belongs to another deck" }
-            db.withTransaction {
-                check(dao.update(result.deck.toEntity()) == 1) { "the deck to merge into is not stored" }
-                val stored = dao.cardRowIds(deckId.value).associateBy { it.cardId }
+        override suspend fun applyMerge(result: MergeResult) = db.transaction { apply(result) }
 
-                fun rowOf(card: Card) = checkNotNull(stored[card.id.value]) { "a merged card is not stored in the deck" }
-                val cards =
-                    result.changes
-                        .mapNotNull { change -> change.result?.let { it to change.previous } }
-                        .mapIndexed { position, (card, previous) ->
-                            card.toEntity(
-                                deckId,
-                                position,
-                                previous?.let { rowOf(it).rowId } ?: NEW_ROW,
-                            )
+        override suspend fun update(
+            id: DeckId,
+            merge: (Deck) -> MergeResult?,
+        ): MergeResult? = db.transaction { load(id)?.let(merge)?.also { apply(it) } }
+
+        override suspend fun delete(id: DeckId) = db.read { deckDao().delete(id.value) }
+
+        private suspend fun DlrgDatabase.load(id: DeckId): Deck? =
+            deckDao().deck(id.value)?.toDomain(deckDao().cards(id.value).map { it.toDomain() })
+
+        /** Deletes removed rows, then writes only rows whose content, archived flag or position changed. */
+        private suspend fun DlrgDatabase.apply(result: MergeResult) {
+            val dao = deckDao()
+            val deckId = result.deck.id
+            check(dao.update(result.deck.toEntity()) == 1) { "the deck to merge into is not stored" }
+            val stored = dao.cardRows(deckId.value).associateBy { it.cardId }
+
+            fun rowOf(card: Card) = checkNotNull(stored[card.id.value]) { "a merged card is not stored in the deck" }
+            val writes =
+                result.changes
+                    .mapNotNull { change -> change.result?.let { change to it } }
+                    .mapIndexedNotNull { position, (change, card) ->
+                        val row = change.previous?.let(::rowOf)
+                        when {
+                            row == null -> card.toEntity(deckId, position)
+                            change is CardChange.Unchanged && row.position == position -> null
+                            else -> card.toEntity(deckId, position, row.rowId)
                         }
-                val (inserts, updates) = cards.partition { it.rowId == NEW_ROW }
-                dao.deleteCards(result.changes.filterIsInstance<CardChange.Removed>().map { rowOf(it.previous) })
-                dao.updateCards(updates)
-                dao.insertCards(inserts)
-            }
+                    }
+            val (inserts, updates) = writes.partition { it.rowId == NEW_ROW }
+            dao.deleteCards(result.changes.filterIsInstance<CardChange.Removed>().map { rowOf(it.previous) })
+            dao.updateCards(updates)
+            dao.insertCards(inserts)
         }
-
-        override suspend fun delete(id: DeckId) = dao.delete(id.value)
     }

@@ -1,7 +1,9 @@
 package de.vikueb.dlrglernen.data.repository
 
+import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.data.NOW
+import de.vikueb.dlrglernen.data.access
 import de.vikueb.dlrglernen.data.deck
 import de.vikueb.dlrglernen.data.firstReview
 import de.vikueb.dlrglernen.data.inMemoryDatabase
@@ -26,7 +28,7 @@ import java.time.Duration
 @RunWith(RobolectricTestRunner::class)
 class RoomReviewRepositoryTest {
     private val db = inMemoryDatabase()
-    private val reviews = RoomReviewRepository(db)
+    private val reviews = RoomReviewRepository(db.access())
     private val sanA = DeckId("san-a")
 
     @After
@@ -35,7 +37,7 @@ class RoomReviewRepositoryTest {
     @Test
     fun listsActiveCardsInDeckOrderWithTheirState() =
         runTest {
-            RoomDeckRepository(db).create(deck(qa("2"), qa("archived").copy(archived = true), qa("1")))
+            RoomDeckRepository(db.access()).create(deck(qa("2"), qa("archived").copy(archived = true), qa("1")))
             val review = firstReview()
 
             reviews.saveReview(sanA, CardId("1"), review)
@@ -46,9 +48,24 @@ class RoomReviewRepositoryTest {
         }
 
     @Test
+    fun observesTheSchedulesOfActiveCardsPerDeck() =
+        runTest {
+            val decks = RoomDeckRepository(db.access())
+            decks.create(deck(qa("new"), qa("seen"), qa("archived").copy(archived = true)))
+            decks.create(deck(id = "empty"))
+            val review = firstReview()
+
+            reviews.observeSchedules().test {
+                assertThat(awaitItem()).isEqualTo(mapOf(sanA to listOf(null, null)))
+                reviews.saveReview(sanA, CardId("seen"), review)
+                assertThat(awaitItem()).isEqualTo(mapOf(sanA to listOf(null, review.state)))
+            }
+        }
+
+    @Test
     fun replacesTheStateAndLogsEveryReview() =
         runTest {
-            RoomDeckRepository(db).create(deck(qa("1")))
+            RoomDeckRepository(db.access()).create(deck(qa("1")))
             val first = firstReview(Rating.AGAIN)
             val second = FsrsScheduler().review(first.state, Rating.GOOD, NOW + Duration.ofMinutes(5))
 
@@ -62,7 +79,7 @@ class RoomReviewRepositoryTest {
     @Test
     fun refusesToReviewAnUnknownCardWithoutStoringAnything() =
         runTest {
-            RoomDeckRepository(db).create(deck(qa("1")))
+            RoomDeckRepository(db.access()).create(deck(qa("1")))
 
             assertThat(runCatching { reviews.saveReview(sanA, CardId("2"), firstReview()) }.isFailure).isTrue()
             assertThat(db.rowCount("review_logs")).isEqualTo(0)
@@ -71,7 +88,7 @@ class RoomReviewRepositoryTest {
     @Test
     fun countsFirstReviewsAsNewAndReviewPhaseReviewsButNoStepRepeats() =
         runTest {
-            val decks = RoomDeckRepository(db)
+            val decks = RoomDeckRepository(db.access())
             decks.create(deck(qa("new"), qa("step"), qa("graduated"), qa("old")))
             decks.create(deck(qa("other"), id = "other"))
             val scheduler = FsrsScheduler()
@@ -92,13 +109,13 @@ class RoomReviewRepositoryTest {
     @Test
     fun keepsReviewLogsOfRemovedCardsAndDeletedDecks() =
         runTest {
-            val decks = RoomDeckRepository(db)
+            val decks = RoomDeckRepository(db.access())
             val stored = deck(qa("1"))
             decks.create(stored)
             val review = firstReview()
             reviews.saveReview(sanA, CardId("1"), review)
 
-            decks.applyMerge(sanA, mergeDeck(stored, ImportedDeck(sanA, "San A", "", 1, listOf(qa("2"))), ImportStrategy.REPLACE))
+            decks.applyMerge(mergeDeck(stored, ImportedDeck(sanA, "San A", "", 1, listOf(qa("2"))), ImportStrategy.REPLACE))
             decks.delete(sanA)
 
             assertThat(reviews.reviewLogs(NOW - Duration.ofDays(1))).containsExactly(review.log)

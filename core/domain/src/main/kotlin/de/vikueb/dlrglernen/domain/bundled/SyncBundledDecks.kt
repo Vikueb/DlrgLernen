@@ -78,7 +78,7 @@ class SyncBundledDecks(
 
             else -> {
                 val merged = mergeDeck(stored, asset, ImportStrategy.UPDATE, asset.version) { it.provenance == Provenance.AUTHOR }
-                decks.applyMerge(stored.id, merged)
+                decks.applyMerge(merged)
                 Outcome.UPDATED
             }
         }
