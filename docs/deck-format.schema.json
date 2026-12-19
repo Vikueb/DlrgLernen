@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DLRG Lernen deck file",
+  "description": "Versioned deck file (formatVersion 1). Limits mirror DeckFormatLimits in :core:domain.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formatVersion", "deck", "cards"],
+  "properties": {
+    "formatVersion": { "const": 1 },
+    "deck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "version"],
+      "properties": {
+        "id": { "$ref": "#/$defs/shortText" },
+        "title": { "$ref": "#/$defs/shortText" },
+        "description": { "type": "string", "maxLength": 4000 },
+        "version": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "cards": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": { "$ref": "#/$defs/card" }
+    }
+  },
+  "$defs": {
+    "shortText": { "type": "string", "pattern": "\\S", "maxLength": 300 },
+    "longText": { "type": "string", "pattern": "\\S", "maxLength": 4000 },
+    "card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "question"],
+      "properties": {
+        "id": { "$ref": "#/$defs/shortText", "description": "Stable key; strongly recommended so updates keep review progress." },
+        "type": { "enum": ["qa", "mc"] },
+        "question": { "type": "string", "pattern": "\\S", "maxLength": 1000 },
+        "answer": { "$ref": "#/$defs/longText" },
+        "options": { "type": "array", "minItems": 2, "maxItems": 10, "items": { "$ref": "#/$defs/shortText" } },
+        "correct": { "type": "array", "minItems": 1, "maxItems": 10, "items": { "type": "integer", "minimum": 0 } },
+        "explanation": { "$ref": "#/$defs/longText" },
+        "source": { "$ref": "#/$defs/shortText", "description": "Reference into the source material, e.g. chapter and page." },
+        "tags": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/shortText" } },
+        "flags": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/contentFlag" } }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "qa" } } },
+          "then": { "required": ["answer"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "mc" } } },
+          "then": { "required": ["options", "correct"] }
+        }
+      ]
+    },
+    "contentFlag": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["severity", "note"],
+      "properties": {
+        "severity": { "enum": ["info", "warning"] },
+        "note": { "$ref": "#/$defs/longText" },
+        "reference": { "$ref": "#/$defs/shortText", "description": "E.g. \"ERC-Leitlinien 2025\"." }
+      }
+    }
+  }
+}
