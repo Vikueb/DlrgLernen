@@ -80,10 +80,18 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 ## Phase 4 – AI-Integration (BYOK)
 
 - [ ] 4.1 Einstellungen: API-Key hinterlegen/prüfen/löschen, Modellauswahl, Kostenhinweis
-- [ ] 4.2 `:core:ai`: Client-Factory (Key aus SecretStore), Fehler-Mapping (401/429/5xx/Netz/Refusal)
-- [ ] 4.3 Karten-Chat: Fragen zur aktuellen Karte, Streaming-Antworten, Kontext = Karte + Deck-Quelle;
+- [~] 4.2 `:core:ai`: Client-Factory (Key aus SecretStore), Fehler-Mapping (401/429/5xx/Netz/Refusal)
+      – umgesetzt: `AnthropicClients` (Client pro Anfrage, SDK-Logging/Telemetrie aus, 1 Retry, Timeouts),
+      `AnthropicCardTutor` (Streaming über den Beta-Endpunkt, `fallbacks: "default"` für Opus/Sonnet,
+      Abbruch schließt den Stream), Fehler-Mapping nach Status/`error.type`/`error_code` (nie nach Text),
+      `ApiKeyVerifier` (`GET /v1/models?limit=1`, kostet keine Tokens). Modelle: BALANCED → `claude-sonnet-5-5`,
+      THOROUGH → `claude-opus-5-5` (Default), FAST → `claude-haiku-5-5`; Mapping nur in `:core:ai`.
+- [~] 4.3 Karten-Chat: Fragen zur aktuellen Karte, Streaming-Antworten, Kontext = Karte + Deck-Quelle;
       Systemprompt: Material ist Groundtruth, Abweichungen zu aktuellen Leitlinien (z. B. ERC/GRC) hervorheben
-- [ ] 4.4 Chat-Verlauf pro Karte speichern/löschen
+      – Nicht-UI-Teil fertig: `TutorPrompt` (Karte escaped in `<karte>`, nur Daten; `:::abweichung`-Blöcke),
+      `splitGuidelineDeviations` in `:core:domain`. Offen: UI, ViewModel, `parseChatMarkdown`.
+- [~] 4.4 Chat-Verlauf pro Karte speichern/löschen – Repository fertig (Status-Spalte, Room v2 + Migration,
+      max. 200 Nachrichten/Karte, an die API max. 20, alle löschen, Karten mit Chat). Offen: UI.
 
 ## Phase 5 – Upload & Import
 
