@@ -109,6 +109,10 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - [ ] 5b.2 Adapter je Anbieter hinter dem `CardTutor`-Port (Streaming, Fehler-Mapping, Key-Prüfung, MockWebServer-Tests)
 - [ ] 5b.3 Strukturierte Ausgaben für die Kartenerzeugung (Phase 5) je Anbieter
 - [ ] 5b.4 Qualitätsabgleich (medizinische Antworten, Abweichungs-Marker) je Anbieter
+- [ ] 5b.5 (optional) Claude-Skill „DLRG-Lernsatz erstellen“ für claude.ai/Claude Code (ohne API-Key, über das
+      eigene Abo): SKILL.md (Kartenstil, Abweichungs-Hinweise mit geprüften Quellen-Links), Deck-Format + Schema,
+      Prüfskript mit denselben Regeln wie die App, Beispiel; als ZIP im Repo. Gemeinsame Generierungsregeln mit der
+      AI-Kartenerzeugung (Phase 5), keine Duplikate. Voraussetzung: JSON-Import (Phase 5).
 
 ## Phase 6 – Inhalte
 
