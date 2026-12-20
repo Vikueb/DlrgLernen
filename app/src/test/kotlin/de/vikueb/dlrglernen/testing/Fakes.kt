@@ -73,9 +73,13 @@ class FakeReviewRepository(
     val items = MutableStateFlow(items)
     val saved = mutableListOf<ReviewResult>()
     var failSaving = false
+    var failLoading = false
     var studied = DailyCounts()
 
-    override suspend fun studyItems(deckId: DeckId): List<StudyItem> = items.value
+    override suspend fun studyItems(deckId: DeckId): List<StudyItem> {
+        check(!failLoading) { "database unavailable" }
+        return items.value
+    }
 
     override fun observeSchedules(): Flow<Map<DeckId, List<ReviewState?>>> =
         items.map { list -> mapOf(DECK_ID to list.map { it.review }) }

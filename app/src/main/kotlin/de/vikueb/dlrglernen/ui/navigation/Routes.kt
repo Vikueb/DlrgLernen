@@ -16,3 +16,14 @@ data object SettingsRoute
 data class StudyRoute(
     val deckId: String,
 )
+
+@Serializable
+data class CardBrowserRoute(
+    val deckId: String,
+)
+
+@Serializable
+data class CardDetailRoute(
+    val deckId: String,
+    val cardId: String,
+)

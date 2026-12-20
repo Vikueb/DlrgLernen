@@ -13,6 +13,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import de.vikueb.dlrglernen.ui.navigation.AppNavigationScaffold
 import de.vikueb.dlrglernen.ui.navigation.AppScreens
+import de.vikueb.dlrglernen.ui.navigation.CardBrowserRoute
+import de.vikueb.dlrglernen.ui.navigation.CardDetailRoute
 import de.vikueb.dlrglernen.ui.navigation.DecksRoute
 import de.vikueb.dlrglernen.ui.navigation.HiltAppScreens
 import de.vikueb.dlrglernen.ui.navigation.SettingsRoute
@@ -20,7 +22,7 @@ import de.vikueb.dlrglernen.ui.navigation.StatsRoute
 import de.vikueb.dlrglernen.ui.navigation.StudyRoute
 import de.vikueb.dlrglernen.ui.navigation.TopLevelDestination
 
-/** Single-activity navigation: decks, statistics and settings as tabs; studying full screen above them. */
+/** Single-activity navigation: decks, statistics and settings as tabs; studying and browsing full screen above them. */
 @Composable
 fun DlrgLernenRoot(
     screens: AppScreens = HiltAppScreens,
@@ -33,10 +35,27 @@ fun DlrgLernenRoot(
         }
     AppNavigationScaffold(current, onSelect = navController::navigateToTopLevel) {
         NavHost(navController, startDestination = DecksRoute) {
-            composable<DecksRoute> { screens.Decks(onStudy = { navController.navigate(StudyRoute(it.value)) }) }
+            composable<DecksRoute> {
+                screens.Decks(
+                    onStudy = { navController.navigate(StudyRoute(it.value)) },
+                    onBrowse = { navController.navigate(CardBrowserRoute(it.value)) },
+                )
+            }
             composable<StatsRoute> { screens.Stats() }
             composable<SettingsRoute> { screens.Settings() }
             composable<StudyRoute> { screens.Study(it.toRoute<StudyRoute>().deckId, onBack = { navController.navigateUp() }) }
+            composable<CardBrowserRoute> { entry ->
+                val deckId = entry.toRoute<CardBrowserRoute>().deckId
+                screens.CardBrowser(
+                    deckId,
+                    onOpen = { navController.navigate(CardDetailRoute(deckId, it.value)) },
+                    onBack = { navController.navigateUp() },
+                )
+            }
+            composable<CardDetailRoute> {
+                val route = it.toRoute<CardDetailRoute>()
+                screens.CardDetail(route.deckId, route.cardId, onBack = { navController.navigateUp() })
+            }
         }
     }
 }
