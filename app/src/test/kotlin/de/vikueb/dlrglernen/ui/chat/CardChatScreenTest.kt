@@ -343,6 +343,18 @@ class CardChatScreenTest {
     }
 
     @Test
+    fun anAbsurdRateLimitWaitIsNotSpelledOut() {
+        show(
+            empty.copy(
+                pending = PendingExchange("Q", "", AnswerState.FAILED),
+                error = ChatError(AiError.RateLimited(Duration.ofHours(5)), false),
+            ),
+        )
+        scrollTo("Bitte warte einen Moment")
+        compose.onNodeWithText("18000", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun aStreamingAnswerCanBeStoppedEvenWhenTheKeyIsGone() {
         show(empty.copy(hasKey = false, pending = PendingExchange("Warum?"), status = ChatStatus.TYPING))
         compose.onNodeWithContentDescription("Antwort stoppen").performClick()

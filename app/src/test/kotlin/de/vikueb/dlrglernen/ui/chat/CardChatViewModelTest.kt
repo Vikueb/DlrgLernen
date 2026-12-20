@@ -451,4 +451,17 @@ class CardChatViewModelTest {
             advanceTimeBy(1_501)
             assertThat(viewModel.content.error?.retryEnabled).isTrue()
         }
+
+    @Test
+    fun anAbsurdRateLimitWaitIsCapped() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            tutor.send(AiEvent.Failed(AiError.RateLimited(Duration.ofHours(5))))
+            runCurrent()
+            assertThat(viewModel.content.error?.retryEnabled).isFalse()
+
+            advanceTimeBy(MAX_RETRY_WAIT.toMillis() + 1)
+            assertThat(viewModel.content.error?.retryEnabled).isTrue()
+        }
 }

@@ -100,7 +100,7 @@ fun AiError.body(): String {
         (this as? AiError.RateLimited)
             ?.retryAfter
             ?.seconds
-            ?.takeIf { it > 0 }
+            ?.takeIf { it > 0 && it <= MAX_RETRY_WAIT.seconds }
             ?.toInt()
     return if (seconds != null) {
         pluralStringResource(R.plurals.chat_error_rate_limit_body, seconds, seconds)
