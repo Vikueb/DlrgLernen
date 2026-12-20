@@ -99,6 +99,8 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - [x] 6.1 San A: Karten aus `SanA/TeilnehmerunterlageSan_A_2021.pdf` erstellen (alle Kapitel),
       fachlich prüfen, Abweichungen zu aktuellen Leitlinien (ERC 2025 u. a.) als `ContentFlag` markieren
 - [ ] 6.2 Prozess dokumentieren, wie weitere Lehrgänge (Ordner im Repo) ergänzt werden
+- [ ] 6.3 Quellen-Links für Hinweise: Feld `links` (1–3 HTTPS-URLs) in ContentFlag/Format/Schema/DB, „Quelle öffnen“ in der UI
+      (Domain sichtbar), geprüfte Links für alle San-A-Hinweise übernehmen (DOI/AWMF/ERC/ESC/MSD, alle verifiziert)
 
 ## Phase 7 – Release
 
