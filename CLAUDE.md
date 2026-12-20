@@ -15,7 +15,11 @@ Abhängigkeiten werden per `gradle/verification-metadata.xml` (SHA-256) verifizi
 (auch Dependabot-PRs) neu erzeugen: `./gradlew --write-verification-metadata sha256 build assembleAndroidTest spotlessCheck`.
 
 Gerätetests: Emulator `dlrg37` (`~/Android/Sdk/emulator/emulator -avd dlrg37 -no-window`), dann
-`./gradlew connectedDebugAndroidTest` (nicht in CI).
+`./gradlew connectedDebugAndroidTest` (nicht in CI). Emulator danach beenden (`adb emu kill`): Er belegt ~4 GB RAM.
+
+Speicher: Gradle-Daemon max. 3 GB, Kotlin läuft im Daemon (kein eigener Kotlin-Daemon), Test-JVMs max. 1 GB.
+Daemon-JVM ist per `gradle/gradle-daemon-jvm.properties` auf JDK 21 festgelegt, damit IntelliJ und CLI denselben
+Daemon teilen (JDK-Pfad in `~/.gradle/gradle.properties` → `org.gradle.java.installations.paths`).
 
 Android SDK: `~/Android/Sdk` (compileSdk 37.1). Kotlin ist auf 2.4.x gepinnt, bis Hilt/Room Kotlin-2.5-Metadaten lesen.
 
