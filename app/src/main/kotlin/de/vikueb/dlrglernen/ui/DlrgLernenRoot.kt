@@ -41,7 +41,7 @@ fun DlrgLernenRoot(
                     onBrowse = { navController.navigate(CardBrowserRoute(it.value)) },
                 )
             }
-            composable<StatsRoute> { screens.Stats() }
+            composable<StatsRoute> { screens.Stats(onGoToDecks = { navController.navigateToTopLevel(TopLevelDestination.DECKS) }) }
             composable<SettingsRoute> { screens.Settings() }
             composable<StudyRoute> { screens.Study(it.toRoute<StudyRoute>().deckId, onBack = { navController.navigateUp() }) }
             composable<CardBrowserRoute> { entry ->

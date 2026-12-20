@@ -79,6 +79,15 @@ class DlrgLernenRootTest {
     }
 
     @Test
+    fun emptyStatisticsLeadToTheDecksTab() {
+        show()
+        compose.onNodeWithText("Statistik").performClick()
+        compose.onNodeWithText("to decks").performClick()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+        compose.onNodeWithText("Decks").assertIsSelected()
+    }
+
+    @Test
     @Config(qualifiers = "w800dp-h1280dp")
     fun wideScreensUseANavigationRail() {
         show()
@@ -140,7 +149,11 @@ class DlrgLernenRootTest {
         ) = Text("detail $deckId $cardId")
 
         @Composable
-        override fun Stats() = Text("stats screen")
+        override fun Stats(onGoToDecks: () -> Unit) =
+            Column {
+                Text("stats screen")
+                Button(onClick = onGoToDecks) { Text("to decks") }
+            }
 
         @Composable
         override fun Settings() = Text("settings screen")
