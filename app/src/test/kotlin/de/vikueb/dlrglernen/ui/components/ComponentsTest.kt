@@ -2,10 +2,13 @@ package de.vikueb.dlrglernen.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -29,12 +32,14 @@ import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.ContentFlag.Severity
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.Rating
+import de.vikueb.dlrglernen.domain.model.SourceLink
 import de.vikueb.dlrglernen.ui.format.Interval
 import de.vikueb.dlrglernen.ui.setThemed
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 class ComponentsTest {
@@ -173,6 +178,52 @@ class ComponentsTest {
         compose.onNodeWithText("Quelle: ERC 2025").assertIsDisplayed()
         val titles = compose.onAllNodesWithText("Hinweis", substring = true).fetchSemanticsNodes()
         assertThat(titles.first().config[SemanticsProperties.Text].joinToString()).contains("Wichtiger Hinweis")
+    }
+
+    @Test
+    fun contentFlagLinksOpenTheirUrlAndNameTheHost() {
+        val opened = mutableListOf<String>()
+        setFlagWithLinks(
+            object : UriHandler {
+                override fun openUri(uri: String) {
+                    opened += uri
+                }
+            },
+        )
+
+        compose.onNodeWithText("Quelle öffnen · www.erc.edu").assertIsDisplayed()
+        compose
+            .onNodeWithContentDescription("Quelle auf doi.org im Browser öffnen")
+            .assertHasClickAction()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertThat(opened).containsExactly("https://doi.org/10.1016/j.resuscitation.2025.110752")
+    }
+
+    @Test
+    fun contentFlagLinkWithoutBrowserShowsAHint() {
+        setFlagWithLinks(
+            object : UriHandler {
+                override fun openUri(uri: String) = throw IllegalArgumentException("Can't open $uri.")
+            },
+        )
+
+        compose.onNodeWithContentDescription("Quelle auf doi.org im Browser öffnen").performClick()
+
+        assertThat(ShadowToast.getTextOfLatestToast()).isEqualTo("Kein Browser zum Öffnen des Links gefunden.")
+    }
+
+    private fun setFlagWithLinks(uriHandler: UriHandler) {
+        val links =
+            listOf(
+                SourceLink("https://doi.org/10.1016/j.resuscitation.2025.110752"),
+                SourceLink("https://www.erc.edu/science-research/guidelines"),
+            )
+        compose.setThemed {
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                ContentFlagBanners(listOf(ContentFlag(Severity.WARNING, "Neu", Provenance.AUTHOR, "ERC 2025", links)))
+            }
+        }
     }
 
     @Test
