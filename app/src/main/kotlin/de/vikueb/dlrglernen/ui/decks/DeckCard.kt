@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,6 +20,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import de.vikueb.dlrglernen.R
+import de.vikueb.dlrglernen.ui.components.ProgressBar
 import de.vikueb.dlrglernen.ui.format.text
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
@@ -58,7 +58,7 @@ fun DeckCard(
             Text(stringResource(R.string.deck_no_cards), style = MaterialTheme.typography.bodyMedium)
         } else {
             StatusLine(deck)
-            LinearProgressIndicator(progress = { deck.seen.toFloat() / deck.cardCount }, modifier = Modifier.fillMaxWidth())
+            ProgressBar(deck.seen.toFloat() / deck.cardCount, Modifier.fillMaxWidth())
             Text(
                 pluralStringResource(R.plurals.deck_progress, deck.cardCount, deck.seen, deck.cardCount),
                 style = MaterialTheme.typography.bodyMedium,

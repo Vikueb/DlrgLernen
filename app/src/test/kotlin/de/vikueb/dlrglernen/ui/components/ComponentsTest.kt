@@ -3,6 +3,7 @@ package de.vikueb.dlrglernen.ui.components
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -42,6 +43,15 @@ class ComponentsTest {
             Rating.GOOD to Interval.Days(3),
             Rating.EASY to Interval.Months(2),
         )
+
+    @Test
+    fun progressBarReportsItsProgressAndDescription() {
+        compose.setThemed { ProgressBar(0.25f, description = "1 von 4 Karten") }
+
+        compose
+            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo(0.25f, 0f..1f)))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "1 von 4 Karten"))
+    }
 
     @Test
     fun ratingBarShowsIntervalsWithSpelledOutDescriptions() {

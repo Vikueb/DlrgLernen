@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -28,7 +27,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.model.ContentFlag
@@ -42,6 +40,7 @@ import de.vikueb.dlrglernen.ui.components.ErrorState
 import de.vikueb.dlrglernen.ui.components.FlipCard
 import de.vikueb.dlrglernen.ui.components.IconNote
 import de.vikueb.dlrglernen.ui.components.LoadingState
+import de.vikueb.dlrglernen.ui.components.ProgressBar
 import de.vikueb.dlrglernen.ui.components.RatingBar
 import de.vikueb.dlrglernen.ui.components.SourceReference
 import de.vikueb.dlrglernen.ui.components.StateAction
@@ -122,10 +121,7 @@ private fun SessionProgress(state: Studying) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
-        LinearProgressIndicator(
-            progress = { state.reviewed.toFloat() / state.total },
-            modifier = Modifier.weight(1f).semantics { stateDescription = progress },
-        )
+        ProgressBar(state.reviewed.toFloat() / state.total, Modifier.weight(1f), description = progress)
         Text(stringResource(R.string.study_remaining, state.remaining), style = MaterialTheme.typography.labelMedium)
     }
 }

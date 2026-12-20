@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.ui.navigation.AppScreens
 import de.vikueb.dlrglernen.ui.theme.DlrgTheme
@@ -63,6 +64,21 @@ class DlrgLernenRootTest {
     }
 
     @Test
+    fun browsingLeadsToTheDetailAndBackToTheDecks() {
+        show()
+        compose.onNodeWithText("browse san-a").performClick()
+        compose.onNodeWithText("browsing san-a").assertIsDisplayed()
+        compose.onNodeWithText("Statistik").assertDoesNotExist()
+        compose.onNodeWithText("open c1").performClick()
+        compose.onNodeWithText("detail san-a c1").assertIsDisplayed()
+
+        pressBack()
+        compose.onNodeWithText("browsing san-a").assertIsDisplayed()
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+    }
+
+    @Test
     @Config(qualifiers = "w800dp-h1280dp")
     fun wideScreensUseANavigationRail() {
         show()
@@ -87,11 +103,14 @@ class DlrgLernenRootTest {
 
     private object FakeScreens : AppScreens {
         @Composable
-        override fun Decks(onStudy: (DeckId) -> Unit) =
-            Column {
-                Text("decks screen")
-                Button(onClick = { onStudy(DeckId("san-a")) }) { Text("study san-a") }
-            }
+        override fun Decks(
+            onStudy: (DeckId) -> Unit,
+            onBrowse: (DeckId) -> Unit,
+        ) = Column {
+            Text("decks screen")
+            Button(onClick = { onStudy(DeckId("san-a")) }) { Text("study san-a") }
+            Button(onClick = { onBrowse(DeckId("san-a")) }) { Text("browse san-a") }
+        }
 
         @Composable
         override fun Study(
@@ -101,6 +120,24 @@ class DlrgLernenRootTest {
             Text("studying $deckId")
             Button(onClick = onBack) { Text("back") }
         }
+
+        @Composable
+        override fun CardBrowser(
+            deckId: String,
+            onOpen: (CardId) -> Unit,
+            onBack: () -> Unit,
+        ) = Column {
+            Text("browsing $deckId")
+            Button(onClick = { onOpen(CardId("c1")) }) { Text("open c1") }
+            Button(onClick = onBack) { Text("back") }
+        }
+
+        @Composable
+        override fun CardDetail(
+            deckId: String,
+            cardId: String,
+            onBack: () -> Unit,
+        ) = Text("detail $deckId $cardId")
 
         @Composable
         override fun Stats() = Text("stats screen")

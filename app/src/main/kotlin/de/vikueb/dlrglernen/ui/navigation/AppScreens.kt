@@ -6,7 +6,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.vikueb.dlrglernen.BuildConfig
+import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.ui.browser.CardBrowserScreen
+import de.vikueb.dlrglernen.ui.browser.CardBrowserViewModel
+import de.vikueb.dlrglernen.ui.browser.CardDetailScreen
+import de.vikueb.dlrglernen.ui.browser.CardDetailViewModel
 import de.vikueb.dlrglernen.ui.decks.DecksScreen
 import de.vikueb.dlrglernen.ui.decks.DecksViewModel
 import de.vikueb.dlrglernen.ui.settings.SettingsScreen
@@ -17,11 +22,28 @@ import de.vikueb.dlrglernen.ui.study.StudyViewModel
 /** The content of each destination; replaced in navigation tests so they run without Hilt. */
 interface AppScreens {
     @Composable
-    fun Decks(onStudy: (DeckId) -> Unit)
+    fun Decks(
+        onStudy: (DeckId) -> Unit,
+        onBrowse: (DeckId) -> Unit,
+    )
 
     @Composable
     fun Study(
         deckId: String,
+        onBack: () -> Unit,
+    )
+
+    @Composable
+    fun CardBrowser(
+        deckId: String,
+        onOpen: (CardId) -> Unit,
+        onBack: () -> Unit,
+    )
+
+    @Composable
+    fun CardDetail(
+        deckId: String,
+        cardId: String,
         onBack: () -> Unit,
     )
 
@@ -35,14 +57,17 @@ interface AppScreens {
 /** The real screens with their Hilt view models. */
 object HiltAppScreens : AppScreens {
     @Composable
-    override fun Decks(onStudy: (DeckId) -> Unit) {
+    override fun Decks(
+        onStudy: (DeckId) -> Unit,
+        onBrowse: (DeckId) -> Unit,
+    ) {
         val viewModel: DecksViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
         LifecycleResumeEffect(viewModel) {
             viewModel.refresh()
             onPauseOrDispose {}
         }
-        DecksScreen(state, onStudy, onBrowse = null, onAcknowledgeKeyLoss = viewModel::acknowledgeKeyLoss)
+        DecksScreen(state, onStudy, onBrowse, onAcknowledgeKeyLoss = viewModel::acknowledgeKeyLoss)
     }
 
     @Composable
@@ -53,6 +78,28 @@ object HiltAppScreens : AppScreens {
         val viewModel = hiltViewModel<StudyViewModel, StudyViewModel.Factory> { it.create(deckId) }
         val state by viewModel.state.collectAsStateWithLifecycle()
         StudyScreen(state, viewModel, onBack)
+    }
+
+    @Composable
+    override fun CardBrowser(
+        deckId: String,
+        onOpen: (CardId) -> Unit,
+        onBack: () -> Unit,
+    ) {
+        val viewModel = hiltViewModel<CardBrowserViewModel, CardBrowserViewModel.Factory> { it.create(deckId) }
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        CardBrowserScreen(state, viewModel, onOpen, onBack)
+    }
+
+    @Composable
+    override fun CardDetail(
+        deckId: String,
+        cardId: String,
+        onBack: () -> Unit,
+    ) {
+        val viewModel = hiltViewModel<CardDetailViewModel, CardDetailViewModel.Factory> { it.create(deckId, cardId) }
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        CardDetailScreen(state, onBack)
     }
 
     @Composable

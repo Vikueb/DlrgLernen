@@ -124,6 +124,42 @@
     <string name="study_finished_nothing">Hier gibt es gerade nichts zu lernen.</string>
     <string name="study_back_to_overview">Zurück zur Übersicht</string>
 
+    <!-- Card browser -->
+    <string name="browser_title">Karten</string>
+    <string name="browser_search_hint">Karten durchsuchen</string>
+    <string name="browser_search_clear">Suche löschen</string>
+    <string name="browser_filter_flagged">Mit Hinweis</string>
+    <plurals name="browser_count">
+        <item quantity="one">%d Karte</item>
+        <item quantity="other">%d Karten</item>
+    </plurals>
+    <string name="browser_loading">Karten werden geladen …</string>
+    <string name="browser_load_failed">Karten konnten nicht geladen werden</string>
+    <string name="browser_empty_title">Keine Karten</string>
+    <string name="browser_empty_body">Dieses Deck enthält noch keine Karten.</string>
+    <string name="browser_no_matches_title">Keine Treffer</string>
+    <string name="browser_no_matches_body">Ändere den Suchbegriff oder die Filter.</string>
+    <string name="browser_reset_filters">Filter zurücksetzen</string>
+    <string name="browser_row_supporting">%1$s · %2$s</string>
+    <string name="card_type_qa">Frage/Antwort</string>
+    <string name="card_type_mc">Multiple Choice</string>
+    <string name="card_status_new">Neu</string>
+    <string name="card_status_due">Fällig</string>
+    <string name="card_status_next">Nächste Wiederholung in %s</string>
+
+    <!-- Card detail -->
+    <string name="card_detail_title">Karte</string>
+    <string name="card_loading">Karte wird geladen …</string>
+    <string name="card_load_failed">Karte konnte nicht geladen werden</string>
+    <string name="card_not_found">Karte nicht gefunden</string>
+    <string name="card_correct_option">Richtige Antwort</string>
+    <string name="card_topics">Themen: %s</string>
+    <string name="card_learning_state">Lernstand</string>
+    <string name="card_state_new">Neu – noch nicht gelernt</string>
+    <string name="card_state_next">Nächste Wiederholung: %s</string>
+    <string name="card_state_reps">Wiederholungen: %d</string>
+    <string name="card_state_lapses">Vergessen: %d</string>
+
     <!-- Statistics (placeholder) -->
     <string name="stats_coming_title">Statistik folgt</string>
 
