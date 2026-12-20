@@ -158,9 +158,10 @@ private class InlineParser(
             literal.clear()
         }
 
+        val scan = Scan(text)
         var i = 0
         while (i < text.length) {
-            val end = markupEnd(text, i)
+            val end = markupEnd(scan, i)
             if (end == null) {
                 // A literal "**" is kept whole, so its second star does not start italic text.
                 val length = if (text.startsWith("**", i)) 2 else 1
@@ -178,18 +179,45 @@ private class InlineParser(
 
     /** Where the markup starting at [start] ends (exclusive), or null if there is none. */
     private fun markupEnd(
-        text: String,
+        scan: Scan,
         start: Int,
     ): Int? {
+        val text = scan.text
         val c = text[start]
         return when {
-            c == '`' -> text.indexOf('`', start + 1).takeIf { it > start + 1 }?.plus(1)
-            text.startsWith("**", start) -> text.indexOf("**", start + 2).takeIf { it > start + 2 }?.plus(2)
-            c == '*' -> emphasisEnd(text, start, '*', wordBound = false)
-            c == '_' -> emphasisEnd(text, start, '_', wordBound = true)
-            text.startsWith("![", start) -> linkEnd(text, start + 1)
-            c == '[' -> linkEnd(text, start)
-            else -> null
+            c == '`' -> {
+                scan.backtick
+                    .after(start + 1)
+                    .takeIf { it > start + 1 }
+                    ?.plus(1)
+            }
+
+            text.startsWith("**", start) -> {
+                scan.strong
+                    .after(start + 2)
+                    .takeIf { it > start + 2 }
+                    ?.plus(2)
+            }
+
+            c == '*' -> {
+                emphasisEnd(scan, start, scan.star, wordBound = false)
+            }
+
+            c == '_' -> {
+                emphasisEnd(scan, start, scan.underscore, wordBound = true)
+            }
+
+            text.startsWith("![", start) -> {
+                linkEnd(scan, start + 1)
+            }
+
+            c == '[' -> {
+                linkEnd(scan, start)
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -225,35 +253,33 @@ private class InlineParser(
 
     /** `*a*` or `_a_`: no space inside the markers; `_` only at word boundaries, so snake_case stays literal. */
     private fun emphasisEnd(
-        text: String,
+        scan: Scan,
         start: Int,
-        marker: Char,
+        closer: NextMatch,
         wordBound: Boolean,
     ): Int? {
+        val text = scan.text
         if (start + 1 >= text.length || text[start + 1].isWhitespace()) return null
         if (wordBound && start > 0 && text[start - 1].isLetterOrDigit()) return null
-        var j = text.indexOf(marker, start + 2)
-        while (j != -1) {
-            val closes = !text[j - 1].isWhitespace() && (!wordBound || j + 1 == text.length || !text[j + 1].isLetterOrDigit())
-            if (closes) return j + 1
-            j = text.indexOf(marker, j + 1)
-        }
-        return null
+        return closer.after(start + 2).takeIf { it != -1 }?.plus(1)
     }
 
-    /** `[label](url)` on one line, the URL with balanced parentheses. */
+    /** `[label](url)` on one line, the URL with balanced parentheses and at most [SourceLink.MAX_LENGTH] long. */
     private fun linkEnd(
-        text: String,
+        scan: Scan,
         start: Int,
     ): Int? {
-        val labelEnd = text.indexOf("](", start)
-        if (labelEnd <= start || text.substring(start, labelEnd).contains('\n')) return null
+        val text = scan.text
+        val labelEnd = scan.linkMiddle.after(start)
+        val lineEnd = scan.newline.after(start).takeIf { it != -1 } ?: text.length
+        if (labelEnd == -1 || labelEnd > lineEnd) return null
+        val close = scan.closingParenthesis.after(labelEnd + 2)
+        if (close == -1 || close > lineEnd) return null
         var depth = 1
-        for (j in labelEnd + 2 until text.length) {
+        for (j in labelEnd + 2 until minOf(lineEnd, labelEnd + 2 + SourceLink.MAX_LENGTH + 1)) {
             when (text[j]) {
                 '(' -> depth++
                 ')' -> if (--depth == 0) return j + 1
-                '\n' -> return null
             }
         }
         return null
@@ -276,4 +302,51 @@ private class InlineParser(
             }
             merged
         }
+}
+
+/** The markers of one text, each found by a [NextMatch], so parsing stays linear even for unclosed markers. */
+private class Scan(
+    val text: String,
+) {
+    val backtick = NextMatch { text.indexOf('`', it) }
+    val strong = NextMatch { text.indexOf("**", it) }
+    val star = NextMatch { closer(it, '*', wordBound = false) }
+    val underscore = NextMatch { closer(it, '_', wordBound = true) }
+    val linkMiddle = NextMatch { text.indexOf("](", it) }
+    val newline = NextMatch { text.indexOf('\n', it) }
+    val closingParenthesis = NextMatch { text.indexOf(')', it) }
+
+    /** A closing marker has no space before it; with [wordBound], no letter or digit after it either. */
+    private fun closer(
+        from: Int,
+        marker: Char,
+        wordBound: Boolean,
+    ): Int {
+        var j = text.indexOf(marker, from)
+        while (j != -1) {
+            val closes = !text[j - 1].isWhitespace() && (!wordBound || j + 1 == text.length || !text[j + 1].isLetterOrDigit())
+            if (closes) return j
+            j = text.indexOf(marker, j + 1)
+        }
+        return -1
+    }
+}
+
+/**
+ * The first position at or after a start where something matches, or -1. Whether a position matches must not depend
+ * on the start; then one answer holds for every start up to it, and forward-moving queries scan the text once.
+ */
+private class NextMatch(
+    private val find: (from: Int) -> Int,
+) {
+    private var from = Int.MAX_VALUE
+    private var at = -1
+
+    fun after(start: Int): Int {
+        if (start < from || (at != -1 && start > at)) {
+            from = start
+            at = find(start)
+        }
+        return at
+    }
 }
