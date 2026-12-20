@@ -16,11 +16,8 @@ enum class AiModelChoice {
     ;
 
     companion object {
-        /**
-         * Opus, as decided in docs/TODO.md (architecture decisions): course questions touch medical guidelines, where
-         * the most capable model is worth its cost; the user can switch to a cheaper tier in the settings.
-         */
-        val DEFAULT = THOROUGH
+        /** Sonnet, decided by the user: good answers at moderate cost; Opus and Haiku stay selectable. */
+        val DEFAULT = BALANCED
 
         /** The choice stored as [stored], or [DEFAULT] if there is none or it is unknown. */
         fun fromStored(stored: String?): AiModelChoice = entries.firstOrNull { it.name == stored } ?: DEFAULT
