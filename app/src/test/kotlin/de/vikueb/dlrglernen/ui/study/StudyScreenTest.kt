@@ -178,7 +178,7 @@ class StudyScreenTest {
 
     @Test
     fun failedSaveOffersARetry() {
-        show(studying.copy(phase = StudyPhase.Answer, failedRating = Rating.HARD))
+        show(studying.copy(phase = StudyPhase.Answer, failedSave = FailedSave(Rating.HARD, attempt = 1)))
         compose.onNodeWithText("Bewertung konnte nicht gespeichert werden.").assertIsDisplayed()
         compose.onNodeWithText("Erneut versuchen").performClick()
         compose.waitForIdle()

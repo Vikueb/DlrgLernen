@@ -18,6 +18,7 @@ import de.vikueb.dlrglernen.domain.session.DailyCounts
 import de.vikueb.dlrglernen.domain.session.StudyItem
 import de.vikueb.dlrglernen.security.KeyLoss
 import de.vikueb.dlrglernen.security.KeyLossSignal
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -76,6 +77,10 @@ class FakeReviewRepository(
     var failLoading = false
     var logs = listOf<ReviewLog>()
     var studied = DailyCounts()
+    val studiedSinceCalls = mutableListOf<Instant>()
+
+    /** While set, saving suspends until it completes. */
+    var saveGate: CompletableDeferred<Unit>? = null
 
     override suspend fun studyItems(deckId: DeckId): List<StudyItem> {
         check(!failLoading) { "database unavailable" }
@@ -90,6 +95,7 @@ class FakeReviewRepository(
         cardId: CardId,
         result: ReviewResult,
     ) {
+        saveGate?.await()
         check(!failSaving) { "disk full" }
         saved += result
         items.value = items.value.map { if (it.card.id == cardId) it.copy(review = result.state) else it }
@@ -98,7 +104,10 @@ class FakeReviewRepository(
     override suspend fun studiedSince(
         deckId: DeckId,
         since: Instant,
-    ): DailyCounts = studied
+    ): DailyCounts {
+        studiedSinceCalls += since
+        return studied
+    }
 
     override suspend fun reviewLogs(since: Instant): List<ReviewLog> {
         check(!failLoading) { "database unavailable" }

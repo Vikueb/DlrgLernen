@@ -7,6 +7,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.vikueb.dlrglernen.domain.fsrs.FsrsScheduler
+import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.Rating
@@ -20,6 +21,7 @@ import de.vikueb.dlrglernen.domain.session.startOfNextDay
 import de.vikueb.dlrglernen.ui.format.Interval
 import de.vikueb.dlrglernen.ui.format.NextDue
 import de.vikueb.dlrglernen.ui.study.StudyUiState.Studying
+import de.vikueb.dlrglernen.util.suspendRunCatching
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,7 +32,6 @@ import timber.log.Timber
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.toKotlinDuration
 
 /**
@@ -63,6 +64,8 @@ class StudyViewModel
         private var items: List<StudyItem> = emptyList()
         private var current: StudyItem? = null
         private var reviewed = 0
+        private val reviewedCards = mutableSetOf<CardId>()
+        private var failedSaves = 0
 
         init {
             viewModelScope.launch { load() }
@@ -80,26 +83,23 @@ class StudyViewModel
             val studying = mutableState.value as? Studying ?: return
             val item = current ?: return
             if (studying.saving || !studying.phase.revealed) return
-            mutableState.value = studying.copy(saving = true, failedRating = null)
+            mutableState.value = studying.copy(saving = true, failedSave = null)
             viewModelScope.launch {
                 val result = scheduler.review(item.review, rating, clock.instant())
-                try {
-                    reviews.saveReview(deckId, item.card.id, result)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Timber.e(e, "Cannot save a review")
-                    mutableState.value = studying.copy(failedRating = rating)
+                suspendRunCatching { reviews.saveReview(deckId, item.card.id, result) }.onFailure {
+                    Timber.e(it, "Cannot save a review")
+                    mutableState.value = studying.copy(failedSave = FailedSave(rating, ++failedSaves))
                     return@launch
                 }
                 items = items.map { if (it.card.id == item.card.id) it.copy(review = result.state) else it }
                 reviewed++
+                reviewedCards += item.card.id
                 guarded { showNext(studying.deckTitle) }
             }
         }
 
         /** The save-failure message was shown. */
-        override fun saveErrorShown() = updateStudying { it.copy(failedRating = null) }
+        override fun saveErrorShown() = updateStudying { it.copy(failedSave = null) }
 
         private suspend fun load() =
             guarded {
@@ -119,7 +119,7 @@ class StudyViewModel
             val next = session.next(now).also { current = it }
             mutableState.value =
                 if (next == null) {
-                    StudyUiState.Finished(deckTitle, reviewed, NextDue.of(session.nextDue, now, clock.zone))
+                    StudyUiState.Finished(deckTitle, reviewedCards.size, NextDue.of(session.nextDue, now, clock.zone))
                 } else {
                     Studying(
                         deckTitle = deckTitle,
@@ -140,12 +140,8 @@ class StudyViewModel
         }
 
         private suspend fun guarded(block: suspend () -> Unit) {
-            try {
-                block()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Cannot load the study session")
+            suspendRunCatching { block() }.onFailure {
+                Timber.e(it, "Cannot load the study session")
                 mutableState.value = StudyUiState.LoadFailed
             }
         }
