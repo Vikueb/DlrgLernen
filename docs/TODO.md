@@ -79,7 +79,10 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 
 ## Phase 4 – AI-Integration (BYOK)
 
-- [ ] 4.1 Einstellungen: API-Key hinterlegen/prüfen/löschen, Modellauswahl, Kostenhinweis
+- [~] 4.1 Einstellungen: API-Key hinterlegen/prüfen/löschen, Modellauswahl, Kostenhinweis
+      – umgesetzt: `ApiKeyScreen` (FLAG_SECURE, nicht speicherbares Secure-Feld, Prüfen+Speichern, „Ohne Prüfung
+      speichern“ nach Netz-/Server-Fehler, Anzeige nur „…AB12“, Ersetzen/Löschen mit Bestätigung), Modellauswahl in
+      DataStore (`AiSettings`), „Alle Chats löschen“. Offen: Review, Gerätetest mit echtem Key.
 - [~] 4.2 `:core:ai`: Client-Factory (Key aus SecretStore), Fehler-Mapping (401/429/5xx/Netz/Refusal)
       – umgesetzt: `AnthropicClients` (Client pro Anfrage, SDK-Logging/Telemetrie aus, 1 Retry, Timeouts),
       `AnthropicCardTutor` (Streaming über den Beta-Endpunkt, `fallbacks: "default"` für Opus/Sonnet,
@@ -89,9 +92,12 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - [~] 4.3 Karten-Chat: Fragen zur aktuellen Karte, Streaming-Antworten, Kontext = Karte + Deck-Quelle;
       Systemprompt: Material ist Groundtruth, Abweichungen zu aktuellen Leitlinien (z. B. ERC/GRC) hervorheben
       – Nicht-UI-Teil fertig: `TutorPrompt` (Karte escaped in `<karte>`, nur Daten; `:::abweichung`-Blöcke),
-      `splitGuidelineDeviations` in `:core:domain`. Offen: UI, ViewModel, `parseChatMarkdown`.
+      `splitGuidelineDeviations` in `:core:domain`. UI fertig: `CardChatRoute` (aus Lernen nach dem Aufdecken
+      und aus der Kartendetailansicht), Streaming mit Stopp, `parseChatMarkdown`, Abweichungs-Banner, Fehlertexte für
+      jeden `AiError`, Banner ohne Key. Offen: Review, Live-Test mit echtem Key, R8-Release-Lauf mit dem SDK.
 - [~] 4.4 Chat-Verlauf pro Karte speichern/löschen – Repository fertig (Status-Spalte, Room v2 + Migration,
-      max. 200 Nachrichten/Karte, an die API max. 20, alle löschen, Karten mit Chat). Offen: UI.
+      max. 200 Nachrichten/Karte, an die API max. 20, alle löschen, Karten mit Chat). UI fertig: Verlauf pro Karte, „Verlauf löschen“ im Überlaufmenü,
+      Chat-Markierung in Kartenliste, Lernen (Badge) und Kartendetail. Offen: Review.
 
 ## Phase 5 – Upload & Import
 
