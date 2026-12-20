@@ -2,12 +2,14 @@ package de.vikueb.dlrglernen.ui.components
 
 import android.content.ActivityNotFoundException
 import android.widget.Toast
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,7 +52,9 @@ fun SourceLinkButton(
                 }
             if (!opened) Toast.makeText(context, noBrowser, Toast.LENGTH_LONG).show()
         },
-        contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
+        // Text colour of the surrounding banner (primary would clash with its container); icon aligned with the text.
+        colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+        contentPadding = PaddingValues(end = Spacing.m),
         modifier = modifier.heightIn(min = 48.dp).semantics { contentDescription = description },
     ) {
         Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
