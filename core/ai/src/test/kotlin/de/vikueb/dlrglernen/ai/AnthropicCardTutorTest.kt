@@ -156,6 +156,29 @@ class AnthropicCardTutorTest {
     }
 
     @Test
+    fun textAfterAServerSideFallbackContinuesTheAnswer() {
+        // A mid-answer fallback keeps the partial text; the fallback model continues it in a new text block.
+        server.enqueue(
+            sse(
+                messageStart(),
+                textStart(0),
+                textDelta("Drück ", 0),
+                blockStop(0),
+                "content_block_start" to
+                    """{"type":"content_block_start","index":1,"content_block":{"type":"fallback","from":{"model":"claude-opus-5-5"},"to":{"model":"claude-opus-4-8"}}}""",
+                blockStop(1),
+                textStart(2),
+                textDelta("fest.", 2),
+                blockStop(2),
+                messageDelta("end_turn"),
+                messageStop(),
+            ),
+        )
+
+        assertThat(ask().last()).isEqualTo(AiEvent.Completed("Drück fest.", truncated = false))
+    }
+
+    @Test
     fun mapsHttpErrors() {
         val cases =
             listOf(
