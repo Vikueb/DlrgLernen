@@ -71,9 +71,9 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 
 ## Phase 3 – Lern-UI
 
-- [ ] 3.1 Design-System (Farben, Typo, Komponenten, Dark Mode, Accessibility/TalkBack, große Schrift)
-- [ ] 3.2 Deck-Übersicht (Fortschritt, fällige Karten)
-- [ ] 3.3 Lernmodus (Karte umdrehen, Bewertung, MC-Auswahl, Fortschrittsbalken)
+- [~] 3.1 Design-System (Farben, Typo, Komponenten, Dark Mode, Accessibility/TalkBack, große Schrift)
+- [~] 3.2 Deck-Übersicht (Fortschritt, fällige Karten)
+- [~] 3.3 Lernmodus (Karte umdrehen, Bewertung, MC-Auswahl, Fortschrittsbalken)
 - [ ] 3.4 Kartenbrowser + Suche, Anzeige von Aktualitätshinweisen (deutlich markiert)
 - [ ] 3.5 Statistik (Lernverlauf, Streak, Prognose)
 
