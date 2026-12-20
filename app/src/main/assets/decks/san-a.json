@@ -4,7 +4,7 @@
     "id": "san-a",
     "title": "Sanitätsausbildung A",
     "description": "Lernkarten zur DLRG-Sanitätsausbildung A (Sanitätshelfer) auf Grundlage der Teilnehmerunterlage „Sanitätsausbildung A“, 3. Auflage (aktualisiert) Oktober 2021. Abweichungen zum aktuellen Stand (u. a. ERC-Leitlinien 2025) sind an den betroffenen Karten markiert.",
-    "version": 1
+    "version": 2
   },
   "cards": [
     {
@@ -408,7 +408,11 @@
           "severity": "info",
           "note": "ERC 2025: Seitenlage für Personen mit eingeschränktem Bewusstsein und normaler Atmung bei nicht-traumatischer Ursache. Bei Schnappatmung keine Seitenlage; Verletzte (Trauma) möglichst in Rückenlage belassen.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         }
       ]
     },
@@ -651,13 +655,22 @@
           "severity": "info",
           "note": "ERC 2025: Bei einer Person, die nicht reagiert, sofort den Notruf 112 absetzen (lassen), Telefon auf Lautsprecher – die normale Atmung muss vorher nicht bestätigt werden; sie wird während des Notrufs geprüft, die Leitstelle leitet an.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Basismaßnahmen (BLS) / ERC Guidelines 2025 Laienbuch"
+          "reference": "ERC-Leitlinien 2025, Basismaßnahmen (BLS) / ERC Guidelines 2025 Laienbuch",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110771",
+            "https://www.erc.edu/media/p5ymaeej/gl2025_layperson_book_ipdf-v11-e.pdf",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         },
         {
           "severity": "info",
           "note": "ERC 2025: Seitenlage für Personen mit eingeschränktem Bewusstsein und normaler Atmung bei nicht-traumatischer Ursache. Bei Schnappatmung keine Seitenlage; Verletzte (Trauma) möglichst in Rückenlage belassen.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         }
       ]
     },
@@ -798,7 +811,11 @@
           "severity": "info",
           "note": "ERC 2025: Ersthelfer sollen HWS-Kragen nicht routinemäßig anlegen; Bewegungen der HWS minimieren (manuelle Stabilisierung, z. B. Kopf- oder Trapezgriff). Speziell geschulte Helfer dürfen Kragen nach ihren lokalen Protokollen selektiv einsetzen.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         }
       ]
     },
@@ -838,7 +855,11 @@
           "severity": "warning",
           "note": "ERC 2025: Sauerstoff nur geben, wenn man darin ausgebildet ist und Atemnot bzw. Zeichen von Sauerstoffmangel bestehen; mit Pulsoxymeter auf SpO2 94–98 % titrieren (bekannte COPD: 88–92 %). Unkontrollierte, routinemäßige Sauerstoffgabe (z. B. bei Brustschmerz oder Schlaganfall ohne Hypoxie) wird nicht mehr empfohlen.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         }
       ]
     },
@@ -858,7 +879,11 @@
           "severity": "info",
           "note": "ERC 2025: Bei Schockzeichen die Person in Rückenlage belassen und die Vitalzeichen wiederholt kontrollieren. Das passive Anheben der Beine (Schocklage) kann als überbrückende Maßnahme bis zum Eintreffen des Rettungsdienstes erwogen werden; die Verbesserung ist jedoch kurz (< 7 min) und von unklarer klinischer Bedeutung, daher keine Routinemaßnahme. Die Daten stammen von Personen ohne Hinweis auf ein Trauma.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         }
       ]
     },
@@ -1531,7 +1556,11 @@
           "severity": "info",
           "note": "ESC-Leitlinie 2024: Praxisblutdruck < 120/70 mmHg = nicht erhöht, 120–139/70–89 mmHg = „erhöhter Blutdruck“, ≥ 140/90 mmHg = Hypertonie. Werte von 120–140/70–90 gelten damit nicht mehr pauschal als Normalbereich.",
           "provenance": "ai",
-          "reference": "ESC-Leitlinie 2024 zu erhöhtem Blutdruck und Hypertonie"
+          "reference": "ESC-Leitlinie 2024 zu erhöhtem Blutdruck und Hypertonie",
+          "links": [
+            "https://www.escardio.org/guidelines/clinical-practice-guidelines/all-esc-practice-guidelines/elevated-blood-pressure-and-hypertension/",
+            "https://doi.org/10.1093/eurheartj/ehae178"
+          ]
         }
       ]
     },
@@ -1962,7 +1991,11 @@
           "severity": "warning",
           "note": "ERC 2025: Sauerstoff nur geben, wenn man darin ausgebildet ist und Atemnot bzw. Zeichen von Sauerstoffmangel bestehen; mit Pulsoxymeter auf SpO2 94–98 % titrieren (bekannte COPD: 88–92 %). Unkontrollierte, routinemäßige Sauerstoffgabe (z. B. bei Brustschmerz oder Schlaganfall ohne Hypoxie) wird nicht mehr empfohlen.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         }
       ]
     },
@@ -2277,7 +2310,11 @@
           "severity": "warning",
           "note": "ERC 2025: Sauerstoff nur geben, wenn man darin ausgebildet ist und Atemnot bzw. Zeichen von Sauerstoffmangel bestehen; mit Pulsoxymeter auf SpO2 94–98 % titrieren (bekannte COPD: 88–92 %). Unkontrollierte, routinemäßige Sauerstoffgabe (z. B. bei Brustschmerz oder Schlaganfall ohne Hypoxie) wird nicht mehr empfohlen.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         }
       ]
     },
@@ -2391,7 +2428,11 @@
           "severity": "warning",
           "note": "Die Rückatmung in einen Beutel ist umstritten und wird in aktuellen Fachquellen nicht mehr als Behandlung genannt (MSD Manual 2025: Aufklärung, Beruhigung, angeleitete langsame Atmung mit verlängerter Ausatmung). Rückatmung senkt den Sauerstoffpartialdruck rasch (Callaham 1989: im Mittel −16 mmHg nach 30 s, −27 mmHg nach 3 min); beschrieben sind Todesfälle, bei denen hinter einer vermeintlichen Hyperventilation ein Sauerstoffmangel oder eine Myokardischämie steckte. Hyperventilation ist eine Ausschlussdiagnose (u. a. Herzinfarkt, Lungenembolie, Asthma, Stoffwechselentgleisung). Vorrang haben Beruhigung und Atemanleitung; Rückatmung allenfalls nach Ausschluss organischer Ursachen, kurz und unter Überwachung (SpO2).",
           "provenance": "ai",
-          "reference": "Callaham M, Ann Emerg Med 1989;18(6):622–8 (PMID 2499228); MSD Manual Professional „Hyperventilationssyndrom“ (Review Nov. 2025)"
+          "reference": "Callaham M, Ann Emerg Med 1989;18(6):622–8 (PMID 2499228); MSD Manual Professional „Hyperventilationssyndrom“ (Review Nov. 2025)",
+          "links": [
+            "https://doi.org/10.1016/s0196-0644(89)80515-3",
+            "https://www.msdmanuals.com/de/profi/lungenkrankheiten/symptome-von-lungenerkrankungen/hyperventilationssyndrom"
+          ]
         }
       ]
     },
@@ -2420,7 +2461,11 @@
           "severity": "warning",
           "note": "Die Rückatmung in einen Beutel ist umstritten und wird in aktuellen Fachquellen nicht mehr als Behandlung genannt (MSD Manual 2025: Aufklärung, Beruhigung, angeleitete langsame Atmung mit verlängerter Ausatmung). Rückatmung senkt den Sauerstoffpartialdruck rasch (Callaham 1989: im Mittel −16 mmHg nach 30 s, −27 mmHg nach 3 min); beschrieben sind Todesfälle, bei denen hinter einer vermeintlichen Hyperventilation ein Sauerstoffmangel oder eine Myokardischämie steckte. Hyperventilation ist eine Ausschlussdiagnose (u. a. Herzinfarkt, Lungenembolie, Asthma, Stoffwechselentgleisung). Vorrang haben Beruhigung und Atemanleitung; Rückatmung allenfalls nach Ausschluss organischer Ursachen, kurz und unter Überwachung (SpO2).",
           "provenance": "ai",
-          "reference": "Callaham M, Ann Emerg Med 1989;18(6):622–8 (PMID 2499228); MSD Manual Professional „Hyperventilationssyndrom“ (Review Nov. 2025)"
+          "reference": "Callaham M, Ann Emerg Med 1989;18(6):622–8 (PMID 2499228); MSD Manual Professional „Hyperventilationssyndrom“ (Review Nov. 2025)",
+          "links": [
+            "https://doi.org/10.1016/s0196-0644(89)80515-3",
+            "https://www.msdmanuals.com/de/profi/lungenkrankheiten/symptome-von-lungenerkrankungen/hyperventilationssyndrom"
+          ]
         }
       ]
     },
@@ -2939,7 +2984,12 @@
           "severity": "info",
           "note": "Aktuell gelten die ERC-Leitlinien 2025 (veröffentlicht Okt. 2025); die AED-Anwendung gehört weiterhin zu den Basismaßnahmen.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Basismaßnahmen (BLS) / ERC Guidelines 2025 Laienbuch"
+          "reference": "ERC-Leitlinien 2025, Basismaßnahmen (BLS) / ERC Guidelines 2025 Laienbuch",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110771",
+            "https://www.erc.edu/media/p5ymaeej/gl2025_layperson_book_ipdf-v11-e.pdf",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         }
       ]
     },
@@ -3422,7 +3472,11 @@
           "severity": "warning",
           "note": "ERC 2025: Sauerstoff nur geben, wenn man darin ausgebildet ist und Atemnot bzw. Zeichen von Sauerstoffmangel bestehen; mit Pulsoxymeter auf SpO2 94–98 % titrieren (bekannte COPD: 88–92 %). Unkontrollierte, routinemäßige Sauerstoffgabe (z. B. bei Brustschmerz oder Schlaganfall ohne Hypoxie) wird nicht mehr empfohlen.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         }
       ]
     },
@@ -3546,7 +3600,11 @@
           "severity": "info",
           "note": "ERC 2025: Bei Schockzeichen die Person in Rückenlage belassen und die Vitalzeichen wiederholt kontrollieren. Das passive Anheben der Beine (Schocklage) kann als überbrückende Maßnahme bis zum Eintreffen des Rettungsdienstes erwogen werden; die Verbesserung ist jedoch kurz (< 7 min) und von unklarer klinischer Bedeutung, daher keine Routinemaßnahme. Die Daten stammen von Personen ohne Hinweis auf ein Trauma.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         }
       ]
     },
@@ -3575,7 +3633,11 @@
           "severity": "info",
           "note": "ERC 2025: Bei Schockzeichen die Person in Rückenlage belassen und die Vitalzeichen wiederholt kontrollieren. Das passive Anheben der Beine (Schocklage) kann als überbrückende Maßnahme bis zum Eintreffen des Rettungsdienstes erwogen werden; die Verbesserung ist jedoch kurz (< 7 min) und von unklarer klinischer Bedeutung, daher keine Routinemaßnahme. Die Daten stammen von Personen ohne Hinweis auf ein Trauma.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         }
       ]
     },
@@ -3972,7 +4034,11 @@
           "severity": "warning",
           "note": "ERC 2025: Sauerstoff nur geben, wenn man darin ausgebildet ist und Atemnot bzw. Zeichen von Sauerstoffmangel bestehen; mit Pulsoxymeter auf SpO2 94–98 % titrieren (bekannte COPD: 88–92 %). Unkontrollierte, routinemäßige Sauerstoffgabe (z. B. bei Brustschmerz oder Schlaganfall ohne Hypoxie) wird nicht mehr empfohlen.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         }
       ]
     },
@@ -4145,7 +4211,11 @@
           "severity": "info",
           "note": "ERC 2025: Ersthelfer sollen HWS-Kragen nicht routinemäßig anlegen; Bewegungen der HWS minimieren (manuelle Stabilisierung, z. B. Kopf- oder Trapezgriff). Speziell geschulte Helfer dürfen Kragen nach ihren lokalen Protokollen selektiv einsetzen.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         }
       ]
     },
@@ -4281,7 +4351,11 @@
           "severity": "warning",
           "note": "ERC 2025: Sauerstoff nur geben, wenn man darin ausgebildet ist und Atemnot bzw. Zeichen von Sauerstoffmangel bestehen; mit Pulsoxymeter auf SpO2 94–98 % titrieren (bekannte COPD: 88–92 %). Unkontrollierte, routinemäßige Sauerstoffgabe (z. B. bei Brustschmerz oder Schlaganfall ohne Hypoxie) wird nicht mehr empfohlen.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         }
       ]
     },
@@ -4378,7 +4452,11 @@
           "severity": "info",
           "note": "Richtig bleibt: Während des Anfalls nichts in den Mund geben (keine Tabletten oder Getränke, kein Beißkeil). Abweichend gilt für ärztlich verordnete Anfalls-Notfallmedikamente (z. B. Midazolam bukkal oder als Nasenspray, Diazepam rektal): Sie sind ausdrücklich für die Gabe durch eingewiesene Laien (Angehörige, Betreuende) vorgesehen. Laut DGN-Leitlinie gilt jeder Anfall > 5 min als Status epilepticus; dann wird durch Laien oder Rettungsdienst ein Benzodiazepin als Erstmedikament gegeben, und der Rettungsdienst soll immer alarmiert werden. Liegt ein individueller Notfallplan vor, kann die Unterstützung bei dessen Anwendung angezeigt sein (Ausbildungsstand und Vorgaben der eigenen Organisation beachten).",
           "provenance": "ai",
-          "reference": "S2k-Leitlinie Status epilepticus im Erwachsenenalter (DGN, AWMF 030-079), Rosenow F et al., Nervenarzt 2021;92:1002–1030, Kap. 5.1 Prähospitalphase"
+          "reference": "S2k-Leitlinie Status epilepticus im Erwachsenenalter (DGN, AWMF 030-079), Rosenow F et al., Nervenarzt 2021;92:1002–1030, Kap. 5.1 Prähospitalphase",
+          "links": [
+            "https://register.awmf.org/de/leitlinien/detail/030-079",
+            "https://doi.org/10.1007/s00115-020-01036-2"
+          ]
         }
       ]
     },
@@ -4706,7 +4784,12 @@
           "severity": "info",
           "note": "Die Evidenz ist sehr gering und artabhängig. Systematische Übersicht für die ILCOR (2025): Erste Maßnahme ist Spülen mit Meerwasser (kein Süßwasser, es kann Nesselkapseln auslösen); danach, wenn verfügbar, Wärme (gut verträglich heißes Wasser bzw. Wärmepack, in Studien ca. 40–45 °C) oder Kältepack zur Schmerzlinderung. Essig wurde v. a. bei tropischen Arten (Würfelquallen, Portugiesische Galeere) untersucht, mit uneinheitlichen Ergebnissen; Ethanol, Isopropanol und Ammoniak sollen nicht verwendet werden. Rasierschaum bzw. Abschaben mit Sand wurde in keiner der Studien untersucht.\nFür die in Nord- und Ostsee verbreitete Gelbe Haarqualle (Feuerqualle, Cyanea capillata) zeigte ein Labormodell, dass Spülen mit Meerwasser die Giftabgabe steigerte, Essig dagegen nicht, und Wärme (Hot-Pack) die Giftwirkung stark minderte.",
           "provenance": "ai",
-          "reference": "Pek JH et al. (ILCOR First Aid Task Force), Cureus 2025;17(5):e84289; Doyle TK et al., Toxins 2017;9(7):215; Cochrane Review CD009688 (2023)"
+          "reference": "Pek JH et al. (ILCOR First Aid Task Force), Cureus 2025;17(5):e84289; Doyle TK et al., Toxins 2017;9(7):215; Cochrane Review CD009688 (2023)",
+          "links": [
+            "https://doi.org/10.7759/cureus.84289",
+            "https://doi.org/10.3390/toxins9070215",
+            "https://doi.org/10.1002/14651858.CD009688.pub3"
+          ]
         }
       ]
     },
@@ -4940,7 +5023,12 @@
           "severity": "info",
           "note": "Die Angaben der Unterlage (ca. 20 °C, max. 10 min, nur Extremitäten, Auskühlung vermeiden) entsprechen den deutschen AWMF-S2k-Leitlinien: Kinder (2024): nur kleinere Verbrennungen an den Extremitäten max. 10 min mit handwarmem Wasser kühlen; keine Kühlung bei > 15 % VKOF, bei Neugeborenen/Säuglingen sowie an Rumpf und Kopf; Hypothermie unbedingt verhindern. Erwachsene (2024): Verbrennungen > 10 % VKOF nicht kühlen, Wärmeerhalt sicherstellen.\nInternational wird abweichend gelehrt: Die ERC-Leitlinien 2021 (auf Basis ILCOR) empfahlen, Verbrennungen sofort mit kühlem oder kaltem (nicht eiskaltem) Wasser mindestens 20 min zu kühlen – mit besonderer Vorsicht bei großflächigen Verbrennungen sowie bei Säuglingen und Kleinkindern (Unterkühlung). Die ERC-Leitlinien 2025 Erste Hilfe behandeln die Kühlung von Verbrennungen nicht mehr.",
           "provenance": "ai",
-          "reference": "AWMF S2k 006-128 (Kinder, V. 3.0, 2024), Empf. 7–8; AWMF S2k 044-001 (Erwachsene, V. 8.0), Empf. 29; ERC-Leitlinien 2021 Erste Hilfe (Notfall Rettungsmed 2021;24:577–602)"
+          "reference": "AWMF S2k 006-128 (Kinder, V. 3.0, 2024), Empf. 7–8; AWMF S2k 044-001 (Erwachsene, V. 8.0), Empf. 29; ERC-Leitlinien 2021 Erste Hilfe (Notfall Rettungsmed 2021;24:577–602)",
+          "links": [
+            "https://register.awmf.org/de/leitlinien/detail/006-128",
+            "https://register.awmf.org/de/leitlinien/detail/044-001",
+            "https://doi.org/10.1007/s10049-021-00886-w"
+          ]
         }
       ]
     },
@@ -5098,13 +5186,22 @@
           "severity": "info",
           "note": "ERC 2025: Bei Schockzeichen die Person in Rückenlage belassen und die Vitalzeichen wiederholt kontrollieren. Das passive Anheben der Beine (Schocklage) kann als überbrückende Maßnahme bis zum Eintreffen des Rettungsdienstes erwogen werden; die Verbesserung ist jedoch kurz (< 7 min) und von unklarer klinischer Bedeutung, daher keine Routinemaßnahme. Die Daten stammen von Personen ohne Hinweis auf ein Trauma.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         },
         {
           "severity": "info",
           "note": "Das Hochhalten der verletzten Gliedmaße ist als Blutstillungsmaßnahme nicht belegt. ERC 2015: Starke Blutungen nicht durch körpernahe Druckpunkte oder das Anheben einer Extremität zu stillen versuchen. ERC 2021/2025: keine vergleichende Evidenz für Hochlagern; empfohlen sind fester direkter manueller Druck auf die Wunde (ggf. mit hämostyptischer Wundauflage), danach Druckverband, bei nicht stillbarer lebensbedrohlicher Extremitätenblutung so früh wie möglich ein Tourniquet. Hochhalten darf diese Maßnahmen nicht verzögern.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien Erste Hilfe 2015 (Notfall Rettungsmed 2015;18:1003–1015) und 2021 (Notfall Rettungsmed 2021;24:577–602); ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien Erste Hilfe 2015 (Notfall Rettungsmed 2015;18:1003–1015) und 2021 (Notfall Rettungsmed 2021;24:577–602); ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://doi.org/10.1007/s10049-021-00886-w",
+            "https://doi.org/10.1007/s10049-015-0093-x"
+          ]
         }
       ]
     },
@@ -5180,7 +5277,11 @@
           "severity": "info",
           "note": "ERC 2025: Tourniquet so früh wie möglich bei lebensbedrohlicher Extremitätenblutung anlegen, die durch direkten manuellen Druck nicht zu stillen ist (ca. 5–7 cm oberhalb der Wunde); Anlagezeit notieren, nicht wieder lockern (nur durch Fachpersonal), ggf. zweites Tourniquet oberhalb. Hämostyptische Wundauflagen werden zusätzlich empfohlen.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         }
       ]
     },
@@ -5200,7 +5301,11 @@
           "severity": "info",
           "note": "ERC 2025: Tourniquet so früh wie möglich bei lebensbedrohlicher Extremitätenblutung anlegen, die durch direkten manuellen Druck nicht zu stillen ist (ca. 5–7 cm oberhalb der Wunde); Anlagezeit notieren, nicht wieder lockern (nur durch Fachpersonal), ggf. zweites Tourniquet oberhalb. Hämostyptische Wundauflagen werden zusätzlich empfohlen.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         }
       ]
     },
@@ -5550,7 +5655,11 @@
           "severity": "warning",
           "note": "ERC 2025: Bei Hitzschlag (Kerntemperatur > 40 °C) sofort aktiv kühlen – bevorzugt Ganzkörper-Eintauchen (ab Hals abwärts) in kaltes Wasser (1–26 °C), bis die Kerntemperatur < 39 °C ist (ohne Messung: 15 min oder bis neurologische Symptome abklingen). Alternativen: kalte Dusche, Eispackungen, Verdunstungskühlung (Sprühen + Fächeln). Grundsatz: erst kühlen, dann transportieren.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
         }
       ]
     },
@@ -5836,7 +5945,12 @@
           "severity": "info",
           "note": "Die Angaben der Unterlage (ca. 20 °C, max. 10 min, nur Extremitäten, Auskühlung vermeiden) entsprechen den deutschen AWMF-S2k-Leitlinien: Kinder (2024): nur kleinere Verbrennungen an den Extremitäten max. 10 min mit handwarmem Wasser kühlen; keine Kühlung bei > 15 % VKOF, bei Neugeborenen/Säuglingen sowie an Rumpf und Kopf; Hypothermie unbedingt verhindern. Erwachsene (2024): Verbrennungen > 10 % VKOF nicht kühlen, Wärmeerhalt sicherstellen.\nInternational wird abweichend gelehrt: Die ERC-Leitlinien 2021 (auf Basis ILCOR) empfahlen, Verbrennungen sofort mit kühlem oder kaltem (nicht eiskaltem) Wasser mindestens 20 min zu kühlen – mit besonderer Vorsicht bei großflächigen Verbrennungen sowie bei Säuglingen und Kleinkindern (Unterkühlung). Die ERC-Leitlinien 2025 Erste Hilfe behandeln die Kühlung von Verbrennungen nicht mehr.",
           "provenance": "ai",
-          "reference": "AWMF S2k 006-128 (Kinder, V. 3.0, 2024), Empf. 7–8; AWMF S2k 044-001 (Erwachsene, V. 8.0), Empf. 29; ERC-Leitlinien 2021 Erste Hilfe (Notfall Rettungsmed 2021;24:577–602)"
+          "reference": "AWMF S2k 006-128 (Kinder, V. 3.0, 2024), Empf. 7–8; AWMF S2k 044-001 (Erwachsene, V. 8.0), Empf. 29; ERC-Leitlinien 2021 Erste Hilfe (Notfall Rettungsmed 2021;24:577–602)",
+          "links": [
+            "https://register.awmf.org/de/leitlinien/detail/006-128",
+            "https://register.awmf.org/de/leitlinien/detail/044-001",
+            "https://doi.org/10.1007/s10049-021-00886-w"
+          ]
         }
       ]
     },
@@ -5856,7 +5970,12 @@
           "severity": "info",
           "note": "Die Angaben der Unterlage (ca. 20 °C, max. 10 min, nur Extremitäten, Auskühlung vermeiden) entsprechen den deutschen AWMF-S2k-Leitlinien: Kinder (2024): nur kleinere Verbrennungen an den Extremitäten max. 10 min mit handwarmem Wasser kühlen; keine Kühlung bei > 15 % VKOF, bei Neugeborenen/Säuglingen sowie an Rumpf und Kopf; Hypothermie unbedingt verhindern. Erwachsene (2024): Verbrennungen > 10 % VKOF nicht kühlen, Wärmeerhalt sicherstellen.\nInternational wird abweichend gelehrt: Die ERC-Leitlinien 2021 (auf Basis ILCOR) empfahlen, Verbrennungen sofort mit kühlem oder kaltem (nicht eiskaltem) Wasser mindestens 20 min zu kühlen – mit besonderer Vorsicht bei großflächigen Verbrennungen sowie bei Säuglingen und Kleinkindern (Unterkühlung). Die ERC-Leitlinien 2025 Erste Hilfe behandeln die Kühlung von Verbrennungen nicht mehr.",
           "provenance": "ai",
-          "reference": "AWMF S2k 006-128 (Kinder, V. 3.0, 2024), Empf. 7–8; AWMF S2k 044-001 (Erwachsene, V. 8.0), Empf. 29; ERC-Leitlinien 2021 Erste Hilfe (Notfall Rettungsmed 2021;24:577–602)"
+          "reference": "AWMF S2k 006-128 (Kinder, V. 3.0, 2024), Empf. 7–8; AWMF S2k 044-001 (Erwachsene, V. 8.0), Empf. 29; ERC-Leitlinien 2021 Erste Hilfe (Notfall Rettungsmed 2021;24:577–602)",
+          "links": [
+            "https://register.awmf.org/de/leitlinien/detail/006-128",
+            "https://register.awmf.org/de/leitlinien/detail/044-001",
+            "https://doi.org/10.1007/s10049-021-00886-w"
+          ]
         }
       ]
     },
@@ -6072,7 +6191,12 @@
           "severity": "info",
           "note": "Aktuelle Empfehlungen koppeln das Entkleiden nicht an das Kältezittern: Nasse Kleidung soll schonend entfernt (ggf. aufgeschnitten) und durch trockene Kleidung bzw. Decken ersetzt werden – möglichst an einem geschützten Ort, mit minimaler Bewegung und bei Bewusstseinsminderung liegend. Ist das nicht möglich, den Patienten samt nasser Kleidung in Decken und eine äußere wind- und wasserdichte Hülle (Dampfsperre) einpacken. Zittern ist kein verlässliches Stadienzeichen (kann z. B. bei Erschöpfung oder unter Medikamenten fehlen); vorhandenes Zittern spricht meist für eine Kerntemperatur ≥ 30 °C.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752) und Special Circumstances (Resuscitation 2025;215:110753); Paal P et al., Accidental Hypothermia: 2021 Update, IJERPH 2022;19:501"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752) und Special Circumstances (Resuscitation 2025;215:110753); Paal P et al., Accidental Hypothermia: 2021 Update, IJERPH 2022;19:501",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://doi.org/10.1016/j.resuscitation.2025.110753",
+            "https://doi.org/10.3390/ijerph19010501"
+          ]
         }
       ]
     },
@@ -6101,7 +6225,12 @@
           "severity": "warning",
           "note": "ERC 2025 / ICAR: Aktive äußere Wiedererwärmung ist nicht schädlich und bei mittelgradiger bzw. schwerer Unterkühlung (Bewusstseinstrübung, Bewusstlosigkeit) sogar notwendig – präklinisch v. a. Ganzkörperisolation und chemische oder elektrische Wärmepackungen auf Brust und Rücken (nicht direkt auf die Haut). Dem Rettungskollaps beugt man durch schonende, horizontale Rettung ohne ruckartige Bewegungen vor, nicht durch Verzicht auf Wärmezufuhr. Bei leichter Unterkühlung (wach, zitternd) genügen meist Schutz vor Kälte, Isolation und warme, gezuckerte Getränke.",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752) und Special Circumstances (Resuscitation 2025;215:110753); Paal P et al., Accidental Hypothermia: 2021 Update, IJERPH 2022;19:501"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752) und Special Circumstances (Resuscitation 2025;215:110753); Paal P et al., Accidental Hypothermia: 2021 Update, IJERPH 2022;19:501",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://doi.org/10.1016/j.resuscitation.2025.110753",
+            "https://doi.org/10.3390/ijerph19010501"
+          ]
         }
       ]
     },
@@ -6153,7 +6282,12 @@
           "severity": "warning",
           "note": "ERC 2025 / ICAR: Bei mittelgradiger und schwerer Unterkühlung (Bewusstseinstrübung bzw. Bewusstlosigkeit) ist aktive Wiedererwärmung notwendig; präklinisch: Ganzkörperisolation, chemische oder elektrische Wärmepackungen auf Brust und Rücken (nicht direkt auf die Haut), nasse Kleidung an einem geschützten Ort schonend entfernen bzw. aufschneiden, sonst Dampfsperre über der nassen Kleidung. Weiterhin gilt: horizontal lagern, ruckartige Bewegungen vermeiden (Rettungskollaps), Gliedmaßen nicht massieren, rasch in eine geeignete Klinik transportieren (bei Kreislaufinstabilität oder Kreislaufstillstand Zentrum mit extrakorporaler Wiedererwärmung).",
           "provenance": "ai",
-          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752) und Special Circumstances (Resuscitation 2025;215:110753); Paal P et al., Accidental Hypothermia: 2021 Update, IJERPH 2022;19:501"
+          "reference": "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752) und Special Circumstances (Resuscitation 2025;215:110753); Paal P et al., Accidental Hypothermia: 2021 Update, IJERPH 2022;19:501",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110752",
+            "https://doi.org/10.1016/j.resuscitation.2025.110753",
+            "https://doi.org/10.3390/ijerph19010501"
+          ]
         }
       ]
     },
