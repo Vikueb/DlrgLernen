@@ -134,6 +134,7 @@
     <string name="browser_search_hint">Karten durchsuchen</string>
     <string name="browser_search_clear">Suche löschen</string>
     <string name="browser_filter_flagged">Mit Hinweis</string>
+    <string name="browser_open_card">Karte öffnen</string>
     <plurals name="browser_count">
         <item quantity="one">%d Karte</item>
         <item quantity="other">%d Karten</item>

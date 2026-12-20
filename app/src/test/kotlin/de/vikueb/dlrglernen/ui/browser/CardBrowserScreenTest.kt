@@ -1,11 +1,14 @@
 package de.vikueb.dlrglernen.ui.browser
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -73,6 +76,10 @@ class CardBrowserScreenTest {
     @Test
     fun clickingARowOpensTheCard() {
         show(content)
+        compose
+            .onNode(hasText("Notruf?") and hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .assert(SemanticsMatcher("open label") { it.config[SemanticsActions.OnClick].label == "Karte öffnen" })
         compose.onNodeWithText("Notruf?").performClick()
         assertThat(opened).containsExactly(CardId("b"))
     }
