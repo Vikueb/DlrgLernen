@@ -48,6 +48,7 @@ private const val MONTH_LABEL_EVERY = 7
 fun StatsScreen(
     state: StatsUiState,
     onGoToDecks: () -> Unit,
+    onRetry: () -> Unit,
 ) = TopLevelScaffold(stringResource(R.string.nav_stats)) { padding ->
     val modifier = Modifier.padding(padding)
     when (state) {
@@ -56,7 +57,11 @@ fun StatsScreen(
         }
 
         StatsUiState.LoadFailed -> {
-            ErrorState(stringResource(R.string.stats_load_failed), modifier)
+            ErrorState(
+                stringResource(R.string.stats_load_failed),
+                modifier,
+                action = StateAction(stringResource(R.string.retry), onRetry),
+            )
         }
 
         StatsUiState.Empty -> {

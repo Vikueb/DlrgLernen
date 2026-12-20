@@ -17,12 +17,13 @@ import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import de.vikueb.dlrglernen.domain.session.StudyItem
+import de.vikueb.dlrglernen.ui.retryOnRefresh
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -31,7 +32,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import timber.log.Timber
 import java.time.Clock
 
 /** What the card browser can ask its view model to do. */
@@ -43,6 +43,9 @@ interface CardBrowserActions {
     fun toggleTag(tag: String)
 
     fun resetFilters()
+
+    /** Loads the deck again after a failure. */
+    fun retry()
 }
 
 /**
@@ -81,15 +84,14 @@ class CardBrowserViewModel
                 .distinctUntilChanged()
 
         private val deck = flow { emit(load()) }
+        private val retries = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
         val state: StateFlow<CardBrowserUiState> =
             combine(deck, chips, settledQuery) { deck, chips, query ->
                 deck?.let { content(it, chips.copy(query = query)) } ?: CardBrowserUiState.NotFound
             }.flowOn(computation)
-                .catch {
-                    Timber.e(it, "Cannot load the cards")
-                    emit(CardBrowserUiState.LoadFailed)
-                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), CardBrowserUiState.Loading)
+                .retryOnRefresh(retries, CardBrowserUiState.LoadFailed, CardBrowserUiState.Loading, "Cannot load the cards")
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), CardBrowserUiState.Loading)
 
         override fun search(text: String) {
             query = text.take(MAX_QUERY_LENGTH)
@@ -99,6 +101,10 @@ class CardBrowserViewModel
         override fun toggleFlagged() = chips.update { it.copy(flaggedOnly = !it.flaggedOnly) }
 
         override fun toggleTag(tag: String) = chips.update { it.copy(tags = if (tag in it.tags) it.tags - tag else it.tags + tag) }
+
+        override fun retry() {
+            retries.tryEmit(Unit)
+        }
 
         override fun resetFilters() {
             search("")

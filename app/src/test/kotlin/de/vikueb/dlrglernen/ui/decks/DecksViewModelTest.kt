@@ -94,8 +94,12 @@ class DecksViewModelTest {
             val viewModel = viewModel()
             viewModel.state.test {
                 assertThat(awaitItem()).isEqualTo(DecksUiState.LoadFailed)
+                viewModel.refresh()
+                assertThat(awaitItem()).isEqualTo(DecksUiState.SettingUp)
+                assertThat(awaitItem()).isEqualTo(DecksUiState.LoadFailed)
                 decks.failing = false
                 viewModel.refresh()
+                assertThat(awaitItem()).isEqualTo(DecksUiState.SettingUp)
                 assertThat(awaitItem()).isInstanceOf(DecksUiState.Content::class.java)
             }
         }

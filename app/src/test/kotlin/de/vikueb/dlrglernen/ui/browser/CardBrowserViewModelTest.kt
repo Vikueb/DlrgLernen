@@ -151,12 +151,17 @@ class CardBrowserViewModelTest {
         }
 
     @Test
-    fun failingRepositoryShowsTheError() =
+    fun failingRepositoryShowsTheErrorAndRetries() =
         runTest(main.dispatcher) {
             decks.failing = true
-            viewModel().state.test {
+            val viewModel = viewModel()
+            viewModel.state.test {
                 skipItems(1)
                 assertThat(awaitItem()).isEqualTo(CardBrowserUiState.LoadFailed)
+                decks.failing = false
+                viewModel.retry()
+                assertThat(awaitItem()).isEqualTo(CardBrowserUiState.Loading)
+                assertThat(awaitItem()).isInstanceOf(Content::class.java)
             }
         }
 }
