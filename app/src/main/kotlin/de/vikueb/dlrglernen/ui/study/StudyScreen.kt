@@ -1,5 +1,6 @@
 package de.vikueb.dlrglernen.ui.study
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,9 +21,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -82,9 +86,14 @@ fun StudyScreen(
         val back = StateAction(stringResource(R.string.navigate_back), onBack)
         when (state) {
             StudyUiState.Loading -> LoadingState(stringResource(R.string.study_loading), modifier)
+
             StudyUiState.NotFound -> ErrorState(stringResource(R.string.study_not_found), modifier, action = back)
+
             StudyUiState.LoadFailed -> ErrorState(stringResource(R.string.study_load_failed), modifier, action = back)
-            is Studying -> CardContent(state, actions, modifier)
+
+            // A new card starts unturned at the top, with fresh scroll and animation state.
+            is Studying -> key(state.card.id) { CardContent(state, actions, modifier) }
+
             is StudyUiState.Finished -> Finished(state, onBack, modifier)
         }
     }
@@ -140,9 +149,13 @@ private fun CardContent(
     verticalArrangement = Arrangement.spacedBy(Spacing.m),
 ) {
     val card = state.card
+    // Keyboard and TalkBack users land on the new question, read as a heading.
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val question = Modifier.focusRequester(focus).focusable().semantics { heading() }
     when (val content = card.content) {
-        is QuestionAnswer -> FlipCard(content.question, content.answer, state.phase.revealed, actions::reveal)
-        is MultipleChoice -> MultipleChoiceQuestion(content, state.phase, actions::toggle)
+        is QuestionAnswer -> FlipCard(content.question, content.answer, state.phase.revealed, actions::reveal, questionModifier = question)
+        is MultipleChoice -> MultipleChoiceQuestion(content, state.phase, actions::toggle, questionModifier = question)
     }
     if (state.phase.revealed) {
         ContentFlagBanners(card.contentFlags)
@@ -156,7 +169,7 @@ private fun CardContent(
 private fun StudyActionBar(
     state: Studying,
     actions: StudyActions,
-) = Surface(tonalElevation = Spacing.xs) {
+) = Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
     val modifier = Modifier.navigationBarsPadding().contentWidth().padding(Spacing.l)
     if (state.phase.revealed) {
         RatingBar(state.intervals, enabled = !state.saving, onRate = actions::rate, modifier = modifier)

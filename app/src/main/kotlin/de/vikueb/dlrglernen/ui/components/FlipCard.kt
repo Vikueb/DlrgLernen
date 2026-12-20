@@ -33,7 +33,8 @@ private const val CAMERA_DISTANCE = 12f
 
 /**
  * A question card that turns over once to show the answer below the question. Tapping it reveals, like the
- * button below it; afterwards it is no longer clickable. With reduced motion it switches without rotating.
+ * button below it; afterwards it is no longer clickable. With reduced motion it switches without rotating. The
+ * content is a live region, so TalkBack reads the answer when it appears; [questionModifier] applies to the question.
  */
 @Composable
 fun FlipCard(
@@ -42,6 +43,7 @@ fun FlipCard(
     revealed: Boolean,
     onReveal: () -> Unit,
     modifier: Modifier = Modifier,
+    questionModifier: Modifier = Modifier,
 ) {
     val reducedMotion = LocalReducedMotion.current
     val rotation by animateFloatAsState(
@@ -65,21 +67,23 @@ fun FlipCard(
             Modifier
                 .heightIn(min = 200.dp)
                 .padding(Spacing.l)
-                .graphicsLayer { if (rotation > HALF_TURN / 2) scaleX = -1f }, // un-mirror the back while turned
+                .graphicsLayer { if (rotation > HALF_TURN / 2) scaleX = -1f } // un-mirror the back while turned
+                .semantics { liveRegion = LiveRegionMode.Polite },
             verticalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
             CardLabel(R.string.study_question)
             if (showBack) {
-                Text(question, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    question,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = questionModifier,
+                )
                 HorizontalDivider(Modifier.padding(vertical = Spacing.s))
                 CardLabel(R.string.study_answer)
-                Text(
-                    answer,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
+                Text(answer, style = MaterialTheme.typography.bodyLarge)
             } else {
-                Text(question, style = MaterialTheme.typography.titleLarge)
+                Text(question, style = MaterialTheme.typography.titleLarge, modifier = questionModifier)
             }
         }
     }
