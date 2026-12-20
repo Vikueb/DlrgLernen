@@ -27,7 +27,9 @@ import de.vikueb.dlrglernen.ui.format.shortText
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
 private const val LARGE_FONT_SCALE = 1.5f
-private val NARROW_WIDTH = 360.dp
+
+// A 360 dp phone leaves 328 dp between the screen margins, enough for one row.
+private val NARROW_WIDTH = 328.dp
 
 /**
  * The four ratings with the interval each would schedule; one row, or 2×2 with large fonts or little width. All
