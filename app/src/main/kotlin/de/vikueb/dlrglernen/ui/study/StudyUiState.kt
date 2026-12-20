@@ -14,7 +14,8 @@ sealed interface StudyUiState {
 
     /**
      * [remaining] counts the cards still planned including this one; [intervals] is what each rating would
-     * schedule. While [saving], ratings are disabled; [failedRating] is set when saving it failed (retry offered).
+     * schedule. While [saving], ratings are disabled; [failedSave] is set when saving a rating failed (retry
+     * offered). [reviewed] counts ratings in this session.
      */
     data class Studying(
         val deckTitle: String,
@@ -24,14 +25,21 @@ sealed interface StudyUiState {
         val reviewed: Int,
         val remaining: Int,
         val saving: Boolean = false,
-        val failedRating: Rating? = null,
+        val failedSave: FailedSave? = null,
     ) : StudyUiState {
         val total: Int get() = reviewed + remaining
     }
 
+    /** [reviewed] counts the distinct cards rated in this session. */
     data class Finished(
         val deckTitle: String,
         val reviewed: Int,
         val nextDue: NextDue,
     ) : StudyUiState
 }
+
+/** Saving [rating] failed; [attempt] makes every failure a new event, even for the same rating. */
+data class FailedSave(
+    val rating: Rating,
+    val attempt: Int,
+)

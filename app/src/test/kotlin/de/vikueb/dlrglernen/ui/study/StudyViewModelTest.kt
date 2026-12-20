@@ -17,8 +17,10 @@ import de.vikueb.dlrglernen.testing.card
 import de.vikueb.dlrglernen.ui.format.Interval
 import de.vikueb.dlrglernen.ui.format.NextDue
 import de.vikueb.dlrglernen.ui.study.StudyUiState.Studying
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
 import org.junit.Test
+import java.time.Duration
 import java.time.Instant
 
 class StudyViewModelTest {
@@ -99,13 +101,73 @@ class StudyViewModelTest {
 
         assertThat(viewModel.studying.card.id.value).isEqualTo("a")
         assertThat(viewModel.studying.saving).isFalse()
-        assertThat(viewModel.studying.failedRating).isEqualTo(Rating.GOOD)
+        assertThat(viewModel.studying.failedSave).isEqualTo(FailedSave(Rating.GOOD, attempt = 1))
         viewModel.saveErrorShown()
-        assertThat(viewModel.studying.failedRating).isNull()
+        assertThat(viewModel.studying.failedSave).isNull()
+
+        // The same rating failing again is a new event, so the message is shown again.
+        viewModel.rate(Rating.GOOD)
+        assertThat(viewModel.studying.failedSave).isEqualTo(FailedSave(Rating.GOOD, attempt = 2))
 
         reviews.failSaving = false
         viewModel.rate(Rating.GOOD)
         assertThat(viewModel.studying.card.id.value).isEqualTo("b")
+    }
+
+    @Test
+    fun whileSavingRatingsAreIgnored() {
+        val gate = CompletableDeferred<Unit>()
+        reviews.saveGate = gate
+        val viewModel = viewModel()
+        viewModel.reveal()
+
+        viewModel.rate(Rating.GOOD)
+        assertThat(viewModel.studying.saving).isTrue()
+        viewModel.rate(Rating.EASY)
+
+        gate.complete(Unit)
+        assertThat(reviews.saved).hasSize(1)
+        assertThat(viewModel.studying.card.id.value).isEqualTo("b")
+        assertThat(viewModel.studying.saving).isFalse()
+    }
+
+    @Test
+    fun aFailedCardComesBeforeNewCardsOnceItIsDue() {
+        reviews.items.value = listOf("a", "b", "c").map { StudyItem(card(it), null) }
+        val viewModel = viewModel()
+        viewModel.reveal()
+        viewModel.rate(Rating.AGAIN)
+        assertThat(viewModel.studying.card.id.value).isEqualTo("b")
+
+        clock.now += Duration.ofMinutes(2)
+        viewModel.reveal()
+        viewModel.rate(Rating.GOOD)
+        assertThat(viewModel.studying.card.id.value).isEqualTo("a")
+    }
+
+    @Test
+    fun afterMidnightTheDailyCountsStartAgain() {
+        clock.now = Instant.parse("2026-12-20T22:50:00Z") // 23:50 in Berlin
+        val viewModel = viewModel()
+        assertThat(reviews.studiedSinceCalls.last()).isEqualTo(Instant.parse("2026-12-19T23:00:00Z"))
+
+        clock.now = Instant.parse("2026-12-20T23:10:00Z")
+        viewModel.reveal()
+        viewModel.rate(Rating.GOOD)
+        assertThat(reviews.studiedSinceCalls.last()).isEqualTo(Instant.parse("2026-12-20T23:00:00Z"))
+    }
+
+    @Test
+    fun finishedCountsDistinctCardsNotRatings() {
+        reviews.items.value = reviews.items.value.take(1)
+        val viewModel = viewModel()
+        listOf(Rating.AGAIN, Rating.GOOD, Rating.GOOD).forEach {
+            viewModel.reveal()
+            viewModel.rate(it)
+        }
+
+        assertThat(reviews.saved).hasSize(3)
+        assertThat((viewModel.state.value as StudyUiState.Finished).reviewed).isEqualTo(1)
     }
 
     @Test
