@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -72,18 +73,17 @@ fun FlipCard(
             verticalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
             CardLabel(R.string.study_question)
+            // One question node for both sides, so focus (and [questionModifier]) stays on it when the card turns.
+            Text(
+                question,
+                style = if (showBack) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleLarge,
+                color = if (showBack) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+                modifier = questionModifier,
+            )
             if (showBack) {
-                Text(
-                    question,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = questionModifier,
-                )
                 HorizontalDivider(Modifier.padding(vertical = Spacing.s))
                 CardLabel(R.string.study_answer)
                 Text(answer, style = MaterialTheme.typography.bodyLarge)
-            } else {
-                Text(question, style = MaterialTheme.typography.titleLarge, modifier = questionModifier)
             }
         }
     }
