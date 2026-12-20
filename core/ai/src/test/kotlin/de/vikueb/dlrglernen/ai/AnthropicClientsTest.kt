@@ -2,6 +2,7 @@ package de.vikueb.dlrglernen.ai
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import java.time.Duration
 
 class AnthropicClientsTest {
     @Test
@@ -15,6 +16,17 @@ class AnthropicClientsTest {
         try {
             assertThat(client.options().baseUrl()).isEqualTo(AnthropicClients.PRODUCTION_URL)
             assertThat(client.toString()).doesNotContain(TEST_KEY.value)
+        } finally {
+            client.close()
+        }
+    }
+
+    @Test
+    fun keyVerificationFailsFastWithoutRetries() {
+        val client = AnthropicClients.forVerification().create(TEST_KEY)
+        try {
+            assertThat(client.options().maxRetries).isEqualTo(0)
+            assertThat(client.options().timeout.request()).isEqualTo(Duration.ofSeconds(20))
         } finally {
             client.close()
         }
