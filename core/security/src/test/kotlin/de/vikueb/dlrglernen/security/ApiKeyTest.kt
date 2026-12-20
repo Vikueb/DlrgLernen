@@ -38,4 +38,24 @@ class ApiKeyTest {
     fun suffixIsTheLastFourCharacters() {
         assertThat(ApiKey.parse("sk-ant-api03-xyzAB12")?.suffix).isEqualTo("AB12")
     }
+
+    @Test
+    fun typedKeysMustLookLikeAnthropicKeys() {
+        assertThat(ApiKey.parseInput("  sk-ant-api03-abc_DEF-123\n")?.value).isEqualTo("sk-ant-api03-abc_DEF-123")
+        assertThat(ApiKey.parseInput("sk-ant-" + "a".repeat(13))).isNotNull()
+        assertThat(ApiKey.parseInput("sk-ant-" + "a".repeat(ApiKey.MAX_LENGTH - 7))).isNotNull()
+        listOf(
+            "sk-ant-" + "a".repeat(12),
+            "sk-ant-" + "a".repeat(ApiKey.MAX_LENGTH - 6),
+            "sk-ant-api03-abc!def123",
+            "sk-ant-api03-abc.def1234",
+            "sk-ant-api03 abcdef1234",
+            "sk-abc-api03-abcdef1234",
+        ).forEach { assertThat(ApiKey.parseInput(it)).isNull() }
+    }
+
+    @Test
+    fun storedKeysStayReadableEvenIfTheyFailTheStricterInputCheck() {
+        assertThat(ApiKey.parse("sk-ant-a!b")).isNotNull()
+    }
 }

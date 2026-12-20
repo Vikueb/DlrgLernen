@@ -98,6 +98,23 @@ class ApiKeyScreenTest {
     }
 
     @Test
+    fun keysWithForeignCharactersAreNotChecked() {
+        show(noKey)
+        field().performTextInput("sk-ant-api03-abc!defghijk")
+        compose.onNodeWithText("Prüfen und speichern").performClick()
+        compose.onNodeWithText("Das sieht nicht wie ein Anthropic-API-Schlüssel aus", substring = true).assertIsDisplayed()
+        assertThat(actions.calls.filter { it.startsWith("verify") }).isEmpty()
+    }
+
+    @Test
+    fun theFieldTakesAtMost512Characters() {
+        show(noKey)
+        field().performTextInput("x".repeat(600))
+        val text = field().fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+        assertThat(text).hasLength(512)
+    }
+
+    @Test
     fun aWellFormedKeyIsCheckedOnceTrimmed() {
         show(noKey)
         field().performTextInput("  ${TEST_KEY.value}\n")
@@ -200,8 +217,16 @@ class ApiKeyScreenTest {
     }
 
     @Test
-    fun messagesAreShownOnce() {
-        show(noKey.copy(message = ApiKeyMessage.DELETED))
+    fun messagesAreShownOnceAndStayAfterwards() {
+        var state by mutableStateOf(noKey.copy(message = ApiKeyMessage.DELETED))
+        val clearing =
+            object : ApiKeyActions by actions {
+                override fun messageShown() {
+                    actions.messageShown()
+                    state = state.copy(message = null)
+                }
+            }
+        compose.setThemed { ApiKeyScreen(state, clearing, onBack = {}) }
         compose.onNodeWithText("API-Schlüssel gelöscht").assertIsDisplayed()
         assertThat(actions.calls).containsExactly("message shown")
     }
