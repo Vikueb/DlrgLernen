@@ -3,6 +3,7 @@ package de.vikueb.dlrglernen.ui.chat
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.ChatMessage
+import java.time.Duration
 
 sealed interface CardChatUiState {
     data object Loading : CardChatUiState
@@ -55,6 +56,9 @@ enum class AnswerState {
     /** Failed before any text; only the question is shown. */
     FAILED,
 }
+
+/** Longer rate-limit waits are not spelled out, and retry is allowed again after this time at the latest. */
+val MAX_RETRY_WAIT: Duration = Duration.ofMinutes(5)
 
 /** Why the last question failed; [retryEnabled] is false while a rate limit's wait is running. */
 data class ChatError(

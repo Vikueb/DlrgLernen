@@ -279,7 +279,7 @@ class CardChatViewModel
             if (wait != null) {
                 retryTimer =
                     viewModelScope.launch {
-                        delay(wait.toMillis())
+                        delay(minOf(wait, MAX_RETRY_WAIT).toMillis())
                         session.update { if (it.error?.error == error) it.copy(error = it.error.copy(retryEnabled = true)) else it }
                     }
             }
