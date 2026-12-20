@@ -1,0 +1,201 @@
+package de.vikueb.dlrglernen.ui.study
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import de.vikueb.dlrglernen.R
+import de.vikueb.dlrglernen.domain.model.ContentFlag
+import de.vikueb.dlrglernen.domain.model.MultipleChoice
+import de.vikueb.dlrglernen.domain.model.QuestionAnswer
+import de.vikueb.dlrglernen.domain.model.Rating
+import de.vikueb.dlrglernen.ui.components.BackTopAppBar
+import de.vikueb.dlrglernen.ui.components.CenteredState
+import de.vikueb.dlrglernen.ui.components.ContentFlagBanners
+import de.vikueb.dlrglernen.ui.components.ErrorState
+import de.vikueb.dlrglernen.ui.components.FlipCard
+import de.vikueb.dlrglernen.ui.components.IconNote
+import de.vikueb.dlrglernen.ui.components.LoadingState
+import de.vikueb.dlrglernen.ui.components.RatingBar
+import de.vikueb.dlrglernen.ui.components.SourceReference
+import de.vikueb.dlrglernen.ui.components.StateAction
+import de.vikueb.dlrglernen.ui.components.contentWidth
+import de.vikueb.dlrglernen.ui.format.text
+import de.vikueb.dlrglernen.ui.study.StudyUiState.Studying
+import de.vikueb.dlrglernen.ui.theme.Spacing
+
+/** What the study screen can ask its view model to do. */
+interface StudyActions {
+    fun reveal()
+
+    fun toggle(option: Int)
+
+    fun rate(rating: Rating)
+
+    fun saveErrorShown()
+}
+
+@Composable
+fun StudyScreen(
+    state: StudyUiState,
+    actions: StudyActions,
+    onBack: () -> Unit,
+) {
+    val snackbar = remember { SnackbarHostState() }
+    SaveErrorSnackbar(state, snackbar, actions)
+    Scaffold(
+        topBar = {
+            Column {
+                BackTopAppBar(state.title.orEmpty(), onBack)
+                if (state is Studying) SessionProgress(state)
+            }
+        },
+        bottomBar = { if (state is Studying) StudyActionBar(state, actions) },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        val modifier = Modifier.padding(padding)
+        val back = StateAction(stringResource(R.string.navigate_back), onBack)
+        when (state) {
+            StudyUiState.Loading -> LoadingState(stringResource(R.string.study_loading), modifier)
+            StudyUiState.NotFound -> ErrorState(stringResource(R.string.study_not_found), modifier, action = back)
+            StudyUiState.LoadFailed -> ErrorState(stringResource(R.string.study_load_failed), modifier, action = back)
+            is Studying -> CardContent(state, actions, modifier)
+            is StudyUiState.Finished -> Finished(state, onBack, modifier)
+        }
+    }
+}
+
+private val StudyUiState.title: String?
+    get() =
+        when (this) {
+            is Studying -> deckTitle
+            is StudyUiState.Finished -> deckTitle
+            else -> null
+        }
+
+@Composable
+private fun SaveErrorSnackbar(
+    state: StudyUiState,
+    snackbar: SnackbarHostState,
+    actions: StudyActions,
+) {
+    val failed = (state as? Studying)?.failedRating ?: return
+    val message = stringResource(R.string.study_save_failed)
+    val retry = stringResource(R.string.study_retry)
+    LaunchedEffect(failed) {
+        val result = snackbar.showSnackbar(message, retry, duration = SnackbarDuration.Long)
+        if (result == SnackbarResult.ActionPerformed) actions.rate(failed) else actions.saveErrorShown()
+    }
+}
+
+@Composable
+private fun SessionProgress(state: Studying) {
+    val progress = pluralStringResource(R.plurals.study_progress, state.total, state.reviewed, state.total)
+    Row(
+        Modifier.padding(horizontal = Spacing.l, vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+    ) {
+        LinearProgressIndicator(
+            progress = { state.reviewed.toFloat() / state.total },
+            modifier = Modifier.weight(1f).semantics { stateDescription = progress },
+        )
+        Text(stringResource(R.string.study_remaining, state.remaining), style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+private fun CardContent(
+    state: Studying,
+    actions: StudyActions,
+    modifier: Modifier,
+) = Column(
+    modifier
+        .fillMaxSize()
+        .verticalScroll(rememberScrollState())
+        .contentWidth()
+        .padding(Spacing.l),
+    verticalArrangement = Arrangement.spacedBy(Spacing.m),
+) {
+    val card = state.card
+    when (val content = card.content) {
+        is QuestionAnswer -> FlipCard(content.question, content.answer, state.phase.revealed, actions::reveal)
+        is MultipleChoice -> MultipleChoiceQuestion(content, state.phase, actions::toggle)
+    }
+    if (state.phase.revealed) {
+        ContentFlagBanners(card.contentFlags)
+        card.sourceReference?.let { SourceReference(it) }
+    } else if (card.contentFlags.any { it.severity == ContentFlag.Severity.WARNING }) {
+        IconNote(R.drawable.ic_warning, stringResource(R.string.study_flag_teaser))
+    }
+}
+
+@Composable
+private fun StudyActionBar(
+    state: Studying,
+    actions: StudyActions,
+) = Surface(tonalElevation = Spacing.xs) {
+    val modifier = Modifier.navigationBarsPadding().contentWidth().padding(Spacing.l)
+    if (state.phase.revealed) {
+        RatingBar(state.intervals, enabled = !state.saving, onRate = actions::rate, modifier = modifier)
+    } else {
+        val multipleChoice = state.phase is StudyPhase.Choosing
+        Button(
+            onClick = actions::reveal,
+            enabled = (state.phase as? StudyPhase.Choosing)?.selected?.isNotEmpty() ?: true,
+            modifier = modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(if (multipleChoice) R.string.study_check else R.string.study_show_answer))
+        }
+    }
+}
+
+@Composable
+private fun Finished(
+    state: StudyUiState.Finished,
+    onBack: () -> Unit,
+    modifier: Modifier,
+) = CenteredState(modifier) {
+    Text(
+        stringResource(R.string.study_finished_title),
+        style = MaterialTheme.typography.headlineSmall,
+        modifier = Modifier.semantics { heading() },
+    )
+    Text(
+        if (state.reviewed > 0) {
+            pluralStringResource(R.plurals.study_finished_reviewed, state.reviewed, state.reviewed)
+        } else {
+            stringResource(R.string.study_finished_nothing)
+        },
+        style = MaterialTheme.typography.bodyLarge,
+        textAlign = TextAlign.Center,
+    )
+    Text(state.nextDue.text(), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+    Button(onClick = onBack) { Text(stringResource(R.string.study_back_to_overview)) }
+}

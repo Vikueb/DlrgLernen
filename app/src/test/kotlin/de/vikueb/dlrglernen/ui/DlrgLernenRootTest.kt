@@ -1,27 +1,111 @@
 package de.vikueb.dlrglernen.ui
 
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.ui.navigation.AppScreens
 import de.vikueb.dlrglernen.ui.theme.DlrgTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class DlrgLernenRootTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private fun show() = compose.setContent { DlrgTheme { DlrgLernenRoot(FakeScreens) } }
+
+    private fun pressBack() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
 
     @Test
-    fun showsAppNameInLightTheme() = assertAppNameShown(darkTheme = false)
+    fun startsOnTheDecksWithTheBottomBar() {
+        show()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+        compose.onNodeWithText("Decks").assertIsSelected()
+        compose.onNodeWithText("Statistik").assertIsDisplayed()
+        compose.onNodeWithText("Einstellungen").assertIsDisplayed()
+    }
 
     @Test
-    fun showsAppNameInDarkTheme() = assertAppNameShown(darkTheme = true)
+    fun backFromATabLeadsToTheDecks() {
+        show()
+        compose.onNodeWithText("Statistik").performClick()
+        compose.onNodeWithText("stats screen").assertIsDisplayed()
+        compose.onNodeWithText("Einstellungen").performClick()
+        compose.onNodeWithText("settings screen").assertIsDisplayed()
 
-    private fun assertAppNameShown(darkTheme: Boolean) {
-        compose.setContent { DlrgTheme(darkTheme = darkTheme) { DlrgLernenRoot() } }
-        compose.onNodeWithText("DLRG Lernen").assertIsDisplayed()
+        pressBack()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+    }
+
+    @Test
+    fun studyingIsFullScreenWithoutTheBottomBar() {
+        show()
+        compose.onNodeWithText("study san-a").performClick()
+        compose.onNodeWithText("studying san-a").assertIsDisplayed()
+        compose.onNodeWithText("Statistik").assertDoesNotExist()
+
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+        compose.onNodeWithText("Statistik").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h1280dp")
+    fun wideScreensUseANavigationRail() {
+        show()
+        compose.onNodeWithText("Statistik").performClick()
+        compose.onNodeWithText("stats screen").assertIsDisplayed()
+        compose.onNodeWithText("Statistik").assertIsSelected()
+        // Rail items are stacked vertically; bottom bar items sit side by side.
+        assertThat(top("Statistik")).isGreaterThan(top("Decks"))
+    }
+
+    @Test
+    fun narrowScreensUseABottomBar() {
+        show()
+        assertThat(top("Statistik")).isEqualTo(top("Decks"))
+    }
+
+    private fun top(text: String) =
+        compose
+            .onNodeWithText(text)
+            .fetchSemanticsNode()
+            .boundsInRoot.top
+
+    private object FakeScreens : AppScreens {
+        @Composable
+        override fun Decks(onStudy: (DeckId) -> Unit) =
+            Column {
+                Text("decks screen")
+                Button(onClick = { onStudy(DeckId("san-a")) }) { Text("study san-a") }
+            }
+
+        @Composable
+        override fun Study(
+            deckId: String,
+            onBack: () -> Unit,
+        ) = Column {
+            Text("studying $deckId")
+            Button(onClick = onBack) { Text("back") }
+        }
+
+        @Composable
+        override fun Stats() = Text("stats screen")
+
+        @Composable
+        override fun Settings() = Text("settings screen")
     }
 }

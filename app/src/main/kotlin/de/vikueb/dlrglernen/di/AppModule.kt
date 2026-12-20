@@ -4,6 +4,14 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import de.vikueb.dlrglernen.domain.fsrs.FsrsScheduler
+import de.vikueb.dlrglernen.domain.repository.DeckRepository
+import de.vikueb.dlrglernen.domain.repository.ReviewRepository
+import de.vikueb.dlrglernen.domain.session.ObserveDeckOverviews
+import de.vikueb.dlrglernen.time.ClockTicker
+import de.vikueb.dlrglernen.time.Ticker
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import java.time.Clock
 import java.time.Duration
 
@@ -16,4 +24,21 @@ object AppModule {
      */
     @Provides
     fun clock(): Clock = Clock.tick(Clock.systemDefaultZone(), Duration.ofMillis(1))
+
+    @Provides
+    fun ticker(clock: Clock): Ticker = ClockTicker(clock)
+
+    @Provides
+    @IoDispatcher
+    fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO
+
+    @Provides
+    fun scheduler() = FsrsScheduler()
+
+    @Provides
+    fun observeDeckOverviews(
+        decks: DeckRepository,
+        reviews: ReviewRepository,
+        clock: Clock,
+    ) = ObserveDeckOverviews(decks, reviews, clock.zone)
 }

@@ -1,0 +1,120 @@
+package de.vikueb.dlrglernen.ui.decks
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.security.KeyLoss
+import de.vikueb.dlrglernen.ui.format.NextDue
+import de.vikueb.dlrglernen.ui.setThemed
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class DecksScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val sanA = DeckItem(DeckId("san-a"), "San A", "Sanitätslehrgang A", 3, 20, 10, 120, NextDue.InMinutes(45))
+    private val studied = mutableListOf<DeckId>()
+    private val browsed = mutableListOf<DeckId>()
+    private var acknowledged = 0
+
+    private fun show(
+        state: DecksUiState,
+        fontScale: Float = 1f,
+    ) = compose.setThemed(fontScale) {
+        DecksScreen(state, onStudy = { studied += it }, onBrowse = { browsed += it }, onAcknowledgeKeyLoss = { acknowledged++ })
+    }
+
+    @Test
+    fun settingUpShowsProgressAndNoDecks() {
+        show(DecksUiState.SettingUp)
+        compose.onNodeWithText("Decks werden eingerichtet …").assertIsDisplayed()
+        compose.onNodeWithText("Lernen").assertDoesNotExist()
+    }
+
+    @Test
+    fun failedSyncWithoutDecksShowsTheError() {
+        show(DecksUiState.Failed)
+        compose.onNodeWithText("Decks konnten nicht geladen werden").assertIsDisplayed()
+    }
+
+    @Test
+    fun noDecksShowsTheEmptyState() {
+        show(DecksUiState.Empty)
+        compose.onNodeWithText("Noch keine Decks").assertIsDisplayed()
+    }
+
+    @Test
+    fun deckShowsCountsProgressAndActions() {
+        show(DecksUiState.Content(listOf(sanA)))
+        compose.onNodeWithText("San A").assertIsDisplayed()
+        compose.onNodeWithText("3 fällig · 20 neu").assertIsDisplayed()
+        compose.onNodeWithText("10 von 120 Karten gelernt").assertIsDisplayed()
+
+        compose.onNodeWithText("Lernen").assertIsEnabled().performClick()
+        compose.onNodeWithText("Karten").performClick()
+        assertThat(studied).containsExactly(sanA.id)
+        assertThat(browsed).containsExactly(sanA.id)
+    }
+
+    @Test
+    fun deckWithNothingToStudyShowsWhenTheNextCardIsDue() {
+        show(DecksUiState.Content(listOf(sanA.copy(due = 0, new = 0))))
+        compose.onNodeWithText("Für heute erledigt\nNächste Karte in 45 min").assertIsDisplayed()
+        compose.onNodeWithText("Lernen").assertIsNotEnabled()
+    }
+
+    @Test
+    fun deckWithoutCardsHasNoProgressAndDisabledActions() {
+        show(DecksUiState.Content(listOf(sanA.copy(due = 0, new = 0, seen = 0, cardCount = 0))))
+        compose.onNodeWithText("Keine Karten").assertIsDisplayed()
+        compose.onNodeWithText("Lernen").assertIsNotEnabled()
+        compose.onNodeWithText("Karten").assertIsNotEnabled()
+    }
+
+    @Test
+    fun databaseKeyLossIsExplainedUntilAcknowledged() {
+        show(DecksUiState.Content(listOf(sanA), keyLosses = setOf(KeyLoss.DATABASE)))
+        compose.onNodeWithText("Daten wurden zurückgesetzt").assertIsDisplayed()
+        compose.onNodeWithText("Der Schlüssel deiner verschlüsselten Daten", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Dein gespeicherter API-Schlüssel", substring = true).assertDoesNotExist()
+
+        compose.onNodeWithText("Verstanden").performClick()
+        assertThat(acknowledged).isEqualTo(1)
+    }
+
+    @Test
+    fun syncProblemsAreShownBesideTheDecks() {
+        show(DecksUiState.Content(listOf(sanA), syncing = true, syncPartiallyFailed = true))
+        compose.onNodeWithContentDescription("Decks werden aktualisiert").assertExists()
+        compose.onNodeWithText("Einige mitgelieferte Decks konnten nicht aktualisiert werden.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("San A").assertIsDisplayed()
+    }
+
+    @Test
+    fun disclaimerIsTheLastItem() {
+        show(DecksUiState.Content(listOf(sanA, sanA.copy(id = DeckId("b")), sanA.copy(id = DeckId("c")))))
+        val disclaimer = "Ersetzt keine Ausbildung. Im Notfall 112."
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(disclaimer))
+        compose.onNodeWithText(disclaimer).assertIsDisplayed()
+    }
+
+    @Test
+    fun studyIsReachableWithDoubleFontSize() {
+        show(DecksUiState.Content(listOf(sanA)), fontScale = 2f)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Lernen"))
+        compose.onNodeWithText("Lernen").assertIsDisplayed()
+    }
+}
