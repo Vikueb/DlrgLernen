@@ -31,7 +31,9 @@ class StudyViewModelTest {
     private val decks = FakeDeckRepository(DeckSummary(DECK_ID, "San A", "", Deck.Origin.BUNDLED, 1, 2))
     private val reviews = FakeReviewRepository(listOf(StudyItem(card("a"), null), StudyItem(card("b"), null)))
 
-    private fun viewModel(deckId: DeckId = DECK_ID) = StudyViewModel(deckId.value, decks, reviews, FsrsScheduler(), clock)
+    private fun viewModel(deckId: DeckId = DECK_ID) = viewModel(deckId.value)
+
+    private fun viewModel(rawDeckId: String) = StudyViewModel(rawDeckId, decks, reviews, FsrsScheduler(), clock)
 
     private val StudyViewModel.studying get() = state.value as Studying
 
@@ -187,6 +189,7 @@ class StudyViewModelTest {
     @Test
     fun unknownDeckIsNotFoundAndFailuresAreReported() {
         assertThat(viewModel(DeckId("weg")).state.value).isEqualTo(StudyUiState.NotFound)
+        assertThat(viewModel("../weg").state.value).isEqualTo(StudyUiState.NotFound)
         decks.failing = true
         assertThat(viewModel().state.value).isEqualTo(StudyUiState.LoadFailed)
     }

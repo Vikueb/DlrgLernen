@@ -144,9 +144,11 @@ class CardBrowserViewModelTest {
     @Test
     fun unknownDeckIsNotFound() =
         runTest(main.dispatcher) {
-            viewModel("other").state.test {
-                skipItems(1)
-                assertThat(awaitItem()).isEqualTo(CardBrowserUiState.NotFound)
+            listOf("other", "../other").forEach { id ->
+                viewModel(id).state.test {
+                    skipItems(1)
+                    assertThat(awaitItem()).isEqualTo(CardBrowserUiState.NotFound)
+                }
             }
         }
 

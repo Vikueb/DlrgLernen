@@ -15,6 +15,9 @@ value class CardId(
         val PATTERN = Regex("[A-Za-z0-9._-]{1,100}")
         private const val HASH_BYTES = 6
 
+        /** The id for an untrusted [value] (e.g. a navigation route), or null if it is not a valid id. */
+        fun parseOrNull(value: String): CardId? = if (PATTERN.matches(value)) CardId(value) else null
+
         /** Deterministic id for a card that has none: deck id plus a short hash of the normalized question. */
         fun derive(
             deckId: DeckId,
@@ -37,5 +40,8 @@ value class DeckId(
 
     companion object {
         val PATTERN = Regex("[A-Za-z0-9._-]{1,64}")
+
+        /** The id for an untrusted [value] (e.g. a navigation route), or null if it is not a valid id. */
+        fun parseOrNull(value: String): DeckId? = if (PATTERN.matches(value)) DeckId(value) else null
     }
 }

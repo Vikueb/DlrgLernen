@@ -55,7 +55,9 @@ class StudyViewModel
             fun create(deckId: String): StudyViewModel
         }
 
-        private val deckId = DeckId(deckId)
+        /** Null for an invalid route id: shown as not found, so nothing below [load] is reached. */
+        private val requestedDeck = DeckId.parseOrNull(deckId)
+        private val deckId get() = checkNotNull(requestedDeck) { "the deck was not found" }
 
         private val mutableState = MutableStateFlow<StudyUiState>(StudyUiState.Loading)
         val state: StateFlow<StudyUiState> = mutableState.asStateFlow()
@@ -103,7 +105,7 @@ class StudyViewModel
 
         private suspend fun load() =
             guarded {
-                val summary = decks.observeSummaries().first().find { it.id == deckId }
+                val summary = decks.observeSummaries().first().find { it.id == requestedDeck }
                 if (summary == null) {
                     mutableState.value = StudyUiState.NotFound
                 } else {
