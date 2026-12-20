@@ -32,8 +32,17 @@ sealed interface AiError {
     /** No API key is stored. */
     data object MissingKey : AiError
 
-    /** The key was rejected (HTTP 401/403). */
+    /** The key was rejected (HTTP 401). */
     data object Unauthorized : AiError
+
+    /** The key is valid but may not do this, e.g. a region or workspace restriction (HTTP 403). */
+    data object Forbidden : AiError
+
+    /** The chosen model is unknown or not available to the account (HTTP 404); another model may work. */
+    data object ModelUnavailable : AiError
+
+    /** The API rejected the request as invalid (HTTP 400); sending it again fails the same way. */
+    data object InvalidRequest : AiError
 
     /** The account cannot pay for the request (HTTP 402, or a reached spend limit). */
     data object Billing : AiError
@@ -67,7 +76,5 @@ sealed interface AiError {
     data object RequestTooLarge : AiError
 
     /** Anything else, e.g. an unexpected response. */
-    data object Unknown : AiError {
-        override val retryable get() = true
-    }
+    data object Unknown : AiError
 }
