@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -61,6 +63,7 @@ import de.vikueb.dlrglernen.ui.components.SecureWindow
 import de.vikueb.dlrglernen.ui.components.SourceLinkButton
 import de.vikueb.dlrglernen.ui.components.contentWidth
 import de.vikueb.dlrglernen.ui.theme.Spacing
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
@@ -79,7 +82,7 @@ fun ApiKeyScreen(
 ) {
     SecureWindow()
     val snackbar = remember { SnackbarHostState() }
-    Messages(state.message, snackbar, actions)
+    Messages(state.message, snackbar, rememberCoroutineScope(), actions)
     Scaffold(
         topBar = { BackTopAppBar(stringResource(R.string.api_key_title), onBack) },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -121,6 +124,7 @@ fun ApiKeyScreen(
 private fun Messages(
     message: ApiKeyMessage?,
     snackbar: SnackbarHostState,
+    scope: CoroutineScope,
     actions: ApiKeyActions,
 ) {
     message ?: return
@@ -132,11 +136,15 @@ private fun Messages(
                 ApiKeyMessage.CHECK_FAILED_SERVER -> R.string.api_key_error_server
             },
         )
+    // Shown from the screen's scope: this composable leaves as soon as the message is marked as shown.
     LaunchedEffect(message) {
+        scope.launch { snackbar.showSnackbar(text) }
         actions.messageShown()
-        snackbar.showSnackbar(text)
     }
 }
+
+/** Far more than any key; keeps pasted junk from flooding the field. */
+private const val MAX_INPUT_CHARS = 512
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -264,7 +272,7 @@ private fun KeyEntryField(
     val failure = (entry as? KeyEntry.Failed)?.reason
 
     fun submit() {
-        val key = ApiKey.parse(field.text.toString())
+        val key = ApiKey.parseInput(field.text.toString())
         if (key == null) formatError = true else actions.verifyAndSave(key)
     }
 
@@ -278,6 +286,7 @@ private fun KeyEntryField(
         state = field,
         modifier = Modifier.fillMaxWidth(),
         enabled = !verifying,
+        inputTransformation = InputTransformation.maxLengthTrim(MAX_INPUT_CHARS),
         label = { Text(stringResource(R.string.api_key_field_label)) },
         placeholder = { Text(stringResource(R.string.api_key_field_placeholder)) },
         trailingIcon = {
@@ -313,7 +322,7 @@ private fun KeyEntryField(
     if (failure?.canSaveUnchecked == true) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             OutlinedButton(onClick = ::submit) { Text(stringResource(R.string.retry)) }
-            OutlinedButton(onClick = { ApiKey.parse(field.text.toString())?.let(actions::saveUnchecked) }) {
+            OutlinedButton(onClick = { ApiKey.parseInput(field.text.toString())?.let(actions::saveUnchecked) }) {
                 Text(stringResource(R.string.api_key_save_unchecked))
             }
         }
