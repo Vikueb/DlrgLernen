@@ -3,7 +3,6 @@ package de.vikueb.dlrglernen.ai
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiError
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
@@ -26,7 +25,7 @@ class AnthropicKeyVerifierTest {
                 ),
         )
 
-        assertThat(runBlocking { verifier.verify(TEST_KEY) }).isNull()
+        assertThat(runIo { verifier.verify(TEST_KEY) }).isNull()
         val sent = server.takeRequest()
         assertThat(sent.method).isEqualTo("GET")
         assertThat(sent.path).isEqualTo("/v1/models?limit=1")
@@ -37,13 +36,13 @@ class AnthropicKeyVerifierTest {
     fun rejectedKeyIsUnauthorized() {
         server.enqueue(errorResponse(401, "authentication_error"))
 
-        assertThat(runBlocking { verifier.verify(TEST_KEY) }).isEqualTo(AiError.Unauthorized)
+        assertThat(runIo { verifier.verify(TEST_KEY) }).isEqualTo(AiError.Unauthorized)
     }
 
     @Test
     fun unreachableServerIsOffline() {
         server.shutdown()
 
-        assertThat(runBlocking { verifier.verify(TEST_KEY) }).isEqualTo(AiError.Offline)
+        assertThat(runIo { verifier.verify(TEST_KEY) }).isEqualTo(AiError.Offline)
     }
 }

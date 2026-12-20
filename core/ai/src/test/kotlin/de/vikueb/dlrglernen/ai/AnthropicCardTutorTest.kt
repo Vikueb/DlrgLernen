@@ -8,8 +8,6 @@ import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.SocketPolicy
@@ -28,8 +26,8 @@ class AnthropicCardTutorTest {
     fun stopServer() = server.shutdown()
 
     private fun ask(model: AiModelChoice = AiModelChoice.THOROUGH) =
-        runBlocking {
-            withTimeout(10_000) { tutor.ask(request(model = model)).toList() }
+        runIo {
+            tutor.ask(request(model = model)).toList()
         }
 
     @Test
@@ -175,7 +173,7 @@ class AnthropicCardTutorTest {
 
     @Test
     fun missingKeyFailsWithoutARequest() {
-        val events = runBlocking { AnthropicCardTutor(FakeSecretStore(null), server.clients()).ask(request()).toList() }
+        val events = runIo { AnthropicCardTutor(FakeSecretStore(null), server.clients()).ask(request()).toList() }
 
         assertThat(events).containsExactly(AiEvent.Failed(AiError.MissingKey))
         assertThat(server.requestCount).isEqualTo(0)
@@ -189,12 +187,10 @@ class AnthropicCardTutorTest {
         val rest = sse(textDelta("Dann"), blockStop(), messageDelta("end_turn"), messageStop()).getBody()!!.readUtf8()
         server.enqueue(sse().setBody(padded + rest).throttleBody(PERIOD_BYTES.toLong(), 2, TimeUnit.SECONDS))
 
-        runBlocking {
-            withTimeout(5_000) {
-                tutor.ask(request()).test {
-                    assertThat(awaitItem()).isEqualTo(AiEvent.Delta("Erst"))
-                    cancelAndIgnoreRemainingEvents()
-                }
+        runIo {
+            tutor.ask(request()).test(timeout = IO_TIMEOUT) {
+                assertThat(awaitItem()).isEqualTo(AiEvent.Delta("Erst"))
+                cancelAndIgnoreRemainingEvents()
             }
         }
     }
@@ -205,7 +201,7 @@ class AnthropicCardTutorTest {
         server.enqueue(answer("b"))
         val flow = tutor.ask(request())
 
-        runBlocking {
+        runIo {
             assertThat(flow.first()).isEqualTo(AiEvent.Delta("a"))
             assertThat(flow.last()).isEqualTo(AiEvent.Completed("b", truncated = false))
         }
