@@ -132,3 +132,6 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - [ ] 7.1 Release-Build: R8, Signing via CI-Secrets, Versionierung
 - [ ] 7.2 GitHub Release mit signierter APK
 - [ ] 7.3 Abschluss-Security-Review, README/Benutzerhinweise, Datenschutzhinweis
+- [ ] 7.4 README für Nutzer fertigstellen (Funktionen, Installation, API-Key, Kosten, Datenschutz, Disclaimer) mit
+      Screenshots (hell/dunkel: Übersicht, Lernmodus mit Hinweis, Browser, Statistik, Chat, Einstellungen), automatisch
+      erzeugt per Screenshot-Tests (z. B. Roborazzi auf Robolectric), in CI gegen Referenzbilder geprüft
