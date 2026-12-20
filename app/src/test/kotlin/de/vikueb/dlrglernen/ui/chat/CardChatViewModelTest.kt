@@ -1,5 +1,9 @@
 package de.vikueb.dlrglernen.ui.chat
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiEvent
@@ -22,6 +26,7 @@ import de.vikueb.dlrglernen.testing.MainDispatcherRule
 import de.vikueb.dlrglernen.testing.TEST_KEY
 import de.vikueb.dlrglernen.testing.card
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -51,9 +56,32 @@ class CardChatViewModelTest {
     private val secrets = FakeSecretStore(TEST_KEY)
     private val appJob = Job()
 
+    private val owner = ViewModelStore()
+
+    /** Owned by [owner], so [leave] clears it like leaving the screen does (cancelling its scope). */
     private fun TestScope.viewModel(cardId: String = "a") =
-        CardChatViewModel(deck.value, cardId, decks, reviews, chats, tutor, settings, secrets, CoroutineScope(appJob + main.dispatcher))
+        ViewModelProvider
+            .create(
+                owner,
+                viewModelFactory {
+                    initializer {
+                        CardChatViewModel(
+                            deck.value,
+                            cardId,
+                            decks,
+                            reviews,
+                            chats,
+                            tutor,
+                            settings,
+                            secrets,
+                            CoroutineScope(appJob + main.dispatcher),
+                        )
+                    }
+                },
+            )[cardId, CardChatViewModel::class]
             .also { viewModel -> backgroundScope.launch(main.dispatcher) { viewModel.state.collect {} } }
+
+    private fun leave() = owner.clear()
 
     private val CardChatViewModel.content get() = state.value as Content
 
@@ -328,10 +356,99 @@ class CardChatViewModelTest {
             val viewModel = viewModel()
             viewModel.send("Warum?")
             tutor.send(AiEvent.Delta("Weil"))
-            viewModel.leave()
+            leave()
             runCurrent()
 
             assertThat(tutor.cancelled).isEqualTo(1)
             assertThat(stored().last().let { it.text to it.status }).isEqualTo("Weil" to Status.STOPPED)
+        }
+
+    @Test
+    fun leavingRightAfterStoppingStillStores() =
+        runTest {
+            val gate = CompletableDeferred<Unit>().also { chats.appendGate = it }
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            tutor.send(AiEvent.Delta("Weil"))
+            viewModel.stop()
+            leave()
+            gate.complete(Unit)
+            runCurrent()
+
+            assertThat(stored().map { it.text }).containsExactly("Warum?", "Weil").inOrder()
+        }
+
+    @Test
+    fun leavingBeforeACompletedAnswerIsStoredStillStoresIt() =
+        runTest {
+            val gate = CompletableDeferred<Unit>().also { chats.appendGate = it }
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            tutor.send(AiEvent.Completed("Weil.", truncated = false))
+            runCurrent()
+            leave()
+            gate.complete(Unit)
+            runCurrent()
+
+            assertThat(stored().map { it.text }).containsExactly("Warum?", "Weil.").inOrder()
+        }
+
+    @Test
+    fun aNextQuestionNeitherCancelsTheStoreNorLosesTheContext() =
+        runTest {
+            val gate = CompletableDeferred<Unit>().also { chats.appendGate = it }
+            val viewModel = viewModel()
+            viewModel.send("Eins?")
+            tutor.send(AiEvent.Completed("Eins.", truncated = true))
+            runCurrent()
+            viewModel.send("Zwei?")
+
+            val history = tutor.requests.last().history
+            assertThat(history.map { it.role to it.text }).containsExactly(Role.USER to "Eins?", Role.ASSISTANT to "Eins.").inOrder()
+            assertThat(history.last().status).isEqualTo(Status.TRUNCATED)
+            gate.complete(Unit)
+            runCurrent()
+            assertThat(stored().map { it.text }).containsExactly("Eins?", "Eins.").inOrder()
+        }
+
+    @Test
+    fun clearingTheHistoryIsReportedOnceItIsDone() =
+        runTest {
+            chats.put(deck, CardId("a"), ChatMessage(Role.USER, "Frage?", Instant.EPOCH), ChatMessage(Role.ASSISTANT, "A", Instant.EPOCH))
+            val viewModel = viewModel()
+            viewModel.clearHistory()
+
+            assertThat(viewModel.content.notice).isEqualTo(ChatNotice.HISTORY_CLEARED)
+            viewModel.noticeShown()
+            assertThat(viewModel.content.notice).isNull()
+        }
+
+    @Test
+    fun aFailedClearIsReportedAndKeepsTheHistory() =
+        runTest {
+            chats.put(deck, CardId("a"), ChatMessage(Role.USER, "Frage?", Instant.EPOCH), ChatMessage(Role.ASSISTANT, "A", Instant.EPOCH))
+            chats.failingClear = true
+            val viewModel = viewModel()
+            viewModel.clearHistory()
+
+            assertThat(viewModel.content.notice).isEqualTo(ChatNotice.CLEAR_FAILED)
+            assertThat(viewModel.content.messages).hasSize(2)
+        }
+
+    @Test
+    fun aNewRateLimitRestartsTheWait() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Eins?")
+            tutor.send(AiEvent.Failed(AiError.RateLimited(Duration.ofSeconds(3))))
+            advanceTimeBy(2_000)
+            viewModel.send("Zwei?")
+            tutor.send(AiEvent.Failed(AiError.RateLimited(Duration.ofSeconds(3))))
+            runCurrent()
+
+            advanceTimeBy(1_500)
+            assertThat(viewModel.content.error?.retryEnabled).isFalse()
+            advanceTimeBy(1_501)
+            assertThat(viewModel.content.error?.retryEnabled).isTrue()
         }
 }
