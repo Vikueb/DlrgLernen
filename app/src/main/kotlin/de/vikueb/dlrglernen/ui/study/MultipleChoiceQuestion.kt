@@ -3,6 +3,7 @@ package de.vikueb.dlrglernen.ui.study
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,22 +29,30 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.ui.components.CardLabel
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
-/** The question with its options: radio buttons for one correct answer, checkboxes for several; marked once checked. */
+/**
+ * The question with its options: radio buttons for one correct answer, checkboxes for several; marked once checked.
+ * The result line is a persistent live region, so TalkBack reads it when it appears.
+ */
 @Composable
 fun MultipleChoiceQuestion(
     content: MultipleChoice,
     phase: StudyPhase,
     onToggle: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    questionModifier: Modifier = Modifier,
 ) = Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-    Text(content.question, style = MaterialTheme.typography.titleLarge)
+    Text(content.question, style = MaterialTheme.typography.titleLarge, modifier = questionModifier)
     if (content.hasSeveralAnswers) Text(stringResource(R.string.study_mc_multiple), style = MaterialTheme.typography.bodyMedium)
     val selected =
         when (phase) {
@@ -51,12 +60,13 @@ fun MultipleChoiceQuestion(
             is StudyPhase.Checked -> phase.selected
             else -> emptySet()
         }
-    if (phase.revealed) {
-        Text(
-            stringResource(if (selected == content.correctIndices) R.string.study_mc_correct else R.string.study_mc_wrong),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
+    Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+        if (phase.revealed) {
+            Text(
+                stringResource(if (selected == content.correctIndices) R.string.study_mc_correct else R.string.study_mc_wrong),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
     }
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         content.options.forEachIndexed { index, option ->
@@ -85,11 +95,24 @@ private fun OptionRow(
     contentColor = mark?.let { contentColorFor(it.container()) } ?: LocalContentColor.current,
     shape = MaterialTheme.shapes.small,
 ) {
+    val role = if (checkbox) Role.Checkbox else Role.RadioButton
     val interaction =
-        if (checkbox) {
-            Modifier.toggleable(value = selected, enabled = enabled, role = Role.Checkbox, onValueChange = { onToggle() })
-        } else {
-            Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onToggle)
+        when {
+            // Locked once checked: no click, but not announced as disabled either.
+            !enabled -> {
+                Modifier.semantics(mergeDescendants = true) {
+                    this.role = role
+                    if (checkbox) toggleableState = ToggleableState(selected) else this.selected = selected
+                }
+            }
+
+            checkbox -> {
+                Modifier.toggleable(value = selected, role = role, onValueChange = { onToggle() })
+            }
+
+            else -> {
+                Modifier.selectable(selected = selected, role = role, onClick = onToggle)
+            }
         }
     Row(
         Modifier

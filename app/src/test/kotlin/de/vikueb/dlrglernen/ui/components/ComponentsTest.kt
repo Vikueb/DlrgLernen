@@ -13,6 +13,8 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -89,6 +91,17 @@ class ComponentsTest {
         compose.onNodeWithText("Was ist 112?").assertHasClickAction()
         compose.onNodeWithText("Was ist 112?").performClick()
         assertThat(revealed).isTrue()
+    }
+
+    @Test
+    fun flipCardContentIsAPersistentLiveRegion() {
+        var revealed by mutableStateOf(false)
+        compose.setThemed(reducedMotion = true) { FlipCard("Was ist 112?", "Notruf", revealed, onReveal = {}) }
+        val liveRegion = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
+        compose.onNode(liveRegion and hasAnyDescendant(hasText("Was ist 112?")), useUnmergedTree = true).assertExists()
+
+        revealed = true
+        compose.onNode(liveRegion and hasAnyDescendant(hasText("Notruf")), useUnmergedTree = true).assertExists()
     }
 
     @Test

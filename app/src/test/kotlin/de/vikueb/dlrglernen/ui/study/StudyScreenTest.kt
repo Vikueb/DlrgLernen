@@ -1,10 +1,16 @@
 package de.vikueb.dlrglernen.ui.study
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -18,6 +24,7 @@ import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.ContentFlag.Severity
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.Provenance
+import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import de.vikueb.dlrglernen.domain.model.Rating
 import de.vikueb.dlrglernen.testing.card
 import de.vikueb.dlrglernen.ui.format.Interval
@@ -78,6 +85,42 @@ class StudyScreenTest {
     }
 
     @Test
+    fun aNewCardTakesTheFocusOnItsQuestionHeading() {
+        show(studying)
+        compose
+            .onNodeWithText("Frage qa", useUnmergedTree = true)
+            .assertIsFocused()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+    }
+
+    @Test
+    fun multipleChoiceQuestionIsAFocusedHeadingToo() {
+        show(studying.copy(card = card("mc", single), phase = StudyPhase.Choosing()))
+        compose.onNodeWithText("Notruf?", useUnmergedTree = true).assertIsFocused()
+    }
+
+    @Test
+    fun theNextCardStartsUnturnedAtTheTop() {
+        val long = card("long", QuestionAnswer("Lange Frage", List(80) { "Zeile $it" }.joinToString("\n")))
+        var state by mutableStateOf<StudyUiState>(studying.copy(card = long, phase = StudyPhase.Answer))
+        compose.setThemed { StudyScreen(state, actions, onBack = {}) }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Zeile 79", substring = true))
+        assertThat(scrollPosition()).isGreaterThan(0f)
+
+        state = studying.copy(card = card("next"))
+        compose.onNodeWithText("Frage next").assertIsDisplayed()
+        assertThat(scrollPosition()).isEqualTo(0f)
+        compose.onNodeWithText("Antwort").assertDoesNotExist()
+    }
+
+    private fun scrollPosition() =
+        compose
+            .onNode(hasScrollAction())
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+            .value()
+
+    @Test
     fun noSourceLineWithoutASource() {
         show(studying.copy(card = card("x"), phase = StudyPhase.Answer))
         compose.onNodeWithText("Quelle:", substring = true).assertDoesNotExist()
@@ -132,7 +175,8 @@ class StudyScreenTest {
         compose.onNodeWithText("Falsch").assertIsDisplayed()
         compose.onNodeWithText("Richtige Antwort").assertIsDisplayed()
         compose.onNodeWithText("112 ist europaweit.").assertIsDisplayed()
-        compose.onNodeWithText("110").assertIsNotEnabled()
+        // Locked, but not announced as "deaktiviert".
+        compose.onNodeWithText("110").assertHasNoClickAction().assertIsEnabled()
         compose.onNodeWithText("Gut").assertIsDisplayed()
     }
 
