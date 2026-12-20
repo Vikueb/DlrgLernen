@@ -121,6 +121,11 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - [ ] 6.2 Prozess dokumentieren, wie weitere Lehrgänge (Ordner im Repo) ergänzt werden
 - [x] 6.3 Quellen-Links für Hinweise: Feld `links` (1–3 HTTPS-URLs) in ContentFlag/Format/Schema/DB, „Quelle öffnen“ in der UI
       (Domain sichtbar), geprüfte Links für alle San-A-Hinweise übernehmen (DOI/AWMF/ERC/ESC/MSD, alle verifiziert)
+- [ ] 6.4 Bereiche für Lernsätze: optionales Feld `category` im Deck-Format (feste Liste: schwimmen,
+      rettungsschwimmen, sanitaetswesen, einsatz, verwaltung, sonstiges; unbekannt/fehlend → sonstiges) inkl. Schema,
+      Doku, DB; Lernsatz-Übersicht nach Bereichen gruppiert (Filter-Chips ab mehreren Bereichen); Bereich beim Import
+      wählbar/änderbar; Feingliederung über Tags. Repo-Material nach `material/<bereich>/<lehrgang>/` verschieben
+      (`SanA/` → `material/sanitaetswesen/san-a/`), 6.1/6.2 und Doku-Pfade anpassen.
 
 ## Phase 7 – Release
 
