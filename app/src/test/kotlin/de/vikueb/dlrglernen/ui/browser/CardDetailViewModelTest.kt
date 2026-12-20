@@ -54,6 +54,17 @@ class CardDetailViewModelTest {
         }
 
     @Test
+    fun invalidRouteIdsAreNotFound() =
+        runTest {
+            viewModel("a b").state.test {
+                assertThat(awaitItem()).isEqualTo(CardDetailUiState.NotFound)
+            }
+            CardDetailViewModel("../x", "a", reviews, clock).state.test {
+                assertThat(awaitItem()).isEqualTo(CardDetailUiState.NotFound)
+            }
+        }
+
+    @Test
     fun failingRepositoryShowsTheError() =
         runTest {
             reviews.failLoading = true

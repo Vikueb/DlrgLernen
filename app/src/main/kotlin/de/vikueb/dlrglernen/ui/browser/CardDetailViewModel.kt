@@ -40,11 +40,11 @@ class CardDetailViewModel
         val state: StateFlow<CardDetailUiState> = mutableState.asStateFlow()
 
         init {
-            val deck = DeckId(deckId)
-            val card = CardId(cardId)
+            val deck = DeckId.parseOrNull(deckId)
+            val card = CardId.parseOrNull(cardId)
             viewModelScope.launch {
                 mutableState.value =
-                    suspendRunCatching { reviews.studyItems(deck).find { it.card.id == card } }
+                    suspendRunCatching { deck?.let { reviews.studyItems(it) }?.find { it.card.id == card } }
                         .fold(
                             onSuccess = { item ->
                                 item?.let { CardDetailUiState.Content(it.card, LearningState.of(it.review, clock.zone)) }

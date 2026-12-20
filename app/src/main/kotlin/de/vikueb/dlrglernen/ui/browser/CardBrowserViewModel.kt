@@ -71,7 +71,8 @@ class CardBrowserViewModel
             fun create(deckId: String): CardBrowserViewModel
         }
 
-        private val deckId = DeckId(deckId)
+        /** Null for an invalid route id: shown as not found. */
+        private val deckId = DeckId.parseOrNull(deckId)
 
         var query: String by mutableStateOf("")
             private set
@@ -113,7 +114,7 @@ class CardBrowserViewModel
 
         private suspend fun load(): LoadedDeck? {
             val summary = decks.observeSummaries().first().find { it.id == deckId } ?: return null
-            val items = reviews.studyItems(deckId)
+            val items = reviews.studyItems(summary.id)
             return LoadedDeck(summary.title, items.map { it to SearchableCard(it.card) }, tagsOf(items.map { it.card }))
         }
 
