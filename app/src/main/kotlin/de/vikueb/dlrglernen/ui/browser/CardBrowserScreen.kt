@@ -29,6 +29,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -180,7 +181,7 @@ private fun CardListItem(
         Text(stringResource(R.string.browser_row_supporting, type, row.status.text()))
     },
     trailingContent = row.flag?.let { { FlagIcon(it) } },
-    modifier = modifier.clickable { onOpen(row.id) },
+    modifier = modifier.clickable(onClickLabel = stringResource(R.string.browser_open_card), role = Role.Button) { onOpen(row.id) },
 ) { Text(row.question, maxLines = 3, overflow = TextOverflow.Ellipsis) }
 
 @Composable
