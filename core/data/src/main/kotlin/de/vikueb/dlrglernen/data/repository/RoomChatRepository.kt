@@ -46,6 +46,9 @@ internal class RoomChatRepository
             db.transaction {
                 val rowId = checkNotNull(chatDao().cardRowId(deckId.value, cardId.value)) { "the card of the chat is not stored" }
                 val now = clock.instant()
+                val cut = answer.length > ChatLimits.MAX_ANSWER_CHARS
+                val storedAnswer = if (cut) UntrustedText.sanitize(answer, ChatLimits.MAX_ANSWER_CHARS) else answer
+                val status = if (cut) ChatMessage.Status.TRUNCATED else answerStatus
                 chatDao().insert(
                     listOf(
                         ChatMessageEntity(
@@ -55,7 +58,7 @@ internal class RoomChatRepository
                             createdAt = now,
                             status = ChatMessage.Status.COMPLETE,
                         ),
-                        ChatMessageEntity(cardRowId = rowId, role = Role.ASSISTANT, text = answer, createdAt = now, status = answerStatus),
+                        ChatMessageEntity(cardRowId = rowId, role = Role.ASSISTANT, text = storedAnswer, createdAt = now, status = status),
                     ),
                 )
                 chatDao().prune(rowId, ChatLimits.MAX_STORED_MESSAGES)
@@ -70,6 +73,6 @@ internal class RoomChatRepository
         }
 
         override suspend fun clearAll() {
-            db.read { chatDao().clearAll() }
+            db.transaction { chatDao().clearAll() }
         }
     }

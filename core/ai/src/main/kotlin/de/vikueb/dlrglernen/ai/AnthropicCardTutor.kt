@@ -3,6 +3,7 @@ package de.vikueb.dlrglernen.ai
 import com.anthropic.client.AnthropicClient
 import com.anthropic.core.http.AsyncStreamResponse
 import com.anthropic.models.beta.AnthropicBeta
+import com.anthropic.models.beta.messages.BetaCacheControlEphemeral
 import com.anthropic.models.beta.messages.BetaContentBlockParam
 import com.anthropic.models.beta.messages.BetaOutputConfig
 import com.anthropic.models.beta.messages.BetaRawMessageStreamEvent
@@ -12,7 +13,9 @@ import com.anthropic.models.beta.messages.MessageCreateParams
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiEvent
 import de.vikueb.dlrglernen.domain.ai.CardTutor
+import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.domain.ai.TutorRequest
+import de.vikueb.dlrglernen.domain.ai.UntrustedText
 import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
 import de.vikueb.dlrglernen.security.SecretStore
 import kotlinx.coroutines.CancellationException
@@ -67,10 +70,17 @@ internal class AnthropicCardTutor(
             private val answer = AnswerStream()
 
             override fun onNext(value: BetaRawMessageStreamEvent) {
+                if (answer.full) return
                 answer.accept(value)?.let { scope.trySendBlocking(it) }
+                if (answer.full) {
+                    // Closing the channel closes the stream (awaitClose); the rest of the answer is not read.
+                    scope.trySendBlocking(answer.finish())
+                    scope.close()
+                }
             }
 
             override fun onComplete(error: Optional<Throwable>) {
+                if (answer.full) return
                 val failure = error.map<AiEvent> { AiEvent.Failed(it.toAiError()) }
                 scope.trySendBlocking(failure.orElseGet { answer.finish() })
                 scope.close()
@@ -83,6 +93,8 @@ internal class AnthropicCardTutor(
             .model(request.model.modelId)
             .maxTokens(MAX_OUTPUT_TOKENS)
             .system(TutorPrompt.SYSTEM)
+            // Automatic caching: follow-up questions reuse the cached system prompt, card and history.
+            .cacheControl(BetaCacheControlEphemeral.builder().build())
             .outputConfig(BetaOutputConfig.builder().effort(request.model.effort).build())
             .apply {
                 if (request.model.hasServerFallback) {
@@ -107,28 +119,39 @@ internal class AnthropicCardTutor(
     }
 }
 
-/** Turns stream events into [AiEvent]s; only text deltas are shown, thinking and fallback markers are skipped. */
+/**
+ * Turns stream events into [AiEvent]s. Only text deltas are shown, thinking and fallback markers are skipped. Model
+ * output is untrusted: invisible characters are removed and the answer is cut at [ChatLimits.MAX_ANSWER_CHARS].
+ */
 private class AnswerStream {
     private val text = StringBuilder()
     private var stopReason: BetaStopReason? = null
     private var stopped = false
 
+    /** Whether the answer reached its length limit; it then ends as truncated without reading further. */
+    var full = false
+        private set
+
     fun accept(event: BetaRawMessageStreamEvent): AiEvent? {
         event.messageDelta().ifPresent { delta -> delta.delta().stopReason().ifPresent { stopReason = it } }
         if (event.isMessageStop()) stopped = true
-        val delta =
+        val raw =
             event
                 .contentBlockDelta()
                 .flatMap { it.delta().text() }
                 .map { it.text() }
                 .orElse("")
-        if (delta.isEmpty()) return null
-        text.append(delta)
-        return AiEvent.Delta(delta)
+        val clean = UntrustedText.sanitize(raw)
+        val part = UntrustedText.sanitize(clean, ChatLimits.MAX_ANSWER_CHARS - text.length)
+        full = part.length < clean.length || text.length + part.length >= ChatLimits.MAX_ANSWER_CHARS
+        if (part.isEmpty()) return null
+        text.append(part)
+        return AiEvent.Delta(part)
     }
 
     fun finish(): AiEvent =
         when {
+            full -> AiEvent.Completed(text.toString(), truncated = true)
             !stopped -> AiEvent.Failed(AiError.Offline)
             stopReason == BetaStopReason.REFUSAL -> AiEvent.Failed(AiError.Refused)
             text.isBlank() -> AiEvent.Failed(AiError.EmptyAnswer)

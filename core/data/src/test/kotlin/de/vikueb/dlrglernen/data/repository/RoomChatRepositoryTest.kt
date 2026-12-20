@@ -142,4 +142,16 @@ class RoomChatRepositoryTest {
             assertThat(runCatching { chats.appendExchange(sanA, card, "q", "\u200B\n", Status.STOPPED) }.isFailure).isTrue()
             assertThat(db.rowCount("chat_messages")).isEqualTo(0)
         }
+
+    @Test
+    fun cutsOverlongAnswersAndMarksThemTruncated() =
+        runTest {
+            decks.create(deck(qa("1")))
+
+            chats.appendExchange(sanA, card, "q", "a".repeat(ChatLimits.MAX_ANSWER_CHARS + 1), Status.COMPLETE)
+
+            val answer = chats.observe(sanA, card).first().last()
+            assertThat(answer.text).hasLength(ChatLimits.MAX_ANSWER_CHARS)
+            assertThat(answer.status).isEqualTo(Status.TRUNCATED)
+        }
 }

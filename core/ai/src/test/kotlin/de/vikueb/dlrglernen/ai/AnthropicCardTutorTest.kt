@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiEvent
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.security.SecretStore
 import kotlinx.coroutines.flow.first
@@ -63,6 +64,7 @@ class AnthropicCardTutorTest {
         assertThat(body).contains("\"max_tokens\":${AnthropicCardTutor.MAX_OUTPUT_TOKENS}")
         assertThat(body).contains("<karte>")
         assertThat(body).contains("Lehrgangsmaterial")
+        assertThat(body).contains("\"cache_control\":{\"type\":\"ephemeral\"}")
     }
 
     @Test
@@ -93,6 +95,28 @@ class AnthropicCardTutorTest {
         server.enqueue(answer("Erst", stopReason = "max_tokens"))
 
         assertThat(ask().last()).isEqualTo(AiEvent.Completed("Erst", truncated = true))
+    }
+
+    @Test
+    fun answerTextIsCleanedOfInvisibleCharacters() {
+        server.enqueue(answer("a\\u202Eb", "c\\u200B\\n"))
+
+        assertThat(ask())
+            .containsExactly(AiEvent.Delta("ab"), AiEvent.Delta("c\n"), AiEvent.Completed("abc\n", truncated = false))
+            .inOrder()
+    }
+
+    @Test
+    fun answerIsCutAtTheLimitAndEndsAsTruncated() {
+        val chunk = "x".repeat(9_000)
+        server.enqueue(answer(chunk, chunk, chunk, "nie gesendet"))
+
+        val events = ask()
+
+        assertThat(events.dropLast(1))
+            .containsExactly(AiEvent.Delta(chunk), AiEvent.Delta(chunk), AiEvent.Delta("x".repeat(2_000)))
+            .inOrder()
+        assertThat(events.last()).isEqualTo(AiEvent.Completed("x".repeat(ChatLimits.MAX_ANSWER_CHARS), truncated = true))
     }
 
     @Test
