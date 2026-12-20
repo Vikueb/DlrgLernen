@@ -24,6 +24,7 @@ android {
 
 dependencies {
     implementation(projects.core.data)
+    implementation(projects.core.ai)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
