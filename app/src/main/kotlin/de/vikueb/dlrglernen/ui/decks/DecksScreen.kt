@@ -1,6 +1,7 @@
 package de.vikueb.dlrglernen.ui.decks
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,7 +29,7 @@ import de.vikueb.dlrglernen.ui.components.ErrorState
 import de.vikueb.dlrglernen.ui.components.LoadingState
 import de.vikueb.dlrglernen.ui.components.StateAction
 import de.vikueb.dlrglernen.ui.components.TopLevelScaffold
-import de.vikueb.dlrglernen.ui.components.contentWidth
+import de.vikueb.dlrglernen.ui.components.contentPadding
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
 @Composable
@@ -84,18 +85,30 @@ private fun DeckList(
         val syncing = stringResource(R.string.decks_syncing)
         LinearProgressIndicator(Modifier.fillMaxWidth().semantics { contentDescription = syncing })
     }
-    LazyColumn(
-        modifier = Modifier.contentWidth(),
-        contentPadding = PaddingValues(Spacing.l),
-        verticalArrangement = Arrangement.spacedBy(Spacing.m),
-    ) {
-        if (state.keyLosses.isNotEmpty()) item { KeyLossBanner(state.keyLosses, onAcknowledgeKeyLoss) }
-        if (state.syncPartiallyFailed) item { SyncPartialBanner() }
-        items(state.decks, key = { it.id.value }) { deck ->
-            DeckCard(deck, onStudy = { onStudy(deck.id) }, onBrowse = onBrowse?.let { { it(deck.id) } })
-        }
-        item { Disclaimer(Modifier.padding(vertical = Spacing.s)) }
+    // Full width, so the list also scrolls beside the centred cards on wide screens.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        DeckItems(state, onStudy, onBrowse, onAcknowledgeKeyLoss, PaddingValues(contentPadding(maxWidth), Spacing.l))
     }
+}
+
+@Composable
+private fun DeckItems(
+    state: DecksUiState.Content,
+    onStudy: (DeckId) -> Unit,
+    onBrowse: ((DeckId) -> Unit)?,
+    onAcknowledgeKeyLoss: () -> Unit,
+    padding: PaddingValues,
+) = LazyColumn(
+    modifier = Modifier.fillMaxSize(),
+    contentPadding = padding,
+    verticalArrangement = Arrangement.spacedBy(Spacing.m),
+) {
+    if (state.keyLosses.isNotEmpty()) item { KeyLossBanner(state.keyLosses, onAcknowledgeKeyLoss) }
+    if (state.syncPartiallyFailed) item { SyncPartialBanner() }
+    items(state.decks, key = { it.id.value }) { deck ->
+        DeckCard(deck, onStudy = { onStudy(deck.id) }, onBrowse = onBrowse?.let { { it(deck.id) } })
+    }
+    item { Disclaimer(Modifier.padding(vertical = Spacing.s)) }
 }
 
 @Composable

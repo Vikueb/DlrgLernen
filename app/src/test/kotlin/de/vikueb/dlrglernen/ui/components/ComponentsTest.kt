@@ -1,8 +1,11 @@
 package de.vikueb.dlrglernen.ui.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -74,6 +77,28 @@ class ComponentsTest {
         listOf("Nochmal", "Schwer", "Gut", "Einfach").forEach {
             compose.onNodeWithContentDescription(it, substring = true).assertIsNotEnabled()
         }
+    }
+
+    @Test
+    fun ratingBarIsOneRowOnA360DpPhoneAndAGridBelow() {
+        var width by mutableStateOf(328.dp) // 360 dp minus the screen margins
+        compose.setThemed { Box(Modifier.width(width)) { RatingBar(intervals, enabled = true, onRate = {}) } }
+        assertThat(top("Einfach")).isEqualTo(top("Nochmal"))
+
+        width = 300.dp
+        assertThat(top("Einfach")).isGreaterThan(top("Nochmal"))
+    }
+
+    private fun top(text: String) =
+        compose
+            .onNodeWithText(text)
+            .fetchSemanticsNode()
+            .boundsInRoot.top
+
+    @Test
+    fun contentPaddingCentresTheContentOnWideScreens() {
+        assertThat(contentPadding(360.dp)).isEqualTo(16.dp)
+        assertThat(contentPadding(1000.dp)).isEqualTo(216.dp)
     }
 
     @Test
