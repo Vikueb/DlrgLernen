@@ -34,7 +34,8 @@ class StatsViewModel
         val state: StateFlow<StatsUiState> =
             combine(ticker.ticks(refreshes), reviews.observeSchedules()) { now, schedules ->
                 val logs = reviews.reviewLogs(statsSince(now, clock.zone))
-                val stats = summarizeStats(logs, schedules.values.flatten().filterNotNull(), now, clock.zone)
+                val days = reviews.reviewDays(clock.zone)
+                val stats = summarizeStats(logs, schedules.values.flatten().filterNotNull(), days, now, clock.zone)
                 if (stats.isEmpty) StatsUiState.Empty else StatsUiState.Content(stats)
             }.catch {
                 Timber.e(it, "Cannot load the statistics")

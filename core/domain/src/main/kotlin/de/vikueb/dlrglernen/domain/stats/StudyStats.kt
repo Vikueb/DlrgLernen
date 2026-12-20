@@ -55,12 +55,14 @@ fun statsSince(
         .toInstant()
 
 /**
- * Summarizes [logs] (at least since [statsSince]) and the [schedules] of the reviewed cards at [now]. Days are
- * calendar days in [zone], so they change at local midnight and keep together over daylight saving changes.
+ * Summarizes [logs] (at least since [statsSince]) and the [schedules] of the reviewed cards at [now]. The streak
+ * comes from [studyDays], the days with reviews over the whole history, so it can be longer than the window. Days
+ * are calendar days in [zone], so they change at local midnight and keep together over daylight saving changes.
  */
 fun summarizeStats(
     logs: List<ReviewLog>,
     schedules: Collection<ReviewState>,
+    studyDays: Set<LocalDate>,
     now: Instant,
     zone: ZoneId,
 ): StudyStats {
@@ -76,7 +78,7 @@ fun summarizeStats(
             if (studiedToday) (todays.count { it.rating != Rating.AGAIN } * PERCENT / todays.size).roundToInt() else null,
         streakDays =
             generateSequence(if (studiedToday) today else today.minusDays(1)) { it.minusDays(1) }
-                .takeWhile { it in logsByDay }
+                .takeWhile { it in studyDays }
                 .count(),
         studiedToday = studiedToday,
         history = (HISTORY_DAYS - 1L downTo 0L).map { today.minusDays(it) }.map { DayCount(it, logsByDay[it].orEmpty().size) },

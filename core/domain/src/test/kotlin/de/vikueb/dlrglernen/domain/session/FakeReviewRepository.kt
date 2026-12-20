@@ -9,6 +9,8 @@ import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** [ReviewRepository] serving fixed schedules and studied counts; records the `since` it was asked for. */
 class FakeReviewRepository : ReviewRepository {
@@ -35,4 +37,6 @@ class FakeReviewRepository : ReviewRepository {
     ) = error("not used")
 
     override suspend fun reviewLogs(since: Instant): List<ReviewLog> = error("not used")
+
+    override suspend fun reviewDays(zone: ZoneId): Set<LocalDate> = error("not used")
 }

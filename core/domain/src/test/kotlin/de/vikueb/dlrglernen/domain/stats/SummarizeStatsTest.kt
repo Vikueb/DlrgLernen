@@ -30,7 +30,8 @@ class SummarizeStatsTest {
         logs: List<ReviewLog> = emptyList(),
         schedules: List<ReviewState> = emptyList(),
         at: Instant = now,
-    ) = summarizeStats(logs, schedules, at, berlin)
+        studyDays: Set<LocalDate> = logs.map { it.reviewedAt.atZone(berlin).toLocalDate() }.toSet(),
+    ) = summarizeStats(logs, schedules, studyDays, at, berlin)
 
     @Test
     fun countsTodaysReviewsNewCardsAndRecall() {
@@ -88,6 +89,22 @@ class SummarizeStatsTest {
     fun streakIsZeroWhenNeitherTodayNorYesterdayWasStudied() {
         assertThat(summarize(listOf(log("2026-12-18T10:00"))).streakDays).isEqualTo(0)
         assertThat(summarize().streakDays).isEqualTo(0)
+    }
+
+    @Test
+    fun streakReachesBeyondTheHistoryWindow() {
+        val logs =
+            (0L until HISTORY_DAYS).map {
+                log("2026-12-20T10:00").let { l ->
+                    l.copy(
+                        reviewedAt =
+                            l.reviewedAt.minusSeconds(it * 86_400),
+                    )
+                }
+            }
+        val studyDays = (0L until 40L).map { today.minusDays(it) }.toSet()
+
+        assertThat(summarize(logs, studyDays = studyDays).streakDays).isEqualTo(40)
     }
 
     @Test

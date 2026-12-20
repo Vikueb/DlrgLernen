@@ -45,7 +45,7 @@ class StatsScreenTest {
     private fun content(
         logs: List<ReviewLog>,
         schedules: List<ReviewState> = emptyList(),
-    ) = StatsUiState.Content(summarizeStats(logs, schedules, now, berlin))
+    ) = StatsUiState.Content(summarizeStats(logs, schedules, logs.map { it.reviewedAt.atZone(berlin).toLocalDate() }.toSet(), now, berlin))
 
     private fun show(
         state: StatsUiState,

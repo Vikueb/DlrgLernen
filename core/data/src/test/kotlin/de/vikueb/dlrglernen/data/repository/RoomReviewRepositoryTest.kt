@@ -24,6 +24,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 @RunWith(RobolectricTestRunner::class)
 class RoomReviewRepositoryTest {
@@ -121,5 +124,24 @@ class RoomReviewRepositoryTest {
             assertThat(reviews.reviewLogs(NOW - Duration.ofDays(1))).containsExactly(review.log)
             assertThat(reviews.reviewLogs(NOW + Duration.ofSeconds(1))).isEmpty()
             assertThat(db.rowCount("review_states")).isEqualTo(0)
+        }
+
+    @Test
+    fun reviewDaysAreTheDistinctLocalDaysOfAllReviews() =
+        runTest {
+            RoomDeckRepository(db.access()).create(deck(qa("1")))
+            val berlin = ZoneId.of("Europe/Berlin")
+            val reviewTimes =
+                listOf("2026-10-01T23:59:59", "2026-10-02T00:00", "2026-10-02T12:00", "2026-12-20T00:14:59")
+                    .map { LocalDateTime.parse(it).atZone(berlin).toInstant() }
+            reviewTimes.forEach { reviews.saveReview(sanA, CardId("1"), firstReview(at = it)) }
+
+            assertThat(reviews.reviewDays(berlin))
+                .containsExactly(LocalDate.parse("2026-10-01"), LocalDate.parse("2026-10-02"), LocalDate.parse("2026-12-20"))
+            // UTC+5:45: days must not be cut at whole hours.
+            val kathmandu = ZoneId.of("Asia/Kathmandu")
+            reviews.saveReview(sanA, CardId("1"), firstReview(at = LocalDateTime.parse("2026-11-05T00:05").atZone(kathmandu).toInstant()))
+            assertThat(reviews.reviewDays(kathmandu)).contains(LocalDate.parse("2026-11-05"))
+            assertThat(reviews.reviewDays(kathmandu)).doesNotContain(LocalDate.parse("2026-11-04"))
         }
 }

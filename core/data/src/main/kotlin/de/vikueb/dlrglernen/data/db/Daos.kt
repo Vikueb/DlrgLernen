@@ -13,6 +13,9 @@ import de.vikueb.dlrglernen.domain.model.Deck
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 
+/** 15 minutes: the granularity of every zone offset, used to find local review days in SQL. */
+internal const val QUARTER_HOUR_MILLIS = 900_000L
+
 /** Finds the surrogate row id of a card by its deck and card id. */
 internal interface CardRowLookup {
     @Query("SELECT rowId FROM cards WHERE deckId = :deckId AND cardId = :cardId")
@@ -129,6 +132,13 @@ internal interface ReviewDao : CardRowLookup {
 
     @Query("SELECT * FROM review_logs WHERE reviewedAt >= :since ORDER BY reviewedAt, id")
     suspend fun logsSince(since: Instant): List<ReviewLogEntity>
+
+    /**
+     * The distinct quarter hours (epoch millis / [QUARTER_HOUR_MILLIS]) with reviews: at most 96 rows per day. Every
+     * zone offset is a multiple of 15 minutes, so a quarter hour never spans two local days.
+     */
+    @Query("SELECT DISTINCT reviewedAt / $QUARTER_HOUR_MILLIS FROM review_logs")
+    suspend fun reviewQuarterHours(): List<Long>
 }
 
 @Dao

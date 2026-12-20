@@ -54,6 +54,15 @@ class StatsViewModelTest {
         }
 
     @Test
+    fun streakCountsDaysBeyondTheHistoryWindow() =
+        runTest {
+            reviews.logs = (0L until 40L).map { log(clock.now - Duration.ofDays(it)) }
+            viewModel().state.test {
+                assertThat((awaitItem() as StatsUiState.Content).stats.streakDays).isEqualTo(40)
+            }
+        }
+
+    @Test
     fun recountsWhenSchedulesChangeAndOnRefresh() =
         runTest {
             val viewModel = viewModel()

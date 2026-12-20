@@ -9,6 +9,8 @@ import de.vikueb.dlrglernen.domain.session.DailyCounts
 import de.vikueb.dlrglernen.domain.session.StudyItem
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 interface ReviewRepository {
     /** The active cards of a deck in deck order, each with its review state (null for new cards). */
@@ -39,4 +41,7 @@ interface ReviewRepository {
 
     /** All reviews since [since], oldest first, also of cards and decks deleted since; for statistics and streaks. */
     suspend fun reviewLogs(since: Instant): List<ReviewLog>
+
+    /** The calendar days in [zone] with at least one review, over all logs (also of deleted cards); for streaks. */
+    suspend fun reviewDays(zone: ZoneId): Set<LocalDate>
 }
