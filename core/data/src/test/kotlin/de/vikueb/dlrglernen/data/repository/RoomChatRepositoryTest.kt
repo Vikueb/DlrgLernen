@@ -7,9 +7,12 @@ import de.vikueb.dlrglernen.data.access
 import de.vikueb.dlrglernen.data.deck
 import de.vikueb.dlrglernen.data.inMemoryDatabase
 import de.vikueb.dlrglernen.data.qa
+import de.vikueb.dlrglernen.data.rowCount
+import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
+import de.vikueb.dlrglernen.domain.model.ChatMessage.Status
 import de.vikueb.dlrglernen.domain.model.DeckId
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -23,6 +26,7 @@ import java.time.ZoneOffset
 @RunWith(RobolectricTestRunner::class)
 class RoomChatRepositoryTest {
     private val db = inMemoryDatabase()
+    private val decks = RoomDeckRepository(db.access())
     private val chats = RoomChatRepository(db.access(), Clock.fixed(NOW, ZoneOffset.UTC))
     private val sanA = DeckId("san-a")
     private val card = CardId("1")
@@ -31,36 +35,101 @@ class RoomChatRepositoryTest {
     fun closeDb() = db.close()
 
     @Test
-    fun appendsMessagesOldestFirstStampedByTheClock() =
+    fun storesQuestionAndAnswerAsOnePairOldestFirst() =
         runTest {
-            RoomDeckRepository(db.access()).create(deck(qa("1"), qa("2")))
+            decks.create(deck(qa("1"), qa("2")))
 
             chats.observe(sanA, card).test {
                 assertThat(awaitItem()).isEmpty()
-                chats.append(sanA, card, Role.USER, "Warum 112?")
-                assertThat(awaitItem()).containsExactly(ChatMessage(Role.USER, "Warum 112?", NOW))
-                chats.append(sanA, card, Role.ASSISTANT, "Weil …")
-                assertThat(awaitItem().map { it.role }).containsExactly(Role.USER, Role.ASSISTANT).inOrder()
+                chats.appendExchange(sanA, card, "Warum 112?", "Weil …", Status.COMPLETE)
+                assertThat(awaitItem())
+                    .containsExactly(ChatMessage(Role.USER, "Warum 112?", NOW), ChatMessage(Role.ASSISTANT, "Weil …", NOW))
+                    .inOrder()
+                chats.appendExchange(sanA, card, "Und dann?", "Abgebr", Status.STOPPED)
+                assertThat(awaitItem().map { it.text to it.status })
+                    .containsExactly(
+                        "Warum 112?" to Status.COMPLETE,
+                        "Weil …" to Status.COMPLETE,
+                        "Und dann?" to Status.COMPLETE,
+                        "Abgebr" to Status.STOPPED,
+                    ).inOrder()
             }
             assertThat(chats.observe(sanA, CardId("2")).first()).isEmpty()
         }
 
     @Test
+    fun keepsOnlyTheNewestMessagesPerCard() =
+        runTest {
+            decks.create(deck(qa("1"), qa("2")))
+            chats.appendExchange(sanA, CardId("2"), "andere Karte", "bleibt", Status.COMPLETE)
+
+            repeat(ChatLimits.MAX_STORED_MESSAGES / 2 + 1) { chats.appendExchange(sanA, card, "q$it", "a$it", Status.COMPLETE) }
+
+            val messages = chats.observe(sanA, card).first()
+            assertThat(messages).hasSize(ChatLimits.MAX_STORED_MESSAGES)
+            assertThat(messages.first().text).isEqualTo("q1")
+            assertThat(messages.last().text).isEqualTo("a${ChatLimits.MAX_STORED_MESSAGES / 2}")
+            assertThat(chats.observe(sanA, CardId("2")).first()).hasSize(2)
+        }
+
+    @Test
     fun clearsOnlyTheChatOfOneCard() =
         runTest {
-            RoomDeckRepository(db.access()).create(deck(qa("1"), qa("2")))
-            chats.append(sanA, card, Role.USER, "a")
-            chats.append(sanA, CardId("2"), Role.USER, "b")
+            decks.create(deck(qa("1"), qa("2")))
+            chats.appendExchange(sanA, card, "a", "b", Status.COMPLETE)
+            chats.appendExchange(sanA, CardId("2"), "c", "d", Status.COMPLETE)
 
             chats.clear(sanA, card)
 
             assertThat(chats.observe(sanA, card).first()).isEmpty()
-            assertThat(chats.observe(sanA, CardId("2")).first()).hasSize(1)
+            assertThat(chats.observe(sanA, CardId("2")).first()).hasSize(2)
+        }
+
+    @Test
+    fun clearsAllChatsOfAllDecks() =
+        runTest {
+            decks.create(deck(qa("1")))
+            decks.create(deck(qa("x"), id = "rs", title = "RS"))
+            chats.appendExchange(sanA, card, "a", "b", Status.COMPLETE)
+            chats.appendExchange(DeckId("rs"), CardId("x"), "c", "d", Status.COMPLETE)
+
+            chats.clearAll()
+
+            assertThat(db.rowCount("chat_messages")).isEqualTo(0)
+        }
+
+    @Test
+    fun observesWhichCardsHaveAChat() =
+        runTest {
+            decks.create(deck(qa("1"), qa("2"), qa("3")))
+            decks.create(deck(qa("1"), id = "rs", title = "RS"))
+
+            chats.observeCardsWithChat(sanA).test {
+                assertThat(awaitItem()).isEmpty()
+                chats.appendExchange(sanA, card, "a", "b", Status.COMPLETE)
+                assertThat(awaitItem()).containsExactly(card)
+                chats.appendExchange(DeckId("rs"), card, "a", "b", Status.COMPLETE)
+                chats.appendExchange(sanA, CardId("3"), "a", "b", Status.TRUNCATED)
+                assertThat(awaitItem()).containsExactly(card, CardId("3"))
+            }
+        }
+
+    @Test
+    fun countsTheCardsWithAChat() =
+        runTest {
+            decks.create(deck(qa("1"), qa("2")))
+            decks.create(deck(qa("1"), id = "rs", title = "RS"))
+            chats.appendExchange(sanA, card, "a", "b", Status.COMPLETE)
+            chats.appendExchange(sanA, card, "c", "d", Status.COMPLETE)
+            chats.appendExchange(DeckId("rs"), card, "a", "b", Status.COMPLETE)
+
+            assertThat(chats.observeChatCount().first()).isEqualTo(2)
         }
 
     @Test
     fun refusesToAppendToAnUnknownCard() =
         runTest {
-            assertThat(runCatching { chats.append(sanA, card, Role.USER, "a") }.isFailure).isTrue()
+            assertThat(runCatching { chats.appendExchange(sanA, card, "a", "b", Status.COMPLETE) }.isFailure).isTrue()
+            assertThat(db.rowCount("chat_messages")).isEqualTo(0)
         }
 }

@@ -1,11 +1,15 @@
 package de.vikueb.dlrglernen.domain.repository
 
+import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.DeckId
 import kotlinx.coroutines.flow.Flow
 
-/** The chat about a card; it is kept while the card exists, even if the card's id or content changes. */
+/**
+ * The chat about a card; it is kept while the card exists, even if the card's id or content changes, and deleted
+ * with the card.
+ */
 interface ChatRepository {
     /** Messages oldest first. */
     fun observe(
@@ -13,16 +17,29 @@ interface ChatRepository {
         cardId: CardId,
     ): Flow<List<ChatMessage>>
 
-    /** Appends a message stamped with the current time. */
-    suspend fun append(
+    /** The cards of [deckId] that have a chat. */
+    fun observeCardsWithChat(deckId: DeckId): Flow<Set<CardId>>
+
+    /** The number of cards (of all decks) that have a chat. */
+    fun observeChatCount(): Flow<Int>
+
+    /**
+     * Stores a question and the answer to it, both stamped with the current time. Only exchanges with an answer are
+     * stored. Keeps at most [ChatLimits.MAX_STORED_MESSAGES] messages per card, removing the oldest.
+     */
+    suspend fun appendExchange(
         deckId: DeckId,
         cardId: CardId,
-        role: ChatMessage.Role,
-        text: String,
+        question: String,
+        answer: String,
+        answerStatus: ChatMessage.Status,
     )
 
     suspend fun clear(
         deckId: DeckId,
         cardId: CardId,
     )
+
+    /** Deletes the chats of all cards. */
+    suspend fun clearAll()
 }

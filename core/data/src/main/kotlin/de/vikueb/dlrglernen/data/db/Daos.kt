@@ -147,7 +147,7 @@ internal interface ChatDao : CardRowLookup {
         """
         SELECT m.* FROM chat_messages m JOIN cards c ON c.rowId = m.cardRowId
         WHERE c.deckId = :deckId AND c.cardId = :cardId
-        ORDER BY m.createdAt, m.id
+        ORDER BY m.id
         """,
     )
     fun observe(
@@ -155,9 +155,30 @@ internal interface ChatDao : CardRowLookup {
         cardId: String,
     ): Flow<List<ChatMessageEntity>>
 
+    @Query("SELECT DISTINCT c.cardId FROM chat_messages m JOIN cards c ON c.rowId = m.cardRowId WHERE c.deckId = :deckId")
+    fun observeCardsWithChat(deckId: String): Flow<List<String>>
+
+    @Query("SELECT COUNT(DISTINCT cardRowId) FROM chat_messages")
+    fun observeChatCount(): Flow<Int>
+
     @Insert
-    suspend fun insert(message: ChatMessageEntity)
+    suspend fun insert(messages: List<ChatMessageEntity>)
+
+    /** Deletes all but the newest [keep] messages of the card. */
+    @Query(
+        """
+        DELETE FROM chat_messages WHERE cardRowId = :cardRowId AND id NOT IN
+            (SELECT id FROM chat_messages WHERE cardRowId = :cardRowId ORDER BY id DESC LIMIT :keep)
+        """,
+    )
+    suspend fun prune(
+        cardRowId: Long,
+        keep: Int,
+    )
 
     @Query("DELETE FROM chat_messages WHERE cardRowId = :cardRowId")
     suspend fun clear(cardRowId: Long)
+
+    @Query("DELETE FROM chat_messages")
+    suspend fun clearAll()
 }

@@ -2,11 +2,14 @@ package de.vikueb.dlrglernen.data.repository
 
 import de.vikueb.dlrglernen.data.db.ChatMessageEntity
 import de.vikueb.dlrglernen.data.db.DatabaseAccess
+import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
+import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.time.Clock
 import javax.inject.Inject
@@ -22,15 +25,38 @@ internal class RoomChatRepository
             cardId: CardId,
         ): Flow<List<ChatMessage>> = db.observe { chatDao().observe(deckId.value, cardId.value) }.map { rows -> rows.map { it.toDomain() } }
 
-        override suspend fun append(
+        override fun observeCardsWithChat(deckId: DeckId): Flow<Set<CardId>> =
+            db
+                .observe { chatDao().observeCardsWithChat(deckId.value) }
+                .map { ids ->
+                    ids.mapTo(mutableSetOf(), ::CardId)
+                }.distinctUntilChanged()
+
+        override fun observeChatCount(): Flow<Int> = db.observe { chatDao().observeChatCount() }.distinctUntilChanged()
+
+        override suspend fun appendExchange(
             deckId: DeckId,
             cardId: CardId,
-            role: ChatMessage.Role,
-            text: String,
+            question: String,
+            answer: String,
+            answerStatus: ChatMessage.Status,
         ) {
             db.transaction {
                 val rowId = checkNotNull(chatDao().cardRowId(deckId.value, cardId.value)) { "the card of the chat is not stored" }
-                chatDao().insert(ChatMessageEntity(cardRowId = rowId, role = role, text = text, createdAt = clock.instant()))
+                val now = clock.instant()
+                chatDao().insert(
+                    listOf(
+                        ChatMessageEntity(
+                            cardRowId = rowId,
+                            role = Role.USER,
+                            text = question,
+                            createdAt = now,
+                            status = ChatMessage.Status.COMPLETE,
+                        ),
+                        ChatMessageEntity(cardRowId = rowId, role = Role.ASSISTANT, text = answer, createdAt = now, status = answerStatus),
+                    ),
+                )
+                chatDao().prune(rowId, ChatLimits.MAX_STORED_MESSAGES)
             }
         }
 
@@ -39,5 +65,9 @@ internal class RoomChatRepository
             cardId: CardId,
         ) {
             db.transaction { chatDao().cardRowId(deckId.value, cardId.value)?.let { chatDao().clear(it) } }
+        }
+
+        override suspend fun clearAll() {
+            db.read { chatDao().clearAll() }
         }
     }

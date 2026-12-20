@@ -97,7 +97,7 @@ class RoomDeckRepositoryTest {
             decks.create(existing)
             reviews.saveReview(sanA, CardId("old-2"), firstReview())
             reviews.saveReview(sanA, CardId("3"), firstReview())
-            chats.append(sanA, CardId("old-2"), ChatMessage.Role.USER, "Warum?")
+            chats.appendExchange(sanA, CardId("old-2"), "Warum?", "Darum.", ChatMessage.Status.COMPLETE)
             val imported = ImportedDeck(sanA, "San A neu", "neu", 2, listOf(qa("new"), qa("new-2", question = "eigene frage"), qa("1")))
             val result = mergeDeck(existing, imported, ImportStrategy.UPDATE).let { it.copy(deck = it.deck.copy(version = 2)) }
 
@@ -107,7 +107,7 @@ class RoomDeckRepositoryTest {
             val states = reviews.studyItems(sanA).associate { it.card.id.value to it.review }
             assertThat(states.keys).containsExactly("new", "new-2", "1").inOrder()
             assertThat(states["new-2"]).isNotNull()
-            assertThat(chats.observe(sanA, CardId("new-2")).first().map { it.text }).containsExactly("Warum?")
+            assertThat(chats.observe(sanA, CardId("new-2")).first().map { it.text }).containsExactly("Warum?", "Darum.").inOrder()
             decks.applyMerge(mergeDeck(result.deck, imported.copy(cards = imported.cards + qa("3")), ImportStrategy.UPDATE))
             assertThat(reviews.studyItems(sanA).single { it.card.id.value == "3" }.review).isNotNull()
         }
@@ -118,7 +118,7 @@ class RoomDeckRepositoryTest {
             val existing = deck(qa("1"), qa("2"))
             decks.create(existing)
             reviews.saveReview(sanA, CardId("1"), firstReview())
-            chats.append(sanA, CardId("1"), ChatMessage.Role.USER, "Frage")
+            chats.appendExchange(sanA, CardId("1"), "Frage", "Antwort", ChatMessage.Status.COMPLETE)
             val imported = ImportedDeck(sanA, "San A", "", 1, listOf(qa("1"), qa("3")))
 
             decks.applyMerge(mergeDeck(existing, imported, ImportStrategy.REPLACE))
@@ -169,7 +169,7 @@ class RoomDeckRepositoryTest {
         runTest {
             decks.create(deck(qa("1")))
             reviews.saveReview(sanA, CardId("1"), firstReview())
-            chats.append(sanA, CardId("1"), ChatMessage.Role.USER, "Frage")
+            chats.appendExchange(sanA, CardId("1"), "Frage", "Antwort", ChatMessage.Status.COMPLETE)
 
             decks.delete(sanA)
 
