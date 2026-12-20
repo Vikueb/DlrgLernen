@@ -1,0 +1,127 @@
+package de.vikueb.dlrglernen.ai
+
+import com.anthropic.core.http.AsyncStreamResponse
+import com.anthropic.models.beta.AnthropicBeta
+import com.anthropic.models.beta.messages.BetaContentBlockParam
+import com.anthropic.models.beta.messages.BetaOutputConfig
+import com.anthropic.models.beta.messages.BetaRawMessageStreamEvent
+import com.anthropic.models.beta.messages.BetaStopReason
+import com.anthropic.models.beta.messages.BetaTextBlockParam
+import com.anthropic.models.beta.messages.MessageCreateParams
+import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.AiEvent
+import de.vikueb.dlrglernen.domain.ai.CardTutor
+import de.vikueb.dlrglernen.domain.ai.TutorRequest
+import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
+import de.vikueb.dlrglernen.security.SecretStore
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.channels.trySendBlocking
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import java.util.Optional
+
+/**
+ * [CardTutor] streaming answers from the Anthropic Messages API (beta endpoint, for server-side refusal fallbacks).
+ * Cancelling the collection closes the HTTP stream.
+ */
+internal class AnthropicCardTutor(
+    private val secretStore: SecretStore,
+    private val clients: AnthropicClients,
+) : CardTutor {
+    override fun ask(request: TutorRequest): Flow<AiEvent> =
+        callbackFlow {
+            val key = secretStore.apiKey()
+            if (key == null) {
+                send(AiEvent.Failed(AiError.MissingKey))
+                close()
+                awaitClose()
+                return@callbackFlow
+            }
+            val client = clients.create(key)
+            val answer = AnswerStream()
+            val stream =
+                client
+                    .async()
+                    .beta()
+                    .messages()
+                    .createStreaming(params(request))
+            stream.subscribe(
+                object : AsyncStreamResponse.Handler<BetaRawMessageStreamEvent> {
+                    override fun onNext(value: BetaRawMessageStreamEvent) {
+                        answer.accept(value)?.let { trySendBlocking(it) }
+                    }
+
+                    override fun onComplete(error: Optional<Throwable>) {
+                        val failure = error.map<AiEvent> { AiEvent.Failed(it.toAiError()) }
+                        trySendBlocking(failure.orElseGet { answer.finish() })
+                        close()
+                    }
+                },
+            )
+            awaitClose {
+                stream.close()
+                client.close()
+            }
+        }
+
+    private fun params(request: TutorRequest): MessageCreateParams =
+        MessageCreateParams
+            .builder()
+            .model(request.model.modelId)
+            .maxTokens(MAX_OUTPUT_TOKENS)
+            .system(TutorPrompt.SYSTEM)
+            .outputConfig(BetaOutputConfig.builder().effort(request.model.effort).build())
+            .apply {
+                if (request.model.hasServerFallback) {
+                    addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
+                    fallbacksDefault()
+                }
+                TutorPrompt.turns(request).forEach { turn ->
+                    val blocks = turn.blocks.map { BetaContentBlockParam.ofText(BetaTextBlockParam.builder().text(it).build()) }
+                    if (turn.role ==
+                        Role.USER
+                    ) {
+                        addUserMessageOfContentBlockParams(blocks)
+                    } else {
+                        addAssistantMessageOfContentBlockParams(blocks)
+                    }
+                }
+            }.build()
+
+    companion object {
+        /** Caps the cost of one answer (thinking included); a longer answer ends as truncated. */
+        const val MAX_OUTPUT_TOKENS = 8_192L
+    }
+}
+
+/** Turns stream events into [AiEvent]s; only text deltas are shown, thinking and fallback markers are skipped. */
+private class AnswerStream {
+    private val text = StringBuilder()
+    private var stopReason: BetaStopReason? = null
+    private var stopped = false
+
+    fun accept(event: BetaRawMessageStreamEvent): AiEvent? {
+        event.messageDelta().ifPresent { delta -> delta.delta().stopReason().ifPresent { stopReason = it } }
+        if (event.isMessageStop()) stopped = true
+        val delta =
+            event
+                .contentBlockDelta()
+                .flatMap { it.delta().text() }
+                .map { it.text() }
+                .orElse("")
+        if (delta.isEmpty()) return null
+        text.append(delta)
+        return AiEvent.Delta(delta)
+    }
+
+    fun finish(): AiEvent =
+        when {
+            !stopped -> AiEvent.Failed(AiError.Offline)
+            stopReason == BetaStopReason.REFUSAL -> AiEvent.Failed(AiError.Refused)
+            else -> AiEvent.Completed(text.toString(), truncated = stopReason in TRUNCATED)
+        }
+
+    private companion object {
+        val TRUNCATED = setOf(BetaStopReason.MAX_TOKENS, BetaStopReason.MODEL_CONTEXT_WINDOW_EXCEEDED)
+    }
+}

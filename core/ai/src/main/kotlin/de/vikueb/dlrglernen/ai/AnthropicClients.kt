@@ -1,0 +1,47 @@
+package de.vikueb.dlrglernen.ai
+
+import com.anthropic.client.AnthropicClient
+import com.anthropic.client.okhttp.AnthropicOkHttpClient
+import com.anthropic.core.LogLevel
+import com.anthropic.core.Timeout
+import de.vikueb.dlrglernen.security.ApiKey
+import java.time.Duration
+
+/**
+ * Creates an Anthropic client per request, so the key is read fresh from the secret store each time and no client
+ * holds it longer than one request. The SDK's own logging and telemetry are off: request and response bodies contain
+ * learning content and questions. Only HTTPS is used in production ([PRODUCTION_URL]; the app's network security
+ * config forbids cleartext); tests point [baseUrl] at a local server.
+ */
+internal class AnthropicClients(
+    private val baseUrl: String = PRODUCTION_URL,
+    private val maxRetries: Int = MAX_RETRIES,
+) {
+    fun create(key: ApiKey): AnthropicClient =
+        AnthropicOkHttpClient
+            .builder()
+            .apiKey(key.value)
+            .baseUrl(baseUrl)
+            .maxRetries(maxRetries)
+            .timeout(TIMEOUT)
+            .logLevel(LogLevel.OFF)
+            .openTelemetry(false)
+            .build()
+
+    companion object {
+        const val PRODUCTION_URL = "https://api.anthropic.com"
+
+        /** One retry (honouring `retry-after`) for 429/5xx/connection errors; more would keep the user waiting. */
+        const val MAX_RETRIES = 1
+
+        /** Reads may pause while the model thinks (the API sends pings); a whole answer may take a few minutes. */
+        private val TIMEOUT: Timeout =
+            Timeout
+                .builder()
+                .connect(Duration.ofSeconds(15))
+                .write(Duration.ofSeconds(30))
+                .read(Duration.ofSeconds(60))
+                .request(Duration.ofMinutes(5))
+                .build()
+    }
+}

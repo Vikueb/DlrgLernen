@@ -1,0 +1,213 @@
+package de.vikueb.dlrglernen.ai
+
+import app.cash.turbine.test
+import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.AiEvent
+import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
+import org.junit.After
+import org.junit.Test
+import java.time.Duration
+import java.util.concurrent.TimeUnit
+
+private const val PERIOD_BYTES = 32_768
+
+class AnthropicCardTutorTest {
+    private val server = MockWebServer().apply { start() }
+    private val tutor = AnthropicCardTutor(FakeSecretStore(TEST_KEY), server.clients())
+
+    @After
+    fun stopServer() = server.shutdown()
+
+    private fun ask(model: AiModelChoice = AiModelChoice.THOROUGH) =
+        runBlocking {
+            withTimeout(10_000) { tutor.ask(request(model = model)).toList() }
+        }
+
+    @Test
+    fun streamsTheAnswer() {
+        server.enqueue(answer("Weil ", "Sauerstoff ", "fehlt."))
+
+        assertThat(ask())
+            .containsExactly(
+                AiEvent.Delta("Weil "),
+                AiEvent.Delta("Sauerstoff "),
+                AiEvent.Delta("fehlt."),
+                AiEvent.Completed("Weil Sauerstoff fehlt.", truncated = false),
+            ).inOrder()
+    }
+
+    @Test
+    fun sendsTheKeyModelPromptAndRefusalFallback() {
+        server.enqueue(answer("ok"))
+
+        ask(AiModelChoice.THOROUGH)
+
+        val sent = server.takeRequest()
+        val body = sent.body.readUtf8()
+        assertThat(sent.path).startsWith("/v1/messages")
+        assertThat(sent.getHeader("Authorization")).isEqualTo("Bearer ${TEST_KEY.value}")
+        assertThat(sent.getHeader("anthropic-beta")).contains("server-side-fallback-2026-07-01")
+        assertThat(body).contains("\"model\":\"claude-opus-5-5\"")
+        assertThat(body).contains("\"fallbacks\":\"default\"")
+        assertThat(body).contains("\"stream\":true")
+        assertThat(body).contains("\"effort\":\"medium\"")
+        assertThat(body).contains("\"max_tokens\":${AnthropicCardTutor.MAX_OUTPUT_TOKENS}")
+        assertThat(body).contains("<karte>")
+        assertThat(body).contains("Lehrgangsmaterial")
+    }
+
+    @Test
+    fun haikuHasNoServerFallback() {
+        server.enqueue(answer("ok"))
+
+        ask(AiModelChoice.FAST)
+
+        val sent = server.takeRequest()
+        val body = sent.body.readUtf8()
+        assertThat(body).contains("\"model\":\"claude-haiku-5-5\"")
+        assertThat(body).contains("\"effort\":\"low\"")
+        assertThat(body).doesNotContain("fallbacks")
+        assertThat(sent.getHeader("anthropic-beta").orEmpty()).doesNotContain("server-side-fallback")
+    }
+
+    @Test
+    fun balancedUsesSonnet() {
+        server.enqueue(answer("ok"))
+
+        ask(AiModelChoice.BALANCED)
+
+        assertThat(server.takeRequest().body.readUtf8()).contains("\"model\":\"claude-sonnet-5-5\"")
+    }
+
+    @Test
+    fun answerCutByTheOutputLimitIsTruncated() {
+        server.enqueue(answer("Erst", stopReason = "max_tokens"))
+
+        assertThat(ask().last()).isEqualTo(AiEvent.Completed("Erst", truncated = true))
+    }
+
+    @Test
+    fun refusalFailsEvenAfterPartialText() {
+        server.enqueue(answer("Teil", stopReason = "refusal"))
+
+        assertThat(ask().last()).isEqualTo(AiEvent.Failed(AiError.Refused))
+    }
+
+    @Test
+    fun skipsNonTextBlocks() {
+        server.enqueue(
+            sse(
+                messageStart(),
+                "content_block_start" to
+                    """{"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}""",
+                "content_block_delta" to """{"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"x"}}""",
+                blockStop(0),
+                textStart(1),
+                textDelta("Hallo", 1),
+                blockStop(1),
+                messageDelta("end_turn"),
+                messageStop(),
+            ),
+        )
+
+        assertThat(ask()).containsExactly(AiEvent.Delta("Hallo"), AiEvent.Completed("Hallo", truncated = false)).inOrder()
+    }
+
+    @Test
+    fun mapsHttpErrors() {
+        val cases =
+            listOf(
+                errorResponse(401, "authentication_error") to AiError.Unauthorized,
+                errorResponse(403, "permission_error") to AiError.Unauthorized,
+                errorResponse(402, "billing_error") to AiError.Billing,
+                errorResponse(429, "rate_limit_error", "enforced_spend_limit_reached") to AiError.Billing,
+                errorResponse(400, "invalid_request_error", "contract_spend_limit_reached") to AiError.Billing,
+                errorResponse(429, "rate_limit_error").setHeader("retry-after", "7") to AiError.RateLimited(Duration.ofSeconds(7)),
+                errorResponse(429, "rate_limit_error") to AiError.RateLimited(null),
+                errorResponse(413, "request_too_large") to AiError.RequestTooLarge,
+                errorResponse(529, "overloaded_error") to AiError.Overloaded,
+                errorResponse(500, "api_error") to AiError.Overloaded,
+                errorResponse(400, "invalid_request_error") to AiError.Unknown,
+                errorResponse(404, "not_found_error") to AiError.Unknown,
+            )
+        cases.forEach { (response, error) ->
+            server.enqueue(response)
+            assertThat(ask()).containsExactly(AiEvent.Failed(error))
+        }
+    }
+
+    @Test
+    fun errorEventInTheStreamFailsAfterTheTextSoFar() {
+        server.enqueue(
+            sse(
+                messageStart(),
+                textStart(),
+                textDelta("Teil"),
+                "error" to """{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}""",
+            ),
+        )
+
+        assertThat(ask()).containsExactly(AiEvent.Delta("Teil"), AiEvent.Failed(AiError.Overloaded)).inOrder()
+    }
+
+    @Test
+    fun streamEndingWithoutMessageStopIsOffline() {
+        server.enqueue(sse(messageStart(), textStart(), textDelta("Teil")))
+
+        assertThat(ask().last()).isEqualTo(AiEvent.Failed(AiError.Offline))
+    }
+
+    @Test
+    fun droppedConnectionIsOffline() {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
+
+        assertThat(ask()).containsExactly(AiEvent.Failed(AiError.Offline))
+    }
+
+    @Test
+    fun missingKeyFailsWithoutARequest() {
+        val events = runBlocking { AnthropicCardTutor(FakeSecretStore(null), server.clients()).ask(request()).toList() }
+
+        assertThat(events).containsExactly(AiEvent.Failed(AiError.MissingKey))
+        assertThat(server.requestCount).isEqualTo(0)
+    }
+
+    @Test
+    fun cancellingTheCollectionClosesTheStream() {
+        // The first period sends the first delta (padded with an SSE comment), the rest 2 s later, after the collector has cancelled.
+        val first = sse(messageStart(), textStart(), textDelta("Erst")).getBody()!!.readUtf8()
+        val padded = first + ": " + "x".repeat(PERIOD_BYTES - first.length - 3) + "\n"
+        val rest = sse(textDelta("Dann"), blockStop(), messageDelta("end_turn"), messageStop()).getBody()!!.readUtf8()
+        server.enqueue(sse().setBody(padded + rest).throttleBody(PERIOD_BYTES.toLong(), 2, TimeUnit.SECONDS))
+
+        runBlocking {
+            withTimeout(5_000) {
+                tutor.ask(request()).test {
+                    assertThat(awaitItem()).isEqualTo(AiEvent.Delta("Erst"))
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theFlowIsColdAndRepeatable() {
+        server.enqueue(answer("a"))
+        server.enqueue(answer("b"))
+        val flow = tutor.ask(request())
+
+        runBlocking {
+            assertThat(flow.first()).isEqualTo(AiEvent.Delta("a"))
+            assertThat(flow.last()).isEqualTo(AiEvent.Completed("b", truncated = false))
+        }
+    }
+}

@@ -1,0 +1,25 @@
+package de.vikueb.dlrglernen.ai
+
+import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.TutorRequest
+import de.vikueb.dlrglernen.domain.model.Card
+import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.ChatMessage
+import de.vikueb.dlrglernen.domain.model.Provenance
+import de.vikueb.dlrglernen.domain.model.QuestionAnswer
+import de.vikueb.dlrglernen.security.ApiKey
+
+/** Obviously fake; never a real key. */
+internal val TEST_KEY = checkNotNull(ApiKey.parse("sk-ant-test-000"))
+
+internal fun qaCard(
+    question: String = "Wie oft drückst du?",
+    answer: String = "30-mal",
+) = Card(CardId("c1"), QuestionAnswer(question, answer), Provenance.AUTHOR)
+
+internal fun request(
+    card: Card = qaCard(),
+    history: List<ChatMessage> = emptyList(),
+    question: String = "Warum?",
+    model: AiModelChoice = AiModelChoice.THOROUGH,
+) = TutorRequest(card, "San A", history, question, model)
