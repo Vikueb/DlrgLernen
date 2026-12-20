@@ -1,14 +1,19 @@
 package de.vikueb.dlrglernen.data.settings
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 
 class DataStoreAiSettingsTest {
     @get:Rule
@@ -43,5 +48,21 @@ class DataStoreAiSettingsTest {
             file.writeBytes(byteArrayOf(1, 2, 3, 4))
 
             settings().model.test { assertThat(awaitItem()).isEqualTo(AiModelChoice.DEFAULT) }
+        }
+
+    @Test
+    fun anUnreadableStoreFallsBackToTheDefault() =
+        runTest {
+            val unreadable =
+                object : DataStore<Preferences> {
+                    override val data: Flow<Preferences> = flow { throw IOException("disk unreadable") }
+
+                    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences = error("read only")
+                }
+
+            DataStoreAiSettings(unreadable).model.test {
+                assertThat(awaitItem()).isEqualTo(AiModelChoice.DEFAULT)
+                awaitComplete()
+            }
         }
 }
