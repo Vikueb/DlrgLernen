@@ -14,7 +14,10 @@ import de.vikueb.dlrglernen.ui.browser.CardDetailScreen
 import de.vikueb.dlrglernen.ui.browser.CardDetailViewModel
 import de.vikueb.dlrglernen.ui.decks.DecksScreen
 import de.vikueb.dlrglernen.ui.decks.DecksViewModel
+import de.vikueb.dlrglernen.ui.settings.ApiKeyScreen
+import de.vikueb.dlrglernen.ui.settings.ApiKeyViewModel
 import de.vikueb.dlrglernen.ui.settings.SettingsScreen
+import de.vikueb.dlrglernen.ui.settings.SettingsViewModel
 import de.vikueb.dlrglernen.ui.stats.StatsScreen
 import de.vikueb.dlrglernen.ui.stats.StatsViewModel
 import de.vikueb.dlrglernen.ui.study.StudyScreen
@@ -26,6 +29,7 @@ interface AppScreens {
     fun Decks(
         onStudy: (DeckId) -> Unit,
         onBrowse: (DeckId) -> Unit,
+        onOpenApiKey: () -> Unit,
     )
 
     @Composable
@@ -52,7 +56,10 @@ interface AppScreens {
     fun Stats(onGoToDecks: () -> Unit)
 
     @Composable
-    fun Settings()
+    fun Settings(onOpenApiKey: () -> Unit)
+
+    @Composable
+    fun ApiKey(onBack: () -> Unit)
 }
 
 /** The real screens with their Hilt view models. */
@@ -61,6 +68,7 @@ object HiltAppScreens : AppScreens {
     override fun Decks(
         onStudy: (DeckId) -> Unit,
         onBrowse: (DeckId) -> Unit,
+        onOpenApiKey: () -> Unit,
     ) {
         val viewModel: DecksViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
@@ -68,7 +76,14 @@ object HiltAppScreens : AppScreens {
             viewModel.refresh()
             onPauseOrDispose {}
         }
-        DecksScreen(state, onStudy, onBrowse, onAcknowledgeKeyLoss = viewModel::acknowledgeKeyLoss, onRetry = viewModel::refresh)
+        DecksScreen(
+            state,
+            onStudy,
+            onBrowse,
+            onAcknowledgeKeyLoss = viewModel::acknowledgeKeyLoss,
+            onRetry = viewModel::refresh,
+            onOpenApiKey,
+        )
     }
 
     @Composable
@@ -115,5 +130,16 @@ object HiltAppScreens : AppScreens {
     }
 
     @Composable
-    override fun Settings() = SettingsScreen(BuildConfig.VERSION_NAME)
+    override fun Settings(onOpenApiKey: () -> Unit) {
+        val viewModel: SettingsViewModel = hiltViewModel()
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        SettingsScreen(BuildConfig.VERSION_NAME, state, viewModel, onOpenApiKey)
+    }
+
+    @Composable
+    override fun ApiKey(onBack: () -> Unit) {
+        val viewModel: ApiKeyViewModel = hiltViewModel()
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        ApiKeyScreen(state, viewModel, onBack)
+    }
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -39,6 +40,7 @@ fun DecksScreen(
     onBrowse: ((DeckId) -> Unit)?,
     onAcknowledgeKeyLoss: () -> Unit,
     onRetry: () -> Unit,
+    onOpenApiKey: () -> Unit,
 ) = TopLevelScaffold(stringResource(R.string.app_name)) { padding ->
     val modifier = Modifier.padding(padding)
     when (state) {
@@ -68,7 +70,7 @@ fun DecksScreen(
         }
 
         is DecksUiState.Content -> {
-            DeckList(state, onStudy, onBrowse, onAcknowledgeKeyLoss, modifier)
+            DeckList(state, onStudy, onBrowse, KeyLossActions(onAcknowledgeKeyLoss, onOpenApiKey), modifier)
         }
     }
 }
@@ -78,7 +80,7 @@ private fun DeckList(
     state: DecksUiState.Content,
     onStudy: (DeckId) -> Unit,
     onBrowse: ((DeckId) -> Unit)?,
-    onAcknowledgeKeyLoss: () -> Unit,
+    keyLoss: KeyLossActions,
     modifier: Modifier,
 ) = Column(modifier.fillMaxSize()) {
     if (state.syncing) {
@@ -87,7 +89,7 @@ private fun DeckList(
     }
     // Full width, so the list also scrolls beside the centred cards on wide screens.
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        DeckItems(state, onStudy, onBrowse, onAcknowledgeKeyLoss, PaddingValues(contentPadding(maxWidth), Spacing.l))
+        DeckItems(state, onStudy, onBrowse, keyLoss, PaddingValues(contentPadding(maxWidth), Spacing.l))
     }
 }
 
@@ -96,14 +98,14 @@ private fun DeckItems(
     state: DecksUiState.Content,
     onStudy: (DeckId) -> Unit,
     onBrowse: ((DeckId) -> Unit)?,
-    onAcknowledgeKeyLoss: () -> Unit,
+    keyLoss: KeyLossActions,
     padding: PaddingValues,
 ) = LazyColumn(
     modifier = Modifier.fillMaxSize(),
     contentPadding = padding,
     verticalArrangement = Arrangement.spacedBy(Spacing.m),
 ) {
-    if (state.keyLosses.isNotEmpty()) item { KeyLossBanner(state.keyLosses, onAcknowledgeKeyLoss) }
+    if (state.keyLosses.isNotEmpty()) item { KeyLossBanner(state.keyLosses, keyLoss) }
     if (state.syncPartiallyFailed) item { SyncPartialBanner() }
     items(state.decks, key = { it.id.value }) { deck ->
         DeckCard(deck, onStudy = { onStudy(deck.id) }, onBrowse = onBrowse?.let { { it(deck.id) } })
@@ -114,7 +116,7 @@ private fun DeckItems(
 @Composable
 private fun KeyLossBanner(
     losses: Set<KeyLoss>,
-    onAcknowledge: () -> Unit,
+    actions: KeyLossActions,
 ) = Banner(
     icon = R.drawable.ic_warning,
     containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -122,7 +124,10 @@ private fun KeyLossBanner(
 ) {
     if (KeyLoss.DATABASE in losses) Text(stringResource(R.string.key_loss_database), style = MaterialTheme.typography.bodyMedium)
     if (KeyLoss.KEYSET in losses) Text(stringResource(R.string.key_loss_keyset), style = MaterialTheme.typography.bodyMedium)
-    TextButton(onClick = onAcknowledge, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.key_loss_ack)) }
+    Row(Modifier.align(Alignment.End)) {
+        if (KeyLoss.KEYSET in losses) TextButton(onClick = actions.openApiKey) { Text(stringResource(R.string.key_loss_to_settings)) }
+        TextButton(onClick = actions.acknowledge) { Text(stringResource(R.string.key_loss_ack)) }
+    }
 }
 
 @Composable
@@ -130,3 +135,8 @@ private fun SyncPartialBanner() =
     Banner(icon = R.drawable.ic_error, containerColor = MaterialTheme.colorScheme.errorContainer) {
         Text(stringResource(R.string.decks_sync_partial), style = MaterialTheme.typography.bodyMedium)
     }
+
+private class KeyLossActions(
+    val acknowledge: () -> Unit,
+    val openApiKey: () -> Unit,
+)

@@ -95,6 +95,27 @@ class DlrgLernenRootTest {
     }
 
     @Test
+    fun theApiKeyIsFullScreenAboveTheSettings() {
+        show()
+        compose.onNodeWithText("Einstellungen").performClick()
+        compose.onNodeWithText("open key").performClick()
+        compose.onNodeWithText("api key screen").assertIsDisplayed()
+        compose.onNodeWithText("Statistik").assertDoesNotExist()
+
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("settings screen").assertIsDisplayed()
+    }
+
+    @Test
+    fun aLostApiKeyLeadsFromTheDecksToTheKeyScreen() {
+        show()
+        compose.onNodeWithText("key from decks").performClick()
+        compose.onNodeWithText("api key screen").assertIsDisplayed()
+        pressBack()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+    }
+
+    @Test
     fun emptyStatisticsLeadToTheDecksTab() {
         show()
         compose.onNodeWithText("Statistik").performClick()
@@ -131,11 +152,13 @@ class DlrgLernenRootTest {
         override fun Decks(
             onStudy: (DeckId) -> Unit,
             onBrowse: (DeckId) -> Unit,
+            onOpenApiKey: () -> Unit,
         ) = Column {
             Text("decks screen")
             Button(onClick = { onStudy(DeckId("san-a")) }) { Text("study san-a") }
             Button(onClick = { repeat(2) { onStudy(DeckId("san-a")) } }) { Text("study san-a twice") }
             Button(onClick = { onBrowse(DeckId("san-a")) }) { Text("browse san-a") }
+            Button(onClick = onOpenApiKey) { Text("key from decks") }
         }
 
         @Composable
@@ -174,6 +197,17 @@ class DlrgLernenRootTest {
             }
 
         @Composable
-        override fun Settings() = Text("settings screen")
+        override fun Settings(onOpenApiKey: () -> Unit) =
+            Column {
+                Text("settings screen")
+                Button(onClick = onOpenApiKey) { Text("open key") }
+            }
+
+        @Composable
+        override fun ApiKey(onBack: () -> Unit) =
+            Column {
+                Text("api key screen")
+                Button(onClick = onBack) { Text("back") }
+            }
     }
 }

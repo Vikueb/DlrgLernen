@@ -30,6 +30,7 @@ class DecksScreenTest {
     private val browsed = mutableListOf<DeckId>()
     private var acknowledged = 0
     private var retried = 0
+    private var openedKeySettings = 0
 
     private fun show(
         state: DecksUiState,
@@ -37,7 +38,9 @@ class DecksScreenTest {
     ) = compose.setThemed(fontScale) {
         DecksScreen(state, onStudy = {
             studied += it
-        }, onBrowse = { browsed += it }, onAcknowledgeKeyLoss = { acknowledged++ }, onRetry = { retried++ })
+        }, onBrowse = { browsed += it }, onAcknowledgeKeyLoss = { acknowledged++ }, onRetry = { retried++ }, onOpenApiKey = {
+            openedKeySettings++
+        })
     }
 
     @Test
@@ -101,9 +104,18 @@ class DecksScreenTest {
         compose.onNodeWithText("Daten wurden zurückgesetzt").assertIsDisplayed()
         compose.onNodeWithText("Der Schlüssel deiner verschlüsselten Daten", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Dein gespeicherter API-Schlüssel", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Zu den Einstellungen").assertDoesNotExist()
 
         compose.onNodeWithText("Verstanden").performClick()
         assertThat(acknowledged).isEqualTo(1)
+    }
+
+    @Test
+    fun apiKeyLossLeadsToTheKeySettings() {
+        show(DecksUiState.Content(listOf(sanA), keyLosses = setOf(KeyLoss.KEYSET)))
+        compose.onNodeWithText("Dein gespeicherter API-Schlüssel", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Zu den Einstellungen").performClick()
+        assertThat(openedKeySettings).isEqualTo(1)
     }
 
     @Test

@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.dlrg.hilt)
 }
 
+android.defaultConfig.consumerProguardFiles("consumer-rules.pro")
+
 dependencies {
     api(projects.core.domain)
     api(projects.core.security)

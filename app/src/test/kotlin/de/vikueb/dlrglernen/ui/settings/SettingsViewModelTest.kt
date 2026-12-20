@@ -1,0 +1,91 @@
+package de.vikueb.dlrglernen.ui.settings
+
+import app.cash.turbine.test
+import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.ChatMessage
+import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.testing.FakeAiSettings
+import de.vikueb.dlrglernen.testing.FakeChatRepository
+import de.vikueb.dlrglernen.testing.FakeSecretStore
+import de.vikueb.dlrglernen.testing.MainDispatcherRule
+import de.vikueb.dlrglernen.testing.TEST_KEY
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import java.time.Instant
+
+class SettingsViewModelTest {
+    @get:Rule
+    val main = MainDispatcherRule()
+
+    private val secrets = FakeSecretStore()
+    private val settings = FakeAiSettings()
+    private val chats = FakeChatRepository()
+
+    private fun viewModel() = SettingsViewModel(secrets, settings, chats)
+
+    private fun message() = ChatMessage(ChatMessage.Role.USER, "Frage", Instant.EPOCH)
+
+    @Test
+    fun showsKeySuffixModelAndChatCount() =
+        runTest {
+            chats.put(DeckId("san-a"), CardId("a"), message())
+            chats.put(DeckId("san-a"), CardId("b"), message())
+            viewModel().state.test {
+                assertThat(
+                    expectMostRecentItem(),
+                ).isEqualTo(SettingsUiState(keySuffix = null, model = AiModelChoice.BALANCED, chatCount = 2))
+                secrets.key.value = TEST_KEY
+                assertThat(awaitItem().keySuffix).isEqualTo("AB12")
+            }
+        }
+
+    @Test
+    fun stateNeverContainsTheKey() =
+        runTest {
+            secrets.key.value = TEST_KEY
+            viewModel().state.test {
+                assertThat(expectMostRecentItem().toString()).doesNotContain("testsecret")
+            }
+        }
+
+    @Test
+    fun selectingAModelStoresIt() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.state.test {
+                viewModel.selectModel(AiModelChoice.FAST)
+                assertThat(expectMostRecentItem().model).isEqualTo(AiModelChoice.FAST)
+            }
+            assertThat(settings.model.value).isEqualTo(AiModelChoice.FAST)
+        }
+
+    @Test
+    fun deletesAllChatsButKeepsTheKey() =
+        runTest {
+            secrets.key.value = TEST_KEY
+            chats.put(DeckId("san-a"), CardId("a"), message())
+            val viewModel = viewModel()
+            viewModel.state.test {
+                viewModel.deleteAllChats()
+                assertThat(expectMostRecentItem().chatCount).isEqualTo(0)
+            }
+            assertThat(chats.clearAllCalls).isEqualTo(1)
+            assertThat(secrets.key.value).isEqualTo(TEST_KEY)
+        }
+
+    @Test
+    fun unreadableStoresShowNoKeyAndNoChats() =
+        runTest {
+            secrets.key.value = TEST_KEY
+            secrets.failing = true
+            chats.failing = true
+            viewModel().state.test {
+                assertThat(
+                    expectMostRecentItem(),
+                ).isEqualTo(SettingsUiState(keySuffix = null, model = AiModelChoice.BALANCED, chatCount = 0))
+            }
+        }
+}

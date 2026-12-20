@@ -7,7 +7,6 @@
     <string name="nav_stats">Statistik</string>
     <string name="nav_settings">Einstellungen</string>
     <string name="navigate_back">Zurück</string>
-    <string name="coming_soon">Kommt in einer der nächsten Versionen.</string>
 
     <!-- Disclaimer -->
     <string name="disclaimer">Ersetzt keine Ausbildung. Im Notfall 112.</string>
@@ -224,4 +223,66 @@
     <string name="settings_theme_system">Folgt der Systemeinstellung (hell/dunkel).</string>
     <string name="settings_section_about">Über die App</string>
     <string name="settings_version">Version</string>
+
+    <!-- Dialog actions -->
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_delete">Löschen</string>
+
+    <!-- Settings: AI -->
+    <string name="settings_api_key_none">Nicht hinterlegt</string>
+    <string name="settings_api_key_stored">Hinterlegt · %1$s</string>
+    <string name="settings_model_title">Modell</string>
+    <string name="model_balanced_title">Ausgewogen (Sonnet)</string>
+    <string name="model_balanced_desc">Gute Erklärungen, zügig. Mittlere Kosten.</string>
+    <string name="model_thorough_title">Gründlich (Opus)</string>
+    <string name="model_thorough_desc">Für knifflige Fragen. Höchste Kosten.</string>
+    <string name="model_fast_title">Schnell (Haiku)</string>
+    <string name="model_fast_desc">Kurze Antworten, sehr schnell. Geringste Kosten.</string>
+    <string name="settings_chats_delete_all">Alle Chats löschen</string>
+    <string name="settings_chats_none">Keine Chats gespeichert</string>
+    <plurals name="settings_chats_count">
+        <item quantity="one">%d Karte mit Chat</item>
+        <item quantity="other">%d Karten mit Chat</item>
+    </plurals>
+    <string name="chats_delete_all_title">Alle Chats löschen?</string>
+    <string name="chats_delete_all_body">Alle Chat-Verläufe zu allen Karten werden gelöscht. Das lässt sich nicht rückgängig machen.</string>
+    <string name="chats_delete_all_confirm">Alle löschen</string>
+    <string name="chats_deleted_all">Alle Chats gelöscht</string>
+    <string name="key_loss_to_settings">Zu den Einstellungen</string>
+
+    <!-- API key -->
+    <string name="api_key_title">API-Schlüssel</string>
+    <string name="api_key_none_title">Kein Schlüssel hinterlegt</string>
+    <string name="api_key_none_body">Ohne Schlüssel funktioniert alles außer dem AI-Chat.</string>
+    <string name="api_key_masked">sk-ant-…%1$s</string>
+    <string name="api_key_masked_description">Gespeicherter Schlüssel, endet auf %1$s</string>
+    <string name="api_key_unchecked">Hinterlegt, noch nicht geprüft</string>
+    <string name="api_key_valid">Geprüft – funktioniert</string>
+    <string name="api_key_invalid_title">Schlüssel wurde abgelehnt</string>
+    <string name="api_key_invalid_body">Anthropic akzeptiert diesen Schlüssel nicht mehr. Ersetze oder lösche ihn.</string>
+    <string name="api_key_verifying">Schlüssel wird geprüft …</string>
+    <string name="api_key_field_label">API-Schlüssel</string>
+    <string name="api_key_field_placeholder">sk-ant-…</string>
+    <string name="api_key_show">Schlüssel anzeigen</string>
+    <string name="api_key_hide">Schlüssel verbergen</string>
+    <string name="api_key_paste">Einfügen</string>
+    <string name="api_key_verify_and_save">Prüfen und speichern</string>
+    <string name="api_key_verify">Prüfen</string>
+    <string name="api_key_replace">Ersetzen</string>
+    <string name="api_key_save_unchecked">Ohne Prüfung speichern</string>
+    <string name="api_key_error_format">Das sieht nicht wie ein Anthropic-API-Schlüssel aus (beginnt mit „sk-ant-“).</string>
+    <string name="api_key_error_rejected">Anthropic hat diesen Schlüssel abgelehnt.</string>
+    <string name="api_key_error_network">Keine Verbindung – der Schlüssel konnte nicht geprüft werden.</string>
+    <string name="api_key_error_server">Anthropic ist gerade nicht erreichbar – der Schlüssel konnte nicht geprüft werden.</string>
+    <string name="api_key_error_save">Der Schlüssel konnte nicht gespeichert werden. Bitte versuch es erneut.</string>
+    <string name="api_key_delete_title">API-Schlüssel löschen?</string>
+    <string name="api_key_delete_body">Der AI-Chat ist danach nicht mehr verfügbar, bis du einen neuen Schlüssel hinterlegst. Deine Chat-Verläufe bleiben erhalten.</string>
+    <string name="api_key_deleted">API-Schlüssel gelöscht</string>
+    <string name="api_key_howto_title">So bekommst du einen Schlüssel</string>
+    <string name="api_key_howto_body">Melde dich in der Anthropic-Konsole an, lege unter „API Keys“ einen Schlüssel an und füge ihn hier ein. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert.</string>
+    <string name="api_key_cost_title">Kosten</string>
+    <string name="api_key_cost_body">Du nutzt deinen eigenen Schlüssel: Jede Frage wird über dein Anthropic-Konto abgerechnet, meist nur wenige Cent. Die App selbst kostet nichts und verdient daran nichts.</string>
+    <string name="api_key_privacy_title">Datenschutz</string>
+    <string name="api_key_privacy_body">Beim Chat werden die Karte (Frage, Antwort, Quelle) und deine Fragen an Anthropic gesendet. Es werden keine Kontodaten, Namen oder Lernstände übertragen.</string>
+
 </resources>

@@ -12,5 +12,6 @@ import androidx.compose.runtime.Composable
 @Composable
 fun TopLevelScaffold(
     title: String,
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
-) = Scaffold(topBar = { TopAppBar(title = { Text(title) }) }, content = content)
+) = Scaffold(topBar = { TopAppBar(title = { Text(title) }) }, snackbarHost = snackbarHost, content = content)
