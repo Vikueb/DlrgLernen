@@ -15,6 +15,8 @@ import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import de.vikueb.dlrglernen.domain.session.DailyLimits
 import de.vikueb.dlrglernen.domain.session.StudyItem
 import de.vikueb.dlrglernen.domain.session.planStudySession
+import de.vikueb.dlrglernen.domain.session.startOfDay
+import de.vikueb.dlrglernen.domain.session.startOfNextDay
 import de.vikueb.dlrglernen.ui.format.Interval
 import de.vikueb.dlrglernen.ui.format.NextDue
 import de.vikueb.dlrglernen.ui.study.StudyUiState.Studying
@@ -28,7 +30,6 @@ import timber.log.Timber
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.toKotlinDuration
 
@@ -113,8 +114,8 @@ class StudyViewModel
 
         private suspend fun showNext(deckTitle: String) {
             val now = clock.instant()
-            val startOfDay = now.atZone(clock.zone).truncatedTo(ChronoUnit.DAYS).toInstant()
-            val session = planStudySession(items, now, limits, reviews.studiedSince(deckId, startOfDay))
+            val studied = reviews.studiedSince(deckId, startOfDay(now, clock.zone))
+            val session = planStudySession(items, now, limits, studied, startOfNextDay = startOfNextDay(now, clock.zone))
             val next = session.next(now).also { current = it }
             mutableState.value =
                 if (next == null) {

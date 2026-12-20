@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.combine
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 
 /**
  * A deck with what can be studied in it now, today ([dueToday] includes learning steps within the learn-ahead);
@@ -37,11 +36,12 @@ class ObserveDeckOverviews(
 ) {
     operator fun invoke(ticker: Flow<Instant>): Flow<List<DeckOverview>> =
         combine(ticker, decks.observeSummaries(), reviews.observeSchedules()) { now, summaries, schedules ->
-            val startOfDay = now.atZone(zone).truncatedTo(ChronoUnit.DAYS).toInstant()
+            val startOfDay = startOfDay(now, zone)
+            val startOfNextDay = startOfNextDay(now, zone)
             summaries.map { summary ->
                 val studied = reviews.studiedSince(summary.id, startOfDay)
                 val states = schedules[summary.id].orEmpty()
-                val counts = countStudyCards(states, now, limits, studied, learnAhead)
+                val counts = countStudyCards(states, now, limits, studied, learnAhead, startOfNextDay)
                 DeckOverview(summary, counts.due, counts.new, counts.nextDue, seenCount = states.count { it != null })
             }
         }
