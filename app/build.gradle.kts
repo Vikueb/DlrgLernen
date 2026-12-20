@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.dlrg.android.application)
     alias(libs.plugins.dlrg.compose)
     alias(libs.plugins.dlrg.hilt)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -26,7 +27,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.timber)
 }
