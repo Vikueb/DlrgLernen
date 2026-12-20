@@ -5,10 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -26,6 +27,7 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.stats.DayCount
 import de.vikueb.dlrglernen.domain.stats.StudyStats
@@ -188,10 +190,16 @@ private fun Forecast(forecast: List<DayCount>) {
                     1 -> stringResource(R.string.stats_tomorrow)
                     else -> stringResource(R.string.stats_forecast_day, weekdays[day.date.dayOfWeek.value - 1], shortDate(day.date))
                 }
-            ListItem(
-                trailingContent = { Text(day.count.toString(), style = MaterialTheme.typography.titleMedium) },
-                modifier = Modifier.semantics(mergeDescendants = true) {},
-            ) { Text(label) }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(day.count.toString(), style = MaterialTheme.typography.titleMedium)
+            }
         }
     }
 }
