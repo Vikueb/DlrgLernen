@@ -7,13 +7,12 @@ import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import de.vikueb.dlrglernen.domain.stats.statsSince
 import de.vikueb.dlrglernen.domain.stats.summarizeStats
 import de.vikueb.dlrglernen.time.Ticker
+import de.vikueb.dlrglernen.ui.retryOnRefresh
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import timber.log.Timber
 import java.time.Clock
 import javax.inject.Inject
 
@@ -37,12 +36,10 @@ class StatsViewModel
                 val days = reviews.reviewDays(clock.zone)
                 val stats = summarizeStats(logs, schedules.values.flatten().filterNotNull(), days, now, clock.zone)
                 if (stats.isEmpty) StatsUiState.Empty else StatsUiState.Content(stats)
-            }.catch {
-                Timber.e(it, "Cannot load the statistics")
-                emit(StatsUiState.LoadFailed)
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), StatsUiState.Loading)
+            }.retryOnRefresh(refreshes, StatsUiState.LoadFailed, StatsUiState.Loading, "Cannot load the statistics")
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), StatsUiState.Loading)
 
-        /** Recounts now, e.g. when the screen is shown again after midnight. */
+        /** Recounts now, e.g. when the screen is shown again after midnight; retries after a failure. */
         fun refresh() {
             refreshes.tryEmit(Unit)
         }

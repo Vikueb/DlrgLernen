@@ -68,7 +68,11 @@ fun CardBrowserScreen(
         }
 
         CardBrowserUiState.LoadFailed -> {
-            ErrorState(stringResource(R.string.browser_load_failed), modifier, action = back)
+            ErrorState(
+                stringResource(R.string.browser_load_failed),
+                modifier,
+                action = StateAction(stringResource(R.string.retry), actions::retry),
+            )
         }
 
         is Content -> {

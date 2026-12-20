@@ -111,7 +111,7 @@ object HiltAppScreens : AppScreens {
             viewModel.refresh()
             onPauseOrDispose {}
         }
-        StatsScreen(state, onGoToDecks)
+        StatsScreen(state, onGoToDecks, viewModel::refresh)
     }
 
     @Composable

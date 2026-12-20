@@ -31,6 +31,7 @@ class StatsScreenTest {
     // A Sunday.
     private val now = at("2026-12-20T15:00")
     private var toDecks = 0
+    private var retries = 0
 
     private fun at(local: String): Instant = LocalDateTime.parse(local).atZone(berlin).toInstant()
 
@@ -50,7 +51,7 @@ class StatsScreenTest {
     private fun show(
         state: StatsUiState,
         fontScale: Float = 1f,
-    ) = compose.setThemed(fontScale) { StatsScreen(state, onGoToDecks = { toDecks++ }) }
+    ) = compose.setThemed(fontScale) { StatsScreen(state, onGoToDecks = { toDecks++ }, onRetry = { retries++ }) }
 
     private val today =
         listOf(
@@ -126,9 +127,11 @@ class StatsScreenTest {
     }
 
     @Test
-    fun errorState() {
+    fun errorStateOffersARetry() {
         show(StatsUiState.LoadFailed)
         compose.onNodeWithText("Statistik konnte nicht geladen werden").assertIsDisplayed()
+        compose.onNodeWithText("Erneut versuchen").performClick()
+        assertThat(retries).isEqualTo(1)
     }
 
     @Test

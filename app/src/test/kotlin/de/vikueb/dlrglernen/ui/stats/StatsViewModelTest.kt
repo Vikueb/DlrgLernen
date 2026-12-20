@@ -79,11 +79,16 @@ class StatsViewModelTest {
         }
 
     @Test
-    fun failingRepositoryShowsTheError() =
+    fun failingRepositoryShowsTheErrorAndRetriesOnRefresh() =
         runTest {
             reviews.failLoading = true
-            viewModel().state.test {
+            val viewModel = viewModel()
+            viewModel.state.test {
                 assertThat(awaitItem()).isEqualTo(StatsUiState.LoadFailed)
+                reviews.failLoading = false
+                viewModel.refresh()
+                assertThat(awaitItem()).isEqualTo(StatsUiState.Loading)
+                assertThat(awaitItem()).isEqualTo(StatsUiState.Empty)
             }
         }
 

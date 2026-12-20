@@ -125,11 +125,11 @@ class CardBrowserScreenTest {
     }
 
     @Test
-    fun errorOffersTheWayBack() {
+    fun errorOffersARetry() {
         show(CardBrowserUiState.LoadFailed)
         compose.onNodeWithText("Karten konnten nicht geladen werden").assertIsDisplayed()
-        compose.onNodeWithText("Zurück").performClick()
-        assertThat(backs).isEqualTo(1)
+        compose.onNodeWithText("Erneut versuchen").performClick()
+        assertThat(actions.calls).containsExactly("retry")
     }
 
     @Test
@@ -162,6 +162,10 @@ class CardBrowserScreenTest {
 
         override fun resetFilters() {
             calls += "reset"
+        }
+
+        override fun retry() {
+            calls += "retry"
         }
     }
 }
