@@ -87,11 +87,34 @@ class DecksViewModelTest {
         }
 
     @Test
-    fun failingDeckListShowsTheErrorState() =
+    fun failingDeckListShowsTheErrorAndRecoversOnRefresh() =
         runTest {
             decks.failing = true
-            viewModel().state.test {
-                assertThat(awaitItem()).isEqualTo(DecksUiState.Failed)
+            decks.summaries.value = listOf(summary())
+            val viewModel = viewModel()
+            viewModel.state.test {
+                assertThat(awaitItem()).isEqualTo(DecksUiState.LoadFailed)
+                decks.failing = false
+                viewModel.refresh()
+                assertThat(awaitItem()).isInstanceOf(DecksUiState.Content::class.java)
+            }
+        }
+
+    @Test
+    fun unreadableKeyLossSignalStillShowsTheDecks() =
+        runTest {
+            decks.summaries.value = listOf(summary())
+            val viewModel =
+                DecksViewModel(
+                    ObserveDeckOverviews(decks, reviews, clock.zone),
+                    ticker,
+                    BundledDeckSync(Lazy<SyncBundledDecks> { error("not started") }, TestScope()),
+                    { error("keystore unavailable") },
+                    main.dispatcher,
+                    clock,
+                )
+            viewModel.state.test {
+                assertThat((awaitItem() as DecksUiState.Content).keyLosses).isEmpty()
             }
         }
 

@@ -18,6 +18,8 @@
     <string name="decks_syncing">Decks werden aktualisiert</string>
     <string name="decks_sync_failed_title">Decks konnten nicht geladen werden</string>
     <string name="decks_sync_failed_body">Die mitgelieferten Lernkarten ließen sich nicht einrichten. Bitte starte die App neu.</string>
+    <string name="decks_load_failed_title">Decks konnten nicht angezeigt werden</string>
+    <string name="decks_load_failed_body">Deine gespeicherten Daten ließen sich gerade nicht lesen.</string>
     <string name="decks_empty_title">Noch keine Decks</string>
     <string name="decks_empty_body">Es sind keine Lernkarten vorhanden.</string>
     <string name="decks_sync_partial">Einige mitgelieferte Decks konnten nicht aktualisiert werden. Dein Lernfortschritt ist davon nicht betroffen.</string>
@@ -115,7 +117,7 @@
         <item quantity="other">%1$d von %2$d Karten</item>
     </plurals>
     <string name="study_save_failed">Bewertung konnte nicht gespeichert werden.</string>
-    <string name="study_retry">Erneut versuchen</string>
+    <string name="retry">Erneut versuchen</string>
     <string name="study_finished_title">Geschafft!</string>
     <plurals name="study_finished_reviewed">
         <item quantity="one">Du hast %d Karte wiederholt.</item>

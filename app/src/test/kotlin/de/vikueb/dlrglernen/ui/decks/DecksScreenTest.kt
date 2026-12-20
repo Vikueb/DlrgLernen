@@ -29,12 +29,15 @@ class DecksScreenTest {
     private val studied = mutableListOf<DeckId>()
     private val browsed = mutableListOf<DeckId>()
     private var acknowledged = 0
+    private var retried = 0
 
     private fun show(
         state: DecksUiState,
         fontScale: Float = 1f,
     ) = compose.setThemed(fontScale) {
-        DecksScreen(state, onStudy = { studied += it }, onBrowse = { browsed += it }, onAcknowledgeKeyLoss = { acknowledged++ })
+        DecksScreen(state, onStudy = {
+            studied += it
+        }, onBrowse = { browsed += it }, onAcknowledgeKeyLoss = { acknowledged++ }, onRetry = { retried++ })
     }
 
     @Test
@@ -48,6 +51,14 @@ class DecksScreenTest {
     fun failedSyncWithoutDecksShowsTheError() {
         show(DecksUiState.Failed)
         compose.onNodeWithText("Decks konnten nicht geladen werden").assertIsDisplayed()
+    }
+
+    @Test
+    fun unreadableDeckListOffersARetry() {
+        show(DecksUiState.LoadFailed)
+        compose.onNodeWithText("Decks konnten nicht angezeigt werden").assertIsDisplayed()
+        compose.onNodeWithText("Erneut versuchen").performClick()
+        assertThat(retried).isEqualTo(1)
     }
 
     @Test
