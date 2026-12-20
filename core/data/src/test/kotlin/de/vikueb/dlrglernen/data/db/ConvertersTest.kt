@@ -5,6 +5,7 @@ import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
+import de.vikueb.dlrglernen.domain.model.SourceLink
 import org.junit.Test
 import java.time.Instant
 
@@ -33,10 +34,32 @@ class ConvertersTest {
             listOf(
                 ContentFlag(ContentFlag.Severity.WARNING, "Aktuell 5–6 cm.", Provenance.AI, "ERC 2025"),
                 ContentFlag(ContentFlag.Severity.INFO, "Hinweis", Provenance.USER),
+                ContentFlag(
+                    ContentFlag.Severity.INFO,
+                    "Mit Quelle",
+                    Provenance.AUTHOR,
+                    "ERC 2025",
+                    listOf(SourceLink("https://doi.org/10.1/a"), SourceLink("https://www.erc.edu/b")),
+                ),
             )
 
         assertThat(converters.toTags(converters.fromTags(tags))).isEqualTo(tags)
         assertThat(converters.toFlags(converters.fromFlags(flags))).isEqualTo(flags)
+    }
+
+    @Test
+    fun readsFlagsStoredBeforeLinksExisted() {
+        val legacy = """[{"severity":"WARNING","note":"Aktuell 5–6 cm.","provenance":"AI","reference":"ERC 2025"}]"""
+
+        assertThat(converters.toFlags(legacy))
+            .containsExactly(ContentFlag(ContentFlag.Severity.WARNING, "Aktuell 5–6 cm.", Provenance.AI, "ERC 2025"))
+    }
+
+    @Test
+    fun storesFlagsWithoutLinksInTheLegacyShape() {
+        val json = converters.fromFlags(listOf(ContentFlag(ContentFlag.Severity.INFO, "Hinweis", Provenance.USER)))
+
+        assertThat(json).doesNotContain("links")
     }
 
     @Test

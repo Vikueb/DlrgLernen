@@ -76,6 +76,22 @@ class CardTest {
     }
 
     @Test
+    fun contentFlagCarriesAtMostThreeLinks() {
+        val link = SourceLink("https://doi.org/10.1016/j.resuscitation.2025.110752")
+        val flag = ContentFlag(ContentFlag.Severity.INFO, "note", Provenance.AUTHOR, "ERC 2025", List(CardLimits.MAX_FLAG_LINKS) { link })
+        assertThat(flag.links).hasSize(CardLimits.MAX_FLAG_LINKS)
+        assertThat(flag().links).isEmpty()
+        assertInvalid {
+            ContentFlag(
+                ContentFlag.Severity.INFO,
+                "note",
+                Provenance.AUTHOR,
+                links = List(CardLimits.MAX_FLAG_LINKS + 1) { link },
+            )
+        }
+    }
+
+    @Test
     fun cardCanCarryContentFlagsWithoutChangingItsContent() {
         val flagged = card(contentFlags = listOf(flag()))
         assertThat(flagged.contentFlags).containsExactly(flag())

@@ -11,6 +11,7 @@ import de.vikueb.dlrglernen.domain.model.ImportedDeck
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
+import de.vikueb.dlrglernen.domain.model.SourceLink
 import de.vikueb.dlrglernen.domain.model.TextField
 import org.junit.Test
 
@@ -27,7 +28,8 @@ class DeckFormatTest {
             {
               "id": "san-a-001", "type": "qa", "question": "Wie tief wird gedrückt?", "answer": "4-5 cm",
               "provenance": "author", "source": "Kapitel 4, S. 32", "tags": ["HLW"],
-              "flags": [{ "severity": "warning", "note": "Heute 5-6 cm", "provenance": "ai", "reference": "ERC-Leitlinien 2025" }]
+              "flags": [{ "severity": "warning", "note": "Heute 5-6 cm", "provenance": "ai", "reference": "ERC-Leitlinien 2025",
+                          "links": ["https://doi.org/10.1016/j.resuscitation.2025.110752"] }]
             },
             {
               "type": "mc", "question": "Notruf?", "options": ["110", "112"], "correct": [1], "explanation": "EU-weit",
@@ -53,7 +55,13 @@ class DeckFormatTest {
                         tags = listOf("HLW"),
                         contentFlags =
                             listOf(
-                                ContentFlag(ContentFlag.Severity.WARNING, "Heute 5-6 cm", Provenance.AI, "ERC-Leitlinien 2025"),
+                                ContentFlag(
+                                    ContentFlag.Severity.WARNING,
+                                    "Heute 5-6 cm",
+                                    Provenance.AI,
+                                    "ERC-Leitlinien 2025",
+                                    listOf(SourceLink("https://doi.org/10.1016/j.resuscitation.2025.110752")),
+                                ),
                             ),
                     ),
                     Card(
@@ -82,7 +90,15 @@ class DeckFormatTest {
     @Test
     fun roundTripsCardsAtEveryLimit() {
         fun text(field: TextField) = ("\"\\\n\täö🚑<&>" + "x".repeat(field.maxLength)).take(field.maxLength)
-        val flag = ContentFlag(ContentFlag.Severity.INFO, text(TextField.FLAG_NOTE), Provenance.AI, text(TextField.FLAG_REFERENCE))
+        val link = SourceLink("https://example.org/" + "a".repeat(SourceLink.MAX_LENGTH - "https://example.org/".length))
+        val flag =
+            ContentFlag(
+                ContentFlag.Severity.INFO,
+                text(TextField.FLAG_NOTE),
+                Provenance.AI,
+                text(TextField.FLAG_REFERENCE),
+                List(CardLimits.MAX_FLAG_LINKS) { link },
+            )
         val common =
             Card(
                 id = CardId("i".repeat(100)),
@@ -181,6 +197,35 @@ class DeckFormatTest {
                 ValidationError("$.cards[1].correct[2]", "duplicate index"),
                 ValidationError("$.cards[1].provenance", "must be one of \"author\", \"ai\", \"user\""),
             ).inOrder()
+    }
+
+    @Test
+    fun reportsInvalidFlagLinksWithPaths() {
+        val doi = "\"https://doi.org/10.1016/j.resuscitation.2025.110752\""
+
+        fun withLinks(links: String) = validJson.replace("[$doi]", links)
+
+        assertThat(errorsOf(withLinks("[$doi, \"javascript:alert(1)\", \"https://u@evil.example/\"]")))
+            .containsExactly(
+                ValidationError("$.cards[0].flags[0].links[1]", "must be an absolute https URL with a host"),
+                ValidationError("$.cards[0].flags[0].links[2]", "must not contain user information"),
+            ).inOrder()
+        assertThat(errorsOf(withLinks(List(CardLimits.MAX_FLAG_LINKS + 1) { doi }.joinToString(prefix = "[", postfix = "]"))))
+            .containsExactly(ValidationError("$.cards[0].flags[0].links", "must contain at most ${CardLimits.MAX_FLAG_LINKS} entries"))
+        assertThat(errorsOf(withLinks(doi))).containsExactly(ValidationError("$.cards[0].flags[0].links", "must be an array"))
+        assertThat(errorsOf(withLinks("[42]"))).containsExactly(ValidationError("$.cards[0].flags[0].links[0]", "must be a string"))
+    }
+
+    @Test
+    fun flagsWithoutLinksStayValid() {
+        val json = validJson.replace(Regex(""",\s*"links": \[[^\]]*]"""), "")
+        val result = format.decode(json) as DeckParseResult.Success
+        assertThat(
+            result.deck.cards[0]
+                .contentFlags
+                .single()
+                .links,
+        ).isEmpty()
     }
 
     @Test

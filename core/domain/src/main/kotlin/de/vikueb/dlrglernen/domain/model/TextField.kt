@@ -44,4 +44,5 @@ object CardLimits {
     const val MAX_OPTIONS = 10
     const val MAX_TAGS = 20
     const val MAX_FLAGS = 10
+    const val MAX_FLAG_LINKS = 3
 }

@@ -105,7 +105,18 @@
         "severity": { "enum": ["info", "warning"] },
         "note": { "$ref": "#/$defs/text", "maxLength": 2000 },
         "provenance": { "$ref": "#/$defs/provenance" },
-        "reference": { "$ref": "#/$defs/text", "maxLength": 300, "description": "E.g. \"ERC-Leitlinien 2025\"." }
+        "reference": { "$ref": "#/$defs/text", "maxLength": 300, "description": "E.g. \"ERC-Leitlinien 2025\"." },
+        "links": {
+          "type": "array",
+          "maxItems": 3,
+          "description": "Web links to the newer source, opened in the browser.",
+          "items": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^https://[!-~]+$",
+            "description": "Absolute https URL with a host, printable ASCII only (punycode for international hosts), no user information."
+          }
+        }
       }
     }
   }

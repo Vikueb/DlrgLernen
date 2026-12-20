@@ -5,12 +5,13 @@ import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
+import de.vikueb.dlrglernen.domain.model.SourceLink
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
  * JSON shapes of the structured card columns. They belong to the database schema (not to the deck file format):
- * changing them needs a migration.
+ * changing them needs a migration, except for adding a field with a default (older rows simply lack it).
  */
 @Serializable
 internal sealed interface StoredContent {
@@ -37,6 +38,8 @@ internal data class StoredFlag(
     val note: String,
     val provenance: Provenance,
     val reference: String? = null,
+    // Added without a migration: rows stored before have no "links" and read as empty.
+    val links: List<String> = emptyList(),
 )
 
 internal fun CardContent.toStored(): StoredContent =
@@ -51,6 +54,6 @@ internal fun StoredContent.toDomain(): CardContent =
         is StoredContent.Mc -> MultipleChoice(question, options, correct.toSet(), explanation)
     }
 
-internal fun ContentFlag.toStored() = StoredFlag(severity, note, provenance, reference)
+internal fun ContentFlag.toStored() = StoredFlag(severity, note, provenance, reference, links.map(SourceLink::url))
 
-internal fun StoredFlag.toDomain() = ContentFlag(severity, note, provenance, reference)
+internal fun StoredFlag.toDomain() = ContentFlag(severity, note, provenance, reference, links.map(::SourceLink))

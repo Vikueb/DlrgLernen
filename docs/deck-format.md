@@ -18,7 +18,10 @@ Reader/encoder: `DeckFormat` in `:core:domain` (`de.vikueb.dlrglernen.domain.for
       "source": "Teilnehmerunterlage San A 2021, Kap. 4, S. 32",
       "tags": ["HLW"],
       "flags": [
-        { "severity": "warning", "note": "Aktuell 5–6 cm.", "provenance": "ai", "reference": "ERC-Leitlinien 2025" }
+        {
+          "severity": "warning", "note": "Aktuell 5–6 cm.", "provenance": "ai", "reference": "ERC-Leitlinien 2025",
+          "links": ["https://doi.org/10.1016/j.resuscitation.2025.110771"]
+        }
       ]
     },
     {
@@ -41,7 +44,8 @@ Reader/encoder: `DeckFormat` in `:core:domain` (`de.vikueb.dlrglernen.domain.for
 | `cards[].type` | `qa`: requires `answer`. `mc`: requires `options` (2–10) and `correct` (distinct zero-based indices into `options`), optional `explanation`. Fields of the other type are rejected. |
 | `cards[].provenance`, `flags[].provenance` | Who wrote it: `author` (course material), `ai` or `user`. |
 | `cards[].source` | Optional reference into the source material. |
-| `cards[].flags` | Optional notes that the content may not match current knowledge (`info`/`warning`, `note`, optional `reference`). The source material stays ground truth; flags only annotate. |
+| `cards[].flags` | Optional notes that the content may not match current knowledge (`info`/`warning`, `note`, optional `reference` and `links`). The source material stays ground truth; flags only annotate. |
+| `flags[].links` | Optional, at most 3 links to the newer source (shown as "Quelle öffnen · <host>"). Each must be an absolute `https://` URL with a host, at most 500 characters of printable ASCII (no spaces, control, bidi or look-alike characters; international hosts in punycode) and without user information (`https://doi.org@evil.example/` is rejected). Prefer stable links (DOI, AWMF register). |
 
 Unknown fields are rejected. Exports contain only active (non-archived) cards and always include card ids.
 
@@ -78,7 +82,8 @@ reject the file instead of loading it completely; `decode` checks the limit agai
 ## Evolution
 
 - `formatVersion` changes only for incompatible changes; adding optional fields also bumps it, because unknown
-  fields are rejected.
+  fields are rejected. Exception: until the first release, version `1` is still open; `flags[].links` was added to
+  it without a bump (no released reader exists that would reject it).
 - The reader accepts every version from `1` to the current one. Each older version gets a pure upgrade function
   (`vN → vN+1`, applied on the parsed JSON before validation), so validation only exists for the current version.
 - Newer versions than the app knows are rejected with an error at `$.formatVersion`.

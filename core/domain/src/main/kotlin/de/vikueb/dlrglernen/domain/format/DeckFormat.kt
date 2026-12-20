@@ -5,6 +5,7 @@ import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.ImportedDeck
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
+import de.vikueb.dlrglernen.domain.model.SourceLink
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
@@ -113,6 +114,7 @@ private fun Card.toDto(): CardDto {
                     it.note,
                     WireNames.wireName(it.provenance),
                     it.reference,
+                    it.links.map(SourceLink::url),
                 )
             },
     )

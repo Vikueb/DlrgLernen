@@ -8,11 +8,13 @@ import de.vikueb.dlrglernen.domain.merge.CardChange.Unchanged
 import de.vikueb.dlrglernen.domain.merge.CardChange.Updated
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.ImportedDeck
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
+import de.vikueb.dlrglernen.domain.model.SourceLink
 import org.junit.Test
 
 class MergeDeckTest {
@@ -52,6 +54,26 @@ class MergeDeckTest {
 
         assertThat(deck.title).isEqualTo(existing.title)
         assertThat(deck.description).isEqualTo(existing.description)
+    }
+
+    @Test
+    fun updateCarriesNewFlagLinksThrough() {
+        val flag = ContentFlag(ContentFlag.Severity.WARNING, "Heute 5-6 cm", Provenance.AUTHOR, "ERC 2025")
+        val stored = keep.copy(contentFlags = listOf(flag))
+        val linked = keep.copy(contentFlags = listOf(flag.copy(links = listOf(SourceLink("https://doi.org/10.1/x")))))
+
+        val result = mergeDeck(deck(stored), imported(linked), ImportStrategy.UPDATE)
+
+        assertThat(result.changes).containsExactly(Updated(stored, linked))
+        assertThat(
+            result.deck.cards
+                .single()
+                .contentFlags
+                .single()
+                .links
+                .single()
+                .host,
+        ).isEqualTo("doi.org")
     }
 
     @Test
