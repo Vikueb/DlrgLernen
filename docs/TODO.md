@@ -43,7 +43,7 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - [x] 0.2 Gradle-Projekt (Version Catalog, Convention Plugins in `build-logic/`, Module-Skelett)
 - [x] 0.3 Code-Qualität: Spotless/ktlint, Android Lint (warningsAsErrors), Kover (Coverage-Gate)
 - [x] 0.4 CI (GitHub Actions): build, unit tests, lint, coverage, Gitleaks, Debug-APK als Artefakt
-- [~] 0.5 Dependabot, `.gitignore` (erledigt) · Gradle Dependency Verification (nach Phase 2, wenn die Abhängigkeiten stehen)
+- [x] 0.5 Dependabot, `.gitignore`, Gradle Dependency Verification (`gradle/verification-metadata.xml`, SHA-256)
 - [x] 0.6 Leere App startet (Compose-Theme in DLRG-Farben, Navigation-Skelett) – Smoke-Test
 
 ## Phase 1 – Domäne (reines Kotlin, 100 % TDD)
@@ -61,11 +61,11 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 
 ## Phase 2 – Persistenz & Sicherheit
 
-- [~] 2.1 `:core:security`: Keystore-gestützte Verschlüsselung (Encrypt/Decrypt, Key-Rotation-fähig)
-- [~] 2.2 `SecretStore` für API-Key (DataStore + Keystore), Instrumented-/Robolectric-Tests
-- [~] 2.3 Room-DB mit SQLCipher, DAOs, Migrationstests (Schema-Export)
-- [~] 2.4 Repositories (Decks, Karten, Reviews, Chat-Verläufe)
-- [~] 2.5 Mitgelieferte Decks: Asset-Loader, Erstinstallation + automatisches **Updaten** bei neuer Deck-Version
+- [x] 2.1 `:core:security`: Keystore-gestützte Verschlüsselung (Encrypt/Decrypt, Key-Rotation-fähig)
+- [x] 2.2 `SecretStore` für API-Key (DataStore + Keystore), Instrumented-/Robolectric-Tests
+- [x] 2.3 Room-DB mit SQLCipher, DAOs, Migrationstests (Schema-Export)
+- [x] 2.4 Repositories (Decks, Karten, Reviews, Chat-Verläufe)
+- [x] 2.5 Mitgelieferte Decks: Asset-Loader, Erstinstallation + automatisches **Updaten** bei neuer Deck-Version
       (`needsBundledUpdate`). Eine Nutzerdatei (USER) darf nie implizit einem BUNDLED-Deck zugeordnet werden –
       Updates mitgelieferter Decks kommen nur aus den Assets; Nutzerimporte in ein BUNDLED-Deck nur nach expliziter Auswahl.
 

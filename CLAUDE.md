@@ -11,6 +11,12 @@ export JAVA_HOME=~/.local/opt/jdk-21.0.13.1+2   # lokal; CI nutzt Temurin 21
 ./gradlew spotlessApply  # ktlint-Formatierung
 ```
 
+Abhängigkeiten werden per `gradle/verification-metadata.xml` (SHA-256) verifiziert. Nach jeder Versionsänderung
+(auch Dependabot-PRs) neu erzeugen: `./gradlew --write-verification-metadata sha256 build assembleAndroidTest spotlessCheck`.
+
+Gerätetests: Emulator `dlrg37` (`~/Android/Sdk/emulator/emulator -avd dlrg37 -no-window`), dann
+`./gradlew connectedDebugAndroidTest` (nicht in CI).
+
 Android SDK: `~/Android/Sdk` (compileSdk 37.1). Kotlin ist auf 2.4.x gepinnt, bis Hilt/Room Kotlin-2.5-Metadaten lesen.
 
 ## Module
