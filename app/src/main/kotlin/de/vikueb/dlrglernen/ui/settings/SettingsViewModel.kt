@@ -8,6 +8,7 @@ import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.security.SecretStore
 import de.vikueb.dlrglernen.util.suspendRunCatching
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -17,18 +18,25 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
-/** What the settings overview shows: only the suffix of the stored key, never the key. */
+/** What the settings overview shows: only the suffix of the stored key, never the key. [notice] is shown once. */
 data class SettingsUiState(
     val keySuffix: String? = null,
     val model: AiModelChoice = AiModelChoice.DEFAULT,
     val chatCount: Int = 0,
+    val notice: SettingsNotice? = null,
 )
+
+/** One-off messages, shown once as a snackbar. */
+enum class SettingsNotice { CHATS_DELETED, DELETE_FAILED }
 
 /** What the settings overview can ask its view model to do. */
 interface SettingsActions {
     fun selectModel(choice: AiModelChoice)
 
     fun deleteAllChats()
+
+    /** The [SettingsUiState.notice] was shown. */
+    fun noticeShown()
 }
 
 @HiltViewModel
@@ -46,8 +54,10 @@ class SettingsViewModel
                 emit(0)
             }
 
+        private val notice = MutableStateFlow<SettingsNotice?>(null)
+
         val state: StateFlow<SettingsUiState> =
-            combine(secretStore.keySuffix(), aiSettings.model, chatCount, ::SettingsUiState)
+            combine(secretStore.keySuffix(), aiSettings.model, chatCount, notice, ::SettingsUiState)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SettingsUiState())
 
         override fun selectModel(choice: AiModelChoice) {
@@ -58,8 +68,13 @@ class SettingsViewModel
 
         override fun deleteAllChats() {
             viewModelScope.launch {
-                suspendRunCatching { chats.clearAll() }.onFailure { Timber.e(it, "Cannot delete the chats") }
+                val deleted = suspendRunCatching { chats.clearAll() }.onFailure { Timber.e(it, "Cannot delete the chats") }.isSuccess
+                notice.value = if (deleted) SettingsNotice.CHATS_DELETED else SettingsNotice.DELETE_FAILED
             }
+        }
+
+        override fun noticeShown() {
+            notice.value = null
         }
 
         private companion object {

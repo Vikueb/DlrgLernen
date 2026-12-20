@@ -248,6 +248,7 @@
     <string name="chats_delete_all_body">Alle Chat-Verläufe zu allen Karten werden gelöscht. Das lässt sich nicht rückgängig machen.</string>
     <string name="chats_delete_all_confirm">Alle löschen</string>
     <string name="chats_deleted_all">Alle Chats gelöscht</string>
+    <string name="chats_delete_failed">Chats konnten nicht gelöscht werden.</string>
     <string name="key_loss_to_settings">Zu den Einstellungen</string>
 
     <!-- API key -->
