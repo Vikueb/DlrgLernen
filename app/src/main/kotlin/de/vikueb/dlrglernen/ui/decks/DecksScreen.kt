@@ -26,6 +26,7 @@ import de.vikueb.dlrglernen.ui.components.Disclaimer
 import de.vikueb.dlrglernen.ui.components.EmptyState
 import de.vikueb.dlrglernen.ui.components.ErrorState
 import de.vikueb.dlrglernen.ui.components.LoadingState
+import de.vikueb.dlrglernen.ui.components.StateAction
 import de.vikueb.dlrglernen.ui.components.TopLevelScaffold
 import de.vikueb.dlrglernen.ui.components.contentWidth
 import de.vikueb.dlrglernen.ui.theme.Spacing
@@ -36,6 +37,7 @@ fun DecksScreen(
     onStudy: (DeckId) -> Unit,
     onBrowse: ((DeckId) -> Unit)?,
     onAcknowledgeKeyLoss: () -> Unit,
+    onRetry: () -> Unit,
 ) = TopLevelScaffold(stringResource(R.string.app_name)) { padding ->
     val modifier = Modifier.padding(padding)
     when (state) {
@@ -48,6 +50,15 @@ fun DecksScreen(
                 stringResource(R.string.decks_sync_failed_title),
                 modifier,
                 body = stringResource(R.string.decks_sync_failed_body),
+            )
+        }
+
+        DecksUiState.LoadFailed -> {
+            ErrorState(
+                stringResource(R.string.decks_load_failed_title),
+                modifier,
+                body = stringResource(R.string.decks_load_failed_body),
+                action = StateAction(stringResource(R.string.retry), onRetry),
             )
         }
 

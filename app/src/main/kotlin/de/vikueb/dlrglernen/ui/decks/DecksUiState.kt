@@ -12,8 +12,11 @@ sealed interface DecksUiState {
     /** No decks yet while the bundled decks are installed. */
     data object SettingUp : DecksUiState
 
-    /** No decks because installing them or reading them failed. */
+    /** No decks because installing the bundled decks failed. */
     data object Failed : DecksUiState
+
+    /** Reading the deck list failed; it is tried again on refresh. */
+    data object LoadFailed : DecksUiState
 
     data object Empty : DecksUiState
 

@@ -16,8 +16,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -41,18 +43,26 @@ class DecksViewModel
     ) : ViewModel() {
         private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         private val ticks = ticker.ticks(refreshes)
-        private val keyLosses = flow { emitAll(keyLoss.get().losses) }.flowOn(io)
+        private val keyLosses =
+            flow { emitAll(keyLoss.get().losses) }
+                .catch {
+                    // Without the signal the decks are still usable; only the key-loss banner is missing.
+                    Timber.e(it, "Cannot read the key-loss signal")
+                    emit(emptySet())
+                }.flowOn(io)
 
         val state: StateFlow<DecksUiState> =
             // The overviews are recounted on every tick, so the clock is read when they arrive.
             combine(observeOverviews(ticks), bundledDeckSync.state, keyLosses) { overviews, sync, losses ->
                 decksUiState(overviews, sync, losses, clock.instant(), clock.zone)
-            }.catch {
-                Timber.e(it, "Cannot load the deck list")
-                emit(DecksUiState.Failed)
+            }.retryWhen { cause, _ ->
+                Timber.e(cause, "Cannot load the deck list")
+                emit(DecksUiState.LoadFailed)
+                refreshes.first()
+                true
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), DecksUiState.SettingUp)
 
-        /** Recounts now, e.g. when the screen is shown again after midnight. */
+        /** Recounts now, e.g. when the screen is shown again after midnight; retries after a failure. */
         fun refresh() {
             refreshes.tryEmit(Unit)
         }

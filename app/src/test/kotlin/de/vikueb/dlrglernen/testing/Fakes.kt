@@ -22,6 +22,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import java.time.Clock
@@ -51,7 +52,12 @@ class FakeDeckRepository(
     val summaries = MutableStateFlow(summaries.toList())
     var failing = false
 
-    override fun observeSummaries(): Flow<List<DeckSummary>> = if (failing) flow { error("database unavailable") } else summaries
+    /** Fails while [failing] when collected, so a retry can succeed. */
+    override fun observeSummaries(): Flow<List<DeckSummary>> =
+        flow {
+            check(!failing) { "database unavailable" }
+            emitAll(summaries)
+        }
 
     override suspend fun deck(id: DeckId): Deck? = error("not used")
 

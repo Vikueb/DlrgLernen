@@ -68,7 +68,7 @@ object HiltAppScreens : AppScreens {
             viewModel.refresh()
             onPauseOrDispose {}
         }
-        DecksScreen(state, onStudy, onBrowse, onAcknowledgeKeyLoss = viewModel::acknowledgeKeyLoss)
+        DecksScreen(state, onStudy, onBrowse, onAcknowledgeKeyLoss = viewModel::acknowledgeKeyLoss, onRetry = viewModel::refresh)
     }
 
     @Composable

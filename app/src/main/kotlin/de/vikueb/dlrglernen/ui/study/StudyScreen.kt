@@ -115,7 +115,7 @@ private fun SaveErrorSnackbar(
 ) {
     val failed = (state as? Studying)?.failedSave ?: return
     val message = stringResource(R.string.study_save_failed)
-    val retry = stringResource(R.string.study_retry)
+    val retry = stringResource(R.string.retry)
     LaunchedEffect(failed) {
         val result = snackbar.showSnackbar(message, retry, duration = SnackbarDuration.Long)
         if (result == SnackbarResult.ActionPerformed) actions.rate(failed.rating) else actions.saveErrorShown()
