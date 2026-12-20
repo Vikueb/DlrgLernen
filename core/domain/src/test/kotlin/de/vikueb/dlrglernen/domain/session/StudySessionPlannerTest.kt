@@ -97,6 +97,18 @@ class StudySessionPlannerTest {
     }
 
     @Test
+    fun nextShowsCardsDueNowThenNewCardsAndLearnsAheadOnlyWhenNothingElseIsLeft() {
+        val ahead = item("ahead", due(minutesAgo = -5, phase = Phase.LEARNING))
+        val dueNow = item("dueNow", due(minutesAgo = 0))
+        val new = item("new")
+
+        assertThat(planStudySession(listOf(ahead, dueNow, new), now).next(now)).isEqualTo(dueNow)
+        assertThat(planStudySession(listOf(ahead, new), now).next(now)).isEqualTo(new)
+        assertThat(planStudySession(listOf(ahead), now).next(now)).isEqualTo(ahead)
+        assertThat(planStudySession(emptyList(), now).next(now)).isNull()
+    }
+
+    @Test
     fun limitsAndCountsMustNotBeNegative() {
         assertThat(DailyCounts()).isEqualTo(DailyCounts(newCards = 0, reviews = 0))
         assertThat(DailyLimits()).isEqualTo(DailyLimits(newCards = 20, reviews = 200))
