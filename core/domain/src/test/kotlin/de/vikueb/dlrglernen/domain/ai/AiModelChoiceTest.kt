@@ -17,7 +17,7 @@ class AiModelChoiceTest {
     }
 
     @Test
-    fun defaultIsTheThoroughModel() {
-        assertThat(AiModelChoice.DEFAULT).isEqualTo(AiModelChoice.THOROUGH)
+    fun defaultIsTheBalancedModel() {
+        assertThat(AiModelChoice.DEFAULT).isEqualTo(AiModelChoice.BALANCED)
     }
 }
