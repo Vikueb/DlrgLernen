@@ -1,6 +1,7 @@
 import com.android.build.api.dsl.CommonExtension
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
+import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.dependencies
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmCompilerOptions
@@ -23,6 +24,11 @@ internal fun Project.configureKotlin() {
     }
     configureUnitTestDependencies()
     pluginManager.apply(pluginId("kover"))
+    // Robolectric test JVMs are memory hungry; keep one bounded fork per module.
+    tasks.withType(Test::class.java).configureEach {
+        maxHeapSize = "1g"
+        maxParallelForks = 1
+    }
 }
 
 /** Shared Android settings for application and library modules. */
