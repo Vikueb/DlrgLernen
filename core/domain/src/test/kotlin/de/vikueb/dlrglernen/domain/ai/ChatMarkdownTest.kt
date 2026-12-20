@@ -1,0 +1,162 @@
+package de.vikueb.dlrglernen.domain.ai
+
+import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.ai.ChatBlock.Code
+import de.vikueb.dlrglernen.domain.ai.ChatBlock.Deviation
+import de.vikueb.dlrglernen.domain.ai.ChatBlock.Heading
+import de.vikueb.dlrglernen.domain.ai.ChatBlock.ListItem
+import de.vikueb.dlrglernen.domain.ai.ChatBlock.Paragraph
+import de.vikueb.dlrglernen.domain.model.SourceLink
+import org.junit.Test
+
+class ChatMarkdownTest {
+    private fun plain(text: String) = ChatSpan(text)
+
+    private fun blocks(text: String) = parseChatMarkdown(text).blocks
+
+    @Test
+    fun paragraphsAreSeparatedByBlankLinesAndKeepLineBreaks() {
+        assertThat(blocks("Erste Zeile\nzweite Zeile\n\n\nNeuer Absatz"))
+            .containsExactly(Paragraph(listOf(plain("Erste Zeile\nzweite Zeile"))), Paragraph(listOf(plain("Neuer Absatz"))))
+            .inOrder()
+    }
+
+    @Test
+    fun boldItalicAndCodeSpans() {
+        assertThat(blocks("Ein **fettes** und *kursives* und _auch kursives_ `code` Wort"))
+            .containsExactly(
+                Paragraph(
+                    listOf(
+                        plain("Ein "),
+                        ChatSpan("fettes", bold = true),
+                        plain(" und "),
+                        ChatSpan("kursives", italic = true),
+                        plain(" und "),
+                        ChatSpan("auch kursives", italic = true),
+                        plain(" "),
+                        ChatSpan("code", code = true),
+                        plain(" Wort"),
+                    ),
+                ),
+            )
+    }
+
+    @Test
+    fun italicInsideBold() {
+        assertThat(blocks("**a *b* c**"))
+            .containsExactly(
+                Paragraph(listOf(ChatSpan("a ", bold = true), ChatSpan("b", bold = true, italic = true), ChatSpan(" c", bold = true))),
+            )
+    }
+
+    @Test
+    fun unmatchedMarkersAndSnakeCaseStayLiteral() {
+        assertThat(blocks("2 * 3 = 6, **offen und snake_case_name und `offen")).containsExactly(
+            Paragraph(listOf(plain("2 * 3 = 6, **offen und snake_case_name und `offen"))),
+        )
+    }
+
+    @Test
+    fun headingsUpToLevelThree() {
+        assertThat(blocks("# Eins\n## **Zwei**\n### Drei\n#### Vier"))
+            .containsExactly(
+                Heading(listOf(plain("Eins"))),
+                Heading(listOf(ChatSpan("Zwei", bold = true))),
+                Heading(listOf(plain("Drei"))),
+                Paragraph(listOf(plain("#### Vier"))),
+            ).inOrder()
+    }
+
+    @Test
+    fun bulletAndNumberedListsAreFlat() {
+        assertThat(blocks("Liste:\n- eins\n* zwei\n    - tiefer\n1. erstens\n12. zwölftens"))
+            .containsExactly(
+                Paragraph(listOf(plain("Liste:"))),
+                ListItem("•", listOf(plain("eins"))),
+                ListItem("•", listOf(plain("zwei"))),
+                ListItem("•", listOf(plain("tiefer"))),
+                ListItem("1.", listOf(plain("erstens"))),
+                ListItem("12.", listOf(plain("zwölftens"))),
+            ).inOrder()
+    }
+
+    @Test
+    fun codeBlocksKeepTheirTextVerbatim() {
+        assertThat(blocks("Vorher\n```kotlin\nval a = **b**\n\nx\n```\nNachher"))
+            .containsExactly(Paragraph(listOf(plain("Vorher"))), Code("val a = **b**\n\nx"), Paragraph(listOf(plain("Nachher"))))
+            .inOrder()
+    }
+
+    @Test
+    fun anUnclosedCodeBlockRunsToTheEnd() {
+        assertThat(blocks("```\nnoch im Strea")).containsExactly(Code("noch im Strea"))
+    }
+
+    @Test
+    fun validLinksShowTheirTextAndAreCollected() {
+        val parsed = parseChatMarkdown("Siehe [DLRG](https://dlrg.de/p) und [ERC](https://www.erc.edu/x).")
+
+        assertThat(parsed.blocks).containsExactly(Paragraph(listOf(plain("Siehe DLRG und ERC."))))
+        assertThat(parsed.links).containsExactly(SourceLink("https://dlrg.de/p"), SourceLink("https://www.erc.edu/x")).inOrder()
+    }
+
+    @Test
+    fun unsafeLinksShowOnlyTheirText() {
+        val parsed = parseChatMarkdown("[a](http://a.de) [b](javascript:alert(1)) [c](https://user@evil.de/) [d](https://)")
+
+        assertThat(parsed.blocks).containsExactly(Paragraph(listOf(plain("a b c d"))))
+        assertThat(parsed.links).isEmpty()
+    }
+
+    @Test
+    fun atMostFiveDistinctLinks() {
+        val text = (1..7).joinToString(" ") { "[l$it](https://a$it.de)" } + " [again](https://a1.de)"
+
+        assertThat(parseChatMarkdown(text).links.map { it.host }).containsExactly("a1.de", "a2.de", "a3.de", "a4.de", "a5.de").inOrder()
+    }
+
+    @Test
+    fun imagesShowOnlyTheirAltTextAndBareUrlsStayPlain() {
+        val parsed = parseChatMarkdown("![Bild der Lage](https://a.de/x.png) https://dlrg.de")
+
+        assertThat(parsed.blocks).containsExactly(Paragraph(listOf(plain("Bild der Lage https://dlrg.de"))))
+        assertThat(parsed.links).isEmpty()
+    }
+
+    @Test
+    fun htmlTablesAndQuotesAreLiteral() {
+        assertThat(blocks("<b>a</b>\n| x | y |\n> Zitat"))
+            .containsExactly(Paragraph(listOf(plain("<b>a</b>\n| x | y |\n> Zitat"))))
+    }
+
+    @Test
+    fun deviationBlocksContainTheirOwnMarkdown() {
+        val parsed = parseChatMarkdown("Text\n:::abweichung\nNach **ERC** gilt:\n- 30:2\n[ERC](https://erc.edu)\n:::\nEnde")
+
+        assertThat(parsed.blocks)
+            .containsExactly(
+                Paragraph(listOf(plain("Text"))),
+                Deviation(
+                    listOf(
+                        Paragraph(listOf(plain("Nach "), ChatSpan("ERC", bold = true), plain(" gilt:"))),
+                        ListItem("•", listOf(plain("30:2"))),
+                        Paragraph(listOf(plain("ERC"))),
+                    ),
+                ),
+                Paragraph(listOf(plain("Ende"))),
+            ).inOrder()
+        assertThat(parsed.links).containsExactly(SourceLink("https://erc.edu"))
+    }
+
+    @Test
+    fun anUnclosedDeviationRunsToTheEndAndEmptyOnesAreDropped() {
+        assertThat(blocks(":::abweichung\n\n:::\nA\n:::abweichung\nim Strea"))
+            .containsExactly(Paragraph(listOf(plain("A"))), Deviation(listOf(Paragraph(listOf(plain("im Strea"))))))
+            .inOrder()
+    }
+
+    @Test
+    fun emptyTextHasNoBlocks() {
+        assertThat(parseChatMarkdown(" \n\n").blocks).isEmpty()
+    }
+}
