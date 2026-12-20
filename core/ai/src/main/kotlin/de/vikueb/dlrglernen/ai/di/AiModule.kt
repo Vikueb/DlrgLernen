@@ -19,5 +19,5 @@ internal object AiModule {
     fun cardTutor(secretStore: SecretStore): CardTutor = AnthropicCardTutor(secretStore, AnthropicClients())
 
     @Provides
-    fun apiKeyVerifier(): ApiKeyVerifier = AnthropicKeyVerifier(AnthropicClients(), Dispatchers.IO)
+    fun apiKeyVerifier(): ApiKeyVerifier = AnthropicKeyVerifier(AnthropicClients.forVerification(), Dispatchers.IO)
 }
