@@ -94,6 +94,15 @@ class AnthropicCardTutorTest {
     }
 
     @Test
+    fun blankAnswerFailsAsEmpty() {
+        server.enqueue(answer(" ", "\\n"))
+        server.enqueue(sse(messageStart(), messageDelta("end_turn"), messageStop()))
+
+        assertThat(ask().last()).isEqualTo(AiEvent.Failed(AiError.EmptyAnswer))
+        assertThat(ask()).containsExactly(AiEvent.Failed(AiError.EmptyAnswer))
+    }
+
+    @Test
     fun refusalFailsEvenAfterPartialText() {
         server.enqueue(answer("Teil", stopReason = "refusal"))
 

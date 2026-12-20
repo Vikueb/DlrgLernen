@@ -58,6 +58,11 @@ sealed interface AiError {
     /** The model or its safety classifiers declined to answer (`stop_reason` `refusal`). */
     data object Refused : AiError
 
+    /** The model finished without any visible text; asking again usually helps. */
+    data object EmptyAnswer : AiError {
+        override val retryable get() = true
+    }
+
     /** The request is too large (HTTP 413). */
     data object RequestTooLarge : AiError
 

@@ -77,15 +77,6 @@ class TutorPromptTest {
     }
 
     @Test
-    fun sanitizeRemovesInvisibleCharactersAndCaps() {
-        val hidden = "a\u202Eb\u200Bc\u0000d\r\n\te\uDB40\uDC41ä🚑"
-
-        assertThat(TutorPrompt.sanitize(hidden, 100)).isEqualTo("abcd\n\teä🚑")
-        assertThat(TutorPrompt.sanitize("abc", 2)).isEqualTo("ab")
-        assertThat(TutorPrompt.sanitize("a🚑", 2)).isEqualTo("a")
-    }
-
-    @Test
     fun firstQuestionCarriesTheCard() {
         val turns = TutorPrompt.turns(request(question = "Warum\u202E?"))
 

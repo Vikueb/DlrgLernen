@@ -118,6 +118,7 @@ private class AnswerStream {
         when {
             !stopped -> AiEvent.Failed(AiError.Offline)
             stopReason == BetaStopReason.REFUSAL -> AiEvent.Failed(AiError.Refused)
+            text.isBlank() -> AiEvent.Failed(AiError.EmptyAnswer)
             else -> AiEvent.Completed(text.toString(), truncated = stopReason in TRUNCATED)
         }
 

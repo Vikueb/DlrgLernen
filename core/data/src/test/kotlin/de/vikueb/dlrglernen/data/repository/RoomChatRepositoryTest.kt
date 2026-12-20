@@ -132,4 +132,14 @@ class RoomChatRepositoryTest {
             assertThat(runCatching { chats.appendExchange(sanA, card, "a", "b", Status.COMPLETE) }.isFailure).isTrue()
             assertThat(db.rowCount("chat_messages")).isEqualTo(0)
         }
+
+    @Test
+    fun refusesBlankQuestionsOrAnswers() =
+        runTest {
+            decks.create(deck(qa("1")))
+
+            assertThat(runCatching { chats.appendExchange(sanA, card, " ", "a", Status.COMPLETE) }.isFailure).isTrue()
+            assertThat(runCatching { chats.appendExchange(sanA, card, "q", "\u200B\n", Status.STOPPED) }.isFailure).isTrue()
+            assertThat(db.rowCount("chat_messages")).isEqualTo(0)
+        }
 }

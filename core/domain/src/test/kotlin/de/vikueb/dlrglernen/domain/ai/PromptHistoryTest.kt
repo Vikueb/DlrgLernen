@@ -50,4 +50,11 @@ class PromptHistoryTest {
 
         assertThat(promptHistory(history, maxMessages = 3)).containsExactly(user("q2"), ai("a2")).inOrder()
     }
+
+    @Test
+    fun skipsPairsWithBlankOrInvisibleText() {
+        val history = listOf(user("q1"), ai(" \u200B\n"), user("\u202E"), ai("a"), user("q2"), ai("a2"))
+
+        assertThat(promptHistory(history)).containsExactly(user("q2"), ai("a2")).inOrder()
+    }
 }

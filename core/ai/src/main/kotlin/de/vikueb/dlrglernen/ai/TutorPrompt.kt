@@ -3,6 +3,7 @@ package de.vikueb.dlrglernen.ai
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.domain.ai.DeviationMarker
 import de.vikueb.dlrglernen.domain.ai.TutorRequest
+import de.vikueb.dlrglernen.domain.ai.UntrustedText
 import de.vikueb.dlrglernen.domain.ai.promptHistory
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
@@ -52,9 +53,9 @@ internal object TutorPrompt {
         val history =
             promptHistory(request.history).map {
                 val limit = if (it.role == Role.USER) ChatLimits.MAX_QUESTION_CHARS else ChatLimits.MAX_ANSWER_CHARS
-                PromptTurn(it.role, listOf(sanitize(it.text, limit)))
+                PromptTurn(it.role, listOf(UntrustedText.sanitize(it.text, limit)))
             }
-        val turns = history + PromptTurn(Role.USER, listOf(sanitize(request.question, ChatLimits.MAX_QUESTION_CHARS)))
+        val turns = history + PromptTurn(Role.USER, listOf(UntrustedText.sanitize(request.question, ChatLimits.MAX_QUESTION_CHARS)))
         val first = turns.first()
         return listOf(first.copy(blocks = listOf(cardBlock(request.card, request.deckTitle)) + first.blocks)) + turns.drop(1)
     }
@@ -106,19 +107,9 @@ internal object TutorPrompt {
 
     /** Untrusted text inside the card block: markup characters escaped, so no text can close or open a tag. */
     private fun escape(text: String) =
-        sanitize(text, Int.MAX_VALUE)
+        UntrustedText
+            .sanitize(text)
             .replace("&", "&amp;")
             .replace("<", "&lt;")
             .replace(">", "&gt;")
-
-    private val invisible = Regex("[\\p{Cc}&&[^\\n\\t]]|\\p{Cf}")
-
-    /**
-     * [text] without control characters (except line breaks and tabs) and invisible format characters (bidi controls,
-     * zero-width and Unicode tag characters, which can hide instructions), cut to [maxChars] without splitting a character.
-     */
-    fun sanitize(
-        text: String,
-        maxChars: Int,
-    ): String = text.replace(invisible, "").take(maxChars).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }
 }
