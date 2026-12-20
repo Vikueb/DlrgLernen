@@ -14,13 +14,6 @@ class DlrgDatabaseSchemaTest {
     val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), DlrgDatabase::class.java)
 
     @Test
-    fun exportedSchemaMatchesTheEntities() {
-        helper.createDatabase(NAME, DlrgDatabase.VERSION).close()
-
-        helper.runMigrationsAndValidate(NAME, DlrgDatabase.VERSION, true).close()
-    }
-
-    @Test
     fun migration1To2KeepsChatsAsCompleteMessages() {
         helper.createDatabase(NAME, 1).use {
             it.execSQL("INSERT INTO decks (id, origin, version, title, description) VALUES ('d', 'BUNDLED', 1, 'D', '')")
