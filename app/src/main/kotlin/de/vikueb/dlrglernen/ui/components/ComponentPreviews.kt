@@ -11,6 +11,7 @@ import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.ContentFlag.Severity
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.Rating
+import de.vikueb.dlrglernen.domain.model.SourceLink
 import de.vikueb.dlrglernen.ui.format.Interval
 
 @LightDarkPreviews
@@ -48,7 +49,13 @@ private fun ContentFlagBannersPreview() =
         ContentFlagBanners(
             listOf(
                 ContentFlag(Severity.INFO, "Formulierung vereinfacht.", Provenance.AUTHOR),
-                ContentFlag(Severity.WARNING, "Leitlinie 2025 empfiehlt 100–120/min.", Provenance.AI, "ERC 2025"),
+                ContentFlag(
+                    Severity.WARNING,
+                    "Leitlinie 2025 empfiehlt 100–120/min.",
+                    Provenance.AI,
+                    "ERC 2025",
+                    listOf(SourceLink("https://doi.org/10.1016/j.resuscitation.2025.110771")),
+                ),
             ),
         )
     }

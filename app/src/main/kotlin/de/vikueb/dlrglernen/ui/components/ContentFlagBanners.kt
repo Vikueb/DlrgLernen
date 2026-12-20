@@ -14,7 +14,7 @@ import de.vikueb.dlrglernen.domain.model.ContentFlag.Severity
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
-/** One banner per flag, warnings first. Notes and references are untrusted plain text. */
+/** One banner per flag, warnings first. Notes and references are untrusted plain text; links show only their host. */
 @Composable
 fun ContentFlagBanners(
     flags: List<ContentFlag>,
@@ -43,5 +43,6 @@ private fun ContentFlagBanner(flag: ContentFlag) {
         Text(flag.note, style = MaterialTheme.typography.bodyMedium)
         flag.reference?.let { Text(stringResource(R.string.source_reference, it), style = MaterialTheme.typography.bodySmall) }
         if (ai) Text(stringResource(R.string.flag_ai_generated), style = MaterialTheme.typography.bodySmall)
+        flag.links.forEach { SourceLinkButton(it) }
     }
 }
