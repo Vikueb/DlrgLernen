@@ -1,6 +1,7 @@
 package de.vikueb.dlrglernen.domain.ai
 
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import de.vikueb.dlrglernen.domain.ai.ChatBlock.Code
 import de.vikueb.dlrglernen.domain.ai.ChatBlock.Deviation
 import de.vikueb.dlrglernen.domain.ai.ChatBlock.Heading
@@ -158,5 +159,38 @@ class ChatMarkdownTest {
     @Test
     fun emptyTextHasNoBlocks() {
         assertThat(parseChatMarkdown(" \n\n").blocks).isEmpty()
+    }
+
+    @Test
+    fun pathologicalInputParsesInLinearTime() {
+        val inputs =
+            listOf(
+                "[".repeat(20_000),
+                "[a](".repeat(5_000),
+                "*a ".repeat(7_000),
+                "_a ".repeat(7_000),
+                "a_".repeat(10_000),
+                "[a]".repeat(7_000) + "](x)",
+                "**a ".repeat(5_000),
+                "`".repeat(20_000),
+            )
+        // Warmed up first: this measures the algorithm, not the JIT.
+        inputs.forEach(::parseChatMarkdown)
+        for (input in inputs) {
+            val started = System.nanoTime()
+            parseChatMarkdown(input)
+            val millis = (System.nanoTime() - started) / 1_000_000
+            assertWithMessage(input.take(8)).that(millis).isLessThan(50L)
+        }
+    }
+
+    @Test
+    fun linksAndEmphasisStillWorkAfterUnclosedMarkers() {
+        val parsed = parseChatMarkdown("[x *y [Leitlinie](https://dlrg.de/a) und *z*")
+        assertThat(parsed.links.map { it.url }).containsExactly("https://dlrg.de/a")
+        assertThat((parsed.blocks.single() as ChatBlock.Paragraph).spans)
+            // Like before: the first "[" on the line opens the label.
+            .containsExactly(plain("x *y [Leitlinie und "), ChatSpan("z", italic = true))
+            .inOrder()
     }
 }
