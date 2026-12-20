@@ -14,7 +14,7 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
   `:core:security` (Keystore, Secret-Storage).
 - **DI**: Hilt. **Async**: Coroutines/Flow. **Serialisierung**: kotlinx.serialization.
 - **AI**: BYOK – jeder Nutzer hinterlegt seinen eigenen Anthropic-API-Key. Direktaufruf der Messages-API via
-  offiziellem `com.anthropic:anthropic-java` SDK. Default-Modell `claude-opus-5-5`, in Einstellungen wählbar
+  offiziellem `com.anthropic:anthropic-java` SDK. Default-Modell Sonnet (`claude-sonnet-5-5`), in Einstellungen wählbar
   (Opus 5.5 / Sonnet 5.5 / Haiku 5.5). Streaming für Chat, Structured Outputs für Kartengenerierung,
   PDFs werden als `document`-Block direkt übergeben (kein lokales PDF-Parsing nötig).
 - **Lernalgorithmus**: FSRS (aktuelle Version), rein in `:core:domain`, vollständig unit-getestet.
@@ -84,8 +84,8 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
       – umgesetzt: `AnthropicClients` (Client pro Anfrage, SDK-Logging/Telemetrie aus, 1 Retry, Timeouts),
       `AnthropicCardTutor` (Streaming über den Beta-Endpunkt, `fallbacks: "default"` für Opus/Sonnet,
       Abbruch schließt den Stream), Fehler-Mapping nach Status/`error.type`/`error_code` (nie nach Text),
-      `ApiKeyVerifier` (`GET /v1/models?limit=1`, kostet keine Tokens). Modelle: BALANCED → `claude-sonnet-5-5`,
-      THOROUGH → `claude-opus-5-5` (Default), FAST → `claude-haiku-5-5`; Mapping nur in `:core:ai`.
+      `ApiKeyVerifier` (`GET /v1/models?limit=1`, kostet keine Tokens). Modelle: BALANCED → `claude-sonnet-5-5` (Default),
+      THOROUGH → `claude-opus-5-5`, FAST → `claude-haiku-5-5`; Mapping nur in `:core:ai`.
 - [~] 4.3 Karten-Chat: Fragen zur aktuellen Karte, Streaming-Antworten, Kontext = Karte + Deck-Quelle;
       Systemprompt: Material ist Groundtruth, Abweichungen zu aktuellen Leitlinien (z. B. ERC/GRC) hervorheben
       – Nicht-UI-Teil fertig: `TutorPrompt` (Karte escaped in `<karte>`, nur Daten; `:::abweichung`-Blöcke),
@@ -101,6 +101,14 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - [ ] 5.3 Vorschau der generierten Karten (bearbeiten/verwerfen vor Speichern)
 - [ ] 5.4 Konflikt-Dialog bei bestehendem Deck: **Erweitern / Ersetzen / Updaten** (mit Diff-Zusammenfassung)
 - [ ] 5.5 Neues Deck anlegen; Deck exportieren/teilen (JSON)
+
+## Phase 5b – Weitere AI-Anbieter (optional)
+
+- [ ] 5b.1 Anbieter-Auswahl (Anthropic, OpenAI, Google Gemini): je Anbieter eigener API-Key im SecretStore
+      inkl. Formatprüfung und Verifikation, Auswahl Anbieter → Modell, Kosten-/Datenschutzhinweis je Anbieter
+- [ ] 5b.2 Adapter je Anbieter hinter dem `CardTutor`-Port (Streaming, Fehler-Mapping, Key-Prüfung, MockWebServer-Tests)
+- [ ] 5b.3 Strukturierte Ausgaben für die Kartenerzeugung (Phase 5) je Anbieter
+- [ ] 5b.4 Qualitätsabgleich (medizinische Antworten, Abweichungs-Marker) je Anbieter
 
 ## Phase 6 – Inhalte
 
