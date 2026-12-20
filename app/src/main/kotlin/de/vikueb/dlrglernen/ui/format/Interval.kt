@@ -3,8 +3,6 @@ package de.vikueb.dlrglernen.ui.format
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.DurationUnit
 
@@ -39,17 +37,22 @@ sealed interface Interval {
     }
 
     companion object {
+        private const val MINUTES_PER_HOUR = 60
+        private const val HOURS_PER_DAY = 24
         private const val DAYS_PER_MONTH = 30.0
         private const val DAYS_PER_YEAR = 365.0
         private const val TENTHS = 10
 
+        /** Classified after rounding, so 59.5 minutes are "1 Std.", not "60 min". */
         fun of(duration: Duration): Interval {
+            val minutes = duration.toDouble(DurationUnit.MINUTES).roundToInt()
+            val hours = duration.toDouble(DurationUnit.HOURS).roundToInt()
             val days = duration.toDouble(DurationUnit.DAYS)
             return when {
                 duration < 1.minutes -> LessThanMinute
-                duration < 1.hours -> Minutes(duration.toDouble(DurationUnit.MINUTES).roundToInt())
-                duration < 1.days -> Hours(duration.toDouble(DurationUnit.HOURS).roundToInt())
-                days < DAYS_PER_MONTH -> Days(days.roundToInt())
+                minutes < MINUTES_PER_HOUR -> Minutes(minutes)
+                hours < HOURS_PER_DAY -> Hours(hours)
+                days.roundToInt() < DAYS_PER_MONTH -> Days(days.roundToInt())
                 days < DAYS_PER_YEAR -> Months((days / DAYS_PER_MONTH).roundToInt())
                 else -> Years((days / DAYS_PER_YEAR * TENTHS).roundToLong())
             }
