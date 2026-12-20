@@ -44,7 +44,7 @@ kover.reports {
         // Room-generated DAO and database implementations; the queries are tested through the repositories.
         classes("*_Impl", "*_Impl$*")
         packages("hilt_aggregated_deps", "dagger.hilt.internal.*")
-        annotatedBy("androidx.compose.ui.tooling.preview.Preview", "dagger.Module")
+        annotatedBy("androidx.compose.ui.tooling.preview.Preview", "*.LightDarkPreviews", "dagger.Module")
         // Needs the Android Keystore, which Robolectric lacks; the logic on top is tested with in-memory keysets.
         classes("*.AndroidKeystoreMasterKey")
     }
