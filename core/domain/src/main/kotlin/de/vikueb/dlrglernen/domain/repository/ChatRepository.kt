@@ -26,7 +26,7 @@ interface ChatRepository {
     /**
      * Stores a question and the answer to it, both stamped with the current time. Only exchanges with an answer are
      * stored; both must contain visible text. Keeps at most [ChatLimits.MAX_STORED_MESSAGES] messages per card,
-     * removing the oldest.
+     * removing the oldest. An answer longer than [ChatLimits.MAX_ANSWER_CHARS] is cut and stored as truncated.
      */
     suspend fun appendExchange(
         deckId: DeckId,
