@@ -94,6 +94,29 @@ class StudyScreenTest {
     }
 
     @Test
+    fun revealingKeepsTheFocusOnTheSameQuestionNode() {
+        var state by mutableStateOf<StudyUiState>(studying)
+        compose.setThemed { StudyScreen(state, actions, onBack = {}) }
+        val before =
+            compose
+                .onNodeWithText("Frage qa", useUnmergedTree = true)
+                .assertIsFocused()
+                .fetchSemanticsNode()
+                .id
+
+        state = studying.copy(phase = StudyPhase.Answer)
+        compose.waitForIdle()
+
+        val after =
+            compose
+                .onNodeWithText("Frage qa", useUnmergedTree = true)
+                .assertIsFocused()
+                .fetchSemanticsNode()
+                .id
+        assertThat(after).isEqualTo(before)
+    }
+
+    @Test
     fun multipleChoiceQuestionIsAFocusedHeadingToo() {
         show(studying.copy(card = card("mc", single), phase = StudyPhase.Choosing()))
         compose.onNodeWithText("Notruf?", useUnmergedTree = true).assertIsFocused()
