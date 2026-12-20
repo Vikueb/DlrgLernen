@@ -7,8 +7,12 @@ value class ApiKey private constructor(
 ) {
     override fun toString() = "ApiKey(redacted)"
 
+    /** The last [SUFFIX_LENGTH] characters: all the UI ever shows of a stored key. */
+    val suffix: String get() = value.takeLast(SUFFIX_LENGTH)
+
     companion object {
         const val MAX_LENGTH = 256
+        const val SUFFIX_LENGTH = 4
         private const val PREFIX = "sk-ant-"
         private val PATTERN = Regex("$PREFIX[!-~]{1,${MAX_LENGTH - PREFIX.length}}")
 

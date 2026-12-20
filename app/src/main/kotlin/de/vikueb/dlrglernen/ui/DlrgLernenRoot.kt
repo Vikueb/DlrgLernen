@@ -13,6 +13,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import de.vikueb.dlrglernen.ui.navigation.ApiKeyRoute
 import de.vikueb.dlrglernen.ui.navigation.AppNavigationScaffold
 import de.vikueb.dlrglernen.ui.navigation.AppScreens
 import de.vikueb.dlrglernen.ui.navigation.CardBrowserRoute
@@ -41,12 +42,16 @@ fun DlrgLernenRoot(
                 screens.Decks(
                     onStudy = { entry.whenResumed { navController.navigate(StudyRoute(it.value)) } },
                     onBrowse = { entry.whenResumed { navController.navigate(CardBrowserRoute(it.value)) } },
+                    onOpenApiKey = { entry.whenResumed { navController.navigate(ApiKeyRoute) } },
                 )
             }
             composable<StatsRoute> { entry ->
                 screens.Stats(onGoToDecks = { entry.whenResumed { navController.navigateToTopLevel(TopLevelDestination.DECKS) } })
             }
-            composable<SettingsRoute> { screens.Settings() }
+            composable<SettingsRoute> { entry ->
+                screens.Settings(onOpenApiKey = { entry.whenResumed { navController.navigate(ApiKeyRoute) } })
+            }
+            composable<ApiKeyRoute> { entry -> screens.ApiKey(onBack = { entry.whenResumed { navController.navigateUp() } }) }
             composable<StudyRoute> { entry ->
                 screens.Study(entry.toRoute<StudyRoute>().deckId, onBack = { entry.whenResumed { navController.navigateUp() } })
             }

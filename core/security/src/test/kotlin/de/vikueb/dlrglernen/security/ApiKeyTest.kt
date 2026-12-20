@@ -33,4 +33,9 @@ class ApiKeyTest {
         assertThat("$key").doesNotContain("secret")
         assertThat(listOf(key).toString()).doesNotContain("secret")
     }
+
+    @Test
+    fun suffixIsTheLastFourCharacters() {
+        assertThat(ApiKey.parse("sk-ant-api03-xyzAB12")?.suffix).isEqualTo("AB12")
+    }
 }

@@ -1,12 +1,20 @@
 package de.vikueb.dlrglernen.ui.settings
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.ui.setThemed
 import org.junit.Rule
 import org.junit.Test
@@ -18,13 +26,86 @@ class SettingsScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private val calls = mutableListOf<String>()
+    private val actions =
+        object : SettingsActions {
+            override fun selectModel(choice: AiModelChoice) {
+                calls += "model $choice"
+            }
+
+            override fun deleteAllChats() {
+                calls += "delete all"
+            }
+        }
+
+    private fun show(
+        state: SettingsUiState = SettingsUiState(),
+        fontScale: Float = 1f,
+    ) = compose.setThemed(fontScale) { SettingsScreen("1.2.3", state, actions, onOpenApiKey = { calls += "api key" }) }
+
     @Test
     fun showsTheSectionsAsHeadingsTheVersionAndTheDisclaimer() {
-        compose.setThemed(fontScale = 2f) { SettingsScreen("1.2.3") }
-        listOf("AI-Assistent", "Darstellung", "Über die App").forEach {
+        show(fontScale = 2f)
+        listOf("AI-Assistent", "Modell", "Darstellung", "Über die App").forEach {
             compose.onNodeWithText(it).performScrollTo().assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         }
         compose.onNodeWithText("1.2.3", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("DLRG Lernen ist eine Lernhilfe", substring = true).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun apiKeyRowShowsWhetherAKeyIsStoredAndOpensTheKeyScreen() {
+        show(SettingsUiState(keySuffix = null))
+        compose.onNodeWithText("Nicht hinterlegt").assertIsDisplayed()
+        compose.onNodeWithText("API-Schlüssel").performClick()
+        assertThat(calls).containsExactly("api key")
+    }
+
+    @Test
+    fun storedKeyShowsOnlyItsSuffix() {
+        show(SettingsUiState(keySuffix = "AB12"))
+        compose.onNodeWithText("Hinterlegt · sk-ant-…AB12").assertIsDisplayed()
+    }
+
+    @Test
+    fun modelChoiceIsARadioGroupWithExactlyOneSelection() {
+        show(SettingsUiState(model = AiModelChoice.BALANCED))
+        val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        compose.onNode(radio and hasText("Ausgewogen (Sonnet)")).performScrollTo().assertIsSelected()
+        compose.onNode(radio and hasText("Gründlich (Opus)")).performScrollTo().assertIsNotSelected()
+        compose.onNode(radio and hasText("Schnell (Haiku)")).performScrollTo().assertIsNotSelected()
+        compose.onNodeWithText("Kurze Antworten, sehr schnell. Geringste Kosten.").assertExists()
+
+        compose.onNode(radio and hasText("Schnell (Haiku)")).performClick()
+        assertThat(calls).containsExactly("model FAST")
+    }
+
+    @Test
+    fun withoutChatsDeletingIsDisabled() {
+        show(SettingsUiState(chatCount = 0))
+        compose.onNodeWithText("Keine Chats gespeichert").performScrollTo()
+        compose.onNode(hasText("Alle Chats löschen")).assertIsNotEnabled()
+    }
+
+    @Test
+    fun deletingAllChatsAsksFirst() {
+        show(SettingsUiState(chatCount = 3))
+        compose.onNodeWithText("3 Karten mit Chat").performScrollTo().assertIsDisplayed()
+
+        compose.onNodeWithText("Alle Chats löschen").performClick()
+        compose.onNodeWithText("Alle Chats löschen?").assertIsDisplayed()
+        compose.onNodeWithText("Abbrechen").performClick()
+        assertThat(calls).isEmpty()
+
+        compose.onNodeWithText("Alle Chats löschen").performClick()
+        compose.onNodeWithText("Alle löschen").performClick()
+        assertThat(calls).containsExactly("delete all")
+        compose.onNodeWithText("Alle Chats gelöscht").assertIsDisplayed()
+    }
+
+    @Test
+    fun oneChatUsesTheSingular() {
+        show(SettingsUiState(chatCount = 1))
+        compose.onNodeWithText("1 Karte mit Chat").performScrollTo().assertIsDisplayed()
     }
 }

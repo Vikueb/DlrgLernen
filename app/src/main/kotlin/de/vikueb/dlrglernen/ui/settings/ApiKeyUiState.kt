@@ -1,0 +1,56 @@
+package de.vikueb.dlrglernen.ui.settings
+
+import de.vikueb.dlrglernen.domain.ai.AiError
+
+/**
+ * The API key screen. Holds only the last characters of the stored key ([keySuffix], null without one), never a key.
+ * The entry is shown without a stored key or while [replacing] it.
+ */
+data class ApiKeyUiState(
+    val keySuffix: String? = null,
+    val check: StoredKeyCheck = StoredKeyCheck.UNCHECKED,
+    val entry: KeyEntry = KeyEntry.Idle,
+    val replacing: Boolean = false,
+    val loading: Boolean = true,
+    val message: ApiKeyMessage? = null,
+) {
+    val entryVisible: Boolean get() = !loading && (keySuffix == null || replacing)
+}
+
+/** What is known about the stored key. */
+enum class StoredKeyCheck { UNCHECKED, VERIFYING, VALID, INVALID }
+
+/** The entry of a new key. */
+sealed interface KeyEntry {
+    data object Idle : KeyEntry
+
+    data object Verifying : KeyEntry
+
+    data class Failed(
+        val reason: EntryError,
+    ) : KeyEntry
+}
+
+/** Why a new key was not stored. */
+enum class EntryError {
+    REJECTED,
+    NETWORK,
+    SERVER,
+    SAVE_FAILED,
+    ;
+
+    /** The key may well be valid; it can be stored without a check, e.g. to set it up offline. */
+    val canSaveUnchecked: Boolean get() = this == NETWORK || this == SERVER
+
+    companion object {
+        fun of(error: AiError): EntryError =
+            when (error) {
+                AiError.Unauthorized, AiError.Forbidden -> REJECTED
+                AiError.Offline -> NETWORK
+                else -> SERVER
+            }
+    }
+}
+
+/** A one-off message (snackbar). */
+enum class ApiKeyMessage { DELETED, CHECK_FAILED_NETWORK, CHECK_FAILED_SERVER }

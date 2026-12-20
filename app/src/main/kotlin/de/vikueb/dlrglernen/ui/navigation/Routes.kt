@@ -11,6 +11,9 @@ data object StatsRoute
 @Serializable
 data object SettingsRoute
 
+@Serializable
+data object ApiKeyRoute
+
 /** Ids travel as plain strings and are validated again when read ([de.vikueb.dlrglernen.domain.model.DeckId]). */
 @Serializable
 data class StudyRoute(

@@ -1,0 +1,136 @@
+package de.vikueb.dlrglernen.ui.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import de.vikueb.dlrglernen.ai.ApiKeyVerifier
+import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.security.ApiKey
+import de.vikueb.dlrglernen.security.SecretStore
+import de.vikueb.dlrglernen.util.suspendRunCatching
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import timber.log.Timber
+import javax.inject.Inject
+
+/** What the API key screen can ask its view model to do. Keys only pass through; they are never kept. */
+interface ApiKeyActions {
+    /** Stores [key] only if Anthropic accepts it. */
+    fun verifyAndSave(key: ApiKey)
+
+    /** Stores [key] without a check, e.g. offline. */
+    fun saveUnchecked(key: ApiKey)
+
+    /** Checks the stored key again. */
+    fun verifyStored()
+
+    /** The entry was edited: its error no longer applies. */
+    fun entryEdited()
+
+    fun startReplacing()
+
+    fun cancelReplacing()
+
+    fun delete()
+
+    fun messageShown()
+}
+
+/**
+ * The stored key (only its suffix) and the entry of a new one. The stored key's check result is only known for this
+ * screen's lifetime.
+ */
+@HiltViewModel
+class ApiKeyViewModel
+    @Inject
+    constructor(
+        private val secretStore: SecretStore,
+        private val verifier: ApiKeyVerifier,
+    ) : ViewModel(),
+        ApiKeyActions {
+        private val reloads = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        private val local = MutableStateFlow(ApiKeyUiState())
+
+        val state: StateFlow<ApiKeyUiState> =
+            combine(secretStore.keySuffix(reloads), local) { suffix, local -> local.copy(keySuffix = suffix, loading = false) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ApiKeyUiState())
+
+        override fun verifyAndSave(key: ApiKey) {
+            if (local.value.entry == KeyEntry.Verifying) return
+            local.update { it.copy(entry = KeyEntry.Verifying) }
+            viewModelScope.launch {
+                val error = check(key)
+                if (error == null) {
+                    save(key, StoredKeyCheck.VALID)
+                } else {
+                    local.update { it.copy(entry = KeyEntry.Failed(EntryError.of(error))) }
+                }
+            }
+        }
+
+        override fun saveUnchecked(key: ApiKey) {
+            viewModelScope.launch { save(key, StoredKeyCheck.UNCHECKED) }
+        }
+
+        override fun verifyStored() {
+            if (local.value.check == StoredKeyCheck.VERIFYING) return
+            local.update { it.copy(check = StoredKeyCheck.VERIFYING) }
+            viewModelScope.launch {
+                val key = suspendRunCatching { secretStore.apiKey() }.getOrNull()
+                val error = key?.let { check(it) }
+                local.update {
+                    when {
+                        key == null -> it.copy(check = StoredKeyCheck.UNCHECKED)
+                        error == null -> it.copy(check = StoredKeyCheck.VALID)
+                        EntryError.of(error) == EntryError.REJECTED -> it.copy(check = StoredKeyCheck.INVALID)
+                        error == AiError.Offline -> it.copy(check = StoredKeyCheck.UNCHECKED, message = ApiKeyMessage.CHECK_FAILED_NETWORK)
+                        else -> it.copy(check = StoredKeyCheck.UNCHECKED, message = ApiKeyMessage.CHECK_FAILED_SERVER)
+                    }
+                }
+            }
+        }
+
+        override fun entryEdited() = local.update { if (it.entry is KeyEntry.Failed) it.copy(entry = KeyEntry.Idle) else it }
+
+        override fun startReplacing() = local.update { it.copy(replacing = true) }
+
+        override fun cancelReplacing() = local.update { it.copy(replacing = false, entry = KeyEntry.Idle) }
+
+        override fun delete() {
+            viewModelScope.launch {
+                suspendRunCatching { secretStore.clearApiKey() }
+                    .onSuccess {
+                        local.value = ApiKeyUiState(message = ApiKeyMessage.DELETED)
+                        reloads.emit(Unit)
+                    }.onFailure { Timber.e(it, "Cannot delete the API key") }
+            }
+        }
+
+        override fun messageShown() = local.update { it.copy(message = null) }
+
+        private suspend fun check(key: ApiKey): AiError? = suspendRunCatching { verifier.verify(key) }.getOrElse { AiError.Unknown }
+
+        private suspend fun save(
+            key: ApiKey,
+            check: StoredKeyCheck,
+        ) {
+            suspendRunCatching { secretStore.saveApiKey(key) }
+                .onSuccess {
+                    local.update { it.copy(check = check, entry = KeyEntry.Idle, replacing = false) }
+                    reloads.emit(Unit)
+                }.onFailure {
+                    Timber.e(it, "Cannot store the API key")
+                    local.update { it.copy(entry = KeyEntry.Failed(EntryError.SAVE_FAILED)) }
+                }
+        }
+
+        private companion object {
+            const val STOP_TIMEOUT_MILLIS = 5_000L
+        }
+    }

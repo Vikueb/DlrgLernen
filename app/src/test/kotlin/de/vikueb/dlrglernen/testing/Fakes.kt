@@ -1,10 +1,18 @@
 package de.vikueb.dlrglernen.testing
 
+import de.vikueb.dlrglernen.ai.ApiKeyVerifier
+import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.AiEvent
+import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiSettings
+import de.vikueb.dlrglernen.domain.ai.CardTutor
+import de.vikueb.dlrglernen.domain.ai.TutorRequest
 import de.vikueb.dlrglernen.domain.fsrs.ReviewResult
 import de.vikueb.dlrglernen.domain.merge.MergeResult
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardContent
 import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.DeckSummary
@@ -12,19 +20,25 @@ import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import de.vikueb.dlrglernen.domain.model.ReviewLog
 import de.vikueb.dlrglernen.domain.model.ReviewState
+import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import de.vikueb.dlrglernen.domain.session.DailyCounts
 import de.vikueb.dlrglernen.domain.session.StudyItem
+import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.security.KeyLoss
 import de.vikueb.dlrglernen.security.KeyLossSignal
+import de.vikueb.dlrglernen.security.SecretStore
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -144,4 +158,137 @@ class FakeKeyLossSignal(
     override fun acknowledge() {
         state.value = emptySet()
     }
+}
+
+/** A test API key; only fakes ever see it. */
+val TEST_KEY = checkNotNull(ApiKey.parse("sk-ant-api03-testsecretAB12"))
+
+/** Chats in memory, keyed by card; [failing] makes reads and writes fail. */
+class FakeChatRepository(
+    private val now: () -> Instant = { Instant.EPOCH },
+) : ChatRepository {
+    val chats = MutableStateFlow<Map<Pair<DeckId, CardId>, List<ChatMessage>>>(emptyMap())
+    var failing = false
+    var clearAllCalls = 0
+
+    override fun observe(
+        deckId: DeckId,
+        cardId: CardId,
+    ): Flow<List<ChatMessage>> =
+        flow {
+            check(!failing) { "database unavailable" }
+            emitAll(chats.map { it[deckId to cardId].orEmpty() })
+        }
+
+    override fun observeCardsWithChat(deckId: DeckId): Flow<Set<CardId>> =
+        chats.map { all -> all.filter { it.key.first == deckId && it.value.isNotEmpty() }.keys.mapTo(mutableSetOf()) { it.second } }
+
+    override fun observeChatCount(): Flow<Int> =
+        flow {
+            check(!failing) { "database unavailable" }
+            emitAll(chats.map { all -> all.count { it.value.isNotEmpty() } })
+        }
+
+    override suspend fun appendExchange(
+        deckId: DeckId,
+        cardId: CardId,
+        question: String,
+        answer: String,
+        answerStatus: ChatMessage.Status,
+    ) {
+        check(!failing) { "disk full" }
+        val exchange =
+            listOf(
+                ChatMessage(ChatMessage.Role.USER, question, now()),
+                ChatMessage(ChatMessage.Role.ASSISTANT, answer, now(), answerStatus),
+            )
+        chats.value += (deckId to cardId) to chats.value[deckId to cardId].orEmpty() + exchange
+    }
+
+    override suspend fun clear(
+        deckId: DeckId,
+        cardId: CardId,
+    ) {
+        chats.value -= deckId to cardId
+    }
+
+    override suspend fun clearAll() {
+        clearAllCalls++
+        chats.value = emptyMap()
+    }
+
+    fun put(
+        deckId: DeckId,
+        cardId: CardId,
+        vararg messages: ChatMessage,
+    ) {
+        chats.value += (deckId to cardId) to messages.toList()
+    }
+}
+
+class FakeSecretStore(
+    key: ApiKey? = null,
+) : SecretStore {
+    val key = MutableStateFlow(key)
+    var failing = false
+
+    override val hasApiKey: Flow<Boolean> = this.key.map { it != null }
+
+    override suspend fun apiKey(): ApiKey? {
+        check(!failing) { "keystore unavailable" }
+        return key.value
+    }
+
+    override suspend fun saveApiKey(key: ApiKey) {
+        check(!failing) { "keystore unavailable" }
+        this.key.value = key
+    }
+
+    override suspend fun clearApiKey() {
+        key.value = null
+    }
+}
+
+class FakeAiSettings(
+    choice: AiModelChoice = AiModelChoice.DEFAULT,
+) : AiSettings {
+    override val model = MutableStateFlow(choice)
+
+    override suspend fun setModel(choice: AiModelChoice) {
+        model.value = choice
+    }
+}
+
+/** Answers with [result]; while [gate] is set, the check suspends until it completes. */
+class FakeKeyVerifier(
+    var result: AiError? = null,
+) : ApiKeyVerifier {
+    val verified = mutableListOf<ApiKey>()
+    var gate: CompletableDeferred<Unit>? = null
+
+    override suspend fun verify(key: ApiKey): AiError? {
+        verified += key
+        gate?.await()
+        return result
+    }
+}
+
+/** Each question opens an answer the test sends events into; [cancelled] counts answers stopped by the caller. */
+class FakeCardTutor : CardTutor {
+    val requests = mutableListOf<TutorRequest>()
+    private var channel = Channel<AiEvent>(Channel.UNLIMITED)
+    var cancelled = 0
+
+    override fun ask(request: TutorRequest): Flow<AiEvent> {
+        requests += request
+        val events = Channel<AiEvent>(Channel.UNLIMITED).also { channel = it }
+        return events.consumeAsFlow().onCompletion { if (it != null) cancelled++ }
+    }
+
+    /** Sends [events] to the open answer; a final event ends it, as the real tutor does. */
+    fun send(vararg events: AiEvent) =
+        events.forEach {
+            channel.trySend(it)
+            if (it !is AiEvent.Delta) channel.close()
+        }
 }
