@@ -64,6 +64,22 @@ class DlrgLernenRootTest {
     }
 
     @Test
+    fun aDoubleTapNavigatesOnlyOnce() {
+        show()
+        compose.onNodeWithText("study san-a twice").performClick()
+        compose.onNodeWithText("studying san-a").assertIsDisplayed()
+
+        pressBack()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+        compose.onNodeWithText("browse san-a").performClick()
+        compose.onNodeWithText("browsing san-a").assertIsDisplayed()
+        compose.onNodeWithText("open c1 twice").performClick()
+
+        pressBack()
+        compose.onNodeWithText("browsing san-a").assertIsDisplayed()
+    }
+
+    @Test
     fun browsingLeadsToTheDetailAndBackToTheDecks() {
         show()
         compose.onNodeWithText("browse san-a").performClick()
@@ -118,6 +134,7 @@ class DlrgLernenRootTest {
         ) = Column {
             Text("decks screen")
             Button(onClick = { onStudy(DeckId("san-a")) }) { Text("study san-a") }
+            Button(onClick = { repeat(2) { onStudy(DeckId("san-a")) } }) { Text("study san-a twice") }
             Button(onClick = { onBrowse(DeckId("san-a")) }) { Text("browse san-a") }
         }
 
@@ -138,6 +155,7 @@ class DlrgLernenRootTest {
         ) = Column {
             Text("browsing $deckId")
             Button(onClick = { onOpen(CardId("c1")) }) { Text("open c1") }
+            Button(onClick = { repeat(2) { onOpen(CardId("c1")) } }) { Text("open c1 twice") }
             Button(onClick = onBack) { Text("back") }
         }
 

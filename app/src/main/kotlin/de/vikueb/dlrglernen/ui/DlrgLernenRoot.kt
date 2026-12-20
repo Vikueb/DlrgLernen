@@ -2,6 +2,8 @@ package de.vikueb.dlrglernen.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -35,26 +37,30 @@ fun DlrgLernenRoot(
         }
     AppNavigationScaffold(current, onSelect = navController::navigateToTopLevel) {
         NavHost(navController, startDestination = DecksRoute) {
-            composable<DecksRoute> {
+            composable<DecksRoute> { entry ->
                 screens.Decks(
-                    onStudy = { navController.navigate(StudyRoute(it.value)) },
-                    onBrowse = { navController.navigate(CardBrowserRoute(it.value)) },
+                    onStudy = { entry.whenResumed { navController.navigate(StudyRoute(it.value)) } },
+                    onBrowse = { entry.whenResumed { navController.navigate(CardBrowserRoute(it.value)) } },
                 )
             }
-            composable<StatsRoute> { screens.Stats(onGoToDecks = { navController.navigateToTopLevel(TopLevelDestination.DECKS) }) }
+            composable<StatsRoute> { entry ->
+                screens.Stats(onGoToDecks = { entry.whenResumed { navController.navigateToTopLevel(TopLevelDestination.DECKS) } })
+            }
             composable<SettingsRoute> { screens.Settings() }
-            composable<StudyRoute> { screens.Study(it.toRoute<StudyRoute>().deckId, onBack = { navController.navigateUp() }) }
+            composable<StudyRoute> { entry ->
+                screens.Study(entry.toRoute<StudyRoute>().deckId, onBack = { entry.whenResumed { navController.navigateUp() } })
+            }
             composable<CardBrowserRoute> { entry ->
                 val deckId = entry.toRoute<CardBrowserRoute>().deckId
                 screens.CardBrowser(
                     deckId,
-                    onOpen = { navController.navigate(CardDetailRoute(deckId, it.value)) },
-                    onBack = { navController.navigateUp() },
+                    onOpen = { entry.whenResumed { navController.navigate(CardDetailRoute(deckId, it.value)) } },
+                    onBack = { entry.whenResumed { navController.navigateUp() } },
                 )
             }
-            composable<CardDetailRoute> {
-                val route = it.toRoute<CardDetailRoute>()
-                screens.CardDetail(route.deckId, route.cardId, onBack = { navController.navigateUp() })
+            composable<CardDetailRoute> { entry ->
+                val route = entry.toRoute<CardDetailRoute>()
+                screens.CardDetail(route.deckId, route.cardId, onBack = { entry.whenResumed { navController.navigateUp() } })
             }
         }
     }
@@ -67,3 +73,8 @@ private fun NavHostController.navigateToTopLevel(destination: TopLevelDestinatio
         launchSingleTop = true
         restoreState = true
     }
+
+/** Runs [block] only while this destination is resumed: a double tap, or a tap during a transition, navigates once. */
+private fun NavBackStackEntry.whenResumed(block: () -> Unit) {
+    if (lifecycle.currentState == Lifecycle.State.RESUMED) block()
+}
