@@ -1,5 +1,6 @@
 package de.vikueb.dlrglernen.ai
 
+import com.anthropic.client.AnthropicClient
 import com.anthropic.core.http.AsyncStreamResponse
 import com.anthropic.models.beta.AnthropicBeta
 import com.anthropic.models.beta.messages.BetaContentBlockParam
@@ -14,6 +15,8 @@ import de.vikueb.dlrglernen.domain.ai.CardTutor
 import de.vikueb.dlrglernen.domain.ai.TutorRequest
 import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
 import de.vikueb.dlrglernen.security.SecretStore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.Flow
@@ -30,37 +33,47 @@ internal class AnthropicCardTutor(
 ) : CardTutor {
     override fun ask(request: TutorRequest): Flow<AiEvent> =
         callbackFlow {
-            val key = secretStore.apiKey()
-            if (key == null) {
-                send(AiEvent.Failed(AiError.MissingKey))
-                close()
-                awaitClose()
-                return@callbackFlow
+            var client: AnthropicClient? = null
+            var stream: AsyncStreamResponse<BetaRawMessageStreamEvent>? = null
+            try {
+                val key = secretStore.apiKey()
+                if (key == null) {
+                    send(AiEvent.Failed(AiError.MissingKey))
+                } else {
+                    client = clients.create(key)
+                    stream =
+                        client
+                            .async()
+                            .beta()
+                            .messages()
+                            .createStreaming(params(request))
+                    stream.subscribe(handler(this))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Keystore, client set-up and request building may fail in many ways; the port never throws.
+                send(AiEvent.Failed(e.toAiError()))
             }
-            val client = clients.create(key)
-            val answer = AnswerStream()
-            val stream =
-                client
-                    .async()
-                    .beta()
-                    .messages()
-                    .createStreaming(params(request))
-            stream.subscribe(
-                object : AsyncStreamResponse.Handler<BetaRawMessageStreamEvent> {
-                    override fun onNext(value: BetaRawMessageStreamEvent) {
-                        answer.accept(value)?.let { trySendBlocking(it) }
-                    }
-
-                    override fun onComplete(error: Optional<Throwable>) {
-                        val failure = error.map<AiEvent> { AiEvent.Failed(it.toAiError()) }
-                        trySendBlocking(failure.orElseGet { answer.finish() })
-                        close()
-                    }
-                },
-            )
+            if (stream == null) close()
             awaitClose {
-                stream.close()
-                client.close()
+                stream?.close()
+                client?.close()
+            }
+        }
+
+    private fun handler(scope: ProducerScope<AiEvent>) =
+        object : AsyncStreamResponse.Handler<BetaRawMessageStreamEvent> {
+            private val answer = AnswerStream()
+
+            override fun onNext(value: BetaRawMessageStreamEvent) {
+                answer.accept(value)?.let { scope.trySendBlocking(it) }
+            }
+
+            override fun onComplete(error: Optional<Throwable>) {
+                val failure = error.map<AiEvent> { AiEvent.Failed(it.toAiError()) }
+                scope.trySendBlocking(failure.orElseGet { answer.finish() })
+                scope.close()
             }
         }
 

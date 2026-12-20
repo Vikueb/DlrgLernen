@@ -5,6 +5,8 @@ import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiEvent
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.security.ApiKey
+import de.vikueb.dlrglernen.security.SecretStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.toList
@@ -134,7 +136,7 @@ class AnthropicCardTutorTest {
         val cases =
             listOf(
                 errorResponse(401, "authentication_error") to AiError.Unauthorized,
-                errorResponse(403, "permission_error") to AiError.Unauthorized,
+                errorResponse(403, "permission_error") to AiError.Forbidden,
                 errorResponse(402, "billing_error") to AiError.Billing,
                 errorResponse(429, "rate_limit_error", "enforced_spend_limit_reached") to AiError.Billing,
                 errorResponse(400, "invalid_request_error", "contract_spend_limit_reached") to AiError.Billing,
@@ -143,8 +145,9 @@ class AnthropicCardTutorTest {
                 errorResponse(413, "request_too_large") to AiError.RequestTooLarge,
                 errorResponse(529, "overloaded_error") to AiError.Overloaded,
                 errorResponse(500, "api_error") to AiError.Overloaded,
-                errorResponse(400, "invalid_request_error") to AiError.Unknown,
-                errorResponse(404, "not_found_error") to AiError.Unknown,
+                errorResponse(400, "invalid_request_error") to AiError.InvalidRequest,
+                errorResponse(404, "not_found_error") to AiError.ModelUnavailable,
+                errorResponse(409, "conflict_error") to AiError.Unknown,
             )
         cases.forEach { (response, error) ->
             server.enqueue(response)
@@ -185,6 +188,20 @@ class AnthropicCardTutorTest {
         val events = runIo { AnthropicCardTutor(FakeSecretStore(null), server.clients()).ask(request()).toList() }
 
         assertThat(events).containsExactly(AiEvent.Failed(AiError.MissingKey))
+        assertThat(server.requestCount).isEqualTo(0)
+    }
+
+    @Test
+    fun failuresBeforeTheRequestAreEmittedNotThrown() {
+        val brokenStore =
+            object : SecretStore by FakeSecretStore(TEST_KEY) {
+                override suspend fun apiKey(): ApiKey = throw IllegalStateException("keystore unavailable")
+            }
+        val brokenUrl = AnthropicCardTutor(FakeSecretStore(TEST_KEY), AnthropicClients(baseUrl = "not a url", maxRetries = 0))
+
+        assertThat(runIo { AnthropicCardTutor(brokenStore, server.clients()).ask(request()).toList() })
+            .containsExactly(AiEvent.Failed(AiError.Unknown))
+        assertThat(runIo { brokenUrl.ask(request()).toList() }.single()).isInstanceOf(AiEvent.Failed::class.java)
         assertThat(server.requestCount).isEqualTo(0)
     }
 
