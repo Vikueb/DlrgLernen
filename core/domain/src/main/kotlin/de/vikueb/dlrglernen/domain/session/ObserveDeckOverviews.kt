@@ -10,12 +10,16 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
-/** A deck with what can be studied in it now, today ([dueToday] includes learning steps within the learn-ahead). */
+/**
+ * A deck with what can be studied in it now, today ([dueToday] includes learning steps within the learn-ahead);
+ * [seenCount] counts the active cards that were reviewed at least once.
+ */
 data class DeckOverview(
     val summary: DeckSummary,
     val dueToday: Int,
     val newToday: Int,
     val nextDue: Instant?,
+    val seenCount: Int,
 )
 
 /**
@@ -36,8 +40,9 @@ class ObserveDeckOverviews(
             val startOfDay = now.atZone(zone).truncatedTo(ChronoUnit.DAYS).toInstant()
             summaries.map { summary ->
                 val studied = reviews.studiedSince(summary.id, startOfDay)
-                val counts = countStudyCards(schedules[summary.id].orEmpty(), now, limits, studied, learnAhead)
-                DeckOverview(summary, counts.due, counts.new, counts.nextDue)
+                val states = schedules[summary.id].orEmpty()
+                val counts = countStudyCards(states, now, limits, studied, learnAhead)
+                DeckOverview(summary, counts.due, counts.new, counts.nextDue, seenCount = states.count { it != null })
             }
         }
 }

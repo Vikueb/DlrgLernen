@@ -52,12 +52,14 @@ class ObserveDeckOverviewsTest {
                         dueToday = 0,
                         newToday = 0,
                         nextDue = null,
+                        seenCount = 0,
                     ),
                     DeckOverview(
                         DeckSummary(sanA.id, "San A", "", Deck.Origin.BUNDLED, 1, 0),
                         dueToday = 2,
                         newToday = 20,
                         nextDue = later,
+                        seenCount = 3,
                     ),
                 )
         }

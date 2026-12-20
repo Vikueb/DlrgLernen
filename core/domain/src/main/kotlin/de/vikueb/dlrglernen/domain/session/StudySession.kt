@@ -40,4 +40,11 @@ data class StudySession(
     val nextDue: Instant?,
 ) {
     val items: List<StudyItem> get() = due + newCards
+
+    /**
+     * The card to show at [now]: cards already due first, then new cards; step cards learned ahead come last, so
+     * a card just failed does not reappear before the remaining cards.
+     */
+    fun next(now: Instant): StudyItem? =
+        due.firstOrNull { checkNotNull(it.review).due <= now } ?: newCards.firstOrNull() ?: due.firstOrNull()
 }
