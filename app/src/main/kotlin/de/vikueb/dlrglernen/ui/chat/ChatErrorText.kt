@@ -1,0 +1,110 @@
+package de.vikueb.dlrglernen.ui.chat
+
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import de.vikueb.dlrglernen.R
+import de.vikueb.dlrglernen.domain.ai.AiError
+
+/** What the user can do about a failed question. */
+enum class ErrorAction {
+    NONE,
+    RETRY,
+
+    /** The API key settings. */
+    SETTINGS,
+
+    /** The model choice in the settings overview. */
+    MODEL_CHOICE,
+}
+
+/** The app's own texts for each error; server messages are never shown (untrusted, may echo the key). */
+private data class ErrorTexts(
+    @param:StringRes val title: Int,
+    @param:StringRes val body: Int,
+    val action: ErrorAction,
+)
+
+private fun AiError.texts(): ErrorTexts =
+    when (this) {
+        AiError.MissingKey -> {
+            ErrorTexts(R.string.chat_no_key_title, R.string.chat_no_key_body, ErrorAction.SETTINGS)
+        }
+
+        AiError.Unauthorized -> {
+            ErrorTexts(
+                R.string.chat_error_unauthorized_title,
+                R.string.chat_error_unauthorized_body,
+                ErrorAction.SETTINGS,
+            )
+        }
+
+        AiError.Forbidden -> {
+            ErrorTexts(R.string.chat_error_forbidden_title, R.string.chat_error_forbidden_body, ErrorAction.SETTINGS)
+        }
+
+        AiError.ModelUnavailable -> {
+            ErrorTexts(R.string.chat_error_model_title, R.string.chat_error_model_body, ErrorAction.MODEL_CHOICE)
+        }
+
+        is AiError.RateLimited -> {
+            ErrorTexts(
+                R.string.chat_error_rate_limit_title,
+                R.string.chat_error_rate_limit_body_unknown,
+                ErrorAction.RETRY,
+            )
+        }
+
+        AiError.Overloaded -> {
+            ErrorTexts(R.string.chat_error_overloaded_title, R.string.chat_error_overloaded_body, ErrorAction.RETRY)
+        }
+
+        AiError.Offline -> {
+            ErrorTexts(R.string.chat_error_offline_title, R.string.chat_error_offline_body, ErrorAction.RETRY)
+        }
+
+        AiError.Billing -> {
+            ErrorTexts(R.string.chat_error_billing_title, R.string.chat_error_billing_body, ErrorAction.NONE)
+        }
+
+        AiError.Refused -> {
+            ErrorTexts(R.string.chat_error_refusal_title, R.string.chat_error_refusal_body, ErrorAction.NONE)
+        }
+
+        AiError.EmptyAnswer -> {
+            ErrorTexts(R.string.chat_error_empty_title, R.string.chat_error_empty_body, ErrorAction.RETRY)
+        }
+
+        AiError.InvalidRequest -> {
+            ErrorTexts(R.string.chat_error_invalid_title, R.string.chat_error_invalid_body, ErrorAction.NONE)
+        }
+
+        AiError.RequestTooLarge -> {
+            ErrorTexts(R.string.chat_error_too_large_title, R.string.chat_error_too_large_body, ErrorAction.NONE)
+        }
+
+        AiError.Unknown -> {
+            ErrorTexts(R.string.chat_error_unknown_title, R.string.chat_error_unknown_body, ErrorAction.RETRY)
+        }
+    }
+
+val AiError.action: ErrorAction get() = texts().action
+
+@Composable
+fun AiError.title(): String = stringResource(texts().title)
+
+@Composable
+fun AiError.body(): String {
+    val seconds =
+        (this as? AiError.RateLimited)
+            ?.retryAfter
+            ?.seconds
+            ?.takeIf { it > 0 }
+            ?.toInt()
+    return if (seconds != null) {
+        pluralStringResource(R.plurals.chat_error_rate_limit_body, seconds, seconds)
+    } else {
+        stringResource(texts().body)
+    }
+}

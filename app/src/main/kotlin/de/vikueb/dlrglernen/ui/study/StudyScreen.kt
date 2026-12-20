@@ -10,7 +10,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -27,12 +31,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import de.vikueb.dlrglernen.R
+import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
@@ -69,13 +75,16 @@ fun StudyScreen(
     state: StudyUiState,
     actions: StudyActions,
     onBack: () -> Unit,
+    onOpenChat: (CardId) -> Unit,
 ) {
     val snackbar = remember { SnackbarHostState() }
     SaveErrorSnackbar(state, snackbar, actions)
     Scaffold(
         topBar = {
             Column {
-                BackTopAppBar(state.title.orEmpty(), onBack)
+                BackTopAppBar(state.title.orEmpty(), onBack) {
+                    if (state is Studying && state.phase.revealed) ChatAction(state.hasChat) { onOpenChat(state.card.id) }
+                }
                 if (state is Studying) SessionProgress(state)
             }
         },
@@ -119,6 +128,18 @@ private fun SaveErrorSnackbar(
     LaunchedEffect(failed) {
         val result = snackbar.showSnackbar(message, retry, duration = SnackbarDuration.Long)
         if (result == SnackbarResult.ActionPerformed) actions.rate(failed.rating) else actions.saveErrorShown()
+    }
+}
+
+/** Opens the card chat; a dot marks an existing chat. */
+@Composable
+private fun ChatAction(
+    hasChat: Boolean,
+    onClick: () -> Unit,
+) = IconButton(onClick = onClick) {
+    val description = stringResource(if (hasChat) R.string.chat_open_has_history else R.string.chat_title)
+    BadgedBox(badge = { if (hasChat) Badge() }) {
+        Icon(painterResource(R.drawable.ic_chat), contentDescription = description)
     }
 }
 

@@ -1,0 +1,64 @@
+package de.vikueb.dlrglernen.ui.chat
+
+import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.model.Card
+import de.vikueb.dlrglernen.domain.model.ChatMessage
+
+sealed interface CardChatUiState {
+    data object Loading : CardChatUiState
+
+    data object NotFound : CardChatUiState
+
+    data object LoadFailed : CardChatUiState
+
+    /**
+     * The card with its stored [messages] (oldest first). [pending] is the question being answered, or one whose
+     * answer failed or is not stored yet; [error] explains the last failure. [status] is announced to TalkBack.
+     */
+    data class Content(
+        val card: Card,
+        val messages: List<ChatMessage>,
+        val hasKey: Boolean,
+        val pending: PendingExchange? = null,
+        val error: ChatError? = null,
+        val status: ChatStatus = ChatStatus.IDLE,
+    ) : CardChatUiState {
+        val streaming: Boolean get() = pending?.state == AnswerState.STREAMING
+    }
+}
+
+/** A question and the answer so far, not (yet) stored. */
+data class PendingExchange(
+    val question: String,
+    val answer: String = "",
+    val state: AnswerState = AnswerState.STREAMING,
+)
+
+enum class AnswerState {
+    /** The answer is arriving (empty until the first text). */
+    STREAMING,
+
+    /** Complete; shown until it appears among the stored messages. */
+    DONE,
+
+    /** Complete but cut off by the output limit. */
+    TRUNCATED,
+
+    /** Stopped by the user; the text so far is stored. */
+    STOPPED,
+
+    /** Broke off with an error after some text; not stored. */
+    INCOMPLETE,
+
+    /** Failed before any text; only the question is shown. */
+    FAILED,
+}
+
+/** Why the last question failed; [retryEnabled] is false while a rate limit's wait is running. */
+data class ChatError(
+    val error: AiError,
+    val retryEnabled: Boolean = true,
+)
+
+/** What the hidden status line tells TalkBack. */
+enum class ChatStatus { IDLE, TYPING, DONE, STOPPED, FAILED }

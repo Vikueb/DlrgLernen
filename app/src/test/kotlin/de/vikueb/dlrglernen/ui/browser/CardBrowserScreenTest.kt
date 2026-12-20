@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -37,7 +38,7 @@ class CardBrowserScreenTest {
         listOf(
             CardRow(CardId("a"), "Was tun bei Atemstillstand?", multipleChoice = false, CardStatus.New, Severity.WARNING),
             CardRow(CardId("b"), "Notruf?", multipleChoice = true, CardStatus.Scheduled(Interval.Days(3)), Severity.INFO),
-            CardRow(CardId("c"), "Schocklage?", multipleChoice = false, CardStatus.Due, null),
+            CardRow(CardId("c"), "Schocklage?", multipleChoice = false, CardStatus.Due, null, hasChat = true),
         )
     private val content = Content("San A", listOf("HLW", "Schock"), CardFilter(), rows, totalCards = 3)
 
@@ -65,6 +66,13 @@ class CardBrowserScreenTest {
                 hasText("Was tun bei Atemstillstand?"),
             ).assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Wichtiger Hinweis")))
         compose.onNode(hasText("Notruf?")).assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Hinweis")))
+    }
+
+    @Test
+    fun cardsWithAChatAreMarked() {
+        show(content)
+        compose.onNode(hasText("Schocklage?") and hasContentDescription("Chat vorhanden")).assertExists()
+        compose.onNode(hasText("Notruf?") and hasContentDescription("Chat vorhanden")).assertDoesNotExist()
     }
 
     @Test

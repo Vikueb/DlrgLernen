@@ -3,6 +3,7 @@ package de.vikueb.dlrglernen.ui.browser
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.browse.CardFilter
+import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckSummary
@@ -10,6 +11,7 @@ import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import de.vikueb.dlrglernen.domain.model.ReviewState
 import de.vikueb.dlrglernen.domain.session.StudyItem
+import de.vikueb.dlrglernen.testing.FakeChatRepository
 import de.vikueb.dlrglernen.testing.FakeDeckRepository
 import de.vikueb.dlrglernen.testing.FakeReviewRepository
 import de.vikueb.dlrglernen.testing.MainDispatcherRule
@@ -39,12 +41,14 @@ class CardBrowserViewModelTest {
     private val learned = ReviewState(ReviewState.Phase.REVIEW, 3.0, 5.0, clock.now + Duration.ofDays(3), clock.now, 2, 1, 0)
     private val decks = FakeDeckRepository(DeckSummary(FakeReviewRepository.DECK_ID, "San A", "", Deck.Origin.BUNDLED, 1, 2))
     private val reviews = FakeReviewRepository(listOf(StudyItem(breathing, null), StudyItem(shock, learned)))
+    private val chats = FakeChatRepository()
 
     private fun viewModel(deckId: String = FakeReviewRepository.DECK_ID.value) =
         CardBrowserViewModel(
             deckId,
             decks,
             reviews,
+            chats,
             clock,
             main.dispatcher,
         )
@@ -63,6 +67,18 @@ class CardBrowserViewModelTest {
                         CardRow(breathing.id, "Was tun?", multipleChoice = false, CardStatus.New, ContentFlag.Severity.WARNING),
                         CardRow(shock.id, "Schock?", multipleChoice = false, CardStatus.Scheduled(Interval.Days(3)), null),
                     ).inOrder()
+            }
+        }
+
+    @Test
+    fun marksCardsWithAChat() =
+        runTest(main.dispatcher) {
+            viewModel().state.test {
+                skipItems(2)
+                chats.put(FakeReviewRepository.DECK_ID, shock.id, ChatMessage(ChatMessage.Role.USER, "Frage?", Instant.EPOCH))
+                runCurrent()
+                val rows = (expectMostRecentItem() as Content).cards
+                assertThat(rows.map { it.id to it.hasChat }).containsExactly(breathing.id to false, shock.id to true).inOrder()
             }
         }
 

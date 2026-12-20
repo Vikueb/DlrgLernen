@@ -8,11 +8,14 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import de.vikueb.dlrglernen.util.suspendRunCatching
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.Clock
@@ -25,6 +28,7 @@ class CardDetailViewModel
         @Assisted("deckId") deckId: String,
         @Assisted("cardId") cardId: String,
         reviews: ReviewRepository,
+        private val chats: ChatRepository,
         clock: Clock,
     ) : ViewModel() {
         /** Takes the route's raw ids; validated here. */
@@ -55,6 +59,17 @@ class CardDetailViewModel
                                 CardDetailUiState.LoadFailed
                             },
                         )
+                if (deck != null && card != null && mutableState.value is CardDetailUiState.Content) countChat(deck, card)
             }
         }
+
+        private suspend fun countChat(
+            deck: DeckId,
+            card: CardId,
+        ) = chats
+            .observe(deck, card)
+            .catch { Timber.e(it, "Cannot read the chat") }
+            .collect { messages ->
+                mutableState.update { (it as? CardDetailUiState.Content)?.copy(chatMessages = messages.size) ?: it }
+            }
     }

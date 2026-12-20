@@ -17,6 +17,7 @@ import de.vikueb.dlrglernen.ui.navigation.ApiKeyRoute
 import de.vikueb.dlrglernen.ui.navigation.AppNavigationScaffold
 import de.vikueb.dlrglernen.ui.navigation.AppScreens
 import de.vikueb.dlrglernen.ui.navigation.CardBrowserRoute
+import de.vikueb.dlrglernen.ui.navigation.CardChatRoute
 import de.vikueb.dlrglernen.ui.navigation.CardDetailRoute
 import de.vikueb.dlrglernen.ui.navigation.DecksRoute
 import de.vikueb.dlrglernen.ui.navigation.HiltAppScreens
@@ -53,7 +54,12 @@ fun DlrgLernenRoot(
             }
             composable<ApiKeyRoute> { entry -> screens.ApiKey(onBack = { entry.whenResumed { navController.navigateUp() } }) }
             composable<StudyRoute> { entry ->
-                screens.Study(entry.toRoute<StudyRoute>().deckId, onBack = { entry.whenResumed { navController.navigateUp() } })
+                val deckId = entry.toRoute<StudyRoute>().deckId
+                screens.Study(
+                    deckId,
+                    onBack = { entry.whenResumed { navController.navigateUp() } },
+                    onOpenChat = { entry.whenResumed { navController.navigate(CardChatRoute(deckId, it.value)) } },
+                )
             }
             composable<CardBrowserRoute> { entry ->
                 val deckId = entry.toRoute<CardBrowserRoute>().deckId
@@ -65,7 +71,22 @@ fun DlrgLernenRoot(
             }
             composable<CardDetailRoute> { entry ->
                 val route = entry.toRoute<CardDetailRoute>()
-                screens.CardDetail(route.deckId, route.cardId, onBack = { entry.whenResumed { navController.navigateUp() } })
+                screens.CardDetail(
+                    route.deckId,
+                    route.cardId,
+                    onBack = { entry.whenResumed { navController.navigateUp() } },
+                    onOpenChat = { entry.whenResumed { navController.navigate(CardChatRoute(route.deckId, route.cardId)) } },
+                )
+            }
+            composable<CardChatRoute> { entry ->
+                val route = entry.toRoute<CardChatRoute>()
+                screens.CardChat(
+                    route.deckId,
+                    route.cardId,
+                    onBack = { entry.whenResumed { navController.navigateUp() } },
+                    onOpenApiKey = { entry.whenResumed { navController.navigate(ApiKeyRoute) } },
+                    onOpenModelChoice = { entry.whenResumed { navController.navigateToTopLevel(TopLevelDestination.SETTINGS) } },
+                )
             }
         }
     }

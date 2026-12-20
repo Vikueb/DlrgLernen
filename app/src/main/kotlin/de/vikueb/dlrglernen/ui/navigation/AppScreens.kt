@@ -12,6 +12,8 @@ import de.vikueb.dlrglernen.ui.browser.CardBrowserScreen
 import de.vikueb.dlrglernen.ui.browser.CardBrowserViewModel
 import de.vikueb.dlrglernen.ui.browser.CardDetailScreen
 import de.vikueb.dlrglernen.ui.browser.CardDetailViewModel
+import de.vikueb.dlrglernen.ui.chat.CardChatScreen
+import de.vikueb.dlrglernen.ui.chat.CardChatViewModel
 import de.vikueb.dlrglernen.ui.decks.DecksScreen
 import de.vikueb.dlrglernen.ui.decks.DecksViewModel
 import de.vikueb.dlrglernen.ui.settings.ApiKeyScreen
@@ -36,6 +38,7 @@ interface AppScreens {
     fun Study(
         deckId: String,
         onBack: () -> Unit,
+        onOpenChat: (CardId) -> Unit,
     )
 
     @Composable
@@ -50,6 +53,16 @@ interface AppScreens {
         deckId: String,
         cardId: String,
         onBack: () -> Unit,
+        onOpenChat: () -> Unit,
+    )
+
+    @Composable
+    fun CardChat(
+        deckId: String,
+        cardId: String,
+        onBack: () -> Unit,
+        onOpenApiKey: () -> Unit,
+        onOpenModelChoice: () -> Unit,
     )
 
     @Composable
@@ -90,10 +103,11 @@ object HiltAppScreens : AppScreens {
     override fun Study(
         deckId: String,
         onBack: () -> Unit,
+        onOpenChat: (CardId) -> Unit,
     ) {
         val viewModel = hiltViewModel<StudyViewModel, StudyViewModel.Factory> { it.create(deckId) }
         val state by viewModel.state.collectAsStateWithLifecycle()
-        StudyScreen(state, viewModel, onBack)
+        StudyScreen(state, viewModel, onBack, onOpenChat)
     }
 
     @Composable
@@ -112,10 +126,24 @@ object HiltAppScreens : AppScreens {
         deckId: String,
         cardId: String,
         onBack: () -> Unit,
+        onOpenChat: () -> Unit,
     ) {
         val viewModel = hiltViewModel<CardDetailViewModel, CardDetailViewModel.Factory> { it.create(deckId, cardId) }
         val state by viewModel.state.collectAsStateWithLifecycle()
-        CardDetailScreen(state, onBack)
+        CardDetailScreen(state, onBack, onOpenChat)
+    }
+
+    @Composable
+    override fun CardChat(
+        deckId: String,
+        cardId: String,
+        onBack: () -> Unit,
+        onOpenApiKey: () -> Unit,
+        onOpenModelChoice: () -> Unit,
+    ) {
+        val viewModel = hiltViewModel<CardChatViewModel, CardChatViewModel.Factory> { it.create(deckId, cardId) }
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        CardChatScreen(state, viewModel.input, viewModel, onBack, onOpenApiKey, onOpenModelChoice)
     }
 
     @Composable

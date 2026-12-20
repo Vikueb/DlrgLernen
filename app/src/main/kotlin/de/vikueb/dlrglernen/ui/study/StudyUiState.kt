@@ -15,7 +15,7 @@ sealed interface StudyUiState {
     /**
      * [remaining] counts the cards still planned including this one; [intervals] is what each rating would
      * schedule. While [saving], ratings are disabled; [failedSave] is set when saving a rating failed (retry
-     * offered). [reviewed] counts ratings in this session.
+     * offered). [reviewed] counts ratings in this session. [hasChat]: the card has a stored chat.
      */
     data class Studying(
         val deckTitle: String,
@@ -26,6 +26,7 @@ sealed interface StudyUiState {
         val remaining: Int,
         val saving: Boolean = false,
         val failedSave: FailedSave? = null,
+        val hasChat: Boolean = false,
     ) : StudyUiState {
         val total: Int get() = reviewed + remaining
     }

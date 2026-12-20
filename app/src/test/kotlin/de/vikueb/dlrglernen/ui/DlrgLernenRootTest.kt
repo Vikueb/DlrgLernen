@@ -116,6 +116,42 @@ class DlrgLernenRootTest {
     }
 
     @Test
+    fun theChatOpensFullScreenFromStudyAndBackKeepsTheStudy() {
+        show()
+        compose.onNodeWithText("study san-a").performClick()
+        compose.onNodeWithText("chat c1").performClick()
+        compose.onNodeWithText("chat san-a c1").assertIsDisplayed()
+        compose.onNodeWithText("Statistik").assertDoesNotExist()
+
+        compose.onNodeWithText("key from chat").performClick()
+        compose.onNodeWithText("api key screen").assertIsDisplayed()
+        pressBack()
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("studying san-a").assertIsDisplayed()
+    }
+
+    @Test
+    fun theChatOpensFromTheCardDetail() {
+        show()
+        compose.onNodeWithText("browse san-a").performClick()
+        compose.onNodeWithText("open c1").performClick()
+        compose.onNodeWithText("chat from detail").performClick()
+        compose.onNodeWithText("chat san-a c1").assertIsDisplayed()
+        pressBack()
+        compose.onNodeWithText("detail san-a c1").assertIsDisplayed()
+    }
+
+    @Test
+    fun anUnavailableModelLeadsToTheSettingsTab() {
+        show()
+        compose.onNodeWithText("study san-a").performClick()
+        compose.onNodeWithText("chat c1").performClick()
+        compose.onNodeWithText("models from chat").performClick()
+        compose.onNodeWithText("settings screen").assertIsDisplayed()
+        compose.onNodeWithText("Einstellungen").assertIsSelected()
+    }
+
+    @Test
     fun emptyStatisticsLeadToTheDecksTab() {
         show()
         compose.onNodeWithText("Statistik").performClick()
@@ -165,9 +201,11 @@ class DlrgLernenRootTest {
         override fun Study(
             deckId: String,
             onBack: () -> Unit,
+            onOpenChat: (CardId) -> Unit,
         ) = Column {
             Text("studying $deckId")
             Button(onClick = onBack) { Text("back") }
+            Button(onClick = { onOpenChat(CardId("c1")) }) { Text("chat c1") }
         }
 
         @Composable
@@ -187,7 +225,25 @@ class DlrgLernenRootTest {
             deckId: String,
             cardId: String,
             onBack: () -> Unit,
-        ) = Text("detail $deckId $cardId")
+            onOpenChat: () -> Unit,
+        ) = Column {
+            Text("detail $deckId $cardId")
+            Button(onClick = onOpenChat) { Text("chat from detail") }
+        }
+
+        @Composable
+        override fun CardChat(
+            deckId: String,
+            cardId: String,
+            onBack: () -> Unit,
+            onOpenApiKey: () -> Unit,
+            onOpenModelChoice: () -> Unit,
+        ) = Column {
+            Text("chat $deckId $cardId")
+            Button(onClick = onBack) { Text("back") }
+            Button(onClick = onOpenApiKey) { Text("key from chat") }
+            Button(onClick = onOpenModelChoice) { Text("models from chat") }
+        }
 
         @Composable
         override fun Stats(onGoToDecks: () -> Unit) =

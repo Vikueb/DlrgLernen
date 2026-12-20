@@ -30,3 +30,9 @@ data class CardDetailRoute(
     val deckId: String,
     val cardId: String,
 )
+
+@Serializable
+data class CardChatRoute(
+    val deckId: String,
+    val cardId: String,
+)

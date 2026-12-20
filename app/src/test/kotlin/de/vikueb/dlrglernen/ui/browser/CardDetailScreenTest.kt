@@ -31,11 +31,12 @@ class CardDetailScreenTest {
     private val mc =
         card("mc", MultipleChoice("Welche?", listOf("A", "B", "C"), setOf(0, 2), explanation = "A und C stimmen."))
     private var backs = 0
+    private var chats = 0
 
     private fun show(
         state: CardDetailUiState,
         fontScale: Float = 1f,
-    ) = compose.setThemed(fontScale) { CardDetailScreen(state, onBack = { backs++ }) }
+    ) = compose.setThemed(fontScale) { CardDetailScreen(state, onBack = { backs++ }, onOpenChat = { chats++ }) }
 
     @Test
     fun questionAnswerCardShowsEverythingIncludingFlagsRightAway() {
@@ -66,6 +67,21 @@ class CardDetailScreenTest {
         compose.onNodeWithText("Nächste Wiederholung: 24.12.2026").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Wiederholungen: 4").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Vergessen: 1").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun withoutAChatTheCardCanBeAskedAbout() {
+        show(CardDetailUiState.Content(qa, LearningState.New))
+        compose.onNodeWithText("Frage zur Karte").performScrollTo().performClick()
+        assertThat(chats).isEqualTo(1)
+        compose.onNodeWithText("Chat fortsetzen").assertDoesNotExist()
+    }
+
+    @Test
+    fun anExistingChatCanBeContinued() {
+        show(CardDetailUiState.Content(qa, LearningState.New, chatMessages = 4))
+        compose.onNodeWithText("Chat fortsetzen").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("4 Nachrichten").performScrollTo().assertIsDisplayed()
     }
 
     @Test

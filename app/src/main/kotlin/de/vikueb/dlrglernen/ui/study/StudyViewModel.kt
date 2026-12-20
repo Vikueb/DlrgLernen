@@ -11,6 +11,7 @@ import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.Rating
+import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import de.vikueb.dlrglernen.domain.session.DailyLimits
@@ -25,7 +26,10 @@ import de.vikueb.dlrglernen.util.suspendRunCatching
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -45,6 +49,7 @@ class StudyViewModel
         @Assisted deckId: String,
         private val decks: DeckRepository,
         private val reviews: ReviewRepository,
+        private val chats: ChatRepository,
         private val scheduler: FsrsScheduler,
         private val clock: Clock,
     ) : ViewModel(),
@@ -68,9 +73,19 @@ class StudyViewModel
         private var reviewed = 0
         private val reviewedCards = mutableSetOf<CardId>()
         private var failedSaves = 0
+        private var cardsWithChat = emptySet<CardId>()
 
         init {
             viewModelScope.launch { load() }
+            requestedDeck?.let { deck ->
+                chats
+                    .observeCardsWithChat(deck)
+                    .onEach { cards ->
+                        cardsWithChat = cards
+                        updateStudying { it.copy(hasChat = it.card.id in cards) }
+                    }.catch { Timber.e(it, "Cannot read which cards have a chat") }
+                    .launchIn(viewModelScope)
+            }
         }
 
         override fun reveal() = updateStudying { it.copy(phase = it.phase.reveal()) }
@@ -130,6 +145,7 @@ class StudyViewModel
                         intervals = intervals(next, now),
                         reviewed = reviewed,
                         remaining = session.items.size,
+                        hasChat = next.card.id in cardsWithChat,
                     )
                 }
         }

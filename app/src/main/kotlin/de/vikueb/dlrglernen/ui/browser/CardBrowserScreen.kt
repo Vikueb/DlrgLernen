@@ -180,7 +180,24 @@ private fun CardListItem(
         val type = stringResource(if (row.multipleChoice) R.string.card_type_mc else R.string.card_type_qa)
         Text(stringResource(R.string.browser_row_supporting, type, row.status.text()))
     },
-    trailingContent = row.flag?.let { { FlagIcon(it) } },
+    trailingContent =
+        if (row.hasChat || row.flag != null) {
+            {
+                // Markers only: the whole row is the touch target.
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    if (row.hasChat) {
+                        Icon(
+                            painterResource(R.drawable.ic_chat),
+                            contentDescription = stringResource(R.string.chat_has_history),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    row.flag?.let { FlagIcon(it) }
+                }
+            }
+        } else {
+            null
+        },
     modifier = modifier.clickable(onClickLabel = stringResource(R.string.browser_open_card), role = Role.Button) { onOpen(row.id) },
 ) { Text(row.question, maxLines = 3, overflow = TextOverflow.Ellipsis) }
 
