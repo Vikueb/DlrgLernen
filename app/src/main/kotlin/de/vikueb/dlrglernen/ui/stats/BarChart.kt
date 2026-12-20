@@ -23,7 +23,8 @@ private const val BAR_SHARE = 0.6f
 
 /**
  * Vertical bars for [values] (oldest left), the maximum as y label and [labels] (null = none) below the bars. Read
- * by TalkBack as one node with [description] instead of the drawing.
+ * by TalkBack as one node with [description] instead of the drawing. A label that would overlap the previous one
+ * (large font scales) is left out.
  */
 @Composable
 fun BarChart(
@@ -32,9 +33,10 @@ fun BarChart(
     description: String,
     modifier: Modifier = Modifier,
 ) {
+    requireChartData(values, labels)
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val barColor = MaterialTheme.colorScheme.primary
+    val barColor = MaterialTheme.colorScheme.secondary
     val axisColor = MaterialTheme.colorScheme.outline
     val max = values.maxOrNull() ?: 0
     // The height grows with the font scale: labels are text.
@@ -59,8 +61,11 @@ fun BarChart(
         drawLine(axisColor, Offset(left, bottom), Offset(size.width, bottom), strokeWidth = 1.dp.toPx())
         val slot = (size.width - left) / values.size
         val barWidth = slot * BAR_SHARE
+        val centers = values.indices.map { left + slot * it + slot / 2 }
+        val labelTexts = labels.map { label -> label?.let { measurer.measure(it, labelStyle) } }
+        val labelX = labelPositions(centers, labelTexts.map { it?.size?.width?.toFloat() }, left, size.width, LABEL_GAP.toPx())
         values.forEachIndexed { index, value ->
-            val center = left + slot * index + slot / 2
+            val center = centers[index]
             if (max > 0 && value > 0) {
                 val height = (bottom - top) * value / max
                 drawRoundRect(
@@ -70,11 +75,37 @@ fun BarChart(
                     cornerRadius = CornerRadius(2.dp.toPx()),
                 )
             }
-            labels[index]?.let {
-                val text = measurer.measure(it, labelStyle)
-                val x = (center - text.size.width / 2f).coerceIn(left, size.width - text.size.width)
-                drawText(text, topLeft = Offset(x, bottom + LABEL_GAP.toPx()))
-            }
+            val text = labelTexts[index]
+            val x = labelX[index]
+            if (text != null && x != null) drawText(text, topLeft = Offset(x, bottom + LABEL_GAP.toPx()))
         }
+    }
+}
+
+internal fun requireChartData(
+    values: List<Int>,
+    labels: List<String?>,
+) {
+    require(values.isNotEmpty()) { "a chart needs values" }
+    require(labels.size == values.size) { "one label slot per value" }
+}
+
+/**
+ * The left edge of each label: centered under its bar at [centers], kept within [left]..[right], or null if there
+ * is no label ([widths] null) or it would come closer than [gap] to the previous label shown.
+ */
+internal fun labelPositions(
+    centers: List<Float>,
+    widths: List<Float?>,
+    left: Float,
+    right: Float,
+    gap: Float,
+): List<Float?> {
+    var previousEnd = Float.NEGATIVE_INFINITY
+    return centers.zip(widths) { center, width ->
+        width
+            ?.let { (center - it / 2).coerceIn(left, maxOf(left, right - it)) }
+            ?.takeIf { it >= previousEnd + gap }
+            ?.also { previousEnd = it + width }
     }
 }
