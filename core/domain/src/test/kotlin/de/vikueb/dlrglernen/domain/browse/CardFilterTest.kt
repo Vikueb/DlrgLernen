@@ -40,6 +40,25 @@ class CardFilterTest {
     }
 
     @Test
+    fun queryAndCardTextAreNormalizedLikeCardKeys() {
+        val hws = card(QuestionAnswer("Wann HWS-Immobili\u00ADsation?", "Bei Verdacht auf Wirbels\u00E4ulenverletzung"))
+        assertThat(CardFilter("hws immobilisation").matches(hws)).isTrue()
+        assertThat(CardFilter("HWS-Immobilisation").matches(hws)).isTrue()
+        assertThat(CardFilter("wirbelsa\u0308ule").matches(hws)).isTrue()
+        assertThat(CardFilter("ﬁ").matches(card(QuestionAnswer("Was tun?", "fixieren")))).isTrue()
+        assertThat(CardFilter("immobilisation bei").matches(hws)).isFalse()
+        assertThat(CardFilter(" - ").isActive).isFalse()
+    }
+
+    @Test
+    fun searchableCardMatchesLikeTheCard() {
+        val indexed = SearchableCard(card(tags = listOf("Atmung")))
+        assertThat(CardFilter("atmung").matches(indexed)).isTrue()
+        assertThat(CardFilter("xyz").matches(indexed)).isFalse()
+        assertThat(indexed.card).isEqualTo(card(tags = listOf("Atmung")))
+    }
+
+    @Test
     fun queryIsLocaleIndependent() {
         // A Turkish default locale would lower-case "I" to a dotless ı.
         val default = Locale.getDefault()
