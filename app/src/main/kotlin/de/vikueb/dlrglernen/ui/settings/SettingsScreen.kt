@@ -22,6 +22,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +55,14 @@ fun SettingsScreen(
     onOpenApiKey: () -> Unit,
 ) {
     val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    state.notice?.let { notice ->
+        val text = stringResource(if (notice == SettingsNotice.CHATS_DELETED) R.string.chats_deleted_all else R.string.chats_delete_failed)
+        LaunchedEffect(notice) {
+            scope.launch { snackbar.showSnackbar(text) }
+            actions.noticeShown()
+        }
+    }
     TopLevelScaffold(stringResource(R.string.nav_settings), snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         Column(
             Modifier
@@ -65,7 +74,7 @@ fun SettingsScreen(
             Section(R.string.settings_section_ai)
             ApiKeyItem(state.keySuffix, onOpenApiKey)
             ModelChoice(state.model, actions::selectModel)
-            DeleteAllChatsItem(state.chatCount, snackbar, actions::deleteAllChats)
+            DeleteAllChatsItem(state.chatCount, actions::deleteAllChats)
             Section(R.string.settings_section_appearance)
             Item(stringResource(R.string.settings_theme), stringResource(R.string.settings_theme_system))
             Section(R.string.settings_section_about)
@@ -133,12 +142,9 @@ private fun ModelChoice(
 @Composable
 private fun DeleteAllChatsItem(
     chatCount: Int,
-    snackbar: SnackbarHostState,
     onDelete: () -> Unit,
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val deleted = stringResource(R.string.chats_deleted_all)
     val enabled = chatCount > 0
     val disabled = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
     ListItem(
@@ -168,10 +174,7 @@ private fun DeleteAllChatsItem(
             title = stringResource(R.string.chats_delete_all_title),
             body = stringResource(R.string.chats_delete_all_body),
             confirm = stringResource(R.string.chats_delete_all_confirm),
-            onConfirm = {
-                onDelete()
-                scope.launch { snackbar.showSnackbar(deleted) }
-            },
+            onConfirm = onDelete,
             onDismiss = { confirming = false },
         )
     }

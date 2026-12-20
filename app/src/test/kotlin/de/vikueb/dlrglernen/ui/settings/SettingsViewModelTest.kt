@@ -70,10 +70,28 @@ class SettingsViewModelTest {
             val viewModel = viewModel()
             viewModel.state.test {
                 viewModel.deleteAllChats()
-                assertThat(expectMostRecentItem().chatCount).isEqualTo(0)
+                val deleted = expectMostRecentItem()
+                assertThat(deleted.chatCount).isEqualTo(0)
+                assertThat(deleted.notice).isEqualTo(SettingsNotice.CHATS_DELETED)
+                viewModel.noticeShown()
+                assertThat(awaitItem().notice).isNull()
             }
             assertThat(chats.clearAllCalls).isEqualTo(1)
             assertThat(secrets.key.value).isEqualTo(TEST_KEY)
+        }
+
+    @Test
+    fun aFailedDeleteIsReported() =
+        runTest {
+            chats.put(DeckId("san-a"), CardId("a"), message())
+            chats.failingClear = true
+            val viewModel = viewModel()
+            viewModel.state.test {
+                viewModel.deleteAllChats()
+                val failed = expectMostRecentItem()
+                assertThat(failed.notice).isEqualTo(SettingsNotice.DELETE_FAILED)
+                assertThat(failed.chatCount).isEqualTo(1)
+            }
         }
 
     @Test

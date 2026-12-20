@@ -36,6 +36,10 @@ class SettingsScreenTest {
             override fun deleteAllChats() {
                 calls += "delete all"
             }
+
+            override fun noticeShown() {
+                calls += "notice shown"
+            }
         }
 
     private fun show(
@@ -100,7 +104,21 @@ class SettingsScreenTest {
         compose.onNodeWithText("Alle Chats löschen").performClick()
         compose.onNodeWithText("Alle löschen").performClick()
         assertThat(calls).containsExactly("delete all")
+        // Reported only once the view model says it is done.
+        compose.onNodeWithText("Alle Chats gelöscht").assertDoesNotExist()
+    }
+
+    @Test
+    fun deletingIsReportedOnceDone() {
+        show(SettingsUiState(notice = SettingsNotice.CHATS_DELETED))
         compose.onNodeWithText("Alle Chats gelöscht").assertIsDisplayed()
+        assertThat(calls).containsExactly("notice shown")
+    }
+
+    @Test
+    fun aFailedDeleteIsReported() {
+        show(SettingsUiState(chatCount = 2, notice = SettingsNotice.DELETE_FAILED))
+        compose.onNodeWithText("Chats konnten nicht gelöscht werden.").assertIsDisplayed()
     }
 
     @Test
