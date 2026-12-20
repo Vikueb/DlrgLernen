@@ -32,24 +32,27 @@ sealed interface CardBrowserUiState {
     ) : CardBrowserUiState
 }
 
-/** A card as listed: its question, type, learning status and the most severe content flag. */
+/** A card as listed: its question, type, learning status, the most severe content flag and whether it has a chat. */
 data class CardRow(
     val id: CardId,
     val question: String,
     val multipleChoice: Boolean,
     val status: CardStatus,
     val flag: ContentFlag.Severity?,
+    val hasChat: Boolean = false,
 ) {
     companion object {
         fun of(
             item: StudyItem,
             now: Instant,
+            hasChat: Boolean = false,
         ) = CardRow(
             id = item.card.id,
             question = item.card.question,
             multipleChoice = item.card.content is MultipleChoice,
             status = CardStatus.of(item.review, now),
             flag = item.card.contentFlags.maxOfOrNull { it.severity },
+            hasChat = hasChat,
         )
     }
 }

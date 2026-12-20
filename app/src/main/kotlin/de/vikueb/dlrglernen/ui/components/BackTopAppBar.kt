@@ -1,6 +1,7 @@
 package de.vikueb.dlrglernen.ui.components
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -13,13 +14,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import de.vikueb.dlrglernen.R
 
-/** The top bar of a full-screen destination: one-line title, an optional one-line [subtitle] and a back arrow. */
+/**
+ * The top bar of a full-screen destination: one-line title, an optional one-line [subtitle], a back arrow and
+ * optional [actions].
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BackTopAppBar(
     title: String,
     onBack: () -> Unit,
     subtitle: String? = null,
+    actions: @Composable RowScope.() -> Unit = {},
 ) = TopAppBar(
     title = {
         Column {
@@ -40,4 +45,5 @@ fun BackTopAppBar(
             Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.navigate_back))
         }
     },
+    actions = actions,
 )

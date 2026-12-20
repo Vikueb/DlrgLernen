@@ -55,11 +55,12 @@ class StudyScreenTest {
 
     private val actions = RecordingActions()
     private var backs = 0
+    private val chats = mutableListOf<String>()
 
     private fun show(
         state: StudyUiState,
         fontScale: Float = 1f,
-    ) = compose.setThemed(fontScale) { StudyScreen(state, actions, onBack = { backs++ }) }
+    ) = compose.setThemed(fontScale) { StudyScreen(state, actions, onBack = { backs++ }, onOpenChat = { chats += it.value }) }
 
     @Test
     fun questionHidesTheAnswerAndOffersToShowIt() {
@@ -96,7 +97,7 @@ class StudyScreenTest {
     @Test
     fun revealingKeepsTheFocusOnTheSameQuestionNode() {
         var state by mutableStateOf<StudyUiState>(studying)
-        compose.setThemed { StudyScreen(state, actions, onBack = {}) }
+        compose.setThemed { StudyScreen(state, actions, onBack = {}, onOpenChat = {}) }
         val before =
             compose
                 .onNodeWithText("Frage qa", useUnmergedTree = true)
@@ -126,7 +127,7 @@ class StudyScreenTest {
     fun theNextCardStartsUnturnedAtTheTop() {
         val long = card("long", QuestionAnswer("Lange Frage", List(80) { "Zeile $it" }.joinToString("\n")))
         var state by mutableStateOf<StudyUiState>(studying.copy(card = long, phase = StudyPhase.Answer))
-        compose.setThemed { StudyScreen(state, actions, onBack = {}) }
+        compose.setThemed { StudyScreen(state, actions, onBack = {}, onOpenChat = {}) }
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Zeile 79", substring = true))
         assertThat(scrollPosition()).isGreaterThan(0f)
 
@@ -164,9 +165,25 @@ class StudyScreenTest {
     }
 
     @Test
-    fun noChatActionInPhaseThree() {
-        show(studying.copy(phase = StudyPhase.Answer))
+    fun theChatOpensOnlyOnceTheSolutionIsShown() {
+        var state by mutableStateOf<StudyUiState>(studying)
+        compose.setThemed { StudyScreen(state, actions, onBack = {}, onOpenChat = { chats += it.value }) }
         compose.onNodeWithContentDescription("Frage zur Karte").assertDoesNotExist()
+
+        compose.runOnIdle { state = studying.copy(phase = StudyPhase.Answer) }
+        compose.onNodeWithContentDescription("Frage zur Karte").performClick()
+        assertThat(chats).containsExactly("qa")
+
+        compose.runOnIdle { state = studying.copy(card = card("mc", single), phase = StudyPhase.Choosing()) }
+        compose.onNodeWithContentDescription("Frage zur Karte").assertDoesNotExist()
+        compose.runOnIdle { state = studying.copy(card = card("mc", single), phase = StudyPhase.Checked(setOf(1))) }
+        compose.onNodeWithContentDescription("Frage zur Karte").assertExists()
+    }
+
+    @Test
+    fun anExistingChatIsMarked() {
+        show(studying.copy(phase = StudyPhase.Answer, hasChat = true))
+        compose.onNodeWithContentDescription("Frage zur Karte, Chat vorhanden").assertExists()
     }
 
     @Test

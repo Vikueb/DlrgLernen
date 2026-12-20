@@ -1,0 +1,337 @@
+package de.vikueb.dlrglernen.ui.chat
+
+import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.AiEvent
+import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.ChatLimits
+import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.ChatMessage
+import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
+import de.vikueb.dlrglernen.domain.model.ChatMessage.Status
+import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckSummary
+import de.vikueb.dlrglernen.domain.session.StudyItem
+import de.vikueb.dlrglernen.testing.FakeAiSettings
+import de.vikueb.dlrglernen.testing.FakeCardTutor
+import de.vikueb.dlrglernen.testing.FakeChatRepository
+import de.vikueb.dlrglernen.testing.FakeDeckRepository
+import de.vikueb.dlrglernen.testing.FakeReviewRepository
+import de.vikueb.dlrglernen.testing.FakeSecretStore
+import de.vikueb.dlrglernen.testing.MainDispatcherRule
+import de.vikueb.dlrglernen.testing.TEST_KEY
+import de.vikueb.dlrglernen.testing.card
+import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import java.time.Duration
+import java.time.Instant
+
+// runCurrent/advanceTimeBy are still experimental; they drive the answer stream and its 50 ms rendering throttle.
+@OptIn(ExperimentalCoroutinesApi::class)
+class CardChatViewModelTest {
+    @get:Rule
+    val main = MainDispatcherRule()
+
+    private val deck = FakeReviewRepository.DECK_ID
+    private val cardA = card("a")
+    private val decks = FakeDeckRepository(DeckSummary(deck, "San A", "", Deck.Origin.BUNDLED, 1, 1))
+    private val reviews = FakeReviewRepository(listOf(StudyItem(cardA, null)))
+    private val chats = FakeChatRepository()
+    private val tutor = FakeCardTutor()
+    private val settings = FakeAiSettings(AiModelChoice.FAST)
+    private val secrets = FakeSecretStore(TEST_KEY)
+    private val appJob = Job()
+
+    private fun TestScope.viewModel(cardId: String = "a") =
+        CardChatViewModel(deck.value, cardId, decks, reviews, chats, tutor, settings, secrets, CoroutineScope(appJob + main.dispatcher))
+            .also { viewModel -> backgroundScope.launch(main.dispatcher) { viewModel.state.collect {} } }
+
+    private val CardChatViewModel.content get() = state.value as Content
+
+    private fun stored() = chats.chats.value[deck to CardId("a")].orEmpty()
+
+    @Test
+    fun loadsTheCardItsChatAndWhetherAKeyExists() =
+        runTest {
+            chats.put(
+                deck,
+                CardId("a"),
+                ChatMessage(Role.USER, "Frage?", Instant.EPOCH),
+                ChatMessage(Role.ASSISTANT, "Antwort", Instant.EPOCH),
+            )
+            val content = viewModel().content
+
+            assertThat(content.card).isEqualTo(cardA)
+            assertThat(content.messages.map { it.text }).containsExactly("Frage?", "Antwort").inOrder()
+            assertThat(content.hasKey).isTrue()
+            assertThat(content.pending).isNull()
+        }
+
+    @Test
+    fun unknownOrInvalidCardsAreNotFound() =
+        runTest {
+            assertThat(viewModel("zzz").state.value).isEqualTo(CardChatUiState.NotFound)
+            assertThat(viewModel("a b").state.value).isEqualTo(CardChatUiState.NotFound)
+        }
+
+    @Test
+    fun aFailingDatabaseCanBeRetried() =
+        runTest {
+            reviews.failLoading = true
+            val viewModel = viewModel()
+            assertThat(viewModel.state.value).isEqualTo(CardChatUiState.LoadFailed)
+
+            reviews.failLoading = false
+            viewModel.retryLoading()
+            assertThat(viewModel.state.value).isInstanceOf(Content::class.java)
+        }
+
+    @Test
+    fun withoutAKeyNothingIsSent() =
+        runTest {
+            secrets.key.value = null
+            val viewModel = viewModel()
+            assertThat(viewModel.content.hasKey).isFalse()
+
+            viewModel.send("Warum?")
+            assertThat(tutor.requests).isEmpty()
+        }
+
+    @Test
+    fun sendingAsksTheTutorWithCardDeckHistoryAndModel() =
+        runTest {
+            chats.put(deck, CardId("a"), ChatMessage(Role.USER, "Alt?", Instant.EPOCH), ChatMessage(Role.ASSISTANT, "Alt.", Instant.EPOCH))
+            val viewModel = viewModel()
+            viewModel.editInput("  Warum ist das so?  ")
+            viewModel.sendInput()
+
+            val request = tutor.requests.single()
+            assertThat(request.question).isEqualTo("Warum ist das so?")
+            assertThat(request.card).isEqualTo(cardA)
+            assertThat(request.deckTitle).isEqualTo("San A")
+            assertThat(request.history.map { it.text }).containsExactly("Alt?", "Alt.").inOrder()
+            assertThat(request.model).isEqualTo(AiModelChoice.FAST)
+            assertThat(viewModel.input).isEmpty()
+            assertThat(viewModel.content.pending).isEqualTo(PendingExchange("Warum ist das so?"))
+            assertThat(viewModel.content.status).isEqualTo(ChatStatus.TYPING)
+        }
+
+    @Test
+    fun blankQuestionsAreNotSentAndLongOnesAreCut() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.editInput(" \n ")
+            viewModel.sendInput()
+            assertThat(tutor.requests).isEmpty()
+
+            viewModel.editInput("x".repeat(1200))
+            assertThat(viewModel.input).hasLength(ChatLimits.MAX_QUESTION_CHARS)
+        }
+
+    @Test
+    fun deltasAreShownAtMostEvery50Milliseconds() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            tutor.send(AiEvent.Delta("Weil "))
+            tutor.send(AiEvent.Delta("es "))
+            assertThat(viewModel.content.pending?.answer).isEmpty()
+
+            advanceTimeBy(51)
+            assertThat(viewModel.content.pending?.answer).isEqualTo("Weil es ")
+            tutor.send(AiEvent.Delta("so ist."))
+            assertThat(viewModel.content.pending?.answer).isEqualTo("Weil es ")
+            advanceTimeBy(51)
+            assertThat(viewModel.content.pending?.answer).isEqualTo("Weil es so ist.")
+        }
+
+    @Test
+    fun aCompletedAnswerIsStoredOnce() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            tutor.send(AiEvent.Delta("Weil."), AiEvent.Completed("Weil.", truncated = false))
+            runCurrent()
+
+            assertThat(stored().map { Triple(it.role, it.text, it.status) })
+                .containsExactly(Triple(Role.USER, "Warum?", Status.COMPLETE), Triple(Role.ASSISTANT, "Weil.", Status.COMPLETE))
+                .inOrder()
+            assertThat(viewModel.content.pending).isNull()
+            assertThat(viewModel.content.messages).hasSize(2)
+            assertThat(viewModel.content.status).isEqualTo(ChatStatus.DONE)
+        }
+
+    @Test
+    fun aTruncatedAnswerIsStoredAsTruncated() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            tutor.send(AiEvent.Completed("Weil", truncated = true))
+            runCurrent()
+
+            assertThat(stored().last().status).isEqualTo(Status.TRUNCATED)
+        }
+
+    @Test
+    fun stoppingKeepsAndStoresTheTextSoFar() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            tutor.send(AiEvent.Delta("Weil"))
+            viewModel.stop()
+            runCurrent()
+
+            assertThat(tutor.cancelled).isEqualTo(1)
+            assertThat(stored().last().let { it.text to it.status }).isEqualTo("Weil" to Status.STOPPED)
+            assertThat(viewModel.content.status).isEqualTo(ChatStatus.STOPPED)
+        }
+
+    @Test
+    fun stoppingBeforeAnyTextStoresNothingAndReturnsTheQuestion() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            viewModel.stop()
+            runCurrent()
+
+            assertThat(stored()).isEmpty()
+            assertThat(viewModel.content.pending).isNull()
+            assertThat(viewModel.input).isEqualTo("Warum?")
+        }
+
+    @Test
+    fun aRefusalDiscardsThePartialTextAndReturnsTheQuestion() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            tutor.send(AiEvent.Delta("Teil"), AiEvent.Failed(AiError.Refused))
+            runCurrent()
+
+            assertThat(stored()).isEmpty()
+            assertThat(viewModel.content.pending).isNull()
+            assertThat(viewModel.content.error).isEqualTo(ChatError(AiError.Refused))
+            assertThat(viewModel.input).isEqualTo("Warum?")
+        }
+
+    @Test
+    fun aFailureMidStreamKeepsThePartialTextUnstoredAndCanBeRetried() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            tutor.send(AiEvent.Delta("Teil"), AiEvent.Failed(AiError.Offline))
+            runCurrent()
+
+            assertThat(stored()).isEmpty()
+            assertThat(viewModel.content.pending).isEqualTo(PendingExchange("Warum?", "Teil", AnswerState.INCOMPLETE))
+            assertThat(viewModel.content.error).isEqualTo(ChatError(AiError.Offline))
+            assertThat(viewModel.content.status).isEqualTo(ChatStatus.FAILED)
+
+            viewModel.retry()
+            assertThat(tutor.requests.map { it.question }).containsExactly("Warum?", "Warum?")
+            assertThat(viewModel.content.pending).isEqualTo(PendingExchange("Warum?"))
+            assertThat(viewModel.content.error).isNull()
+        }
+
+    @Test
+    fun aFailureBeforeAnyTextKeepsTheQuestion() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            tutor.send(AiEvent.Failed(AiError.Unauthorized))
+            runCurrent()
+
+            assertThat(viewModel.content.pending).isEqualTo(PendingExchange("Warum?", "", AnswerState.FAILED))
+        }
+
+    @Test
+    fun aBlankCompletedAnswerCountsAsEmpty() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            tutor.send(AiEvent.Completed(" ", truncated = false))
+            runCurrent()
+
+            assertThat(stored()).isEmpty()
+            assertThat(viewModel.content.error).isEqualTo(ChatError(AiError.EmptyAnswer))
+        }
+
+    @Test
+    fun rateLimitsDisableRetryUntilTheWaitIsOver() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            tutor.send(AiEvent.Failed(AiError.RateLimited(Duration.ofSeconds(3))))
+            runCurrent()
+            assertThat(viewModel.content.error?.retryEnabled).isFalse()
+
+            viewModel.retry()
+            assertThat(tutor.requests).hasSize(1)
+            advanceTimeBy(3_001)
+            assertThat(viewModel.content.error?.retryEnabled).isTrue()
+        }
+
+    @Test
+    fun aRateLimitWithoutAWaitAllowsRetryAtOnce() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            tutor.send(AiEvent.Failed(AiError.RateLimited(null)))
+            runCurrent()
+
+            assertThat(viewModel.content.error?.retryEnabled).isTrue()
+        }
+
+    @Test
+    fun onlyOneQuestionAtATime() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Eins?")
+            viewModel.send("Zwei?")
+
+            assertThat(tutor.requests.map { it.question }).containsExactly("Eins?")
+        }
+
+    @Test
+    fun clearingTheHistoryDeletesTheCardsChat() =
+        runTest {
+            chats.put(deck, CardId("a"), ChatMessage(Role.USER, "Frage?", Instant.EPOCH), ChatMessage(Role.ASSISTANT, "A", Instant.EPOCH))
+            val viewModel = viewModel()
+            viewModel.clearHistory()
+
+            assertThat(viewModel.content.messages).isEmpty()
+        }
+
+    @Test
+    fun aFailedStoreKeepsTheAnswerVisible() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            chats.failing = true
+            tutor.send(AiEvent.Completed("Weil.", truncated = false))
+            runCurrent()
+
+            assertThat(viewModel.state.value).isInstanceOf(Content::class.java)
+        }
+
+    @Test
+    fun leavingWhileStreamingStoresTheTextSoFar() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            tutor.send(AiEvent.Delta("Weil"))
+            viewModel.leave()
+            runCurrent()
+
+            assertThat(tutor.cancelled).isEqualTo(1)
+            assertThat(stored().last().let { it.text to it.status }).isEqualTo("Weil" to Status.STOPPED)
+        }
+}

@@ -13,7 +13,9 @@ import de.vikueb.dlrglernen.di.DefaultDispatcher
 import de.vikueb.dlrglernen.domain.browse.CardFilter
 import de.vikueb.dlrglernen.domain.browse.SearchableCard
 import de.vikueb.dlrglernen.domain.browse.tagsOf
+import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import de.vikueb.dlrglernen.domain.session.StudyItem
@@ -24,14 +26,17 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import timber.log.Timber
 import java.time.Clock
 
 /** What the card browser can ask its view model to do. */
@@ -61,6 +66,7 @@ class CardBrowserViewModel
         @Assisted deckId: String,
         private val decks: DeckRepository,
         private val reviews: ReviewRepository,
+        chats: ChatRepository,
         private val clock: Clock,
         @param:DefaultDispatcher private val computation: CoroutineDispatcher,
     ) : ViewModel(),
@@ -87,9 +93,16 @@ class CardBrowserViewModel
         private val deck = flow { emit(load()) }
         private val retries = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
+        /** Only a marker: without it the list still works. */
+        private val cardsWithChat =
+            (this.deckId?.let(chats::observeCardsWithChat) ?: flowOf(emptySet())).catch {
+                Timber.e(it, "Cannot read which cards have a chat")
+                emit(emptySet())
+            }
+
         val state: StateFlow<CardBrowserUiState> =
-            combine(deck, chips, settledQuery) { deck, chips, query ->
-                deck?.let { content(it, chips.copy(query = query)) } ?: CardBrowserUiState.NotFound
+            combine(deck, chips, settledQuery, cardsWithChat) { deck, chips, query, withChat ->
+                deck?.let { content(it, chips.copy(query = query), withChat) } ?: CardBrowserUiState.NotFound
             }.flowOn(computation)
                 .retryOnRefresh(retries, CardBrowserUiState.LoadFailed, CardBrowserUiState.Loading, "Cannot load the cards")
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), CardBrowserUiState.Loading)
@@ -121,13 +134,14 @@ class CardBrowserViewModel
         private fun content(
             deck: LoadedDeck,
             filter: CardFilter,
+            withChat: Set<CardId>,
         ): CardBrowserUiState.Content {
             val now = clock.instant()
             return CardBrowserUiState.Content(
                 deckTitle = deck.title,
                 tags = deck.tags,
                 filter = filter,
-                cards = deck.items.filter { filter.matches(it.second) }.map { CardRow.of(it.first, now) },
+                cards = deck.items.filter { filter.matches(it.second) }.map { CardRow.of(it.first, now, it.first.card.id in withChat) },
                 totalCards = deck.items.size,
             )
         }

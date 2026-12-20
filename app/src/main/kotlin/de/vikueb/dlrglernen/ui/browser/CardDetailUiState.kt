@@ -12,9 +12,11 @@ sealed interface CardDetailUiState {
 
     data object LoadFailed : CardDetailUiState
 
+    /** [chatMessages] counts the stored messages of the card's chat. */
     data class Content(
         val card: Card,
         val learning: LearningState,
+        val chatMessages: Int = 0,
     ) : CardDetailUiState
 }
 

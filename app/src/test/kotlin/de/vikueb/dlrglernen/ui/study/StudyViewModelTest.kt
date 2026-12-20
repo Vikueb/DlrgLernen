@@ -2,12 +2,15 @@ package de.vikueb.dlrglernen.ui.study
 
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.fsrs.FsrsScheduler
+import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.DeckSummary
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.Rating
 import de.vikueb.dlrglernen.domain.session.StudyItem
+import de.vikueb.dlrglernen.testing.FakeChatRepository
 import de.vikueb.dlrglernen.testing.FakeDeckRepository
 import de.vikueb.dlrglernen.testing.FakeReviewRepository
 import de.vikueb.dlrglernen.testing.FakeReviewRepository.Companion.DECK_ID
@@ -33,7 +36,9 @@ class StudyViewModelTest {
 
     private fun viewModel(deckId: DeckId = DECK_ID) = viewModel(deckId.value)
 
-    private fun viewModel(rawDeckId: String) = StudyViewModel(rawDeckId, decks, reviews, FsrsScheduler(), clock)
+    private val chats = FakeChatRepository()
+
+    private fun viewModel(rawDeckId: String) = StudyViewModel(rawDeckId, decks, reviews, chats, FsrsScheduler(), clock)
 
     private val StudyViewModel.studying get() = state.value as Studying
 
@@ -48,6 +53,20 @@ class StudyViewModelTest {
         assertThat(studying.remaining).isEqualTo(2)
         assertThat(studying.intervals[Rating.AGAIN]).isEqualTo(Interval.Minutes(1))
         assertThat(studying.intervals[Rating.EASY]).isInstanceOf(Interval.Days::class.java)
+    }
+
+    @Test
+    fun marksCardsThatHaveAChat() {
+        val viewModel = viewModel()
+        assertThat(viewModel.studying.hasChat).isFalse()
+
+        chats.put(DECK_ID, CardId("a"), ChatMessage(ChatMessage.Role.USER, "Frage?", Instant.EPOCH))
+        assertThat(viewModel.studying.hasChat).isTrue()
+
+        viewModel.reveal()
+        viewModel.rate(Rating.EASY)
+        assertThat(viewModel.studying.card.id.value).isEqualTo("b")
+        assertThat(viewModel.studying.hasChat).isFalse()
     }
 
     @Test

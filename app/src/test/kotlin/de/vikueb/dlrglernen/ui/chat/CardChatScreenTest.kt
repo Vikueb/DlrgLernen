@@ -1,0 +1,388 @@
+package de.vikueb.dlrglernen.ui.chat
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.font.FontWeight
+import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.ChatLimits
+import de.vikueb.dlrglernen.domain.model.ChatMessage
+import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
+import de.vikueb.dlrglernen.domain.model.MultipleChoice
+import de.vikueb.dlrglernen.testing.card
+import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
+import de.vikueb.dlrglernen.ui.setThemed
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.time.Duration
+import java.time.Instant
+
+@RunWith(RobolectricTestRunner::class)
+class CardChatScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val qa = card("a").copy(sourceReference = "Teilnehmerunterlage S. 12")
+    private val empty = Content(qa, emptyList(), hasKey = true)
+    private val history =
+        listOf(
+            ChatMessage(Role.USER, "Warum 30:2?", Instant.EPOCH),
+            ChatMessage(Role.ASSISTANT, "Weil **so** gelehrt.", Instant.EPOCH),
+            ChatMessage(Role.USER, "Und dann?", Instant.EPOCH),
+            ChatMessage(Role.ASSISTANT, "Abgebrochen hier", Instant.EPOCH, ChatMessage.Status.STOPPED),
+        )
+    private val actions = RecordingChatActions()
+    private var backs = 0
+    private var settings = 0
+
+    private fun show(
+        state: CardChatUiState,
+        fontScale: Float = 1f,
+        reducedMotion: Boolean = false,
+    ) = compose.setThemed(fontScale, reducedMotion) {
+        CardChatScreen(state, actions.input, actions, onBack = { backs++ }, onOpenSettings = { settings++ })
+    }
+
+    private fun scrollTo(text: String) = compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text, substring = true))
+
+    @Test
+    fun disclaimerAndCollapsibleCardContext() {
+        show(empty)
+        compose.onNodeWithText("AI kann sich irren. Ersetzt keine Ausbildung. Im Notfall 112.").assertIsDisplayed()
+        compose.onNodeWithText("Frage a").assertIsDisplayed()
+        compose.onNodeWithText("Antwort a").assertDoesNotExist()
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Eingeklappt")).assertExists()
+
+        compose.onNodeWithText("Frage a").performClick()
+        compose.onNodeWithText("Antwort a").assertIsDisplayed()
+        compose.onNodeWithText("Quelle: Teilnehmerunterlage S. 12").assertIsDisplayed()
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Ausgeklappt")).assertExists()
+    }
+
+    @Test
+    fun expandedMultipleChoiceShowsTheCorrectOptions() {
+        show(empty.copy(card = card("mc", MultipleChoice("Welche?", listOf("A1", "B1", "C1"), setOf(0, 2)))))
+        compose.onNodeWithText("Welche?").performClick()
+        compose.onNodeWithText("A1").assertIsDisplayed()
+        compose.onNodeWithText("B1").assertDoesNotExist()
+        compose.onNodeWithText("C1").assertIsDisplayed()
+    }
+
+    @Test
+    fun anEmptyChatSuggestsQuestionsThatAreSentAtOnce() {
+        show(empty)
+        compose.onNodeWithText("Du kannst zum Beispiel fragen:").assertIsDisplayed()
+        compose.onNodeWithText("Erklär mir das genauer").assertIsDisplayed()
+        compose.onNodeWithText("Ist das noch aktuell?").assertIsDisplayed()
+        compose.onNodeWithText("Karte und Frage werden an Anthropic gesendet.").assertIsDisplayed()
+
+        compose.onNodeWithText("Warum ist das so?").performClick()
+        assertThat(actions.calls).containsExactly("send Warum ist das so?")
+    }
+
+    @Test
+    fun withHistoryThereAreNoSuggestionsAndMessagesAreShownInOrder() {
+        show(empty.copy(messages = history))
+        compose.onNodeWithText("Du kannst zum Beispiel fragen:").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Du: Warum 30:2?").assertExists()
+        scrollTo("Abgebrochen hier")
+        compose.onNodeWithText("Antwort abgebrochen").assertIsDisplayed()
+        val first =
+            compose
+                .onNodeWithContentDescription("Du: Warum 30:2?")
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        val second =
+            compose
+                .onNodeWithContentDescription("Du: Und dann?")
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        assertThat(second).isGreaterThan(first)
+    }
+
+    @Test
+    fun sendingNeedsTextAndClearsTheField() {
+        var input by mutableStateOf("")
+        val stateful =
+            object : CardChatActions by actions {
+                override fun editInput(text: String) {
+                    input = text.take(ChatLimits.MAX_QUESTION_CHARS)
+                }
+
+                override fun sendInput() {
+                    actions.calls += "send input $input"
+                    input = ""
+                }
+            }
+        compose.setThemed { CardChatScreen(empty, input, stateful, onBack = {}, onOpenSettings = {}) }
+        val send = compose.onNodeWithContentDescription("Senden")
+        send.assertIsNotEnabled()
+        compose.onNode(hasSetTextAction()).performTextInput("   ")
+        send.assertIsNotEnabled()
+        compose.onNode(hasSetTextAction()).performTextInput("Warum?")
+        send.assertIsEnabled().performClick()
+
+        assertThat(actions.calls).containsExactly("send input    Warum?")
+        compose.onNode(hasSetTextAction()).assert(hasText("Deine Frage zur Karte …"))
+    }
+
+    @Test
+    fun longInputShowsTheCounter() {
+        actions.input = "x".repeat(ChatLimits.MAX_QUESTION_CHARS)
+        show(empty)
+        compose.onNodeWithText("1000/1000").assertIsDisplayed()
+    }
+
+    @Test
+    fun shortInputHasNoCounter() {
+        actions.input = "x".repeat(799)
+        show(empty)
+        compose.onNodeWithText("799/1000").assertDoesNotExist()
+    }
+
+    @Test
+    fun whileWaitingForTheFirstTokenTheStopButtonReplacesSend() {
+        show(empty.copy(pending = PendingExchange("Warum?"), status = ChatStatus.TYPING))
+        compose.onNodeWithText("AI schreibt …", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Senden").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Antwort stoppen").performClick()
+        assertThat(actions.calls).containsExactly("stop")
+    }
+
+    @Test
+    fun theStreamingAnswerIsReadOnlyAsTypingAndTheStatusIsAnnounced() {
+        var state by mutableStateOf<CardChatUiState>(
+            empty.copy(pending = PendingExchange("Warum?", "Weil es so"), status = ChatStatus.TYPING),
+        )
+        compose.setThemed { CardChatScreen(state, "", actions, onBack = {}, onOpenSettings = {}) }
+        val status = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        // The streaming element itself is no live region: only the hidden status node announces.
+        compose
+            .onNode(
+                hasContentDescription("AI schreibt …") and SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion),
+            ).assertExists()
+        compose.onNodeWithText("Weil es so").assertDoesNotExist()
+        compose.onNode(status and hasContentDescription("AI schreibt …")).assertExists()
+
+        compose.runOnIdle { state = empty.copy(messages = history.take(2), status = ChatStatus.DONE) }
+        compose.onNode(status and hasContentDescription("Antwort fertig")).assertExists()
+    }
+
+    @Test
+    fun aiAnswersRenderMarkdownWithLinksOnlyAsSourceButtons() {
+        val answer = "Das ist **wichtig**. Siehe [x](https://dlrg.de/p), [y](http://a.de) und [z](javascript:alert(1)). <b>a</b>"
+        show(empty.copy(messages = listOf(ChatMessage(Role.USER, "Q", Instant.EPOCH), ChatMessage(Role.ASSISTANT, answer, Instant.EPOCH))))
+        scrollTo("Das ist wichtig")
+        val text = compose.onNodeWithText("Das ist wichtig", substring = true, useUnmergedTree = true).fetchSemanticsNode()
+        val annotated = text.config[SemanticsProperties.Text].first()
+        assertThat(annotated.text).isEqualTo("Das ist wichtig. Siehe x, y und z. <b>a</b>")
+        val bold = annotated.spanStyles.single { it.item.fontWeight == FontWeight.Bold }
+        assertThat(annotated.text.substring(bold.start, bold.end)).isEqualTo("wichtig")
+        assertThat(annotated.getLinkAnnotations(0, annotated.length)).isEmpty()
+        compose.onNodeWithText("Quelle öffnen · dlrg.de", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Quelle öffnen · a.de", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun deviationBlocksAreWarningBanners() {
+        val answer = "Im Material steht 15:2.\n:::abweichung\nNach ERC gilt 30:2.\n:::"
+        show(empty.copy(messages = listOf(ChatMessage(Role.USER, "Q", Instant.EPOCH), ChatMessage(Role.ASSISTANT, answer, Instant.EPOCH))))
+        scrollTo("Nach ERC gilt 30:2.")
+        compose.onNodeWithText("Mögliche Abweichung von aktuellen Leitlinien", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Automatisch erstellt – bitte mit aktuellen Leitlinien prüfen.", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun deviationMarkersInQuestionsStayPlainText() {
+        show(empty.copy(messages = listOf(ChatMessage(Role.USER, ":::abweichung\nx\n:::", Instant.EPOCH))))
+        compose.onNodeWithText("Mögliche Abweichung", substring = true, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun eachErrorShowsItsTitleAndAction() {
+        val cases =
+            listOf(
+                Triple(AiError.Unauthorized, "Schlüssel abgelehnt", "Zu den Einstellungen"),
+                Triple(AiError.Forbidden, "Zugriff verweigert", "Zu den Einstellungen"),
+                Triple(AiError.ModelUnavailable, "Modell nicht verfügbar", "Zu den Einstellungen"),
+                Triple(AiError.MissingKey, "API-Schlüssel fehlt", "Zu den Einstellungen"),
+                Triple(AiError.RateLimited(null), "Zu viele Anfragen", "Erneut versuchen"),
+                Triple(AiError.Overloaded, "AI gerade nicht erreichbar", "Erneut versuchen"),
+                Triple(AiError.Offline, "Keine Verbindung", "Erneut versuchen"),
+                Triple(AiError.EmptyAnswer, "Leere Antwort", "Erneut versuchen"),
+                Triple(AiError.Unknown, "Etwas ist schiefgelaufen", "Erneut versuchen"),
+                Triple(AiError.Billing, "Kein Guthaben", null),
+                Triple(AiError.Refused, "Keine Antwort", null),
+                Triple(AiError.InvalidRequest, "Anfrage abgelehnt", null),
+                Triple(AiError.RequestTooLarge, "Anfrage zu groß", null),
+            )
+        var state by mutableStateOf<CardChatUiState>(empty)
+        compose.setThemed { CardChatScreen(state, "", actions, onBack = {}, onOpenSettings = { settings++ }) }
+        cases.forEach { (error, title, action) ->
+            compose.runOnIdle { state = empty.copy(pending = PendingExchange("Q", "", AnswerState.FAILED), error = ChatError(error)) }
+            scrollTo(title)
+            compose.onNodeWithText(title, useUnmergedTree = true).assertExists()
+            val buttons = listOf("Zu den Einstellungen", "Erneut versuchen")
+            buttons.forEach {
+                val node = compose.onNode(hasText(it) and hasAnyAncestor(hasText(title, substring = true)))
+                if (it == action) node.assertExists() else node.assertDoesNotExist()
+            }
+        }
+    }
+
+    @Test
+    fun anUnavailableModelLeadsToTheModelChoice() {
+        var models = 0
+        compose.setThemed {
+            CardChatScreen(
+                empty.copy(pending = PendingExchange("Q", "", AnswerState.FAILED), error = ChatError(AiError.ModelUnavailable)),
+                "",
+                actions,
+                onBack = {},
+                onOpenSettings = { settings++ },
+                onOpenModelChoice = { models++ },
+            )
+        }
+        scrollTo("Modell nicht verfügbar")
+        compose.onNodeWithText("Zu den Einstellungen").performClick()
+        assertThat(models to settings).isEqualTo(1 to 0)
+    }
+
+    @Test
+    fun retryAndSettingsActionsWork() {
+        show(empty.copy(pending = PendingExchange("Q", "Teil", AnswerState.INCOMPLETE), error = ChatError(AiError.Offline)))
+        scrollTo("Antwort unvollständig")
+        compose.onNodeWithText("Antwort unvollständig", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Erneut versuchen").performClick()
+        assertThat(actions.calls).containsExactly("retry")
+    }
+
+    @Test
+    fun aRateLimitWithAWaitDisablesRetryAndSaysHowLong() {
+        show(
+            empty.copy(
+                pending = PendingExchange("Q", "", AnswerState.FAILED),
+                error = ChatError(AiError.RateLimited(Duration.ofSeconds(30)), false),
+            ),
+        )
+        scrollTo("Bitte warte 30 Sekunden")
+        compose.onNodeWithText("Erneut versuchen").assertIsNotEnabled()
+    }
+
+    @Test
+    fun withoutAKeyThereIsNoInputButTheHistoryStays() {
+        show(empty.copy(messages = history, hasKey = false))
+        compose.onNode(hasSetTextAction()).assertDoesNotExist()
+        compose.onNodeWithText("API-Schlüssel fehlt").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Du: Warum 30:2?").assertExists()
+        compose.onNodeWithText("Zu den Einstellungen").performClick()
+        assertThat(settings).isEqualTo(1)
+    }
+
+    @Test
+    fun withoutAKeyThereAreNoSuggestions() {
+        show(empty.copy(hasKey = false))
+        compose.onNodeWithText("Du kannst zum Beispiel fragen:").assertDoesNotExist()
+    }
+
+    @Test
+    fun clearingTheHistoryAsksFirst() {
+        show(empty.copy(messages = history))
+        compose.onNodeWithContentDescription("Weitere Optionen").performClick()
+        compose.onNodeWithText("Verlauf löschen").performClick()
+        compose.onNodeWithText("Verlauf löschen?").assertIsDisplayed()
+        compose.onNode(hasText("Löschen") and hasAnyAncestor(isDialog())).performClick()
+        assertThat(actions.calls).containsExactly("clear")
+        compose.onNodeWithText("Verlauf gelöscht").assertIsDisplayed()
+    }
+
+    @Test
+    fun withoutHistoryThereIsNoMenu() {
+        show(empty)
+        compose.onNodeWithContentDescription("Weitere Optionen").assertDoesNotExist()
+    }
+
+    @Test
+    fun loadingNotFoundAndFailure() {
+        var state by mutableStateOf<CardChatUiState>(CardChatUiState.Loading)
+        compose.setThemed { CardChatScreen(state, "", actions, onBack = { backs++ }, onOpenSettings = {}) }
+        compose.onNodeWithText("Chat wird geladen …").assertIsDisplayed()
+
+        compose.runOnIdle { state = CardChatUiState.NotFound }
+        compose.onNodeWithText("Karte nicht gefunden").assertIsDisplayed()
+        compose.onNodeWithText("Zurück").performClick()
+        assertThat(backs).isEqualTo(1)
+
+        compose.runOnIdle { state = CardChatUiState.LoadFailed }
+        compose.onNodeWithText("Erneut versuchen").performClick()
+        assertThat(actions.calls).containsExactly("retry loading")
+    }
+
+    @Test
+    fun doubleFontSizeKeepsInputAndSendReachable() {
+        show(empty.copy(messages = history), fontScale = 2f)
+        compose.onNode(hasSetTextAction()).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Senden").assertIsDisplayed()
+    }
+
+    @Test
+    fun reducedMotionShowsStaticDots() {
+        show(empty.copy(pending = PendingExchange("Q"), status = ChatStatus.TYPING), reducedMotion = true)
+        compose.onNodeWithText("…", useUnmergedTree = true).assertExists()
+    }
+
+    private class RecordingChatActions : CardChatActions {
+        val calls = mutableListOf<String>()
+        var input = ""
+
+        override fun editInput(text: String) {
+            input = text
+        }
+
+        override fun sendInput() {
+            calls += "send input $input"
+        }
+
+        override fun send(question: String) {
+            calls += "send $question"
+        }
+
+        override fun stop() {
+            calls += "stop"
+        }
+
+        override fun retry() {
+            calls += "retry"
+        }
+
+        override fun clearHistory() {
+            calls += "clear"
+        }
+
+        override fun retryLoading() {
+            calls += "retry loading"
+        }
+    }
+}

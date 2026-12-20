@@ -3,25 +3,30 @@ package de.vikueb.dlrglernen.ui.browser
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import de.vikueb.dlrglernen.R
-import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import de.vikueb.dlrglernen.ui.components.BackTopAppBar
@@ -44,6 +49,7 @@ private val DATE_FORMAT = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).
 fun CardDetailScreen(
     state: CardDetailUiState,
     onBack: () -> Unit,
+    onOpenChat: () -> Unit,
 ) = Scaffold(topBar = { BackTopAppBar(stringResource(R.string.card_detail_title), onBack) }) { padding ->
     val modifier = Modifier.padding(padding)
     val back = StateAction(stringResource(R.string.navigate_back), onBack)
@@ -51,14 +57,14 @@ fun CardDetailScreen(
         CardDetailUiState.Loading -> LoadingState(stringResource(R.string.card_loading), modifier)
         CardDetailUiState.NotFound -> ErrorState(stringResource(R.string.card_not_found), modifier, action = back)
         CardDetailUiState.LoadFailed -> ErrorState(stringResource(R.string.card_load_failed), modifier, action = back)
-        is CardDetailUiState.Content -> Detail(state.card, state.learning, modifier)
+        is CardDetailUiState.Content -> Detail(state, onOpenChat, modifier)
     }
 }
 
 @Composable
 private fun Detail(
-    card: Card,
-    learning: LearningState,
+    state: CardDetailUiState.Content,
+    onOpenChat: () -> Unit,
     modifier: Modifier,
 ) = Column(
     modifier
@@ -68,6 +74,7 @@ private fun Detail(
         .padding(Spacing.l),
     verticalArrangement = Arrangement.spacedBy(Spacing.m),
 ) {
+    val card = state.card
     CardLabel(R.string.study_question)
     Text(card.question, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
     when (val content = card.content) {
@@ -90,7 +97,28 @@ private fun Detail(
         Text(stringResource(R.string.card_topics, card.tags.joinToString(", ")), style = MaterialTheme.typography.bodyMedium)
     }
     HorizontalDivider()
-    LearningSection(learning)
+    LearningSection(state.learning)
+    ChatEntry(state.chatMessages, onOpenChat)
+}
+
+/** "Frage zur Karte", or "Chat fortsetzen" with the number of messages once a chat exists. */
+@Composable
+private fun ChatEntry(
+    messages: Int,
+    onOpenChat: () -> Unit,
+) = Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    OutlinedButton(onClick = onOpenChat) {
+        Icon(painterResource(R.drawable.ic_chat), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(stringResource(if (messages > 0) R.string.chat_continue else R.string.chat_title))
+    }
+    if (messages > 0) {
+        Text(
+            pluralStringResource(R.plurals.chat_message_count, messages, messages),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
