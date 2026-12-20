@@ -45,7 +45,8 @@ class CardBrowserScreenTest {
     private fun show(
         state: CardBrowserUiState,
         fontScale: Float = 1f,
-    ) = compose.setThemed(fontScale) { CardBrowserScreen(state, actions, onOpen = { opened += it }, onBack = { backs++ }) }
+        query: String = "",
+    ) = compose.setThemed(fontScale) { CardBrowserScreen(state, query, actions, onOpen = { opened += it }, onBack = { backs++ }) }
 
     @Test
     fun listsCardsWithTypeStatusFlagsAndCount() {
@@ -86,7 +87,8 @@ class CardBrowserScreenTest {
 
     @Test
     fun clearButtonEmptiesTheSearch() {
-        show(content.copy(filter = CardFilter("atem")))
+        show(content, query = "atem")
+        compose.onNodeWithText("atem").assertIsDisplayed()
         compose.onNodeWithContentDescription("Suche löschen").performClick()
         assertThat(actions.calls).containsExactly("search ")
     }

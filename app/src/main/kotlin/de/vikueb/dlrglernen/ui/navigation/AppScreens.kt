@@ -89,7 +89,7 @@ object HiltAppScreens : AppScreens {
     ) {
         val viewModel = hiltViewModel<CardBrowserViewModel, CardBrowserViewModel.Factory> { it.create(deckId) }
         val state by viewModel.state.collectAsStateWithLifecycle()
-        CardBrowserScreen(state, viewModel, onOpen, onBack)
+        CardBrowserScreen(state, viewModel.query, viewModel, onOpen, onBack)
     }
 
     @Composable

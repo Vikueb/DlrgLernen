@@ -40,7 +40,14 @@ class CardBrowserViewModelTest {
     private val decks = FakeDeckRepository(DeckSummary(FakeReviewRepository.DECK_ID, "San A", "", Deck.Origin.BUNDLED, 1, 2))
     private val reviews = FakeReviewRepository(listOf(StudyItem(breathing, null), StudyItem(shock, learned)))
 
-    private fun viewModel(deckId: String = FakeReviewRepository.DECK_ID.value) = CardBrowserViewModel(deckId, decks, reviews, clock)
+    private fun viewModel(deckId: String = FakeReviewRepository.DECK_ID.value) =
+        CardBrowserViewModel(
+            deckId,
+            decks,
+            reviews,
+            clock,
+            main.dispatcher,
+        )
 
     @Test
     fun listsTheDeckWithTagsStatusAndFlags() =
@@ -65,14 +72,17 @@ class CardBrowserViewModelTest {
             val viewModel = viewModel()
             viewModel.state.test {
                 skipItems(2)
+                viewModel.search("atem")
                 viewModel.search("atemspende")
+                assertThat(viewModel.query).isEqualTo("atemspende")
                 runCurrent()
-                val typed = expectMostRecentItem() as Content
-                assertThat(typed.filter.query).isEqualTo("atemspende")
-                assertThat(typed.cards).hasSize(2)
+                expectNoEvents()
 
                 advanceTimeBy(301)
-                assertThat((awaitItem() as Content).cards.map { it.id }).containsExactly(breathing.id)
+                val settled = awaitItem() as Content
+                assertThat(settled.filter.query).isEqualTo("atemspende")
+                assertThat(settled.cards.map { it.id }).containsExactly(breathing.id)
+                expectNoEvents()
             }
         }
 
@@ -83,7 +93,8 @@ class CardBrowserViewModelTest {
             viewModel.state.test {
                 skipItems(2)
                 viewModel.search("x".repeat(150))
-                runCurrent()
+                assertThat(viewModel.query).hasLength(100)
+                advanceTimeBy(301)
                 assertThat((expectMostRecentItem() as Content).filter.query).hasLength(100)
             }
         }
@@ -115,6 +126,7 @@ class CardBrowserViewModelTest {
                 runCurrent()
                 val reset = expectMostRecentItem() as Content
                 assertThat(reset.filter).isEqualTo(CardFilter())
+                assertThat(viewModel.query).isEmpty()
                 assertThat(reset.cards).hasSize(2)
             }
         }

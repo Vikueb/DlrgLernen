@@ -19,7 +19,8 @@ sealed interface CardBrowserUiState {
     data object LoadFailed : CardBrowserUiState
 
     /**
-     * [filter] is what the learner set (the search text as typed); [cards] match it once the search text settled.
+     * [filter] is what [cards] match: the chips and the settled search text (the typed text is the view model's
+     * `query`).
      * [tags] are all tags of the deck, [totalCards] counts its active cards.
      */
     data class Content(

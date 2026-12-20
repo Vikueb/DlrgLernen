@@ -33,6 +33,10 @@ object AppModule {
     fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO
 
     @Provides
+    @DefaultDispatcher
+    fun defaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
+
+    @Provides
     fun scheduler() = FsrsScheduler()
 
     @Provides

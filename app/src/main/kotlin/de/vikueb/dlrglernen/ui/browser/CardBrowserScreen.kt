@@ -49,6 +49,7 @@ import de.vikueb.dlrglernen.ui.theme.Spacing
 @Composable
 fun CardBrowserScreen(
     state: CardBrowserUiState,
+    query: String,
     actions: CardBrowserActions,
     onOpen: (CardId) -> Unit,
     onBack: () -> Unit,
@@ -74,7 +75,7 @@ fun CardBrowserScreen(
             if (state.totalCards == 0) {
                 EmptyState(stringResource(R.string.browser_empty_title), stringResource(R.string.browser_empty_body), modifier)
             } else {
-                Browser(state, actions, onOpen, modifier)
+                Browser(state, query, actions, onOpen, modifier)
             }
         }
     }
@@ -83,12 +84,13 @@ fun CardBrowserScreen(
 @Composable
 private fun Browser(
     state: Content,
+    query: String,
     actions: CardBrowserActions,
     onOpen: (CardId) -> Unit,
     modifier: Modifier,
 ) = Column(modifier.fillMaxSize()) {
     Column(Modifier.contentWidth()) {
-        SearchField(state.filter.query, actions::search, Modifier.padding(horizontal = Spacing.l))
+        SearchField(query, actions::search, Modifier.padding(horizontal = Spacing.l))
         FilterChips(state, actions)
     }
     if (state.cards.isEmpty()) {
@@ -126,7 +128,7 @@ private fun SearchField(
         value = query,
         onValueChange = onSearch,
         modifier = modifier.fillMaxWidth(),
-        placeholder = { Text(stringResource(R.string.browser_search_hint)) },
+        label = { Text(stringResource(R.string.browser_search_hint)) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
