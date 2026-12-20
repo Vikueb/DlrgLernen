@@ -191,6 +191,7 @@
     <string name="stats_range_month">30 Tage</string>
     <string name="stats_chart_week">Wiederholungen der letzten 7 Tage: %s</string>
     <string name="stats_chart_day">%1$s %2$d</string>
+    <string name="stats_chart_today">%1$s (heute) %2$d</string>
     <string name="stats_chart_month">Wiederholungen der letzten 30 Tage: insgesamt %1$d, höchstens %2$d an einem Tag</string>
     <string name="stats_forecast">Fällig in den nächsten 7 Tagen</string>
     <string name="stats_forecast_day">%1$s, %2$s</string>
@@ -204,6 +205,15 @@
         <item>Fr</item>
         <item>Sa</item>
         <item>So</item>
+    </string-array>
+    <string-array name="weekdays_long">
+        <item>Montag</item>
+        <item>Dienstag</item>
+        <item>Mittwoch</item>
+        <item>Donnerstag</item>
+        <item>Freitag</item>
+        <item>Samstag</item>
+        <item>Sonntag</item>
     </string-array>
 
     <!-- Settings -->
