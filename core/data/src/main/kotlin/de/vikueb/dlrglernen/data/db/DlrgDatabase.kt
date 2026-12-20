@@ -6,7 +6,7 @@ import androidx.room.TypeConverters
 
 @Database(
     entities = [DeckEntity::class, CardEntity::class, ReviewStateEntity::class, ReviewLogEntity::class, ChatMessageEntity::class],
-    version = 1,
+    version = DlrgDatabase.VERSION,
 )
 @TypeConverters(Converters::class)
 internal abstract class DlrgDatabase : RoomDatabase() {
@@ -18,5 +18,9 @@ internal abstract class DlrgDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "dlrg.db"
+        const val VERSION = 2
+
+        /** Every schema change since the first release; destructive migration is never allowed. */
+        val MIGRATIONS = arrayOf(MIGRATION_1_2)
     }
 }

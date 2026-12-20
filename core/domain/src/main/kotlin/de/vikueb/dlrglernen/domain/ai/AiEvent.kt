@@ -1,0 +1,68 @@
+package de.vikueb.dlrglernen.domain.ai
+
+import java.time.Duration
+
+/** What a streamed AI answer emits: [Delta]s, then exactly one [Completed] or [Failed]. */
+sealed interface AiEvent {
+    /** The next piece of the answer text. */
+    data class Delta(
+        val text: String,
+    ) : AiEvent
+
+    /** The answer is complete; [truncated] if it hit the output limit. */
+    data class Completed(
+        val text: String,
+        val truncated: Boolean,
+    ) : AiEvent
+
+    /**
+     * The answer failed. Text received before is kept by the caller as an incomplete answer, except on
+     * [AiError.Refused]: then it must be discarded.
+     */
+    data class Failed(
+        val error: AiError,
+    ) : AiEvent
+}
+
+/** Why an AI request failed. Server messages are never carried along: they are untrusted and may echo the key. */
+sealed interface AiError {
+    /** Whether sending the same request again later may succeed. */
+    val retryable: Boolean get() = false
+
+    /** No API key is stored. */
+    data object MissingKey : AiError
+
+    /** The key was rejected (HTTP 401/403). */
+    data object Unauthorized : AiError
+
+    /** The account cannot pay for the request (HTTP 402, or a reached spend limit). */
+    data object Billing : AiError
+
+    /** Too many requests (HTTP 429); [retryAfter] is the server's hint, if any. */
+    data class RateLimited(
+        val retryAfter: Duration?,
+    ) : AiError {
+        override val retryable get() = true
+    }
+
+    /** The service is overloaded or failing (HTTP 529 or 5xx). */
+    data object Overloaded : AiError {
+        override val retryable get() = true
+    }
+
+    /** No connection, a timeout or a connection dropped mid-answer. */
+    data object Offline : AiError {
+        override val retryable get() = true
+    }
+
+    /** The model or its safety classifiers declined to answer (`stop_reason` `refusal`). */
+    data object Refused : AiError
+
+    /** The request is too large (HTTP 413). */
+    data object RequestTooLarge : AiError
+
+    /** Anything else, e.g. an unexpected response. */
+    data object Unknown : AiError {
+        override val retryable get() = true
+    }
+}

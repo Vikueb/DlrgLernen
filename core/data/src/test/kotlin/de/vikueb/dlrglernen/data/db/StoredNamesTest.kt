@@ -19,5 +19,6 @@ class StoredNamesTest {
         assertThat(ReviewState.Phase.entries.map { it.name }).containsExactly("LEARNING", "REVIEW", "RELEARNING").inOrder()
         assertThat(Rating.entries.map { it.name }).containsExactly("AGAIN", "HARD", "GOOD", "EASY").inOrder()
         assertThat(ChatMessage.Role.entries.map { it.name }).containsExactly("USER", "ASSISTANT").inOrder()
+        assertThat(ChatMessage.Status.entries.map { it.name }).containsExactly("COMPLETE", "STOPPED", "TRUNCATED").inOrder()
     }
 }

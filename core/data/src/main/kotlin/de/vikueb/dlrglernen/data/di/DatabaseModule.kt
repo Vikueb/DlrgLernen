@@ -40,6 +40,7 @@ internal object DatabaseModule {
         return Room
             .databaseBuilder(context, DlrgDatabase::class.java, DlrgDatabase.NAME)
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
+            .addMigrations(*DlrgDatabase.MIGRATIONS)
             .build()
     }
 
