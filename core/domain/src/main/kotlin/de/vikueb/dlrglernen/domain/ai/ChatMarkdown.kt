@@ -1,0 +1,279 @@
+package de.vikueb.dlrglernen.domain.ai
+
+import de.vikueb.dlrglernen.domain.model.SourceLink
+
+/** A run of text of an AI answer with its inline style. */
+data class ChatSpan(
+    val text: String,
+    val bold: Boolean = false,
+    val italic: Boolean = false,
+    val code: Boolean = false,
+)
+
+/** A block of an AI answer, as far as the chat renders Markdown. */
+sealed interface ChatBlock {
+    data class Paragraph(
+        val spans: List<ChatSpan>,
+    ) : ChatBlock
+
+    /** `#` to `###`. */
+    data class Heading(
+        val spans: List<ChatSpan>,
+    ) : ChatBlock
+
+    /** One list entry; [marker] is "•" or the number with a dot ("3."). Nested lists are flattened. */
+    data class ListItem(
+        val marker: String,
+        val spans: List<ChatSpan>,
+    ) : ChatBlock
+
+    /** A fenced code block, verbatim. */
+    data class Code(
+        val text: String,
+    ) : ChatBlock
+
+    /** A [DeviationMarker] block: a possible deviation of the card from current guidelines. */
+    data class Deviation(
+        val blocks: List<ChatBlock>,
+    ) : ChatBlock
+}
+
+/** An AI answer split into [blocks], and the validated [links] it mentions (to be shown separately, never inline). */
+data class ChatMarkdown(
+    val blocks: List<ChatBlock>,
+    val links: List<SourceLink>,
+)
+
+/** Links shown below one answer. */
+const val MAX_CHAT_LINKS = 5
+
+/**
+ * Parses the safe Markdown subset of the card chat. AI answers are untrusted, so everything outside the subset stays
+ * literal text: HTML, tables, quotes, bare URLs. Links keep only their text inline; their URL is collected into
+ * [ChatMarkdown.links] if it is a valid [SourceLink] (at most [MAX_CHAT_LINKS], distinct). Images show their alt
+ * text. Incomplete markup (e.g. while streaming) stays literal, an unclosed code or deviation block runs to the end.
+ */
+fun parseChatMarkdown(text: String): ChatMarkdown {
+    val links = mutableListOf<SourceLink>()
+    val inline = InlineParser(links)
+    val blocks =
+        splitGuidelineDeviations(text).mapNotNull { segment ->
+            val parsed = parseBlocks(segment.text, inline)
+            when {
+                segment is AnswerSegment.Text -> parsed
+                parsed.isEmpty() -> null
+                else -> listOf(ChatBlock.Deviation(parsed))
+            }
+        }
+    return ChatMarkdown(blocks.flatten(), links)
+}
+
+private val HEADING = Regex("#{1,3} +(.+)")
+private val BULLET = Regex("\\s*[-*] +(.+)")
+private val NUMBERED = Regex("\\s*(\\d{1,3})\\. +(.+)")
+private const val FENCE = "```"
+
+private fun parseBlocks(
+    text: String,
+    inline: InlineParser,
+): List<ChatBlock> {
+    val blocks = mutableListOf<ChatBlock>()
+    val paragraph = mutableListOf<String>()
+    var code: MutableList<String>? = null
+
+    fun flushParagraph() {
+        if (paragraph.any(String::isNotBlank)) blocks += ChatBlock.Paragraph(inline.parse(paragraph.joinToString("\n")))
+        paragraph.clear()
+    }
+
+    fun flushCode(lines: List<String>) {
+        val verbatim = lines.joinToString("\n").trim('\n')
+        if (verbatim.isNotBlank()) blocks += ChatBlock.Code(verbatim)
+    }
+
+    for (line in text.lines()) {
+        val open = code
+        if (open != null) {
+            if (line.trim().startsWith(FENCE)) flushCode(open).also { code = null } else open += line
+            continue
+        }
+        val heading = HEADING.matchEntire(line.trim())
+        val bullet = BULLET.matchEntire(line)
+        val numbered = NUMBERED.matchEntire(line)
+        when {
+            line.trim().startsWith(FENCE) -> {
+                flushParagraph()
+                code = mutableListOf()
+            }
+
+            line.isBlank() -> {
+                flushParagraph()
+            }
+
+            heading != null -> {
+                flushParagraph()
+                blocks += ChatBlock.Heading(inline.parse(heading.groupValues[1].trim()))
+            }
+
+            bullet != null -> {
+                flushParagraph()
+                blocks += ChatBlock.ListItem("•", inline.parse(bullet.groupValues[1].trim()))
+            }
+
+            numbered != null -> {
+                flushParagraph()
+                blocks += ChatBlock.ListItem("${numbered.groupValues[1]}.", inline.parse(numbered.groupValues[2].trim()))
+            }
+
+            else -> {
+                paragraph += line
+            }
+        }
+    }
+    flushParagraph()
+    code?.let(::flushCode)
+    return blocks
+}
+
+/** Inline Markdown: `**bold**`, `*italic*`, `_italic_`, `` `code` ``, `[text](url)` and `![alt](url)`. */
+private class InlineParser(
+    private val links: MutableList<SourceLink>,
+) {
+    fun parse(text: String): List<ChatSpan> = merge(parse(text, Style()))
+
+    private data class Style(
+        val bold: Boolean = false,
+        val italic: Boolean = false,
+    )
+
+    private fun parse(
+        text: String,
+        style: Style,
+    ): List<ChatSpan> {
+        val spans = mutableListOf<ChatSpan>()
+        val literal = StringBuilder()
+
+        fun flush() {
+            if (literal.isNotEmpty()) spans += ChatSpan(literal.toString(), style.bold, style.italic)
+            literal.clear()
+        }
+
+        var i = 0
+        while (i < text.length) {
+            val end = markupEnd(text, i)
+            if (end == null) {
+                // A literal "**" is kept whole, so its second star does not start italic text.
+                val length = if (text.startsWith("**", i)) 2 else 1
+                literal.append(text, i, i + length)
+                i += length
+                continue
+            }
+            flush()
+            spans += markup(text, i, end, style)
+            i = end
+        }
+        flush()
+        return spans
+    }
+
+    /** Where the markup starting at [start] ends (exclusive), or null if there is none. */
+    private fun markupEnd(
+        text: String,
+        start: Int,
+    ): Int? {
+        val c = text[start]
+        return when {
+            c == '`' -> text.indexOf('`', start + 1).takeIf { it > start + 1 }?.plus(1)
+            text.startsWith("**", start) -> text.indexOf("**", start + 2).takeIf { it > start + 2 }?.plus(2)
+            c == '*' -> emphasisEnd(text, start, '*', wordBound = false)
+            c == '_' -> emphasisEnd(text, start, '_', wordBound = true)
+            text.startsWith("![", start) -> linkEnd(text, start + 1)
+            c == '[' -> linkEnd(text, start)
+            else -> null
+        }
+    }
+
+    private fun markup(
+        text: String,
+        start: Int,
+        end: Int,
+        style: Style,
+    ): List<ChatSpan> =
+        when {
+            text[start] == '`' -> {
+                listOf(ChatSpan(text.substring(start + 1, end - 1), style.bold, style.italic, code = true))
+            }
+
+            text.startsWith("**", start) -> {
+                parse(text.substring(start + 2, end - 2), style.copy(bold = true))
+            }
+
+            text[start] == '*' || text[start] == '_' -> {
+                parse(text.substring(start + 1, end - 1), style.copy(italic = true))
+            }
+
+            text[start] == '!' -> {
+                listOf(ChatSpan(text.substring(start + 2, text.indexOf("](", start)), style.bold, style.italic))
+            }
+
+            else -> {
+                val labelEnd = text.indexOf("](", start)
+                collect(text.substring(labelEnd + 2, end - 1))
+                parse(text.substring(start + 1, labelEnd), style)
+            }
+        }
+
+    /** `*a*` or `_a_`: no space inside the markers; `_` only at word boundaries, so snake_case stays literal. */
+    private fun emphasisEnd(
+        text: String,
+        start: Int,
+        marker: Char,
+        wordBound: Boolean,
+    ): Int? {
+        if (start + 1 >= text.length || text[start + 1].isWhitespace()) return null
+        if (wordBound && start > 0 && text[start - 1].isLetterOrDigit()) return null
+        var j = text.indexOf(marker, start + 2)
+        while (j != -1) {
+            val closes = !text[j - 1].isWhitespace() && (!wordBound || j + 1 == text.length || !text[j + 1].isLetterOrDigit())
+            if (closes) return j + 1
+            j = text.indexOf(marker, j + 1)
+        }
+        return null
+    }
+
+    /** `[label](url)` on one line, the URL with balanced parentheses. */
+    private fun linkEnd(
+        text: String,
+        start: Int,
+    ): Int? {
+        val labelEnd = text.indexOf("](", start)
+        if (labelEnd <= start || text.substring(start, labelEnd).contains('\n')) return null
+        var depth = 1
+        for (j in labelEnd + 2 until text.length) {
+            when (text[j]) {
+                '(' -> depth++
+                ')' -> if (--depth == 0) return j + 1
+                '\n' -> return null
+            }
+        }
+        return null
+    }
+
+    private fun collect(url: String) {
+        if (links.size < MAX_CHAT_LINKS && SourceLink.violation(url) == null) {
+            SourceLink(url).takeIf { it !in links }?.let(links::add)
+        }
+    }
+
+    /** Joins neighbouring spans of the same style. */
+    private fun merge(spans: List<ChatSpan>): List<ChatSpan> =
+        spans.fold(mutableListOf()) { merged, span ->
+            val last = merged.lastOrNull()
+            if (last != null && last.copy(text = "") == span.copy(text = "")) {
+                merged[merged.lastIndex] = last.copy(text = last.text + span.text)
+            } else {
+                merged += span
+            }
+            merged
+        }
+}
