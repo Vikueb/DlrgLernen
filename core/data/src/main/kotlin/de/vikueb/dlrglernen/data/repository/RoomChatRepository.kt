@@ -3,6 +3,7 @@ package de.vikueb.dlrglernen.data.repository
 import de.vikueb.dlrglernen.data.db.ChatMessageEntity
 import de.vikueb.dlrglernen.data.db.DatabaseAccess
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
+import de.vikueb.dlrglernen.domain.ai.UntrustedText
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
@@ -41,6 +42,7 @@ internal class RoomChatRepository
             answer: String,
             answerStatus: ChatMessage.Status,
         ) {
+            require(!UntrustedText.isBlank(question) && !UntrustedText.isBlank(answer)) { "question and answer must not be blank" }
             db.transaction {
                 val rowId = checkNotNull(chatDao().cardRowId(deckId.value, cardId.value)) { "the card of the chat is not stored" }
                 val now = clock.instant()

@@ -23,8 +23,9 @@ object ChatLimits {
 
 /**
  * The part of [history] (oldest first) to send with a new question: the newest complete question/answer pairs
- * within [maxMessages] and [maxChars]. Unanswered questions and answers without a question are left out, so the
- * result alternates between user and assistant and starts with a question.
+ * within [maxMessages] and [maxChars]. Unanswered questions, answers without a question and pairs with blank text
+ * (the API rejects empty text blocks) are left out, so the result alternates between user and assistant and starts
+ * with a question.
  */
 fun promptHistory(
     history: List<ChatMessage>,
@@ -35,6 +36,7 @@ fun promptHistory(
         history
             .zipWithNext()
             .filter { (question, answer) -> question.role == Role.USER && answer.role == Role.ASSISTANT }
+            .filterNot { (question, answer) -> UntrustedText.isBlank(question.text) || UntrustedText.isBlank(answer.text) }
     var messages = 0
     var chars = 0
     return pairs
