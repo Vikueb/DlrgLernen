@@ -401,7 +401,9 @@ Karte nicht gefunden → `ErrorState` „Karte nicht gefunden“ + „Zurück“
 
 Bewusst einfach, alle Werte aus `ReviewRepository.reviewLogs(since = heute − 29 Tage, Mitternacht lokal)` und
 `observeSchedules()`; Tagesgrenze lokale Mitternacht (wie `ObserveDeckOverviews`). Berechnung als reine Funktion
-in `:core:domain` (`summarizeStats(logs, schedules, now, zone)`), unit-getestet.
+in `:core:domain` (`summarizeStats(logs, schedules, studyDays, now, zone)`), unit-getestet. Die Serie kommt nicht aus
+dem 30-Tage-Fenster, sondern aus `ReviewRepository.reviewDays(zone)` (alle Tage mit Reviews; SQL liefert die
+eindeutigen Viertelstunden, da jeder Zonen-Offset ein Vielfaches von 15 min ist), sonst wäre sie auf 30 Tage begrenzt.
 
 Inhalt (scrollbar, Abschnittstitel als `heading()`):
 1. **Heute** – drei Kennzahlen nebeneinander (bei `fontScale ≥ 1.5` untereinander), Zahl `displaySmall` + Label:
@@ -425,6 +427,7 @@ deinen Verlauf.“ / Button „Zu den Decks“.
 **Akzeptanzkriterien**
 - [ ] Mit 5 Logs heute (2 neu, 1 AGAIN): „5“, „2“, „80 %“.
 - [ ] Logs gestern und vorgestern, heute keiner: „2 Tage in Folge“ + Fortsetzungshinweis.
+- [ ] 40 Tage ohne Lücke ergeben „40 Tage in Folge“ (nicht 30).
 - [ ] Umschalten auf „30 Tage“ ändert die `contentDescription` des Diagramms auf die 30-Tage-Variante.
 - [ ] Prognose zeigt 7 Zeilen, beginnend mit „Heute“; eine überfällige Karte zählt zu „Heute“.
 - [ ] Keine Daten → „Noch keine Statistik“; Button ruft `onGoToDecks`.

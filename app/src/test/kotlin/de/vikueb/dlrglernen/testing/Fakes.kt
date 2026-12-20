@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 /** A clock whose time tests set; Europe/Berlin. */
@@ -118,6 +119,11 @@ class FakeReviewRepository(
     override suspend fun reviewLogs(since: Instant): List<ReviewLog> {
         check(!failLoading) { "database unavailable" }
         return logs.filter { it.reviewedAt >= since }
+    }
+
+    override suspend fun reviewDays(zone: ZoneId): Set<LocalDate> {
+        check(!failLoading) { "database unavailable" }
+        return logs.map { it.reviewedAt.atZone(zone).toLocalDate() }.toSet()
     }
 
     companion object {

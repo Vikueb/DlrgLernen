@@ -1,6 +1,7 @@
 package de.vikueb.dlrglernen.data.repository
 
 import de.vikueb.dlrglernen.data.db.DatabaseAccess
+import de.vikueb.dlrglernen.data.db.QUARTER_HOUR_MILLIS
 import de.vikueb.dlrglernen.domain.fsrs.ReviewResult
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
@@ -12,6 +13,8 @@ import de.vikueb.dlrglernen.domain.session.StudyItem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 
 internal class RoomReviewRepository
@@ -44,4 +47,9 @@ internal class RoomReviewRepository
         ): DailyCounts = db.read { reviewDao().studiedSince(deckId.value, since) }.let { DailyCounts(it.newCards, it.reviews) }
 
         override suspend fun reviewLogs(since: Instant): List<ReviewLog> = db.read { reviewDao().logsSince(since) }.map { it.toDomain() }
+
+        override suspend fun reviewDays(zone: ZoneId): Set<LocalDate> =
+            db.read { reviewDao().reviewQuarterHours() }.mapTo(HashSet()) {
+                Instant.ofEpochMilli(it * QUARTER_HOUR_MILLIS).atZone(zone).toLocalDate()
+            }
     }
