@@ -1,0 +1,154 @@
+package de.vikueb.dlrglernen.ui.study
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import de.vikueb.dlrglernen.domain.fsrs.FsrsScheduler
+import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.MultipleChoice
+import de.vikueb.dlrglernen.domain.model.Rating
+import de.vikueb.dlrglernen.domain.repository.DeckRepository
+import de.vikueb.dlrglernen.domain.repository.ReviewRepository
+import de.vikueb.dlrglernen.domain.session.DailyLimits
+import de.vikueb.dlrglernen.domain.session.StudyItem
+import de.vikueb.dlrglernen.domain.session.planStudySession
+import de.vikueb.dlrglernen.ui.format.Interval
+import de.vikueb.dlrglernen.ui.format.NextDue
+import de.vikueb.dlrglernen.ui.study.StudyUiState.Studying
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import timber.log.Timber
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.toKotlinDuration
+
+/**
+ * One study session of a deck: shows the next card of the plan, saves each rating right away and plans again, so
+ * short learning steps come back within the session. Leaving loses nothing: an unrated card simply stays due.
+ */
+@HiltViewModel(assistedFactory = StudyViewModel.Factory::class)
+class StudyViewModel
+    @AssistedInject
+    constructor(
+        @Assisted deckId: String,
+        private val decks: DeckRepository,
+        private val reviews: ReviewRepository,
+        private val scheduler: FsrsScheduler,
+        private val clock: Clock,
+    ) : ViewModel(),
+        StudyActions {
+        /** Takes the route's raw id (a value class would break Dagger's generated names); validated here. */
+        @AssistedFactory
+        interface Factory {
+            fun create(deckId: String): StudyViewModel
+        }
+
+        private val deckId = DeckId(deckId)
+
+        private val mutableState = MutableStateFlow<StudyUiState>(StudyUiState.Loading)
+        val state: StateFlow<StudyUiState> = mutableState.asStateFlow()
+
+        private val limits = DailyLimits()
+        private var items: List<StudyItem> = emptyList()
+        private var current: StudyItem? = null
+        private var reviewed = 0
+
+        init {
+            viewModelScope.launch { load() }
+        }
+
+        override fun reveal() = updateStudying { it.copy(phase = it.phase.reveal()) }
+
+        override fun toggle(option: Int) =
+            updateStudying {
+                val severalAnswers = (it.card.content as? MultipleChoice)?.hasSeveralAnswers ?: false
+                it.copy(phase = it.phase.toggle(option, severalAnswers))
+            }
+
+        override fun rate(rating: Rating) {
+            val studying = mutableState.value as? Studying ?: return
+            val item = current ?: return
+            if (studying.saving || !studying.phase.revealed) return
+            mutableState.value = studying.copy(saving = true, failedRating = null)
+            viewModelScope.launch {
+                val result = scheduler.review(item.review, rating, clock.instant())
+                try {
+                    reviews.saveReview(deckId, item.card.id, result)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Cannot save a review")
+                    mutableState.value = studying.copy(failedRating = rating)
+                    return@launch
+                }
+                items = items.map { if (it.card.id == item.card.id) it.copy(review = result.state) else it }
+                reviewed++
+                guarded { showNext(studying.deckTitle) }
+            }
+        }
+
+        /** The save-failure message was shown. */
+        override fun saveErrorShown() = updateStudying { it.copy(failedRating = null) }
+
+        private suspend fun load() =
+            guarded {
+                val summary = decks.observeSummaries().first().find { it.id == deckId }
+                if (summary == null) {
+                    mutableState.value = StudyUiState.NotFound
+                } else {
+                    items = reviews.studyItems(deckId)
+                    showNext(summary.title)
+                }
+            }
+
+        private suspend fun showNext(deckTitle: String) {
+            val now = clock.instant()
+            val startOfDay = now.atZone(clock.zone).truncatedTo(ChronoUnit.DAYS).toInstant()
+            val session = planStudySession(items, now, limits, reviews.studiedSince(deckId, startOfDay))
+            val next = session.next(now).also { current = it }
+            mutableState.value =
+                if (next == null) {
+                    StudyUiState.Finished(deckTitle, reviewed, NextDue.of(session.nextDue, now, clock.zone))
+                } else {
+                    Studying(
+                        deckTitle = deckTitle,
+                        card = next.card,
+                        phase = StudyPhase.start(next.card.content),
+                        intervals = intervals(next, now),
+                        reviewed = reviewed,
+                        remaining = session.items.size,
+                    )
+                }
+        }
+
+        private fun intervals(
+            item: StudyItem,
+            now: Instant,
+        ) = Rating.entries.associateWith {
+            Interval.of(Duration.between(now, scheduler.review(item.review, it, now).state.due).toKotlinDuration())
+        }
+
+        private suspend fun guarded(block: suspend () -> Unit) {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Cannot load the study session")
+                mutableState.value = StudyUiState.LoadFailed
+            }
+        }
+
+        private fun updateStudying(change: (Studying) -> Studying) =
+            mutableState.update { if (it is Studying) change(it) else it }
+    }

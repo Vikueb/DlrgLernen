@@ -1,4 +1,138 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">DLRG Lernen</string>
+
+    <!-- Navigation -->
+    <string name="nav_decks">Decks</string>
+    <string name="nav_stats">Statistik</string>
+    <string name="nav_settings">Einstellungen</string>
+    <string name="navigate_back">Zurück</string>
+    <string name="coming_soon">Kommt in einer der nächsten Versionen.</string>
+
+    <!-- Disclaimer -->
+    <string name="disclaimer">Ersetzt keine Ausbildung. Im Notfall 112.</string>
+    <string name="disclaimer_long">DLRG Lernen ist eine Lernhilfe und ersetzt keine Ausbildung, Prüfung oder ärztliche Beratung. Maßgeblich sind die Lehrgangsunterlagen und deine Ausbilder. Im Notfall wähle 112.</string>
+
+    <!-- Deck overview -->
+    <string name="decks_setting_up">Decks werden eingerichtet …</string>
+    <string name="decks_syncing">Decks werden aktualisiert</string>
+    <string name="decks_sync_failed_title">Decks konnten nicht geladen werden</string>
+    <string name="decks_sync_failed_body">Die mitgelieferten Lernkarten ließen sich nicht einrichten. Bitte starte die App neu.</string>
+    <string name="decks_empty_title">Noch keine Decks</string>
+    <string name="decks_empty_body">Es sind keine Lernkarten vorhanden.</string>
+    <string name="decks_sync_partial">Einige mitgelieferte Decks konnten nicht aktualisiert werden. Dein Lernfortschritt ist davon nicht betroffen.</string>
+    <!-- German adjectives after numbers do not inflect ("1 fällig", "3 fällig"). -->
+    <string name="deck_due_new" tools:ignore="PluralsCandidate">%1$d fällig · %2$d neu</string>
+    <string name="deck_done_today">Für heute erledigt</string>
+    <plurals name="deck_progress">
+        <item quantity="one">%1$d von %2$d Karte gelernt</item>
+        <item quantity="other">%1$d von %2$d Karten gelernt</item>
+    </plurals>
+    <string name="deck_no_cards">Keine Karten</string>
+    <string name="deck_browse">Karten</string>
+    <string name="deck_study">Lernen</string>
+
+    <!-- Key loss -->
+    <string name="key_loss_title">Daten wurden zurückgesetzt</string>
+    <string name="key_loss_database">Der Schlüssel deiner verschlüsselten Daten war nicht mehr verfügbar (z. B. nach Änderung der Displaysperre oder einer Gerätewiederherstellung). Lernfortschritt und eigene Decks wurden deshalb zurückgesetzt; die mitgelieferten Decks sind neu eingerichtet.</string>
+    <string name="key_loss_keyset">Dein gespeicherter API-Schlüssel ließ sich nicht mehr entschlüsseln und wurde gelöscht. Du kannst ihn in den Einstellungen neu hinterlegen.</string>
+    <string name="key_loss_ack">Verstanden</string>
+
+    <!-- Next due -->
+    <string name="next_due_none">Keine weiteren Karten geplant.</string>
+    <string name="next_due_minutes">Nächste Karte in %d min</string>
+    <string name="next_due_hours">Nächste Karte in %d Std.</string>
+    <string name="next_due_tomorrow">Nächste Karte morgen</string>
+    <plurals name="next_due_days">
+        <item quantity="one">Nächste Karte in %d Tag</item>
+        <item quantity="other">Nächste Karte in %d Tagen</item>
+    </plurals>
+
+    <!-- Intervals: short (buttons) and spelled out (TalkBack) -->
+    <string name="interval_less_than_minute_short">&lt; 1 min</string>
+    <string name="interval_minutes_short">%d min</string>
+    <string name="interval_hours_short">%d Std.</string>
+    <string name="interval_days_short">%d T.</string>
+    <!-- Abbreviation, the same for every number. -->
+    <string name="interval_months_short" tools:ignore="PluralsCandidate">%d Mon.</string>
+    <string name="interval_years_short">%s J.</string>
+    <string name="interval_less_than_minute">weniger als einer Minute</string>
+    <plurals name="interval_minutes">
+        <item quantity="one">%d Minute</item>
+        <item quantity="other">%d Minuten</item>
+    </plurals>
+    <plurals name="interval_hours">
+        <item quantity="one">%d Stunde</item>
+        <item quantity="other">%d Stunden</item>
+    </plurals>
+    <plurals name="interval_days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tagen</item>
+    </plurals>
+    <plurals name="interval_months">
+        <item quantity="one">%d Monat</item>
+        <item quantity="other">%d Monaten</item>
+    </plurals>
+    <plurals name="interval_years">
+        <item quantity="one">%s Jahr</item>
+        <item quantity="other">%s Jahren</item>
+    </plurals>
+
+    <!-- Rating -->
+    <string name="rating_again">Nochmal</string>
+    <string name="rating_hard">Schwer</string>
+    <string name="rating_good">Gut</string>
+    <string name="rating_easy">Einfach</string>
+    <string name="rating_description">%1$s, nächste Wiederholung in %2$s</string>
+
+    <!-- Content flags and sources -->
+    <string name="flag_info">Hinweis</string>
+    <string name="flag_info_ai">AI-Hinweis</string>
+    <string name="flag_warning">Wichtiger Hinweis</string>
+    <string name="flag_warning_ai">Wichtiger AI-Hinweis</string>
+    <string name="flag_ai_generated">Automatisch erstellt – bitte mit aktuellen Leitlinien prüfen.</string>
+    <string name="source_reference">Quelle: %s</string>
+
+    <!-- Study -->
+    <string name="study_loading">Lernkarten werden geladen …</string>
+    <string name="study_load_failed">Lernkarten konnten nicht geladen werden</string>
+    <string name="study_not_found">Deck nicht gefunden</string>
+    <string name="study_question">Frage</string>
+    <string name="study_answer">Antwort</string>
+    <string name="study_show_answer">Antwort zeigen</string>
+    <string name="study_check">Prüfen</string>
+    <string name="study_mc_multiple">Mehrere Antworten sind richtig.</string>
+    <string name="study_mc_correct">Richtig beantwortet</string>
+    <string name="study_mc_wrong">Nicht ganz richtig</string>
+    <string name="study_option_correct">Richtig</string>
+    <string name="study_option_missed">Richtige Antwort</string>
+    <string name="study_option_wrong">Falsch</string>
+    <string name="study_explanation">Erklärung</string>
+    <string name="study_flag_teaser">Zu dieser Karte gibt es einen wichtigen Hinweis.</string>
+    <string name="study_remaining">Noch %d</string>
+    <plurals name="study_progress">
+        <item quantity="one">%1$d von %2$d Karte</item>
+        <item quantity="other">%1$d von %2$d Karten</item>
+    </plurals>
+    <string name="study_save_failed">Bewertung konnte nicht gespeichert werden.</string>
+    <string name="study_retry">Erneut versuchen</string>
+    <string name="study_finished_title">Geschafft!</string>
+    <plurals name="study_finished_reviewed">
+        <item quantity="one">Du hast %d Karte wiederholt.</item>
+        <item quantity="other">Du hast %d Karten wiederholt.</item>
+    </plurals>
+    <string name="study_finished_nothing">Hier gibt es gerade nichts zu lernen.</string>
+    <string name="study_back_to_overview">Zurück zur Übersicht</string>
+
+    <!-- Statistics (placeholder) -->
+    <string name="stats_coming_title">Statistik folgt</string>
+
+    <!-- Settings -->
+    <string name="settings_section_ai">AI-Assistent</string>
+    <string name="settings_api_key">API-Schlüssel</string>
+    <string name="settings_section_appearance">Darstellung</string>
+    <string name="settings_theme">Design</string>
+    <string name="settings_theme_system">Folgt der Systemeinstellung (hell/dunkel).</string>
+    <string name="settings_section_about">Über die App</string>
+    <string name="settings_version">Version</string>
 </resources>
