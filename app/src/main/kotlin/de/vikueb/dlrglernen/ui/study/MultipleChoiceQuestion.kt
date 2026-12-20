@@ -100,15 +100,8 @@ private fun OptionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
-        if (checkbox) {
-            Checkbox(
-                checked = selected,
-                onCheckedChange = null,
-                enabled = enabled,
-            )
-        } else {
-            RadioButton(selected, null, enabled = enabled)
-        }
+        // Only the row is disabled once checked; the controls keep full colour so the choice stays legible.
+        if (checkbox) Checkbox(checked = selected, onCheckedChange = null) else RadioButton(selected, onClick = null)
         Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         mark?.let {
             Icon(painterResource(it.icon), contentDescription = null)
