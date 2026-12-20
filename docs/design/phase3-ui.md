@@ -406,15 +406,15 @@ dem 30-Tage-Fenster, sondern aus `ReviewRepository.reviewDays(zone)` (alle Tage 
 eindeutigen Viertelstunden, da jeder Zonen-Offset ein Vielfaches von 15 min ist), sonst wäre sie auf 30 Tage begrenzt.
 
 Inhalt (scrollbar, Abschnittstitel als `heading()`):
-1. **Heute** – drei Kennzahlen nebeneinander (bei `fontScale ≥ 1.5` untereinander), Zahl `displaySmall` + Label:
+1. **Heute** – drei Kennzahlen nebeneinander (bei `fontScale ≥ 1.3` untereinander, damit Zahlen und Labels nicht umbrechen), Zahl `displaySmall` + Label:
    „Wiederholt“ (alle Logs heute), „Davon neu“ (`previousPhase == null`), „Gewusst“ (Anteil ≠ AGAIN in %, „–“ ohne
    Logs). Jede Kennzahl `mergeDescendants`, z. B. TalkBack „12 Wiederholt“.
 2. **Serie** – „{n} Tage in Folge“ (Plurals; 0 → „Noch keine Serie“). Definition: aufeinanderfolgende Tage mit ≥ 1
    Review, endend heute; hat heute noch keinen Review, endet sie gestern (Serie bleibt sichtbar, Zusatz
    „Lerne heute, um sie fortzusetzen.“).
 3. **Verlauf** – `SingleChoiceSegmentedButtonRow` „7 Tage“ | „30 Tage“; Balkendiagramm (Compose `Canvas`, keine
-   Chart-Bibliothek): ein Balken je Tag in `primary`, Achse `outline`, heute rechts; x-Labels: 7 Tage Wochentag
-   („Mo“), 30 Tage nur jedes 7. Datum („14.12.“); y: Maximalwert als Label. Ganze Grafik ein Semantik-Knoten mit
+   Chart-Bibliothek): ein Balken je Tag in `secondary` (DLRG-Blau; Rot wirkt wie ein Fehler), Achse `outline`, heute rechts; x-Labels: 7 Tage Wochentag
+   („Mo“), 30 Tage nur jedes 7. Datum („14.12.“), ein Label, das das vorige überlappen würde (große Schrift), entfällt; y: Maximalwert als Label. Ganze Grafik ein Semantik-Knoten mit
    `contentDescription`: „Wiederholungen der letzten 7 Tage: Mo 12, Di 0, …“ (30 Tage: „Wiederholungen der letzten
    30 Tage: insgesamt {sum}, höchstens {max} an einem Tag“).
 4. **Prognose** – „Fällig in den nächsten 7 Tagen“: Liste mit 7 Zeilen „Heute“, „Morgen“, dann Wochentag + Datum,

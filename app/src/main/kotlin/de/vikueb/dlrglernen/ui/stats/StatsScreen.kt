@@ -40,7 +40,7 @@ import de.vikueb.dlrglernen.ui.components.contentWidth
 import de.vikueb.dlrglernen.ui.theme.Spacing
 import java.time.LocalDate
 
-private const val LARGE_FONT_SCALE = 1.5f
+private const val LARGE_FONT_SCALE = 1.3f
 private const val WEEK = 7
 private const val MONTH_LABEL_EVERY = 7
 

@@ -144,6 +144,24 @@ class StatsScreenTest {
     }
 
     @Test
+    fun figuresStackFromFontScaleOnePointThree() {
+        show(content(today), fontScale = 1.3f)
+        assertThat(newIsBelowReviewed()).isTrue()
+    }
+
+    @Test
+    fun figuresSitSideBySideBelowFontScaleOnePointThree() {
+        show(content(today), fontScale = 1.2f)
+        assertThat(newIsBelowReviewed()).isFalse()
+    }
+
+    private fun newIsBelowReviewed(): Boolean {
+        val reviewed = compose.onNode(hasText("5") and hasText("Wiederholt")).fetchSemanticsNode().boundsInRoot
+        val new = compose.onNode(hasText("2") and hasText("Davon neu")).fetchSemanticsNode().boundsInRoot
+        return new.top > reviewed.top
+    }
+
+    @Test
     fun doubleFontSizeEmptyStillShowsTheAction() {
         show(StatsUiState.Empty, fontScale = 2f)
         compose.onNodeWithText("Zu den Decks").performScrollTo().assertIsDisplayed()
