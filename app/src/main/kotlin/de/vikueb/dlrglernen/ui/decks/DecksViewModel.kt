@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -41,12 +40,13 @@ class DecksViewModel
         clock: Clock,
     ) : ViewModel() {
         private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-        private val ticks = ticker.ticks(refreshes).shareIn(viewModelScope, SharingStarted.WhileSubscribed(), replay = 1)
+        private val ticks = ticker.ticks(refreshes)
         private val keyLosses = flow { emitAll(keyLoss.get().losses) }.flowOn(io)
 
         val state: StateFlow<DecksUiState> =
-            combine(ticks, observeOverviews(ticks), bundledDeckSync.state, keyLosses) { now, overviews, sync, losses ->
-                decksUiState(overviews, sync, losses, now, clock.zone)
+            // The overviews are recounted on every tick, so the clock is read when they arrive.
+            combine(observeOverviews(ticks), bundledDeckSync.state, keyLosses) { overviews, sync, losses ->
+                decksUiState(overviews, sync, losses, clock.instant(), clock.zone)
             }.catch {
                 Timber.e(it, "Cannot load the deck list")
                 emit(DecksUiState.Failed)

@@ -58,7 +58,8 @@ class ObserveDeckOverviewsTest {
                         DeckSummary(sanA.id, "San A", "", Deck.Origin.BUNDLED, 1, 0),
                         dueToday = 2,
                         newToday = 20,
-                        nextDue = later,
+                        // 5 new cards are left for tomorrow, before the review in 2 days.
+                        nextDue = Instant.parse("2026-12-19T23:00:00Z"),
                         seenCount = 3,
                     ),
                 )
@@ -75,6 +76,8 @@ class ObserveDeckOverviewsTest {
             assertThat(overview.newToday).isEqualTo(5)
             assertThat(overview.dueToday).isEqualTo(0)
             assertThat(reviews.studiedSinceCalls).contains(Instant.parse("2026-12-18T23:00:00Z"))
+            // The review left over by the cap is due at the next local midnight.
+            assertThat(overview.nextDue).isEqualTo(Instant.parse("2026-12-19T23:00:00Z"))
         }
 
     @Test

@@ -109,6 +109,52 @@ class StudySessionPlannerTest {
     }
 
     @Test
+    fun newCardsLeftOverByTheDailyLimitAreDueTomorrow() {
+        val tomorrow = now + Duration.ofHours(16)
+        val news = (1..434).map { item("n$it") }
+        val inEightDays = item("r", due(minutesAgo = -8 * 24 * 60L))
+
+        val session = planStudySession(news + inEightDays, now, studiedToday = DailyCounts(newCards = 20), startOfNextDay = tomorrow)
+
+        assertThat(session.items).isEmpty()
+        assertThat(session.nextDue).isEqualTo(tomorrow)
+        assertThat(
+            countStudyCards(
+                (news + inEightDays).map {
+                    it.review
+                },
+                now,
+                studiedToday = DailyCounts(newCards = 20),
+                startOfNextDay = tomorrow,
+            ).nextDue,
+        ).isEqualTo(tomorrow)
+    }
+
+    @Test
+    fun reviewsLeftOverByTheDailyLimitAreDueTomorrow() {
+        val tomorrow = now + Duration.ofHours(16)
+        val dues = (1..3).map { item("d$it", due(minutesAgo = it * 60L)) }
+
+        val session = planStudySession(dues, now, DailyLimits(reviews = 2), DailyCounts(reviews = 1), startOfNextDay = tomorrow)
+
+        assertThat(session.due).hasSize(1)
+        assertThat(session.nextDue).isEqualTo(tomorrow)
+    }
+
+    @Test
+    fun anEarlierCardStaysTheNextDueAndWithoutLeftoversTomorrowIsIgnored() {
+        val tomorrow = now + Duration.ofHours(16)
+        val stepDue = due(minutesAgo = -60, phase = Phase.LEARNING)
+        val step = item("s", stepDue)
+        val news = (1..3).map { item("n$it") }
+
+        assertThat(planStudySession(news + step, now, DailyLimits(newCards = 1), startOfNextDay = tomorrow).nextDue)
+            .isEqualTo(stepDue.due)
+        assertThat(planStudySession(listOf(step), now, startOfNextDay = tomorrow).nextDue).isEqualTo(stepDue.due)
+        assertThat(planStudySession(news, now, startOfNextDay = tomorrow).nextDue).isNull()
+    }
+
+    @Test
     fun limitsAndCountsMustNotBeNegative() {
         assertThat(DailyCounts()).isEqualTo(DailyCounts(newCards = 0, reviews = 0))
         assertThat(DailyLimits()).isEqualTo(DailyLimits(newCards = 20, reviews = 200))
