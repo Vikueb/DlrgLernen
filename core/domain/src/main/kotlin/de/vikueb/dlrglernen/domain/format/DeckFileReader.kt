@@ -12,6 +12,7 @@ import de.vikueb.dlrglernen.domain.model.ImportedDeck
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
+import de.vikueb.dlrglernen.domain.model.SourceLink
 import de.vikueb.dlrglernen.domain.model.TextField
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -193,9 +194,18 @@ internal class DeckFileReader(
         val note = text("$path.note", flag["note"], TextField.FLAG_NOTE)
         val provenance = enum("$path.provenance", flag["provenance"], Provenance.entries)
         val reference = flag["reference"]?.let { text("$path.reference", it, TextField.FLAG_REFERENCE) }
+        val links = flag["links"]?.let { links -> list("$path.links", links, CardLimits.MAX_FLAG_LINKS, ::link) }
         if (errors.size > errorsBefore || severity == null || note == null || provenance == null) return null
-        return ContentFlag(severity, note, provenance, reference)
+        return ContentFlag(severity, note, provenance, reference, links.orEmpty())
     }
+
+    private fun link(
+        path: String,
+        element: JsonElement,
+    ): SourceLink? =
+        string(path, element)
+            ?.takeIf { url -> SourceLink.violation(url).let { check(it == null, path, it.orEmpty()) } }
+            ?.let(::SourceLink)
 
     private fun checkFields(
         path: String,

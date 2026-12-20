@@ -43,4 +43,5 @@ internal data class ContentFlagDto(
     val note: String,
     val provenance: String,
     val reference: String? = null,
+    val links: List<String> = emptyList(),
 )

@@ -6,6 +6,7 @@ import de.vikueb.dlrglernen.domain.model.CardLimits
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.Provenance
+import de.vikueb.dlrglernen.domain.model.SourceLink
 import de.vikueb.dlrglernen.domain.model.TextField
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -51,6 +52,8 @@ class DeckFormatSchemaTest {
         assertThat(card.at("correct").int("maxItems")).isEqualTo(CardLimits.MAX_OPTIONS)
         assertThat(card.at("tags").int("maxItems")).isEqualTo(CardLimits.MAX_TAGS)
         assertThat(card.at("flags").int("maxItems")).isEqualTo(CardLimits.MAX_FLAGS)
+        assertThat(flag.at("links").int("maxItems")).isEqualTo(CardLimits.MAX_FLAG_LINKS)
+        assertThat(flag.at("links", "items").int("maxLength")).isEqualTo(SourceLink.MAX_LENGTH)
     }
 
     @Test
