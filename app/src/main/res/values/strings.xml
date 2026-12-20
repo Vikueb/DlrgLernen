@@ -325,6 +325,7 @@
     <string name="chat_clear_title">Verlauf löschen?</string>
     <string name="chat_clear_body">Alle Nachrichten zu dieser Karte werden gelöscht.</string>
     <string name="chat_cleared">Verlauf gelöscht</string>
+    <string name="chat_clear_failed">Verlauf konnte nicht gelöscht werden.</string>
     <string name="chat_to_settings">Zu den Einstellungen</string>
     <string name="chat_no_key_title">API-Schlüssel fehlt</string>
     <string name="chat_no_key_body">Hinterlege deinen Anthropic-API-Schlüssel, um Fragen zu stellen.</string>

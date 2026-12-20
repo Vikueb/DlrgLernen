@@ -1,6 +1,5 @@
 package de.vikueb.dlrglernen.ui.chat
 
-import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -33,6 +32,7 @@ import de.vikueb.dlrglernen.util.suspendRunCatching
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
+import java.time.Instant
 
 /** What the card chat can ask its view model to do. */
 interface CardChatActions {
@@ -69,13 +70,17 @@ interface CardChatActions {
     fun clearHistory()
 
     fun retryLoading()
+
+    /** The [CardChatUiState.Content.notice] was shown. */
+    fun noticeShown()
 }
 
 /**
  * The chat about one card. An exchange is stored only once its answer is complete (or truncated) or stopped by the
  * user with some text; failed answers stay visible but unstored, a refused one is discarded. Answer text is published
  * at most every [PUBLISH_INTERVAL_MILLIS], so long answers render smoothly. Leaving while an answer streams stops it
- * like [stop]; the text so far is then stored on [appScope], which outlives this view model.
+ * like [stop]. Every write runs on [appScope], which outlives this view model: leaving or asking the next question
+ * never cancels a store in flight.
  */
 @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest
 @HiltViewModel(assistedFactory = CardChatViewModel.Factory::class)
@@ -115,6 +120,7 @@ class CardChatViewModel
         private var loaded: Loaded? = null
         private var answerJob: Job? = null
         private var publishJob: Job? = null
+        private var retryTimer: Job? = null
         private var streamed = StringBuilder()
 
         val state: StateFlow<CardChatUiState> =
@@ -136,7 +142,7 @@ class CardChatViewModel
         }
 
         override fun stop() {
-            val pending = session.value.pending?.takeIf { it.state == AnswerState.STREAMING } ?: return
+            val pending = streamingPending() ?: return
             cancelAnswer()
             val text = streamed.toString()
             if (UntrustedText.isBlank(text)) {
@@ -144,7 +150,7 @@ class CardChatViewModel
                 if (input.isBlank()) input = pending.question
             } else {
                 session.value = Session(pending.copy(answer = text, state = AnswerState.STOPPED), status = ChatStatus.STOPPED)
-                viewModelScope.launch { store(pending.question, text, ChatMessage.Status.STOPPED) }
+                store(pending.question, text, ChatMessage.Status.STOPPED)
             }
         }
 
@@ -156,27 +162,25 @@ class CardChatViewModel
 
         override fun clearHistory() {
             val (deck, card) = loaded ?: return
-            if (session.value.pending?.state == AnswerState.STREAMING) return
-            session.value = Session()
+            if (streamingPending() != null) return
             viewModelScope.launch {
-                suspendRunCatching { chats.clear(deck, card.id) }.onFailure { Timber.e(it, "Cannot clear the chat") }
+                val cleared =
+                    suspendRunCatching { onAppScope { chats.clear(deck, card.id) } }
+                        .onFailure { Timber.e(it, "Cannot clear the chat") }
+                        .isSuccess
+                session.value =
+                    if (cleared) Session(notice = ChatNotice.HISTORY_CLEARED) else session.value.copy(notice = ChatNotice.CLEAR_FAILED)
             }
         }
+
+        override fun noticeShown() = session.update { it.copy(notice = null) }
 
         override fun retryLoading() {
             retries.tryEmit(Unit)
         }
 
-        override fun onCleared() = leave()
-
-        /** Leaving the screen: a streaming answer stops, and its text so far is stored. */
-        @VisibleForTesting
-        internal fun leave() {
-            val pending = session.value.pending?.takeIf { it.state == AnswerState.STREAMING } ?: return
-            cancelAnswer()
-            val text = streamed.toString()
-            if (!UntrustedText.isBlank(text)) appScope.launch { append(pending.question, text, ChatMessage.Status.STOPPED) }
-        }
+        /** Leaving the screen stops a streaming answer like [stop]; its text so far is stored on [appScope]. */
+        override fun onCleared() = stop()
 
         private suspend fun load(): Loaded? {
             val summary = decks.observeSummaries().first().find { it.id == deckId } ?: return null
@@ -186,13 +190,13 @@ class CardChatViewModel
 
         private fun content(loaded: Loaded): Flow<CardChatUiState> =
             combine(chats.observe(loaded.deck, loaded.card.id), hasKey, session) { messages, hasKey, session ->
-                Content(loaded.card, messages, hasKey, session.pending, session.error, session.status)
+                Content(loaded.card, messages, hasKey, session.pending, session.error, session.status, session.notice)
             }
 
         /** Starts answering [text]; false if it was not sent (blank, no key, or an answer is running). */
         private fun ask(text: String): Boolean {
             val content = state.value as? Content ?: return false
-            if (!content.hasKey || content.streaming) return false
+            if (!content.hasKey || streamingPending() != null) return false
             val question = UntrustedText.sanitize(text.trim(), ChatLimits.MAX_QUESTION_CHARS)
             if (UntrustedText.isBlank(question)) return false
             start(question)
@@ -201,8 +205,9 @@ class CardChatViewModel
 
         private fun start(question: String) {
             val loaded = loaded ?: return
-            val history = (state.value as? Content)?.messages.orEmpty()
+            val history = history()
             cancelAnswer()
+            retryTimer?.cancel()
             streamed = StringBuilder()
             session.value = Session(PendingExchange(question), status = ChatStatus.TYPING)
             answerJob =
@@ -240,7 +245,7 @@ class CardChatViewModel
                 }
         }
 
-        private suspend fun complete(
+        private fun complete(
             question: String,
             event: AiEvent.Completed,
         ) {
@@ -270,40 +275,69 @@ class CardChatViewModel
             if (pending == null && input.isBlank()) input = question
             val wait = (error as? AiError.RateLimited)?.retryAfter?.takeIf { !it.isNegative && !it.isZero }
             session.value = Session(pending, ChatError(error, retryEnabled = wait == null), ChatStatus.FAILED)
+            retryTimer?.cancel()
             if (wait != null) {
-                viewModelScope.launch {
-                    delay(wait.toMillis())
-                    session.update { if (it.error?.error == error) it.copy(error = it.error.copy(retryEnabled = true)) else it }
-                }
+                retryTimer =
+                    viewModelScope.launch {
+                        delay(wait.toMillis())
+                        session.update { if (it.error?.error == error) it.copy(error = it.error.copy(retryEnabled = true)) else it }
+                    }
             }
         }
 
-        /** Stores the exchange and keeps it pending until the stored messages show it, so it never flickers. */
-        private suspend fun store(
+        /**
+         * Stores the exchange on [appScope] (it survives leaving and the next question) and keeps it pending until
+         * the stored messages show it, so it never flickers. If storing fails, the answer stays visible as pending.
+         */
+        private fun store(
             question: String,
             answer: String,
             status: ChatMessage.Status,
         ) {
             val (deck, card) = loaded ?: return
-            // Not stored: the answer stays visible as pending (it is lost when leaving).
-            if (!append(question, answer, status)) return
-            suspendRunCatching {
-                withTimeoutOrNull(STORE_WAIT_MILLIS) { chats.observe(deck, card.id).first { it.lastOrNull()?.text == answer } }
+            val write =
+                appScope.async {
+                    suspendRunCatching { chats.appendExchange(deck, card.id, question, answer, status) }
+                        .onFailure { Timber.e(it, "Cannot store the chat") }
+                        .isSuccess
+                }
+            viewModelScope.launch {
+                if (!write.await()) return@launch
+                suspendRunCatching {
+                    withTimeoutOrNull(STORE_WAIT_MILLIS) { chats.observe(deck, card.id).first { it.lastOrNull()?.text == answer } }
+                }
+                session.update { if (it.pending?.question == question && it.pending.answer == answer) it.copy(pending = null) else it }
             }
-            session.update { if (it.pending?.question == question && it.pending.answer == answer) it.copy(pending = null) else it }
         }
 
-        /** Whether the exchange was stored; failures are logged, never thrown (this also runs on [appScope]). */
-        private suspend fun append(
-            question: String,
-            answer: String,
-            status: ChatMessage.Status,
-        ): Boolean {
-            val (deck, card) = loaded ?: return false
-            return suspendRunCatching { chats.appendExchange(deck, card.id, question, answer, status) }
-                .onFailure { Timber.e(it, "Cannot store the chat") }
-                .isSuccess
+        /**
+         * Runs a write on [appScope]: cancelling the caller (leaving, the next question) does not cancel the write,
+         * so a Room transaction is never rolled back half way.
+         */
+        private suspend fun <T> onAppScope(write: suspend () -> T): T = appScope.async { write() }.await()
+
+        /**
+         * The stored messages plus a finished exchange that is still being stored, so the next question keeps its
+         * context.
+         */
+        private fun history(): List<ChatMessage> {
+            val content = state.value as? Content ?: return emptyList()
+            val pending = content.pending ?: return content.messages
+            val status =
+                when (pending.state) {
+                    AnswerState.DONE -> ChatMessage.Status.COMPLETE
+                    AnswerState.TRUNCATED -> ChatMessage.Status.TRUNCATED
+                    AnswerState.STOPPED -> ChatMessage.Status.STOPPED
+                    else -> return content.messages
+                }
+            if (content.messages.lastOrNull()?.text == pending.answer) return content.messages
+            // Only role, text and status reach the API; the time is not used.
+            return content.messages +
+                ChatMessage(ChatMessage.Role.USER, pending.question, Instant.EPOCH) +
+                ChatMessage(ChatMessage.Role.ASSISTANT, pending.answer, Instant.EPOCH, status)
         }
+
+        private fun streamingPending() = session.value.pending?.takeIf { it.state == AnswerState.STREAMING }
 
         private fun cancelAnswer() {
             publishJob?.cancel()
@@ -320,6 +354,7 @@ class CardChatViewModel
             val pending: PendingExchange? = null,
             val error: ChatError? = null,
             val status: ChatStatus = ChatStatus.IDLE,
+            val notice: ChatNotice? = null,
         )
 
         private companion object {

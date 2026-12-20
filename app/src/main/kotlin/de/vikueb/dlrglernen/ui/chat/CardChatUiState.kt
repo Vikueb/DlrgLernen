@@ -13,7 +13,8 @@ sealed interface CardChatUiState {
 
     /**
      * The card with its stored [messages] (oldest first). [pending] is the question being answered, or one whose
-     * answer failed or is not stored yet; [error] explains the last failure. [status] is announced to TalkBack.
+     * answer failed or is not stored yet; [error] explains the last failure. [status] is announced to TalkBack;
+     * [notice] is a one-off message for the snackbar.
      */
     data class Content(
         val card: Card,
@@ -22,6 +23,7 @@ sealed interface CardChatUiState {
         val pending: PendingExchange? = null,
         val error: ChatError? = null,
         val status: ChatStatus = ChatStatus.IDLE,
+        val notice: ChatNotice? = null,
     ) : CardChatUiState {
         val streaming: Boolean get() = pending?.state == AnswerState.STREAMING
     }
@@ -62,3 +64,6 @@ data class ChatError(
 
 /** What the hidden status line tells TalkBack. */
 enum class ChatStatus { IDLE, TYPING, DONE, STOPPED, FAILED }
+
+/** One-off messages, shown once as a snackbar. */
+enum class ChatNotice { HISTORY_CLEARED, CLEAR_FAILED }

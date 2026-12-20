@@ -7,6 +7,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -55,6 +56,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -72,6 +74,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
+import de.vikueb.dlrglernen.domain.ai.UntrustedText
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
@@ -89,6 +92,7 @@ import de.vikueb.dlrglernen.ui.components.StateAction
 import de.vikueb.dlrglernen.ui.components.contentWidth
 import de.vikueb.dlrglernen.ui.theme.LocalReducedMotion
 import de.vikueb.dlrglernen.ui.theme.Spacing
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** The input counter appears from this length on. */
@@ -109,10 +113,19 @@ fun CardChatScreen(
 ) {
     val snackbar = remember { SnackbarHostState() }
     val content = state as? Content
+    // Shown from this scope, which outlives the menu that asked for it (it leaves with the history).
+    val scope = rememberCoroutineScope()
+    content?.notice?.let { notice ->
+        val text = stringResource(if (notice == ChatNotice.HISTORY_CLEARED) R.string.chat_cleared else R.string.chat_clear_failed)
+        LaunchedEffect(notice) {
+            scope.launch { snackbar.showSnackbar(text) }
+            actions.noticeShown()
+        }
+    }
     Scaffold(
         topBar = {
             BackTopAppBar(stringResource(R.string.chat_title), onBack) {
-                if (content != null && content.messages.isNotEmpty()) ClearHistoryMenu(content.streaming, snackbar, actions::clearHistory)
+                if (content != null && content.messages.isNotEmpty()) ClearHistoryMenu(content.streaming, actions::clearHistory)
             }
         },
         bottomBar = { content?.let { BottomBar(it, input, actions, onOpenSettings) } },
@@ -151,13 +164,10 @@ fun CardChatScreen(
 @Composable
 private fun ClearHistoryMenu(
     streaming: Boolean,
-    snackbar: SnackbarHostState,
     onClear: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val cleared = stringResource(R.string.chat_cleared)
     Box {
         IconButton(onClick = { expanded = true }) {
             Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.chat_more_options))
@@ -177,10 +187,7 @@ private fun ClearHistoryMenu(
         ConfirmDeleteDialog(
             title = stringResource(R.string.chat_clear_title),
             body = stringResource(R.string.chat_clear_body),
-            onConfirm = {
-                onClear()
-                scope.launch { snackbar.showSnackbar(cleared) }
-            },
+            onConfirm = onClear,
             onDismiss = { confirming = false },
         )
     }
@@ -195,9 +202,19 @@ private fun ChatList(
 ) = Box(modifier.fillMaxSize()) {
     val list = rememberLazyListState()
     val reducedMotion = LocalReducedMotion.current
-    // Follows new text only while the reader is at the end; scrolling up stops that until they come back.
+    // Follows new text only while the reader is at the end; touching the list stops that until they come back.
     var followEnd by remember { mutableStateOf(true) }
-    LaunchedEffect(list.isScrollInProgress) { if (!list.isScrollInProgress) followEnd = !list.canScrollForward }
+    LaunchedEffect(list) {
+        list.interactionSource.interactions.collect { if (it is DragInteraction.Start) followEnd = false }
+    }
+    LaunchedEffect(list) {
+        // After each scroll (not before the first): following again once the reader is back at the end.
+        var scrolling = false
+        snapshotFlow { list.isScrollInProgress }.collect { inProgress ->
+            if (scrolling && !inProgress) followEnd = !list.canScrollForward
+            scrolling = inProgress
+        }
+    }
     val scope = rememberCoroutineScope()
     val scrollToEnd: suspend (Boolean) -> Unit = { animate ->
         val last = list.layoutInfo.totalItemsCount - 1
@@ -207,7 +224,8 @@ private fun ChatList(
         }
     }
     LaunchedEffect(state.messages.size, state.pending, state.error) {
-        if (followEnd) scrollToEnd(!state.streaming)
+        snapshotFlow { list.layoutInfo.totalItemsCount }.first { it > 0 }
+        if (followEnd && !list.isScrollInProgress) scrollToEnd(!state.streaming)
     }
     StatusAnnouncement(state)
     LazyColumn(
@@ -276,8 +294,9 @@ private fun StatusAnnouncement(state: Content) {
                     .orEmpty()
             }
         }
+    // Draws nothing; no alpha(0f), which would hide it from TalkBack too.
     Box(
-        Modifier.size(1.dp).alpha(0f).semantics {
+        Modifier.size(1.dp).semantics {
             liveRegion = LiveRegionMode.Polite
             contentDescription = text
         },
@@ -539,7 +558,8 @@ private fun BottomBar(
             .padding(horizontal = Spacing.l, vertical = Spacing.s),
         verticalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
-        if (!state.hasKey) {
+        // A running answer can always be stopped, even if the key was deleted meanwhile.
+        if (!state.hasKey && !state.streaming) {
             NoKeyBanner(onOpenSettings)
         } else {
             if (state.messages.isEmpty()) IconNote(R.drawable.ic_info, stringResource(R.string.chat_privacy_note))
@@ -582,7 +602,7 @@ private fun InputRow(
             Icon(painterResource(R.drawable.ic_stop), contentDescription = stringResource(R.string.chat_stop))
         }
     } else {
-        FilledIconButton(onClick = actions::sendInput, enabled = input.isNotBlank(), modifier = Modifier.size(48.dp)) {
+        FilledIconButton(onClick = actions::sendInput, enabled = !UntrustedText.isBlank(input), modifier = Modifier.size(48.dp)) {
             Icon(painterResource(R.drawable.ic_send), contentDescription = stringResource(R.string.chat_send))
         }
     }

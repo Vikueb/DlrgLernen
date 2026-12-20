@@ -3,6 +3,7 @@ package de.vikueb.dlrglernen.ui.chat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.font.FontWeight
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiError
@@ -308,14 +310,73 @@ class CardChatScreenTest {
     }
 
     @Test
-    fun clearingTheHistoryAsksFirst() {
-        show(empty.copy(messages = history))
+    fun clearingTheHistoryAsksFirstAndReportsWhenDone() {
+        var state by mutableStateOf(empty.copy(messages = history))
+        val clearing =
+            object : CardChatActions by actions {
+                override fun clearHistory() {
+                    actions.calls += "clear"
+                    state = empty.copy(notice = ChatNotice.HISTORY_CLEARED)
+                }
+
+                override fun noticeShown() {
+                    actions.calls += "notice shown"
+                    state = state.copy(notice = null)
+                }
+            }
+        compose.setThemed { CardChatScreen(state, "", clearing, onBack = {}, onOpenSettings = {}) }
         compose.onNodeWithContentDescription("Weitere Optionen").performClick()
         compose.onNodeWithText("Verlauf löschen").performClick()
         compose.onNodeWithText("Verlauf löschen?").assertIsDisplayed()
         compose.onNode(hasText("Löschen") and hasAnyAncestor(isDialog())).performClick()
-        assertThat(actions.calls).containsExactly("clear")
+
+        // The menu is gone with the history; the snackbar must stay anyway.
+        compose.onNodeWithContentDescription("Weitere Optionen").assertDoesNotExist()
         compose.onNodeWithText("Verlauf gelöscht").assertIsDisplayed()
+        assertThat(actions.calls).containsExactly("clear", "notice shown").inOrder()
+    }
+
+    @Test
+    fun aFailedClearIsReported() {
+        show(empty.copy(messages = history, notice = ChatNotice.CLEAR_FAILED))
+        compose.onNodeWithText("Verlauf konnte nicht gelöscht werden.").assertIsDisplayed()
+    }
+
+    @Test
+    fun aStreamingAnswerCanBeStoppedEvenWhenTheKeyIsGone() {
+        show(empty.copy(hasKey = false, pending = PendingExchange("Warum?"), status = ChatStatus.TYPING))
+        compose.onNodeWithContentDescription("Antwort stoppen").performClick()
+        assertThat(actions.calls).containsExactly("stop")
+    }
+
+    @Test
+    fun invisibleTextCannotBeSent() {
+        actions.input = "\u200B\u200B"
+        show(empty)
+        compose.onNodeWithContentDescription("Senden").assertIsNotEnabled()
+    }
+
+    @Test
+    fun draggingStopsFollowingTheAnswer() {
+        val long = (1..40).joinToString("\n\n") { "Absatz $it" }
+        var state by mutableStateOf(empty.copy(pending = PendingExchange("Warum?", long), status = ChatStatus.TYPING))
+        compose.setThemed { CardChatScreen(state, "", actions, onBack = {}, onOpenSettings = {}) }
+        // Opens at the end.
+        compose.onNodeWithText("Absatz 40", substring = true, useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Zum Ende").assertDoesNotExist()
+
+        // New text arrives while the finger is still down: it must not yank the list back to the end.
+        val list = compose.onNode(hasScrollToIndexAction())
+        list.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, viewConfiguration.touchSlop + 200f))
+        }
+        compose.runOnIdle { state = state.copy(pending = PendingExchange("Warum?", "$long\n\nmehr")) }
+        list.performTouchInput {
+            moveBy(Offset(0f, 200f))
+            up()
+        }
+        compose.onNodeWithContentDescription("Zum Ende").assertIsDisplayed()
     }
 
     @Test
@@ -383,6 +444,10 @@ class CardChatScreenTest {
 
         override fun retryLoading() {
             calls += "retry loading"
+        }
+
+        override fun noticeShown() {
+            calls += "notice shown"
         }
     }
 }

@@ -169,7 +169,11 @@ class FakeChatRepository(
 ) : ChatRepository {
     val chats = MutableStateFlow<Map<Pair<DeckId, CardId>, List<ChatMessage>>>(emptyMap())
     var failing = false
+    var failingClear = false
     var clearAllCalls = 0
+
+    /** When set, appending waits for it: a store still in flight. */
+    var appendGate: CompletableDeferred<Unit>? = null
 
     override fun observe(
         deckId: DeckId,
@@ -197,6 +201,7 @@ class FakeChatRepository(
         answerStatus: ChatMessage.Status,
     ) {
         check(!failing) { "disk full" }
+        appendGate?.await()
         val exchange =
             listOf(
                 ChatMessage(ChatMessage.Role.USER, question, now()),
@@ -209,11 +214,13 @@ class FakeChatRepository(
         deckId: DeckId,
         cardId: CardId,
     ) {
+        check(!failingClear) { "disk full" }
         chats.value -= deckId to cardId
     }
 
     override suspend fun clearAll() {
         clearAllCalls++
+        check(!failingClear) { "disk full" }
         chats.value = emptyMap()
     }
 
