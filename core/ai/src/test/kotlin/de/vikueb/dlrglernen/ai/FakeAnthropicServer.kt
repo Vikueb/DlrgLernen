@@ -2,10 +2,23 @@ package de.vikueb.dlrglernen.ai
 
 import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.security.SecretStore
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import kotlin.time.Duration.Companion.seconds
+
+/**
+ * Generous real-time limit for tests doing real I/O against the local server: the first request of a test JVM pays
+ * the SDK, OkHttp and Jackson warm-up, which is slow on CI runners. Virtual-time timeouts must not be used here.
+ */
+internal val IO_TIMEOUT = 30.seconds
+
+/** Runs [block] on a real thread with [IO_TIMEOUT]. */
+internal fun <T> runIo(block: suspend CoroutineScope.() -> T): T = runBlocking { withTimeout(IO_TIMEOUT, block) }
 
 internal class FakeSecretStore(
     private val key: ApiKey?,
