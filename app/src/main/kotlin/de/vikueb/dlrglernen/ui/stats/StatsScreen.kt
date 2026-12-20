@@ -1,5 +1,6 @@
 package de.vikueb.dlrglernen.ui.stats
 
+import androidx.annotation.ArrayRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -168,8 +169,8 @@ private fun History(history: List<DayCount>) {
             ) { Text(stringResource(label)) }
         }
     }
-    val weekdays = stringArrayResource(R.array.weekdays_short)
-    val weekday = { day: DayCount -> weekdays[day.date.dayOfWeek.value - 1] }
+    val weekday = weekdayNames(R.array.weekdays_short)
+    val spokenWeekday = weekdayNames(R.array.weekdays_long)
     if (month) {
         val dates = history.mapIndexed { index, day -> if ((history.size - 1 - index) % MONTH_LABEL_EVERY == 0) day.date else null }
         BarChart(
@@ -179,21 +180,29 @@ private fun History(history: List<DayCount>) {
         )
     } else {
         val week = history.takeLast(WEEK)
-        val days = week.map { stringResource(R.string.stats_chart_day, weekday(it), it.count) }
-        BarChart(week.map { it.count }, week.map(weekday), stringResource(R.string.stats_chart_week, days.joinToString(", ")))
+        val days =
+            week.mapIndexed { index, day ->
+                val format = if (index == week.lastIndex) R.string.stats_chart_today else R.string.stats_chart_day
+                stringResource(format, spokenWeekday(day.date), day.count)
+            }
+        BarChart(
+            week.map { it.count },
+            week.map { weekday(it.date) },
+            stringResource(R.string.stats_chart_week, days.joinToString(", ")),
+        )
     }
 }
 
 @Composable
 private fun Forecast(forecast: List<DayCount>) {
-    val weekdays = stringArrayResource(R.array.weekdays_short)
+    val weekday = weekdayNames(R.array.weekdays_short)
     Column {
         forecast.forEachIndexed { index, day ->
             val label =
                 when (index) {
                     0 -> stringResource(R.string.stats_today)
                     1 -> stringResource(R.string.stats_tomorrow)
-                    else -> stringResource(R.string.stats_forecast_day, weekdays[day.date.dayOfWeek.value - 1], shortDate(day.date))
+                    else -> stringResource(R.string.stats_forecast_day, weekday(day.date), shortDate(day.date))
                 }
             Row(
                 Modifier
@@ -207,6 +216,15 @@ private fun Forecast(forecast: List<DayCount>) {
             }
         }
     }
+}
+
+/** Names the weekday of a date from a Monday-first string array. */
+@Composable
+private fun weekdayNames(
+    @ArrayRes names: Int,
+): (LocalDate) -> String {
+    val weekdays = stringArrayResource(names)
+    return { date -> weekdays[date.dayOfWeek.value - 1] }
 }
 
 @Composable

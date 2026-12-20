@@ -90,8 +90,9 @@ class StatsScreenTest {
     fun chartDescribesTheWeekAndSwitchesToThirtyDays() {
         show(content(today + log("2026-12-14T10:00") + log("2026-11-25T10:00")))
         compose
-            .onNodeWithContentDescription("Wiederholungen der letzten 7 Tage: Mo 1, Di 0, Mi 0, Do 0, Fr 0, Sa 0, So 5")
-            .performScrollTo()
+            .onNodeWithContentDescription(
+                "Wiederholungen der letzten 7 Tage: Montag 1, Dienstag 0, Mittwoch 0, Donnerstag 0, Freitag 0, Samstag 0, Sonntag (heute) 5",
+            ).performScrollTo()
             .assertIsDisplayed()
 
         compose.onNodeWithText("30 Tage").performScrollTo().performClick()
