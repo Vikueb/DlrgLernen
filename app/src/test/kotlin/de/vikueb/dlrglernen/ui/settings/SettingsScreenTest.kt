@@ -8,7 +8,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import de.vikueb.dlrglernen.ui.setThemed
-import de.vikueb.dlrglernen.ui.stats.StatsScreen
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,11 +26,5 @@ class SettingsScreenTest {
         }
         compose.onNodeWithText("1.2.3", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("DLRG Lernen ist eine Lernhilfe", substring = true).performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
-    fun statisticsArePlannedForALaterVersion() {
-        compose.setThemed { StatsScreen() }
-        compose.onNodeWithText("Statistik folgt").assertIsDisplayed()
     }
 }

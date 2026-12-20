@@ -16,6 +16,7 @@ import de.vikueb.dlrglernen.ui.decks.DecksScreen
 import de.vikueb.dlrglernen.ui.decks.DecksViewModel
 import de.vikueb.dlrglernen.ui.settings.SettingsScreen
 import de.vikueb.dlrglernen.ui.stats.StatsScreen
+import de.vikueb.dlrglernen.ui.stats.StatsViewModel
 import de.vikueb.dlrglernen.ui.study.StudyScreen
 import de.vikueb.dlrglernen.ui.study.StudyViewModel
 
@@ -48,7 +49,7 @@ interface AppScreens {
     )
 
     @Composable
-    fun Stats()
+    fun Stats(onGoToDecks: () -> Unit)
 
     @Composable
     fun Settings()
@@ -103,7 +104,15 @@ object HiltAppScreens : AppScreens {
     }
 
     @Composable
-    override fun Stats() = StatsScreen()
+    override fun Stats(onGoToDecks: () -> Unit) {
+        val viewModel: StatsViewModel = hiltViewModel()
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        LifecycleResumeEffect(viewModel) {
+            viewModel.refresh()
+            onPauseOrDispose {}
+        }
+        StatsScreen(state, onGoToDecks)
+    }
 
     @Composable
     override fun Settings() = SettingsScreen(BuildConfig.VERSION_NAME)

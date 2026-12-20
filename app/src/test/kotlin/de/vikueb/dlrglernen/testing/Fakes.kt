@@ -74,6 +74,7 @@ class FakeReviewRepository(
     val saved = mutableListOf<ReviewResult>()
     var failSaving = false
     var failLoading = false
+    var logs = listOf<ReviewLog>()
     var studied = DailyCounts()
 
     override suspend fun studyItems(deckId: DeckId): List<StudyItem> {
@@ -99,7 +100,10 @@ class FakeReviewRepository(
         since: Instant,
     ): DailyCounts = studied
 
-    override suspend fun reviewLogs(since: Instant): List<ReviewLog> = error("not used")
+    override suspend fun reviewLogs(since: Instant): List<ReviewLog> {
+        check(!failLoading) { "database unavailable" }
+        return logs.filter { it.reviewedAt >= since }
+    }
 
     companion object {
         val DECK_ID = DeckId("san-a")
