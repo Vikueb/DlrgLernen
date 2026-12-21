@@ -1,34 +1,175 @@
 # DLRG Lernen
 
-Android-Lernkarten-App für DLRG-Lehrgänge. Mitgelieferte Lernsätze aus den Lehrgangsunterlagen, Lernen mit
-Wiederholungsplan (FSRS), Hinweise auf veraltete Inhalte mit geprüften Quellen und – optional, mit eigenem
-Anthropic-API-Key – Fragen an Claude zu einzelnen Karten.
+Eine Android-App zum Lernen mit Karteikarten für DLRG-Lehrgänge. Die App plant für dich, welche Karten du wann
+wiederholst, und weist auf Inhalte hin, die nicht mehr dem aktuellen Stand entsprechen. Wenn du möchtest, kannst du
+mit einem eigenen API-Schlüssel eine AI (Claude von Anthropic) zu einzelnen Karten befragen oder aus deinen
+Unterlagen neue Karten erstellen lassen. Das ist freiwillig: Ohne Schlüssel funktioniert alles andere, auch offline.
 
-> Die App ersetzt keine Ausbildung. Im Notfall 112.
+> Die App ist eine Lernhilfe und ersetzt keine Ausbildung. Im Notfall 112.
 
-## Stand
+| Decks | Lernen mit Hinweis | Karten | Statistik |
+|---|---|---|---|
+| ![Deck-Übersicht](docs/screenshots/decks_light.png) | ![Lernmodus mit Hinweis](docs/screenshots/study_light.png) | ![Kartenliste](docs/screenshots/browser_light.png) | ![Statistik](docs/screenshots/stats_light.png) |
+
+| Frage zur Karte | Einstellungen | Deck importieren | Aus Dokument erstellen |
+|---|---|---|---|
+| ![Chat zu einer Karte](docs/screenshots/chat_light.png) | ![Einstellungen](docs/screenshots/settings_light.png) | ![Import](docs/screenshots/import_light.png) | ![Karten aus Dokument erstellen](docs/screenshots/generate_light.png) |
+
+Alle Bilder, auch im dunklen Design: [`docs/screenshots/`](docs/screenshots/).
+
+**Inhalt:** [Funktionen](#funktionen) · [Installation](#installation) ·
+[AI-Funktionen und API-Schlüssel](#ai-funktionen-und-api-schlüssel) · [Datenschutz](#datenschutz) ·
+[Hinweis und Haftung](#hinweis-und-haftung) · [Für Entwickler](#für-entwickler)
+
+## Funktionen
+
+**Lernen mit Wiederholungsplan.** Du siehst die Frage, tippst auf „Antwort zeigen“ und bewertest dich mit
+„Nochmal“, „Schwer“, „Gut“ oder „Einfach“. Daraus berechnet die App, wann die Karte wieder dran ist (Verfahren FSRS):
+Schwierige Karten kommen bald wieder, sichere erst nach Tagen oder Wochen. Neben Frage-Antwort-Karten gibt es
+Multiple-Choice-Karten, bei denen du deine Auswahl mit „Prüfen“ kontrollierst. Unter „Statistik“ siehst du, wie viel
+du gelernt hast, deine Serie (Tage in Folge) und was in den nächsten 7 Tagen fällig wird.
+
+**Mitgeliefert: Sanitätsausbildung A.** 434 Karten (davon 125 Multiple Choice) auf Grundlage der
+Teilnehmerunterlage „Sanitätsausbildung A“ (3. Auflage, Oktober 2021), mit Kapitel und Seite als Quelle an jeder
+Karte. Weitere Lehrgänge können später dazukommen; mitgelieferte Decks werden mit App-Updates aktualisiert, dein
+Lernstand bleibt dabei erhalten.
+
+**Hinweise auf veraltete Inhalte.** Wo die Unterlage nicht mehr dem aktuellen Stand entspricht (z. B. nach den
+ERC-Leitlinien 2025), bleibt die Karte unverändert, bekommt aber einen gelben Hinweis mit Begründung und Quelle. Über
+„Quelle öffnen“ öffnest du die Leitlinie oder Studie im Browser. In San A sind 29 Karten so markiert. Diese Hinweise
+wurden mit AI-Hilfe erstellt und sind deshalb als „AI-Hinweis“ gekennzeichnet; die Links wurden geprüft. In
+der Kartenliste („Karten“) findest du sie über den Filter „Mit Hinweis“.
+
+**Eigene Decks importieren und exportieren.** Über „Deck hinzufügen“ → „Deck-Datei importieren“ lädst du eine
+Deck-Datei (JSON), z. B. von deiner Ausbildungsgruppe. Über das Menü an einem Deck (⋮) → „Exportieren“ speicherst du
+ein Deck als Datei, um es weiterzugeben. Exportiert werden nur die Karten mit ihren Hinweisen, nicht dein Lernstand
+und nicht deine Chats. Eigene Decks kannst du dort auch umbenennen, einem anderen Bereich zuordnen oder löschen.
+
+**Erweitern, Updaten, Ersetzen.** Importierst du eine Datei zu einem Deck, das du schon hast, fragt die App nach:
+
+- **Erweitern** – fügt nur Karten hinzu, die dein Deck noch nicht hat. Alles andere bleibt unverändert.
+- **Updaten** – übernimmt geänderte Inhalte und neue Karten aus der Datei. Dein Lernstand und deine Chats bleiben;
+  Karten, die in der Datei fehlen, werden archiviert (ausgeblendet, nicht gelöscht).
+- **Ersetzen** – löscht die bisherigen Karten samt Lernstand und Chats und legt die Karten der Datei neu an.
+
+Vor dem Zusammenführen zeigt die App, wie viele Karten neu, aktualisiert oder archiviert würden.
+
+**Fragen zur Karte (AI, optional).** Beim Lernen (Sprechblasen-Symbol oben rechts) oder in der Kartenansicht
+(„Frage zur Karte“) kannst du nachfragen, z. B. „Erklär mir das genauer“ oder „Ist das noch aktuell?“. Weicht etwas
+von aktuellen Leitlinien ab, hebt die App den Abschnitt als „Mögliche Abweichung von aktuellen Leitlinien“ hervor.
+Der Verlauf bleibt pro Karte gespeichert und lässt sich löschen.
+
+**Deck aus Dokument erstellen (AI, optional).** Über „Deck hinzufügen“ → „Aus Dokument erstellen“ wählst du eine PDF
+(bis 150 Seiten, 32 MB) oder eine Text-/Markdown-Datei. Die AI erstellt daraus Karten und markiert veraltete Inhalte.
+Bevor du speicherst, prüfst du jede Karte und kannst sie bearbeiten oder abwählen. Die Karten landen in einem neuen
+Deck oder werden einem vorhandenen hinzugefügt.
+
+## Installation
+
+**Derzeit gibt es noch keine veröffentlichte Version.** Sobald es eine gibt, steht die APK-Datei auf der
+GitHub-Seite des Projekts unter „Releases“.
+
+- Voraussetzung: Android 8.0 oder neuer.
+- Die App kommt nicht aus dem Play Store. Beim Öffnen der APK fragt Android, ob du die Installation aus dieser Quelle
+  (z. B. deinem Browser oder Dateimanager) erlauben willst – „Installation aus unbekannten Quellen“ bzw.
+  „Unbekannte Apps installieren“. Erlaube das nur für diesen Vorgang und lade die APK nur von der Projektseite.
+- **Updates** installierst du genauso, über die alte Version drüber. Das klappt nur mit einer APK aus derselben Quelle:
+  Jede Version ist digital signiert, und Android nimmt ein Update nur an, wenn die Signatur zur installierten App passt.
+  So kann niemand eine veränderte App als Update unterschieben. Eine Kopie aus einer anderen Quelle müsstest du erst
+  deinstallieren – dabei gehen Lernstand und eigene Decks verloren.
+
+## AI-Funktionen und API-Schlüssel
+
+Die AI-Funktionen sind **freiwillig**. Lernen, Statistik, Hinweise, Import und Export funktionieren ohne Schlüssel und
+ohne Internet. Nur „Frage zur Karte“ und „Aus Dokument erstellen“ brauchen einen API-Schlüssel von Anthropic. Du
+nutzt deinen eigenen Schlüssel und bezahlst die Nutzung direkt bei Anthropic; die App selbst kostet nichts und
+verdient daran nichts.
+
+**Schlüssel besorgen**
+
+1. In der Claude Console von Anthropic anmelden oder ein Konto anlegen:
+   [platform.claude.com](https://platform.claude.com/) (früher console.anthropic.com).
+2. Guthaben aufladen (die API wird im Voraus bezahlt). Wichtig: Ein Claude-Abo (Pro oder Max) für claude.ai enthält
+   keine API-Nutzung; das API-Guthaben ist davon getrennt.
+3. Unter „API Keys“ einen Schlüssel anlegen und kopieren. Er beginnt mit `sk-ant-` und wird nur einmal angezeigt.
+
+**Schlüssel eintragen:** In der App „Einstellungen“ → „AI-Assistent“ → „API-Schlüssel“, Schlüssel einfügen und
+„Prüfen und speichern“ tippen. Beim Prüfen fragt die App bei Anthropic nach, ob der Schlüssel funktioniert. Der
+Schlüssel wird verschlüsselt und nur auf diesem Gerät gespeichert (mit einem Schlüssel aus dem Android Keystore). Nach
+dem Speichern zeigt die App nur noch die letzten Zeichen, und er wird nicht protokolliert. Auf derselben Seite kannst du ihn ersetzen oder löschen.
+
+**Modell wählen:** Unter „Einstellungen“ → „Modell“:
+
+| Auswahl | Beschreibung in der App |
+|---|---|
+| Ausgewogen (Sonnet) – Voreinstellung | Gute Erklärungen, zügig. Mittlere Kosten. |
+| Gründlich (Opus) | Für knifflige Fragen. Höchste Kosten. |
+| Schnell (Haiku) | Kurze Antworten, sehr schnell. Geringste Kosten. |
+
+**Kosten:** Anthropic rechnet jede Anfrage in US-Dollar über dein Konto ab; die Höhe hängt vom Modell und von der
+Textmenge ab. Beim Chat wird mit jeder Frage auch der bisherige Verlauf der Karte mitgeschickt (bis zu 20 Nachrichten),
+lange Chats kosten pro Frage also mehr. Vor dem Erstellen aus einem Dokument zeigt die App eine grobe Schätzung als
+Euro-Spanne. Zur Größenordnung, nach dieser Schätzung (Preise Stand Dezember 2026): eine PDF mit 20 Seiten etwa
+0,30–0,90 € mit Sonnet, eine PDF mit 80 Seiten etwa 1,30–3,70 € mit Sonnet und etwa das Doppelte mit Opus. Die
+tatsächlichen Kosten können abweichen.
+
+**Tipp:** Lade nur ein kleines Guthaben auf und lege in den Einstellungen der Claude Console ein Ausgabenlimit fest.
+Dann kann auch ein Fehler oder ein verlorener Schlüssel nicht mehr kosten als dieses Limit. Einen Schlüssel, der in
+falsche Hände geraten ist, löschst du in der Console.
+
+## Datenschutz
+
+- **Kein Konto, kein Tracking.** Die App braucht keine Anmeldung und enthält keine Werbung, keine Analyse- und keine
+  Absturzberichts-Dienste.
+- **Deine Daten bleiben auf dem Gerät.** Lernstand, Statistik, eigene Decks und Chat-Verläufe liegen in einer
+  verschlüsselten Datenbank auf deinem Gerät. Die App schließt sie von Android-Backups und der Übertragung auf ein
+  neues Gerät aus. Das heißt auch: Bei einem Gerätewechsel oder nach dem Deinstallieren sind sie weg. Eigene Decks
+  kannst du vorher exportieren; den Lernstand nicht.
+- **Was das Gerät verlässt – nur, wenn du eine AI-Funktion nutzt**, und nur an Anthropic (`api.anthropic.com`, nur
+  verschlüsselt über HTTPS):
+  - *Frage zur Karte:* die Karte (Frage, Antwort bzw. Antwortmöglichkeiten, Erklärung, Quelle und Hinweise), der
+    bisherige Chat-Verlauf dieser Karte und deine neue Frage. Keine Namen, keine Kontodaten, kein Lernstand.
+  - *Aus Dokument erstellen:* das gewählte Dokument. Eine PDF wird über die Dateischnittstelle von Anthropic
+    hochgeladen und gelöscht, sobald die Erstellung endet; falls das nicht klappt (z. B. weil die App beendet wurde),
+    beim nächsten App-Start oder der nächsten Erstellung. Zusätzlich hat jede hochgeladene PDF eine Ablaufzeit von 24 Stunden. Text wird abschnittsweise
+    direkt mit den Anfragen gesendet. Lade nur Material hoch, das du weitergeben darfst, und keine personenbezogenen
+    Daten.
+  - *Schlüssel prüfen:* eine Anfrage mit deinem Schlüssel, um ihn zu testen.
+- Was Anthropic mit Anfragen macht, regeln die Datenschutzbestimmungen von Anthropic.
+- Ohne AI-Nutzung baut die App keine Internetverbindung auf (außer zum Löschen einer liegengebliebenen PDF, siehe
+  oben). „Quelle öffnen“ öffnet den Link in deinem Browser.
+- Die App fordert nur die Berechtigung „Internet“ an. Dateien wählst du selbst über die Android-Dateiauswahl aus; die
+  App hat keinen allgemeinen Zugriff auf deinen Speicher.
+
+## Hinweis und Haftung
+
+- DLRG Lernen ist eine **Lernhilfe** und ersetzt keine Ausbildung, Prüfung oder ärztliche Beratung. Medizinische Inhalte
+  musst du in der Ausbildung praktisch lernen und üben.
+- **Maßgeblich sind die Lehrgangsunterlagen, die aktuellen Leitlinien und deine Ausbilder.** Bei Widersprüchen gilt,
+  was in deinem Lehrgang vermittelt wird.
+- **AI kann sich irren.** Antworten im Chat, mit AI erstellte Karten und die AI-Hinweise können falsch oder
+  unvollständig sein. Prüfe sie mit deinem Lehrgangsmaterial.
+- Die App ist keine offizielle Veröffentlichung der DLRG.
+- Im Notfall: **112**.
+
+---
+
+## Für Entwickler
+
+Plan, Fortschritt und Sicherheitskonzept: [`docs/TODO.md`](docs/TODO.md). Arbeitsregeln (TDD, Speicherbudget,
+Gerätetests, Dependency-Verification): [`CLAUDE.md`](CLAUDE.md).
+
+### Stand
 
 | Bereich | Status |
 |---|---|
-| Lernsatz-Übersicht, Lernmodus (Karteikarte, Multiple Choice), Kartenbrowser, Statistik | fertig |
-| Lernsatz Sanitätsausbildung A (434 Karten, 31 Leitlinien-Hinweise mit Quellen-Links) | fertig |
+| Deck-Übersicht mit Bereichen, Lernmodus (Karteikarte, Multiple Choice), Kartenbrowser, Statistik | fertig |
+| Deck Sanitätsausbildung A (434 Karten, 31 Hinweise mit Quellen-Links) | fertig |
 | AI-Chat zu Karten (BYOK, Claude) | fertig |
-| Eigenes Material hochladen (PDF/TXT/MD/JSON), Erweitern/Ersetzen/Updaten | fertig |
-| Bereiche (Sanitätswesen, Rettungsschwimmen, …) mit Filter in der Übersicht | fertig |
+| Import (JSON), Erweitern/Ersetzen/Updaten, Export, Erstellen aus PDF/TXT/MD | fertig |
 | Release (R8, Versionierung, Signierung) | in Arbeit |
 
-| Übersicht | Lernmodus mit Hinweis | Kartenbrowser | Statistik |
-|---|---|---|---|
-| ![Übersicht](docs/screenshots/decks_light.png) | ![Lernmodus](docs/screenshots/study_light.png) | ![Browser](docs/screenshots/browser_light.png) | ![Statistik](docs/screenshots/stats_dark.png) |
-
-Alle Screenshots (hell/dunkel) in [`docs/screenshots/`](docs/screenshots/); sie werden von Screenshot-Tests
-erzeugt und in CI gegen diese Referenzen geprüft.
-
-Plan, Fortschritt und Sicherheitskonzept: [`docs/TODO.md`](docs/TODO.md).
-
-Ohne API-Key ist alles außer den AI-Funktionen nutzbar, auch offline.
-
-## Build
+### Build
 
 Voraussetzungen: JDK 21, Android SDK mit Plattform 37.1 (`compileSdk 37`, `compileSdkMinor 1`).
 
@@ -38,6 +179,9 @@ Voraussetzungen: JDK 21, Android SDK mit Plattform 37.1 (`compileSdk 37`, `compi
 ./gradlew installDebug   # auf Gerät/Emulator installieren
 ```
 
+Screenshots in [`docs/screenshots/`](docs/screenshots/) entstehen per Screenshot-Tests (Roborazzi) und werden in CI
+gegen diese Referenzen geprüft; Details in [`CLAUDE.md`](CLAUDE.md).
+
 ### Release-Build
 
 `./gradlew assembleRelease` (läuft auch in `build`) baut mit R8 (Minify + Resource-Shrinking). Version: nur in
@@ -46,35 +190,26 @@ Major · 10 000 + Minor · 100 + Patch). Signiert wird nur, wenn die Umgebungsva
 `DLRG_KEYSTORE_PASSWORD`, `DLRG_KEY_ALIAS` und `DLRG_KEY_PASSWORD` gesetzt sind (CI-Secrets); sonst entsteht
 `app-release-unsigned.apk`. Keystore und Passwörter gehören nie ins Repository.
 
-Abhängigkeiten werden per SHA-256 verifiziert (`gradle/verification-metadata.xml`). Hinweise zum Neuerzeugen,
-zu Gerätetests und zum Speicherbudget stehen in [`CLAUDE.md`](CLAUDE.md).
-
-## Module
+### Module
 
 | Modul | Inhalt |
 |---|---|
 | `:app` | Compose-UI (Material 3), Navigation, Hilt-Wiring |
-| `:core:domain` | reines Kotlin: Modelle, FSRS, Lernplanung, Merge-Strategien, Lernsatz-Format, AI-Port |
-| `:core:data` | Room + SQLCipher, Repositories, mitgelieferte Lernsätze |
-| `:core:ai` | Anbindung an die Anthropic-API (Streaming, Prompts, Fehler-Mapping) |
+| `:core:domain` | reines Kotlin: Modelle, FSRS, Lernplanung, Merge-Strategien, Deck-Format, AI-Port |
+| `:core:data` | Room + SQLCipher, Repositories, mitgelieferte Decks |
+| `:core:ai` | Anbindung an die Anthropic-API (Streaming, Prompts, Structured Outputs, Fehler-Mapping) |
 | `:core:security` | Android Keystore, verschlüsselte Speicherung des API-Keys |
 
 Gemeinsame Build-Logik liegt in `build-logic/` (Convention Plugins).
 
-## Lernsätze
+### Decks (Lernsätze)
 
 - Format und JSON-Schema: [`docs/deck-format.md`](docs/deck-format.md),
   [`docs/deck-format.schema.json`](docs/deck-format.schema.json)
-- Mitgelieferte Lernsätze: `app/src/main/assets/decks/`
+- Mitgelieferte Decks: `app/src/main/assets/decks/`
 - Neuen Lehrgang ergänzen: [`docs/adding-courses.md`](docs/adding-courses.md)
 - Geprüfte Quellen-Links der Hinweise: [`docs/sources/`](docs/sources/), eingetragen mit `scripts/add_flag_links.py`
+- Design-Spezifikationen: [`docs/design/`](docs/design/)
 
 Hochgeladene Inhalte und AI-Antworten werden als nicht vertrauenswürdige Daten behandelt und vor dem Speichern
 validiert.
-
-## Datenschutz und Sicherheit
-
-- Lernstand und Chats liegen nur auf dem Gerät, in einer verschlüsselten Datenbank (SQLCipher); keine Backups.
-- Der API-Key wird mit einem Schlüssel aus dem Android Keystore verschlüsselt und nie protokolliert.
-- Bei AI-Fragen werden Karteninhalt und Frage an Anthropic gesendet; sonst gibt es keine Netzwerkzugriffe außer
-  dem Öffnen von Quellen-Links im Browser.
