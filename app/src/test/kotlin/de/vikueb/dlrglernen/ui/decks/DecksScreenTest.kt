@@ -11,6 +11,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.security.KeyLoss
 import de.vikueb.dlrglernen.ui.format.NextDue
@@ -25,7 +27,19 @@ class DecksScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val sanA = DeckItem(DeckId("san-a"), "San A", "Sanitätslehrgang A", 3, 20, 10, 120, NextDue.InMinutes(45))
+    private val sanA =
+        DeckItem(
+            DeckId("san-a"),
+            "San A",
+            "Sanitätslehrgang A",
+            3,
+            20,
+            10,
+            120,
+            NextDue.InMinutes(45),
+            DeckCategory.SANITAETSWESEN,
+            Deck.Origin.BUNDLED,
+        )
     private val studied = mutableListOf<DeckId>()
     private val browsed = mutableListOf<DeckId>()
     private var acknowledged = 0
@@ -74,6 +88,7 @@ class DecksScreenTest {
     fun deckShowsCountsProgressAndActions() {
         show(DecksUiState.Content(listOf(sanA)))
         compose.onNodeWithText("San A").assertIsDisplayed()
+        compose.onNodeWithText("Sanitätswesen").assertIsDisplayed()
         compose.onNodeWithText("3 fällig · 20 neu").assertIsDisplayed()
         compose.onNodeWithText("10 von 120 Karten gelernt").assertIsDisplayed()
 
