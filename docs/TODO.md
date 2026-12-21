@@ -104,20 +104,22 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 ## Phase 5 – Upload & Import
 
 - [~] 5.1 Dateiauswahl (SAF): PDF, TXT/Markdown, eigenes Deck-JSON; Limits & Validierung
-      – JSON-Import umgesetzt (Spez. `docs/design/phase5-import-ui.md` §1–2): FAB + Bottom Sheet, SAF `OpenDocument`,
-      `ContentDocumentReader` (nur `content://`, max. 4 MiB + 1 Byte gelesen, striktes UTF-8 ohne NUL, BOM entfernt),
-      `ValidationCode` + `describeLocation` (max. 20 Fehler, technische Details), Vorschau mit Bereich, Kollisionen
-      (reservierte IDs inkl. aller Asset-IDs, mitgeliefert → Kopie `copyDeckId`). Offen: PDF/TXT für 5.2 (Seitenzahl,
-      verschlüsselt), Eintrag „Aus Dokument erstellen“ im Sheet, Gerätetest/Review.
+  - [x] 5.1a JSON-Import (Spez. `docs/design/phase5-import-ui.md` §1–2): FAB + Bottom Sheet, SAF `OpenDocument`,
+        `ContentDocumentReader` (nur `content://`, max. 4 MiB + 1 Byte gelesen, striktes UTF-8 ohne NUL, BOM entfernt),
+        Vorab-Scan gegen Speicher-DoS (Tiefe ≤ 16, Werte ≤ Kartenlimit × 200), `ValidationCode` + `describeLocation`
+        (max. 20 Fehler, technische Details), Vorschau mit Bereich, Kollisionen (reservierte IDs inkl. aller Asset-IDs,
+        Groß-/Kleinschreibung egal, mitgeliefert → Kopie; Bundled-Sync fehlgeschlagen → Import später), Review umgesetzt.
+  - [ ] 5.1b PDF/TXT für 5.2 (Seitenzahl, verschlüsselt), Eintrag „Aus Dokument erstellen“ im Sheet
 - [ ] 5.2 Kartengenerierung via AI (Structured Output, Schema-Validierung, Chunking großer Dokumente,
       Fortschritt + Abbrechen), inkl. Aktualitätsprüfung → `ContentFlag`
 - [ ] 5.3 Vorschau der generierten Karten (bearbeiten/verwerfen vor Speichern)
-- [~] 5.4 Konflikt-Dialog bei bestehendem Deck: **Erweitern / Ersetzen / Updaten** (mit Diff-Zusammenfassung)
-      – umgesetzt als Vollbild-Schritt (keine Vorauswahl, vorberechnete `MergeSummary`, „Keine Änderungen“ → „Fertig“
-      ohne Schreiben, „Ersetzen“ in Fehlerfarbe, Neuberechnung in der Transaktion). Offen: Review.
+- [x] 5.4 Konflikt-Dialog bei bestehendem Deck: **Erweitern / Ersetzen / Updaten** (mit Diff-Zusammenfassung)
+      – Vollbild-Schritt (keine Vorauswahl, vorberechnete `MergeSummary`, „Keine Änderungen“ → „Fertig“ ohne Schreiben,
+      „Ersetzen“ in Fehlerfarbe, Neuberechnung in der Transaktion, nie in mitgelieferte Decks; Erweitern behält Bereich).
 - [~] 5.5 Neues Deck anlegen; Deck exportieren/teilen (JSON)
-      – 5.5a umgesetzt: Überlaufmenü an eigenen Decks (Umbenennen, Bereich ändern, Löschen mit Bestätigung,
-      `DeckRepository.updateMeta`). Offen: 5.5b Export (Menü mitgelieferter Decks erscheint erst damit).
+  - [x] 5.5a Überlaufmenü an eigenen Decks: Umbenennen, Bereich ändern, Löschen mit Bestätigung; Datenschicht ändert
+        nur Decks mit `origin = USER` (Titel und Bereich getrennt), Fehler als Snackbar, Label „Eigenes Deck“.
+  - [ ] 5.5b Export/Teilen (Menü mitgelieferter Decks erscheint erst damit)
 
 ## Phase 5b – Weitere AI-Anbieter (optional)
 
@@ -143,9 +145,9 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
       Doku, DB; Lernsatz-Übersicht nach Bereichen gruppiert (Filter-Chips ab mehreren Bereichen); Bereich beim Import
       wählbar/änderbar; Feingliederung über Tags. Repo-Material nach `material/<bereich>/<lehrgang>/` verschieben
       (`SanA/` → `material/sanitaetswesen/san-a/`), 6.1/6.2 und Doku-Pfade anpassen.
-      – 6.4a fertig (`DeckCategory`, Format/Schema/Doku, Room v3 + Migration, San A = sanitaetswesen, Version 3),
-      Material verschoben, Bereich auf der Deck-Karte, beim Import wählbar, über das Menü änderbar.
-      Offen: gruppierte Übersicht mit Filter-Chips (6.4b).
+  - [x] 6.4a `DeckCategory`, Format/Schema/Doku, Room v3 + Migration, San A = sanitaetswesen (Version 3), Material
+        verschoben, Bereich auf der Deck-Karte, beim Import wählbar, über das Menü änderbar.
+  - [ ] 6.4b Gruppierte Übersicht mit Filter-Chips
 
 ## Phase 7 – Release
 
