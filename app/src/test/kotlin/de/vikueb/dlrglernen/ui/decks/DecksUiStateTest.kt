@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.data.bundled.BundledDeckSync.State
 import de.vikueb.dlrglernen.domain.bundled.BundledDeckSyncReport
 import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.DeckSummary
 import de.vikueb.dlrglernen.domain.session.DeckOverview
@@ -19,7 +20,7 @@ class DecksUiStateTest {
     private val zone = ZoneId.of("Europe/Berlin")
     private val sanA =
         DeckOverview(
-            DeckSummary(DeckId("san-a"), "San A", "Sanitäter", Deck.Origin.BUNDLED, 1, 120),
+            DeckSummary(DeckId("san-a"), "San A", "Sanitäter", Deck.Origin.BUNDLED, 1, 120, DeckCategory.SANITAETSWESEN),
             dueToday = 3,
             newToday = 20,
             nextDue = now + Duration.ofMinutes(45),
@@ -46,7 +47,21 @@ class DecksUiStateTest {
         assertThat(content)
             .isEqualTo(
                 DecksUiState.Content(
-                    decks = listOf(DeckItem(DeckId("san-a"), "San A", "Sanitäter", 3, 20, 10, 120, NextDue.InMinutes(45))),
+                    decks =
+                        listOf(
+                            DeckItem(
+                                DeckId("san-a"),
+                                "San A",
+                                "Sanitäter",
+                                3,
+                                20,
+                                10,
+                                120,
+                                NextDue.InMinutes(45),
+                                DeckCategory.SANITAETSWESEN,
+                                Deck.Origin.BUNDLED,
+                            ),
+                        ),
                     keyLosses = setOf(KeyLoss.DATABASE),
                 ),
             )

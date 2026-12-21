@@ -1,6 +1,8 @@
 package de.vikueb.dlrglernen.ui.decks
 
 import de.vikueb.dlrglernen.data.bundled.BundledDeckSync
+import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.session.DeckOverview
 import de.vikueb.dlrglernen.security.KeyLoss
@@ -38,6 +40,8 @@ data class DeckItem(
     val seen: Int,
     val cardCount: Int,
     val nextDue: NextDue,
+    val category: DeckCategory,
+    val origin: Deck.Origin,
 ) {
     val canStudy: Boolean get() = due + new > 0
 }
@@ -93,4 +97,6 @@ private fun DeckOverview.toItem(
     seen = seenCount,
     cardCount = summary.cardCount,
     nextDue = NextDue.of(nextDue, now, zone),
+    category = summary.category,
+    origin = summary.origin,
 )

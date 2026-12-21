@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.ui.components.ProgressBar
+import de.vikueb.dlrglernen.ui.format.label
 import de.vikueb.dlrglernen.ui.format.text
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
@@ -38,6 +39,7 @@ fun DeckCard(
     colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
 ) {
     Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Text(stringResource(deck.category.label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         Text(
             deck.title,
             style = MaterialTheme.typography.titleMedium,
