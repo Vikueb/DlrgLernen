@@ -6,8 +6,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
+import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.SecretStore
-import de.vikueb.dlrglernen.util.suspendRunCatching
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

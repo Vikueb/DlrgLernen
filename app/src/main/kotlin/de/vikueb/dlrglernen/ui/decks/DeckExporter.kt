@@ -9,7 +9,7 @@ import de.vikueb.dlrglernen.domain.format.DeckEncodeResult
 import de.vikueb.dlrglernen.domain.format.DeckFormat
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
-import de.vikueb.dlrglernen.util.suspendRunCatching
+import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import timber.log.Timber

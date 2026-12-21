@@ -25,6 +25,7 @@ import de.vikueb.dlrglernen.domain.generation.chunkText
 import de.vikueb.dlrglernen.domain.generation.pdfChunks
 import de.vikueb.dlrglernen.domain.generation.readGeneratedCards
 import de.vikueb.dlrglernen.domain.model.Card
+import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.SecretStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -53,14 +54,7 @@ internal class AnthropicDeckGenerator(
 ) : DeckGenerator {
     override fun generate(request: GenerationRequest): Flow<GenerationEvent> =
         flow {
-            val key =
-                try {
-                    secretStore.apiKey()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    null
-                }
+            val key = suspendRunCatching { secretStore.apiKey() }.getOrNull()
             if (key == null) {
                 emit(GenerationEvent.Failed(AiError.MissingKey))
                 return@flow
@@ -323,14 +317,7 @@ internal class AnthropicDeckGenerator(
     }
 
     /** The store failing must not stop a run; a leftover id then stays (or is not deleted this time). */
-    private suspend fun <T> runCatchingStore(block: suspend () -> T): T? =
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
+    private inline fun <T> runCatchingStore(block: () -> T): T? = suspendRunCatching(block).getOrNull()
 
     private suspend fun <T> blocking(block: () -> T): T = runInterruptible(io, block)
 

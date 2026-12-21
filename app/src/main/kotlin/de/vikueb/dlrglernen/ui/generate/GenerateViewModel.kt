@@ -34,6 +34,7 @@ import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import de.vikueb.dlrglernen.domain.model.TextField
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
+import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.SecretStore
 import de.vikueb.dlrglernen.ui.decks.DeckMessage
 import de.vikueb.dlrglernen.ui.decks.DeckMessages
@@ -41,7 +42,6 @@ import de.vikueb.dlrglernen.ui.importing.SaveState
 import de.vikueb.dlrglernen.ui.importing.SourceDocument
 import de.vikueb.dlrglernen.ui.importing.SourceReadResult
 import de.vikueb.dlrglernen.ui.importing.SourceReader
-import de.vikueb.dlrglernen.util.suspendRunCatching
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

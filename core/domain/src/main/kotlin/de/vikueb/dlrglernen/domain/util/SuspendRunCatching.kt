@@ -1,4 +1,4 @@
-package de.vikueb.dlrglernen.util
+package de.vikueb.dlrglernen.domain.util
 
 import kotlin.coroutines.cancellation.CancellationException
 
