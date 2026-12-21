@@ -155,6 +155,12 @@ internal interface ChatDao : CardRowLookup {
         cardId: String,
     ): Flow<List<ChatMessageEntity>>
 
+    @Query("SELECT COUNT(*) FROM chat_messages m JOIN cards c ON c.rowId = m.cardRowId WHERE c.deckId = :deckId AND c.cardId = :cardId")
+    fun observeMessageCount(
+        deckId: String,
+        cardId: String,
+    ): Flow<Int>
+
     @Query("SELECT DISTINCT c.cardId FROM chat_messages m JOIN cards c ON c.rowId = m.cardRowId WHERE c.deckId = :deckId")
     fun observeCardsWithChat(deckId: String): Flow<List<String>>
 

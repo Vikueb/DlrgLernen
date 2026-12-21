@@ -127,6 +127,19 @@ class RoomChatRepositoryTest {
         }
 
     @Test
+    fun countsTheMessagesOfOneCard() =
+        runTest {
+            decks.create(deck(qa("1"), qa("2")))
+            chats.observeMessageCount(sanA, card).test {
+                assertThat(awaitItem()).isEqualTo(0)
+                chats.appendExchange(sanA, card, "a", "b", Status.COMPLETE)
+                assertThat(awaitItem()).isEqualTo(2)
+                chats.appendExchange(sanA, CardId("2"), "a", "b", Status.COMPLETE)
+                expectNoEvents()
+            }
+        }
+
+    @Test
     fun refusesToAppendToAnUnknownCard() =
         runTest {
             assertThat(runCatching { chats.appendExchange(sanA, card, "a", "b", Status.COMPLETE) }.isFailure).isTrue()

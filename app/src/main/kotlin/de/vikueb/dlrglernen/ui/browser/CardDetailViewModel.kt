@@ -67,9 +67,9 @@ class CardDetailViewModel
             deck: DeckId,
             card: CardId,
         ) = chats
-            .observe(deck, card)
-            .catch { Timber.e(it, "Cannot read the chat") }
-            .collect { messages ->
-                mutableState.update { (it as? CardDetailUiState.Content)?.copy(chatMessages = messages.size) ?: it }
+            .observeMessageCount(deck, card)
+            .catch { Timber.e(it, "Cannot count the chat") }
+            .collect { count ->
+                mutableState.update { (it as? CardDetailUiState.Content)?.copy(chatMessages = count) ?: it }
             }
     }
