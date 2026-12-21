@@ -18,6 +18,15 @@ class MainActivityManifestTest {
             .isEqualTo(ADJUST_RESIZE)
     }
 
+    @Test
+    fun theActivityHasNoTaskAffinitySoNoOtherAppCanHijackItsTask() {
+        // taskAffinity="" (null at runtime): a malicious app declaring our package as its affinity cannot slip its
+        // activities into our task (StrandHogg-style task hijacking).
+        val context = RuntimeEnvironment.getApplication()
+        val info = context.packageManager.getActivityInfo(ComponentName(context, MainActivity::class.java), 0)
+        assertThat(info.taskAffinity).isNull()
+    }
+
     private companion object {
         /** `SOFT_INPUT_ADJUST_RESIZE`: deprecated in the SDK (warnings are errors) but still what `adjustResize` sets. */
         const val ADJUST_RESIZE = 0x10
