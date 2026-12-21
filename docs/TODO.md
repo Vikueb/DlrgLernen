@@ -180,7 +180,19 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
       Smoke-Test auf dem Emulator ohne Befund), Version zentral in `build-logic` (`AppVersion`), Signierung aus
       `DLRG_KEYSTORE_*`-Umgebungsvariablen, sonst unsigniert. Signing-Secrets offen (Upload-Keystore + CI-Secrets)
 - [ ] 7.2 GitHub Release mit signierter APK
-- [ ] 7.3 Abschluss-Security-Review, README/Benutzerhinweise, Datenschutzhinweis
+- [x] 7.3 Abschluss-Security-Review, README/Benutzerhinweise, Datenschutzhinweis – Befunde umgesetzt:
+      `taskAffinity=""`; `SecureWindow` zusätzlich mit Accessibility-Data-Sensitive (API 34+), `filterTouchesWhenObscured`
+      (API 26–30, ab 12 blockiert das System Overlays selbst) und Autofill-Ausschluss (`importantForAutofill`
+      noExcludeDescendants am Decor-View); Key-Feld mit `IME_FLAG_NO_PERSONALIZED_LEARNING` (per
+      `InterceptPlatformTextInput`, Compose hat keine KeyboardOptions dafür); Zwischenablage wird nach dem Speichern
+      geleert, wenn sie genau den Schlüssel enthält (Snackbar); KI-Links im Chat als „Von der KI vorgeschlagen –
+      ungeprüft“ markiert, Anthropic/Claude-Doppelgänger-Hosts verworfen; Deck-Texte lehnen unsichtbare Formatzeichen
+      (`\p{Cf}`) ab, außer weichem Trennstrich und ZWJ (`InvisibleCharacters`, geteilt mit `UntrustedText`);
+      Key-Screen-Texte korrigiert (Dokument-Erstellung braucht den Schlüssel und sendet das Dokument, Claude Console
+      unter platform.claude.com). Release-APK geprüft: keine `Log.d`/`Log.v`-Aufrufe, Timber entfernt.
+      Offen: Anforderungen an den Release-Workflow (7.2: Signierung, Prüfsumme der APK veröffentlichen); auf dem
+      Emulator prüfen (uiautomator dump), dass das Key-Feld/der Key-Screen für Nicht-Accessibility-Tools nicht lesbar
+      ist und Autofill nichts anbietet; Dialoge (z. B. Löschen bestätigen) sind eigene Fenster ohne diese Flags
 - [x] 7.4 README für Nutzer fertigstellen (Funktionen, Installation, API-Key, Kosten, Datenschutz, Disclaimer) mit
       Screenshots (hell/dunkel: Übersicht, Lernmodus mit Hinweis, Browser, Statistik, Chat, Einstellungen), automatisch
       erzeugt per Screenshot-Tests (z. B. Roborazzi auf Robolectric), in CI gegen Referenzbilder geprüft
