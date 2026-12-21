@@ -5,9 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.vikueb.dlrglernen.ai.ApiKeyVerifier
 import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.security.SecretStore
-import de.vikueb.dlrglernen.util.suspendRunCatching
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

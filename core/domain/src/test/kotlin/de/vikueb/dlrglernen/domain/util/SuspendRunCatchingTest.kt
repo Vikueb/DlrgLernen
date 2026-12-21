@@ -1,4 +1,4 @@
-package de.vikueb.dlrglernen.util
+package de.vikueb.dlrglernen.domain.util
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertThrows

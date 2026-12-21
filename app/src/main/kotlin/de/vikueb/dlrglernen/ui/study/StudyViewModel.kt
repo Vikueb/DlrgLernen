@@ -19,10 +19,10 @@ import de.vikueb.dlrglernen.domain.session.StudyItem
 import de.vikueb.dlrglernen.domain.session.planStudySession
 import de.vikueb.dlrglernen.domain.session.startOfDay
 import de.vikueb.dlrglernen.domain.session.startOfNextDay
+import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.ui.format.Interval
 import de.vikueb.dlrglernen.ui.format.NextDue
 import de.vikueb.dlrglernen.ui.study.StudyUiState.Studying
-import de.vikueb.dlrglernen.util.suspendRunCatching
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
