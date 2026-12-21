@@ -17,6 +17,13 @@ Anthropic-API-Key – Fragen an Claude zu einzelnen Karten.
 | Bereiche (Sanitätswesen, Rettungsschwimmen, …) mit Filter in der Übersicht | fertig |
 | Release (R8, Versionierung, Signierung) | in Arbeit |
 
+| Übersicht | Lernmodus mit Hinweis | Kartenbrowser | Statistik |
+|---|---|---|---|
+| ![Übersicht](docs/screenshots/decks_light.png) | ![Lernmodus](docs/screenshots/study_light.png) | ![Browser](docs/screenshots/browser_light.png) | ![Statistik](docs/screenshots/stats_dark.png) |
+
+Alle Screenshots (hell/dunkel) in [`docs/screenshots/`](docs/screenshots/); sie werden von Screenshot-Tests
+erzeugt und in CI gegen diese Referenzen geprüft.
+
 Plan, Fortschritt und Sicherheitskonzept: [`docs/TODO.md`](docs/TODO.md).
 
 Ohne API-Key ist alles außer den AI-Funktionen nutzbar, auch offline.
