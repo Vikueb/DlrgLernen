@@ -75,7 +75,7 @@ class DecksViewModelTest {
     @Test
     fun passesMessagesOnUntilShown() {
         val viewModel = viewModel()
-        val deleted = DeckMessage.Deleted
+        val deleted = DeckMessage.Deleted()
         messages.post(deleted)
         assertThat(viewModel.message.value).isEqualTo(deleted)
         viewModel.messageShown(deleted)
@@ -110,17 +110,45 @@ class DecksViewModelTest {
             decks.store(userDeck())
             viewModel().delete(item())
             assertThat(decks.deleted).containsExactly(own)
-            assertThat(messages.message.value).isEqualTo(DeckMessage.Deleted)
+            assertThat(messages.message.value).isInstanceOf(DeckMessage.Deleted::class.java)
         }
 
     @Test
-    fun aFailedDeletionIsNotConfirmed() =
+    fun aFailedDeletionIsReported() =
         runTest {
             decks.store(userDeck())
             decks.failingWrites = true
             viewModel().delete(item())
             assertThat(decks.decks).containsKey(own)
-            assertThat(messages.message.value).isNull()
+            assertThat(messages.message.value).isInstanceOf(DeckMessage.DeleteFailed::class.java)
+        }
+
+    @Test
+    fun aFailedChangeIsReported() =
+        runTest {
+            decks.store(userDeck())
+            decks.failingWrites = true
+            val viewModel = viewModel()
+            viewModel.rename(item(), "Neu")
+            val renameFailed = messages.message.value
+            assertThat(renameFailed).isInstanceOf(DeckMessage.ChangeFailed::class.java)
+            viewModel.changeCategory(item(), DeckCategory.VERWALTUNG)
+            assertThat(messages.message.value).isInstanceOf(DeckMessage.ChangeFailed::class.java)
+            // A second failure is a new message, so it shows again.
+            assertThat(messages.message.value).isNotSameInstanceAs(renameFailed)
+            assertThat(decks.decks.getValue(own)).isEqualTo(userDeck())
+        }
+
+    @Test
+    fun renamingAnOutdatedItemKeepsTheStoredCategory() =
+        runTest {
+            decks.store(userDeck())
+            val viewModel = viewModel()
+            val shown = item()
+            viewModel.changeCategory(shown, DeckCategory.VERWALTUNG)
+            viewModel.rename(shown, "Neu")
+            assertThat(decks.decks.getValue(own).category).isEqualTo(DeckCategory.VERWALTUNG)
+            assertThat(decks.decks.getValue(own).title).isEqualTo("Neu")
         }
 
     @Test

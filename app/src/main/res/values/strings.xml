@@ -150,6 +150,9 @@
     <string name="merge_summary_extend" tools:ignore="PluralsCandidate">%1$d neu · %2$d wiederhergestellt · %3$d unverändert</string>
     <string name="merge_summary_replace" tools:ignore="PluralsCandidate">%1$d Karten samt Lernstand und Chats werden gelöscht, %2$d neu angelegt</string>
     <string name="deck_deleted">Deck gelöscht</string>
+    <string name="deck_change_failed">Änderung fehlgeschlagen</string>
+    <string name="deck_delete_failed">Löschen fehlgeschlagen</string>
+    <string name="deck_origin_user">Eigenes Deck</string>
     <string name="deck_more_options">Weitere Optionen für %1$s</string>
     <string name="deck_rename">Umbenennen</string>
     <string name="deck_change_category">Bereich ändern</string>

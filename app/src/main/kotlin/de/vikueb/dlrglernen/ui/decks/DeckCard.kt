@@ -61,19 +61,27 @@ fun DeckCard(
 ) {
     Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Row {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                Text(
-                    stringResource(deck.category.label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    deck.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
-                )
+            // One heading for TalkBack: category, origin and title are read together.
+            Column(
+                Modifier.weight(1f).semantics(mergeDescendants = true) { heading() },
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    Text(
+                        stringResource(deck.category.label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    // Imported decks must not pass as the shipped ones.
+                    if (deck.origin == Deck.Origin.USER) {
+                        Text(
+                            stringResource(R.string.deck_origin_user),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Text(deck.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             if (menu != null && deck.origin == Deck.Origin.USER) OverflowMenu(deck, menu)
         }

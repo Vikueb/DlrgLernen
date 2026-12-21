@@ -44,16 +44,23 @@ class FakeDeckRepository(
         merge: (Deck) -> MergeResult?,
     ): MergeResult? = deck(id)?.let(merge)?.also { applyMerge(it) }
 
-    override suspend fun updateMeta(
+    override suspend fun rename(
         id: DeckId,
         title: String,
+    ) = store(userDeck(id).copy(title = title))
+
+    override suspend fun changeCategory(
+        id: DeckId,
         category: DeckCategory,
-    ): Boolean = decks.value[id]?.also { store(it.copy(title = title, category = category)) } != null
+    ) = store(userDeck(id).copy(category = category))
 
     override suspend fun delete(id: DeckId) {
+        userDeck(id)
         writes++
         decks.value -= id
     }
+
+    private fun userDeck(id: DeckId) = checkNotNull(decks.value[id]?.takeIf { it.origin == Deck.Origin.USER }) { "no user deck" }
 
     private fun store(deck: Deck) {
         writes++

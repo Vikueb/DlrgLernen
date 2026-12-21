@@ -1,11 +1,13 @@
 package de.vikueb.dlrglernen.ui.decks
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -97,6 +99,13 @@ class DecksScreenTest {
     }
 
     private val own = sanA.copy(id = DeckId("eigen"), title = "Eigenes", origin = Deck.Origin.USER)
+
+    @Test
+    fun ownDecksAreMarkedAndReadWithTheirTitle() {
+        show(DecksUiState.Content(listOf(own, sanA)))
+        compose.onNode(hasText("Eigenes Deck") and hasText("Eigenes") and isHeading()).assertIsDisplayed()
+        compose.onAllNodesWithText("Eigenes Deck").assertCountEquals(1)
+    }
 
     @Test
     fun bundledDecksHaveNoManagementMenu() {
@@ -205,6 +214,18 @@ class DecksScreenTest {
         compose.mainClock.advanceTimeBy(10_000)
         compose.waitForIdle()
         assertThat(shownMessages).containsExactly(message)
+    }
+
+    @Test
+    fun aFailedChangeIsShownAsASnackbar() {
+        show(DecksUiState.Content(listOf(sanA)), message = DeckMessage.ChangeFailed())
+        compose.onNodeWithText("Änderung fehlgeschlagen").assertIsDisplayed()
+    }
+
+    @Test
+    fun aFailedDeletionIsShownAsASnackbar() {
+        show(DecksUiState.Content(listOf(sanA)), message = DeckMessage.DeleteFailed())
+        compose.onNodeWithText("Löschen fehlgeschlagen").assertIsDisplayed()
     }
 
     @Test

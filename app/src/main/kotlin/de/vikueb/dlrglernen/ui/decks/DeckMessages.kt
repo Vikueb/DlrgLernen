@@ -7,17 +7,24 @@ import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** A confirmation shown once as a snackbar on the deck list. */
+/**
+ * A confirmation or failure shown once as a snackbar on the deck list. Deliberately no data classes: each message is
+ * an event of its own, so two equal ones in a row (two deletions) both show.
+ */
 sealed interface DeckMessage {
-    data class Imported(
+    class Imported(
         val title: String,
     ) : DeckMessage
 
-    data class Updated(
+    class Updated(
         val title: String,
     ) : DeckMessage
 
-    data object Deleted : DeckMessage
+    class Deleted : DeckMessage
+
+    class ChangeFailed : DeckMessage
+
+    class DeleteFailed : DeckMessage
 }
 
 /** Carries a [DeckMessage] from the screen that saved (e.g. the import) to the deck list, which shows it. */

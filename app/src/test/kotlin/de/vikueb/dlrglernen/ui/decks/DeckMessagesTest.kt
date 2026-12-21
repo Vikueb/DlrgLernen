@@ -20,10 +20,20 @@ class DeckMessagesTest {
     fun showingAnOlderMessageKeepsTheNewerOne() {
         val older = DeckMessage.Imported("San A")
         messages.post(older)
-        messages.post(DeckMessage.Deleted)
+        val deleted = DeckMessage.Deleted()
+        messages.post(deleted)
 
         messages.shown(older)
 
-        assertThat(messages.message.value).isEqualTo(DeckMessage.Deleted)
+        assertThat(messages.message.value).isSameInstanceAs(deleted)
+    }
+
+    @Test
+    fun equalMessagesInARowAreSeparateEvents() {
+        val first = DeckMessage.Imported("San A")
+        messages.post(first)
+        messages.post(DeckMessage.Imported("San A"))
+        messages.shown(first)
+        assertThat(messages.message.value).isNotNull()
     }
 }

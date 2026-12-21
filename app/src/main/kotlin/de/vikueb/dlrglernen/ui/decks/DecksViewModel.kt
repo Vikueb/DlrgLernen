@@ -7,7 +7,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.vikueb.dlrglernen.data.bundled.BundledDeckSync
 import de.vikueb.dlrglernen.di.IoDispatcher
 import de.vikueb.dlrglernen.domain.model.DeckCategory
-import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.TextField
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.session.ObserveDeckOverviews
@@ -97,29 +96,32 @@ class DecksViewModel
             title: String,
         ) {
             val trimmed = title.trim()
-            if (TextField.TITLE.violation(trimmed) == null) updateMeta(deck.id, trimmed, deck.category)
+            if (TextField.TITLE.violation(trimmed) == null) change { decks.rename(deck.id, trimmed) }
         }
 
         override fun changeCategory(
             deck: DeckItem,
             category: DeckCategory,
-        ) = updateMeta(deck.id, deck.title, category)
+        ) = change { decks.changeCategory(deck.id, category) }
 
         override fun delete(deck: DeckItem) {
             viewModelScope.launch {
                 suspendRunCatching { decks.delete(deck.id) }
-                    .onSuccess { messages.post(DeckMessage.Deleted) }
-                    .onFailure { Timber.e(it, "Cannot delete the deck") }
+                    .onSuccess { messages.post(DeckMessage.Deleted()) }
+                    .onFailure {
+                        Timber.e(it, "Cannot delete the deck")
+                        messages.post(DeckMessage.DeleteFailed())
+                    }
             }
         }
 
-        private fun updateMeta(
-            id: DeckId,
-            title: String,
-            category: DeckCategory,
-        ) {
+        /** Title and category are written separately, so neither overwrites a change of the other. */
+        private fun change(write: suspend () -> Unit) {
             viewModelScope.launch {
-                suspendRunCatching { decks.updateMeta(id, title, category) }.onFailure { Timber.e(it, "Cannot change the deck") }
+                suspendRunCatching { write() }.onFailure {
+                    Timber.e(it, "Cannot change the deck")
+                    messages.post(DeckMessage.ChangeFailed())
+                }
             }
         }
 
