@@ -15,6 +15,21 @@ import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import de.vikueb.dlrglernen.domain.model.SourceLink
 import de.vikueb.dlrglernen.domain.model.TextField
+import de.vikueb.dlrglernen.domain.model.ValidationCode
+import de.vikueb.dlrglernen.domain.model.ValidationCode.DUPLICATE_ID
+import de.vikueb.dlrglernen.domain.model.ValidationCode.DUPLICATE_INDEX
+import de.vikueb.dlrglernen.domain.model.ValidationCode.DUPLICATE_QUESTION
+import de.vikueb.dlrglernen.domain.model.ValidationCode.INVALID_ID
+import de.vikueb.dlrglernen.domain.model.ValidationCode.INVALID_INDEX
+import de.vikueb.dlrglernen.domain.model.ValidationCode.NOT_ALLOWED_FOR_TYPE
+import de.vikueb.dlrglernen.domain.model.ValidationCode.NOT_ONE_OF
+import de.vikueb.dlrglernen.domain.model.ValidationCode.REQUIRED
+import de.vikueb.dlrglernen.domain.model.ValidationCode.TOO_FEW
+import de.vikueb.dlrglernen.domain.model.ValidationCode.TOO_MANY
+import de.vikueb.dlrglernen.domain.model.ValidationCode.UNKNOWN_FIELD
+import de.vikueb.dlrglernen.domain.model.ValidationCode.UNSUPPORTED_VERSION
+import de.vikueb.dlrglernen.domain.model.ValidationCode.WRONG_TYPE
+import de.vikueb.dlrglernen.domain.model.Violation
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -41,7 +56,11 @@ internal class DeckFileReader(
         val deckId = meta?.let { id("$.deck.id", it["id"], DeckId.PATTERN, ::DeckId) }
         val title = meta?.let { text("$.deck.title", it["title"], TextField.TITLE) }
         val description = meta?.get("description")?.let { text("$.deck.description", it, TextField.DESCRIPTION) } ?: ""
-        val version = meta?.let { int("$.deck.version", it["version"]) }?.takeIf { check(it >= 1, "$.deck.version", "must be at least 1") }
+        val version =
+            meta
+                ?.let {
+                    int("$.deck.version", it["version"])
+                }?.takeIf { check(it >= 1, "$.deck.version", NOT_ONE_OF, "must be at least 1") }
         val category = meta?.get("category")?.let { string("$.deck.category", it) }
         val cards = cards(file["cards"], deckId ?: PLACEHOLDER_DECK)
         if (errors.isNotEmpty() || deckId == null || title == null || version == null || cards == null) return failure()
@@ -53,6 +72,7 @@ internal class DeckFileReader(
         return check(
             version in 1..DeckFormat.FORMAT_VERSION,
             "$.formatVersion",
+            UNSUPPORTED_VERSION,
             "unsupported version, supported: 1..${DeckFormat.FORMAT_VERSION}",
         )
     }
@@ -67,9 +87,9 @@ internal class DeckFileReader(
         read.forEachIndexed { index, card ->
             if (card != null && !seen.add(card.card.id)) {
                 if (card.derivedId) {
-                    error("$.cards[$index].question", "duplicate question (cards without id need distinct questions)")
+                    error("$.cards[$index].question", DUPLICATE_QUESTION, "duplicate question (cards without id need distinct questions)")
                 } else {
-                    error("$.cards[$index].id", "duplicate id")
+                    error("$.cards[$index].id", DUPLICATE_ID, "duplicate id")
                 }
             }
         }
@@ -87,7 +107,7 @@ internal class DeckFileReader(
             string(
                 "$path.type",
                 card["type"],
-            )?.takeIf { check(it in WireNames.CARD_TYPES, "$path.type", oneOf(WireNames.CARD_TYPES)) }
+            )?.takeIf { check(it in WireNames.CARD_TYPES, "$path.type", NOT_ONE_OF, oneOf(WireNames.CARD_TYPES)) }
         val allowedFields =
             when (type) {
                 TYPE_QA -> WireNames.QA_FIELDS
@@ -142,12 +162,13 @@ internal class DeckFileReader(
                     check(
                         it.size >= CardLimits.MIN_OPTIONS,
                         "$path.options",
+                        TOO_FEW,
                         "must contain at least ${CardLimits.MIN_OPTIONS} entries",
                     )
                 }
         val correct =
             list("$path.correct", card["correct"], CardLimits.MAX_OPTIONS, ::int)
-                ?.takeIf { check(it.isNotEmpty(), "$path.correct", "must not be empty") }
+                ?.takeIf { check(it.isNotEmpty(), "$path.correct", TOO_FEW, "must not be empty") }
                 ?.takeIf { correctIndicesValid("$path.correct", it, options?.size) }
         val explanation = card["explanation"]?.let { text("$path.explanation", it, TextField.EXPLANATION) }
         return if (question != null && options != null &&
@@ -171,12 +192,13 @@ internal class DeckFileReader(
                         check(
                             false,
                             "$path[$i]",
+                            INVALID_INDEX,
                             "must be the index of an option",
                         )
                     }
 
                     indices.indexOf(index) < i -> {
-                        check(false, "$path[$i]", "duplicate index")
+                        check(false, "$path[$i]", DUPLICATE_INDEX, "duplicate index")
                     }
 
                     else -> {
@@ -206,7 +228,7 @@ internal class DeckFileReader(
         element: JsonElement,
     ): SourceLink? =
         string(path, element)
-            ?.takeIf { url -> SourceLink.violation(url).let { check(it == null, path, it.orEmpty()) } }
+            ?.takeIf { url -> valid(path, SourceLink.violation(url)) }
             ?.let(::SourceLink)
 
     private fun checkFields(
@@ -215,7 +237,11 @@ internal class DeckFileReader(
         allowed: Set<String>,
         known: Set<String> = allowed,
     ) = obj.keys.filterNot { it in allowed }.forEach { key ->
-        if (key in known) error("$path.$key", "not allowed for this card type") else error(path, "unknown field ${quoted(key)}")
+        if (key in known) {
+            error("$path.$key", NOT_ALLOWED_FOR_TYPE, "not allowed for this card type")
+        } else {
+            error(path, UNKNOWN_FIELD, "unknown field ${quoted(key)}")
+        }
     }
 
     private fun <T> id(
@@ -223,13 +249,13 @@ internal class DeckFileReader(
         element: JsonElement?,
         pattern: Regex,
         create: (String) -> T,
-    ): T? = string(path, element)?.takeIf { check(pattern.matches(it), path, "must match ${pattern.pattern}") }?.let(create)
+    ): T? = string(path, element)?.takeIf { check(pattern.matches(it), path, INVALID_ID, "must match ${pattern.pattern}") }?.let(create)
 
     private fun text(
         path: String,
         element: JsonElement?,
         field: TextField,
-    ): String? = string(path, element)?.takeIf { value -> field.violation(value).let { check(it == null, path, it.orEmpty()) } }
+    ): String? = string(path, element)?.takeIf { valid(path, field.violation(it)) }
 
     private fun <E : Enum<E>> enum(
         path: String,
@@ -238,7 +264,7 @@ internal class DeckFileReader(
     ): E? {
         val names = entries.map(WireNames::wireName)
         return string(path, element)?.let { value ->
-            entries.getOrNull(names.indexOf(value)).also { check(it != null, path, oneOf(names)) }
+            entries.getOrNull(names.indexOf(value)).also { check(it != null, path, NOT_ONE_OF, oneOf(names)) }
         }
     }
 
@@ -258,8 +284,8 @@ internal class DeckFileReader(
         typeError: String,
         value: (JsonPrimitive) -> T?,
     ): T? {
-        if (element == null) return null.also { error(path, "is required") }
-        return (element as? JsonPrimitive)?.let(value).also { check(it != null, path, typeError) }
+        if (element == null) return null.also { error(path, REQUIRED, "is required") }
+        return (element as? JsonPrimitive)?.let(value).also { check(it != null, path, WRONG_TYPE, typeError) }
     }
 
     private fun <T : Any> list(
@@ -278,31 +304,39 @@ internal class DeckFileReader(
         element: JsonElement?,
         maxSize: Int,
     ): JsonArray? {
-        if (element == null) return null.also { error(path, "is required") }
-        val array = (element as? JsonArray).also { check(it != null, path, "must be an array") } ?: return null
-        return array.takeIf { check(it.size <= maxSize, path, "must contain at most $maxSize entries") }
+        if (element == null) return null.also { error(path, REQUIRED, "is required") }
+        val array = (element as? JsonArray).also { check(it != null, path, WRONG_TYPE, "must be an array") } ?: return null
+        return array.takeIf { check(it.size <= maxSize, path, TOO_MANY, "must contain at most $maxSize entries") }
     }
 
     private fun asObject(
         path: String,
         element: JsonElement?,
     ): JsonObject? {
-        if (element == null) return null.also { error(path, "is required") }
-        return (element as? JsonObject).also { check(it != null, path, "must be an object") }
+        if (element == null) return null.also { error(path, REQUIRED, "is required") }
+        return (element as? JsonObject).also { check(it != null, path, WRONG_TYPE, "must be an object") }
     }
 
     /** Records [message] at [path] unless [condition] holds; returns [condition]. */
     private fun check(
         condition: Boolean,
         path: String,
+        code: ValidationCode,
         message: String,
-    ): Boolean = condition.also { if (!it) error(path, message) }
+    ): Boolean = condition.also { if (!it) error(path, code, message) }
+
+    /** Records [violation] at [path], if any; returns whether the value is valid. */
+    private fun valid(
+        path: String,
+        violation: Violation?,
+    ): Boolean = (violation == null).also { violation?.let { error(path, it.code, it.message) } }
 
     private fun error(
         path: String,
+        code: ValidationCode,
         message: String,
     ) {
-        errors += ValidationError(path, message)
+        errors += ValidationError(path, code, message)
     }
 
     private fun failure() = DeckParseResult.Failure(errors.take(limits.maxErrors))

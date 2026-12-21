@@ -11,7 +11,7 @@ class TextFieldTest {
 
     @Test
     fun rejectsBlankUnlessAllowed() {
-        assertThat(TextField.TITLE.violation(" \n")).isEqualTo("must not be blank")
+        assertThat(TextField.TITLE.violation(" \n")).isEqualTo(Violation(ValidationCode.BLANK, "must not be blank"))
         assertThat(TextField.DESCRIPTION.violation("")).isNull()
     }
 
@@ -19,13 +19,17 @@ class TextFieldTest {
     fun lengthIsCountedInUtf16Units() {
         val max = TextField.TAG.maxLength
         assertThat(TextField.TAG.violation("🚑".repeat(max / 2))).isNull()
-        assertThat(TextField.TAG.violation("🚑".repeat(max / 2) + "x")).isEqualTo("must be at most $max characters")
+        assertThat(
+            TextField.TAG.violation("🚑".repeat(max / 2) + "x"),
+        ).isEqualTo(Violation(ValidationCode.TOO_LONG, "must be at most $max characters"))
     }
 
     @Test
     fun rejectsControlAndBidiCharacters() {
         listOf("\u0000", "\r", "\u001b", "\u007f", "\u0085", "‪", "‮", "⁦", "⁩").forEach {
-            assertThat(TextField.QUESTION.violation("a${it}b")).isEqualTo("must not contain control or bidi formatting characters")
+            assertThat(
+                TextField.QUESTION.violation("a${it}b"),
+            ).isEqualTo(Violation(ValidationCode.INVALID_CHARACTERS, "must not contain control or bidi formatting characters"))
         }
     }
 }

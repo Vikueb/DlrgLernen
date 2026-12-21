@@ -6,6 +6,7 @@ import de.vikueb.dlrglernen.domain.model.ImportedDeck
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import de.vikueb.dlrglernen.domain.model.SourceLink
+import de.vikueb.dlrglernen.domain.model.ValidationCode
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
@@ -36,11 +37,13 @@ sealed interface DeckEncodeResult {
 }
 
 /**
- * A problem in a deck file. [path] is a JSONPath-like location such as `$.cards[3].question`; [message] is a
- * fixed text that never echoes file content (except a short, escaped excerpt of unknown field names).
+ * A problem in a deck file. [path] is a JSONPath-like location such as `$.cards[3].question`; [code] says what is
+ * wrong (for translated texts); [message] is a fixed English detail that never echoes file content (except a
+ * short, escaped excerpt of unknown field names).
  */
 data class ValidationError(
     val path: String,
+    val code: ValidationCode,
     val message: String,
 )
 
@@ -60,13 +63,15 @@ class DeckFormat(
 ) {
     fun decode(json: String): DeckParseResult {
         if (json.length > limits.maxInputBytes || json.utf8Size() > limits.maxInputBytes) {
-            return DeckParseResult.Failure(listOf(ValidationError("$", "must be at most ${limits.maxInputBytes} bytes (UTF-8)")))
+            return DeckParseResult.Failure(
+                listOf(ValidationError("$", ValidationCode.TOO_LARGE, "must be at most ${limits.maxInputBytes} bytes (UTF-8)")),
+            )
         }
         val root =
             try {
                 Json.parseToJsonElement(json)
             } catch (_: SerializationException) {
-                return DeckParseResult.Failure(listOf(ValidationError("$", "is not valid JSON")))
+                return DeckParseResult.Failure(listOf(ValidationError("$", ValidationCode.NOT_JSON, "is not valid JSON")))
             }
         return DeckFileReader(limits).read(root)
     }

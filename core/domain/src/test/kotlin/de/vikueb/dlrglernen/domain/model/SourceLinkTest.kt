@@ -18,7 +18,9 @@ class SourceLinkTest {
         val prefix = "https://example.org/"
         val url = prefix + "a".repeat(SourceLink.MAX_LENGTH - prefix.length)
         assertThat(SourceLink.violation(url)).isNull()
-        assertThat(SourceLink.violation(url + "a")).isEqualTo("must be at most ${SourceLink.MAX_LENGTH} characters")
+        assertThat(
+            SourceLink.violation(url + "a"),
+        ).isEqualTo(Violation(ValidationCode.TOO_LONG, "must be at most ${SourceLink.MAX_LENGTH} characters"))
     }
 
     @Test
@@ -35,13 +37,21 @@ class SourceLinkTest {
             "//doi.org/x",
             "doi.org/x",
             "",
-        ).forEach { assertThat(SourceLink.violation(it)).isEqualTo("must be an absolute https URL with a host") }
+        ).forEach {
+            assertThat(
+                SourceLink.violation(it),
+            ).isEqualTo(Violation(ValidationCode.INVALID_LINK, "must be an absolute https URL with a host"))
+        }
     }
 
     @Test
     fun rejectsUserinfoWhitespaceControlBidiAndNonAsciiCharacters() {
-        assertThat(SourceLink.violation("https://user:pw@evil.example/")).isEqualTo("must not contain user information")
-        assertThat(SourceLink.violation("https://doi.org@evil.example/")).isEqualTo("must not contain user information")
+        assertThat(
+            SourceLink.violation("https://user:pw@evil.example/"),
+        ).isEqualTo(Violation(ValidationCode.INVALID_LINK, "must not contain user information"))
+        assertThat(
+            SourceLink.violation("https://doi.org@evil.example/"),
+        ).isEqualTo(Violation(ValidationCode.INVALID_LINK, "must not contain user information"))
         listOf(
             "https://doi.org/a b",
             " https://doi.org/",
@@ -51,14 +61,20 @@ class SourceLinkTest {
             "https://dоi.org/",
             "https://doi.org/\u00A0",
         ).forEach {
-            assertThat(SourceLink.violation(it)).isEqualTo("must only contain printable ASCII characters (no spaces)")
+            assertThat(
+                SourceLink.violation(it),
+            ).isEqualTo(Violation(ValidationCode.INVALID_LINK, "must only contain printable ASCII characters (no spaces)"))
         }
     }
 
     @Test
     fun rejectsMalformedUrls() {
-        assertThat(SourceLink.violation("https://doi.org/%zz")).isEqualTo("must be an absolute https URL with a host")
-        assertThat(SourceLink.violation("https://doi.org/<script>")).isEqualTo("must be an absolute https URL with a host")
+        assertThat(
+            SourceLink.violation("https://doi.org/%zz"),
+        ).isEqualTo(Violation(ValidationCode.INVALID_LINK, "must be an absolute https URL with a host"))
+        assertThat(
+            SourceLink.violation("https://doi.org/<script>"),
+        ).isEqualTo(Violation(ValidationCode.INVALID_LINK, "must be an absolute https URL with a host"))
     }
 
     @Test

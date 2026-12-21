@@ -14,6 +14,7 @@ import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import de.vikueb.dlrglernen.domain.model.SourceLink
 import de.vikueb.dlrglernen.domain.model.TextField
+import de.vikueb.dlrglernen.domain.model.ValidationCode
 import org.junit.Test
 
 class DeckFormatTest {
@@ -108,7 +109,7 @@ class DeckFormatTest {
     @Test
     fun aCategoryMustBeAString() {
         assertThat(errorsOf(validJson.replace("\"version\": 3", "\"version\": 3, \"category\": 1")))
-            .containsExactly(ValidationError("$.deck.category", "must be a string"))
+            .containsExactly(ValidationError("$.deck.category", ValidationCode.WRONG_TYPE, "must be a string"))
     }
 
     @Test
@@ -172,35 +173,37 @@ class DeckFormatTest {
 
     @Test
     fun rejectsMalformedJsonNonObjectRootAndOversizedInput() {
-        assertThat(errorsOf("{ not json")).containsExactly(ValidationError("$", "is not valid JSON"))
-        assertThat(errorsOf("[1, 2]")).containsExactly(ValidationError("$", "must be an object"))
+        assertThat(errorsOf("{ not json")).containsExactly(ValidationError("$", ValidationCode.NOT_JSON, "is not valid JSON"))
+        assertThat(errorsOf("[1, 2]")).containsExactly(ValidationError("$", ValidationCode.WRONG_TYPE, "must be an object"))
         val small = DeckFormat(DeckFormatLimits(maxInputBytes = 20))
-        assertThat(small.decode("\"" + "ä".repeat(10) + "\"")).isEqualTo(failure("$", "must be at most 20 bytes (UTF-8)"))
-        assertThat(small.decode("x".repeat(21))).isEqualTo(failure("$", "must be at most 20 bytes (UTF-8)"))
+        assertThat(
+            small.decode("\"" + "ä".repeat(10) + "\""),
+        ).isEqualTo(failure("$", ValidationCode.TOO_LARGE, "must be at most 20 bytes (UTF-8)"))
+        assertThat(small.decode("x".repeat(21))).isEqualTo(failure("$", ValidationCode.TOO_LARGE, "must be at most 20 bytes (UTF-8)"))
     }
 
     @Test
     fun rejectsMissingQuotedOrUnsupportedFormatVersionWithoutFurtherChecks() {
-        assertThat(errorsOf("""{"deck": 1}""")).containsExactly(ValidationError("$.formatVersion", "is required"))
+        assertThat(errorsOf("""{"deck": 1}""")).containsExactly(ValidationError("$.formatVersion", ValidationCode.REQUIRED, "is required"))
         assertThat(errorsOf(validJson.replace("\"formatVersion\": 1", "\"formatVersion\": \"1\"")))
-            .containsExactly(ValidationError("$.formatVersion", "must be an integer"))
+            .containsExactly(ValidationError("$.formatVersion", ValidationCode.WRONG_TYPE, "must be an integer"))
         assertThat(errorsOf(validJson.replace("\"formatVersion\": 1", "\"formatVersion\": 2")))
-            .containsExactly(ValidationError("$.formatVersion", "unsupported version, supported: 1..1"))
+            .containsExactly(ValidationError("$.formatVersion", ValidationCode.UNSUPPORTED_VERSION, "unsupported version, supported: 1..1"))
     }
 
     @Test
     fun reportsDeckErrorsWithPreciseFieldPaths() {
         assertThat(errorsOf(validJson.replace("\"version\": 3", "\"version\": \"3\"")))
-            .containsExactly(ValidationError("$.deck.version", "must be an integer"))
+            .containsExactly(ValidationError("$.deck.version", ValidationCode.WRONG_TYPE, "must be an integer"))
         assertThat(errorsOf(validJson.replace("\"version\": 3", "\"version\": 0")))
-            .containsExactly(ValidationError("$.deck.version", "must be at least 1"))
+            .containsExactly(ValidationError("$.deck.version", ValidationCode.NOT_ONE_OF, "must be at least 1"))
         assertThat(errorsOf(validJson.replace("\"id\": \"san-a\"", "\"id\": \"san a\""))).containsExactly(
-            ValidationError("$.deck.id", "must match ${DeckId.PATTERN.pattern}"),
+            ValidationError("$.deck.id", ValidationCode.INVALID_ID, "must match ${DeckId.PATTERN.pattern}"),
         )
         assertThat(errorsOf(validJson.replace("\"title\": \"San A\"", "\"title\": \" \"")))
-            .containsExactly(ValidationError("$.deck.title", "must not be blank"))
+            .containsExactly(ValidationError("$.deck.title", ValidationCode.BLANK, "must not be blank"))
         assertThat(errorsOf(validJson.replace("\"deck\": {", "\"deck\": { \"extra\": true,")))
-            .containsExactly(ValidationError("$.deck", "unknown field \"extra\""))
+            .containsExactly(ValidationError("$.deck", ValidationCode.UNKNOWN_FIELD, "unknown field \"extra\""))
     }
 
     @Test
@@ -214,12 +217,16 @@ class DeckFormatTest {
                 .replace("\"provenance\": \"user\"", "\"provenance\": \"USER\"")
         assertThat(errorsOf(json))
             .containsExactly(
-                ValidationError("$.cards[0].question", "must not be blank"),
-                ValidationError("$.cards[0].answer", "must not contain control or bidi formatting characters"),
-                ValidationError("$.cards[0].flags[0].severity", "must be one of \"info\", \"warning\""),
-                ValidationError("$.cards[1].correct[1]", "must be the index of an option"),
-                ValidationError("$.cards[1].correct[2]", "duplicate index"),
-                ValidationError("$.cards[1].provenance", "must be one of \"author\", \"ai\", \"user\""),
+                ValidationError("$.cards[0].question", ValidationCode.BLANK, "must not be blank"),
+                ValidationError(
+                    "$.cards[0].answer",
+                    ValidationCode.INVALID_CHARACTERS,
+                    "must not contain control or bidi formatting characters",
+                ),
+                ValidationError("$.cards[0].flags[0].severity", ValidationCode.NOT_ONE_OF, "must be one of \"info\", \"warning\""),
+                ValidationError("$.cards[1].correct[1]", ValidationCode.INVALID_INDEX, "must be the index of an option"),
+                ValidationError("$.cards[1].correct[2]", ValidationCode.DUPLICATE_INDEX, "duplicate index"),
+                ValidationError("$.cards[1].provenance", ValidationCode.NOT_ONE_OF, "must be one of \"author\", \"ai\", \"user\""),
             ).inOrder()
     }
 
@@ -231,13 +238,23 @@ class DeckFormatTest {
 
         assertThat(errorsOf(withLinks("[$doi, \"javascript:alert(1)\", \"https://u@evil.example/\"]")))
             .containsExactly(
-                ValidationError("$.cards[0].flags[0].links[1]", "must be an absolute https URL with a host"),
-                ValidationError("$.cards[0].flags[0].links[2]", "must not contain user information"),
+                ValidationError("$.cards[0].flags[0].links[1]", ValidationCode.INVALID_LINK, "must be an absolute https URL with a host"),
+                ValidationError("$.cards[0].flags[0].links[2]", ValidationCode.INVALID_LINK, "must not contain user information"),
             ).inOrder()
         assertThat(errorsOf(withLinks(List(CardLimits.MAX_FLAG_LINKS + 1) { doi }.joinToString(prefix = "[", postfix = "]"))))
-            .containsExactly(ValidationError("$.cards[0].flags[0].links", "must contain at most ${CardLimits.MAX_FLAG_LINKS} entries"))
-        assertThat(errorsOf(withLinks(doi))).containsExactly(ValidationError("$.cards[0].flags[0].links", "must be an array"))
-        assertThat(errorsOf(withLinks("[42]"))).containsExactly(ValidationError("$.cards[0].flags[0].links[0]", "must be a string"))
+            .containsExactly(
+                ValidationError(
+                    "$.cards[0].flags[0].links",
+                    ValidationCode.TOO_MANY,
+                    "must contain at most ${CardLimits.MAX_FLAG_LINKS} entries",
+                ),
+            )
+        assertThat(
+            errorsOf(withLinks(doi)),
+        ).containsExactly(ValidationError("$.cards[0].flags[0].links", ValidationCode.WRONG_TYPE, "must be an array"))
+        assertThat(
+            errorsOf(withLinks("[42]")),
+        ).containsExactly(ValidationError("$.cards[0].flags[0].links[0]", ValidationCode.WRONG_TYPE, "must be a string"))
     }
 
     @Test
@@ -255,55 +272,79 @@ class DeckFormatTest {
     @Test
     fun rejectsFieldsThatDoNotBelongToTheCardType() {
         assertThat(errorsOf(validJson.replace("\"answer\": \"4-5 cm\",", "\"answer\": \"4-5 cm\", \"options\": [\"a\", \"b\"],")))
-            .containsExactly(ValidationError("$.cards[0].options", "not allowed for this card type"))
+            .containsExactly(ValidationError("$.cards[0].options", ValidationCode.NOT_ALLOWED_FOR_TYPE, "not allowed for this card type"))
         assertThat(errorsOf(validJson.replace("\"type\": \"mc\",", "\"type\": \"mc\", \"answer\": \"x\",")))
-            .containsExactly(ValidationError("$.cards[1].answer", "not allowed for this card type"))
+            .containsExactly(ValidationError("$.cards[1].answer", ValidationCode.NOT_ALLOWED_FOR_TYPE, "not allowed for this card type"))
     }
 
     @Test
     fun reportsMissingAndMistypedCardFields() {
         assertThat(errorsOf(validJson.replace("\"answer\": \"4-5 cm\",", "")))
-            .containsExactly(ValidationError("$.cards[0].answer", "is required"))
+            .containsExactly(ValidationError("$.cards[0].answer", ValidationCode.REQUIRED, "is required"))
         assertThat(errorsOf(validJson.replace("\"type\": \"mc\"", "\"type\": \"<essay>\"")))
-            .containsExactly(ValidationError("$.cards[1].type", "must be one of \"qa\", \"mc\""))
+            .containsExactly(ValidationError("$.cards[1].type", ValidationCode.NOT_ONE_OF, "must be one of \"qa\", \"mc\""))
         assertThat(errorsOf(validJson.replace("\"options\": [\"110\", \"112\"]", "\"options\": [\"110\"]")))
-            .containsExactly(ValidationError("$.cards[1].options", "must contain at least 2 entries"))
+            .containsExactly(ValidationError("$.cards[1].options", ValidationCode.TOO_FEW, "must contain at least 2 entries"))
         assertThat(errorsOf(validJson.replace("\"correct\": [1]", "\"correct\": []")))
-            .containsExactly(ValidationError("$.cards[1].correct", "must not be empty"))
+            .containsExactly(ValidationError("$.cards[1].correct", ValidationCode.TOO_FEW, "must not be empty"))
         assertThat(errorsOf(validJson.replace("\"tags\": [\"HLW\"]", "\"tags\": \"HLW\"")))
-            .containsExactly(ValidationError("$.cards[0].tags", "must be an array"))
+            .containsExactly(ValidationError("$.cards[0].tags", ValidationCode.WRONG_TYPE, "must be an array"))
         assertThat(errorsOf(validJson.replace("\"source\": \"Kapitel 4, S. 32\"", "\"source\": null")))
-            .containsExactly(ValidationError("$.cards[0].source", "must be a string"))
+            .containsExactly(ValidationError("$.cards[0].source", ValidationCode.WRONG_TYPE, "must be a string"))
         assertThat(errorsOf(validJson.replace("\"provenance\": \"author\",", "")))
-            .containsExactly(ValidationError("$.cards[0].provenance", "is required"))
+            .containsExactly(ValidationError("$.cards[0].provenance", ValidationCode.REQUIRED, "is required"))
         assertThat(errorsOf(validJson.replace("\"id\": \"san-a-001\"", "\"id\": \"../etc\"")))
-            .containsExactly(ValidationError("$.cards[0].id", "must match ${CardId.PATTERN.pattern}"))
+            .containsExactly(ValidationError("$.cards[0].id", ValidationCode.INVALID_ID, "must match ${CardId.PATTERN.pattern}"))
         assertThat(errorsOf(validJson.replace("\"cards\": [", "\"cards\": [ 42,")))
-            .containsExactly(ValidationError("$.cards[0]", "must be an object"))
+            .containsExactly(ValidationError("$.cards[0]", ValidationCode.WRONG_TYPE, "must be an object"))
     }
 
     @Test
     fun rejectsDuplicateIdsAndDuplicateQuestionsOfCardsWithoutId() {
         val duplicateId = validJson.replace("\"type\": \"mc\"", "\"id\": \"san-a-001\", \"type\": \"mc\"")
-        assertThat(errorsOf(duplicateId)).containsExactly(ValidationError("$.cards[1].id", "duplicate id"))
+        assertThat(errorsOf(duplicateId)).containsExactly(ValidationError("$.cards[1].id", ValidationCode.DUPLICATE_ID, "duplicate id"))
 
         val sameQuestion = """{ "type": "qa", "question": "notruf", "answer": "112", "provenance": "user" }"""
         val duplicateQuestion = validJson.replace("\"cards\": [", "\"cards\": [ $sameQuestion,")
         assertThat(errorsOf(duplicateQuestion))
-            .containsExactly(ValidationError("$.cards[2].question", "duplicate question (cards without id need distinct questions)"))
+            .containsExactly(
+                ValidationError(
+                    "$.cards[2].question",
+                    ValidationCode.DUPLICATE_QUESTION,
+                    "duplicate question (cards without id need distinct questions)",
+                ),
+            )
+    }
+
+    @Test
+    fun reportsTooLongTextsAndLinksWithTheirCode() {
+        val longQuestion = "GEHEIM".repeat(200)
+        val longLink = "https://doi.org/" + "a".repeat(SourceLink.MAX_LENGTH)
+        val json =
+            validJson
+                .replace("\"Wie tief wird gedrückt?\"", "\"$longQuestion\"")
+                .replace("https://doi.org/10.1016/j.resuscitation.2025.110752", longLink)
+
+        assertThat(errorsOf(json).map { it.path to it.code })
+            .containsExactly(
+                "$.cards[0].question" to ValidationCode.TOO_LONG,
+                "$.cards[0].flags[0].links[0]" to ValidationCode.TOO_LONG,
+            ).inOrder()
     }
 
     @Test
     fun tooManyCardsIsReportedWithoutCheckingEachCard() {
         val result = DeckFormat(DeckFormatLimits(maxCards = 1)).decode(validJson.replace("\"4-5 cm\"", "\"\""))
-        assertThat(result).isEqualTo(failure("$.cards", "must contain at most 1 entries"))
+        assertThat(result).isEqualTo(failure("$.cards", ValidationCode.TOO_MANY, "must contain at most 1 entries"))
     }
 
     @Test
     fun enforcesCountLimitsPerCard() {
         val tags = List(CardLimits.MAX_TAGS + 1) { "\"t$it\"" }.joinToString()
         assertThat(errorsOf(validJson.replace("\"tags\": [\"HLW\"]", "\"tags\": [$tags]")))
-            .containsExactly(ValidationError("$.cards[0].tags", "must contain at most ${CardLimits.MAX_TAGS} entries"))
+            .containsExactly(
+                ValidationError("$.cards[0].tags", ValidationCode.TOO_MANY, "must contain at most ${CardLimits.MAX_TAGS} entries"),
+            )
     }
 
     @Test
@@ -345,8 +386,9 @@ class DeckFormatTest {
 
     private fun failure(
         path: String,
+        code: ValidationCode,
         message: String,
-    ) = DeckParseResult.Failure(listOf(ValidationError(path, message)))
+    ) = DeckParseResult.Failure(listOf(ValidationError(path, code, message)))
 
     private fun errorsOf(json: String): List<ValidationError> {
         val result = format.decode(json)

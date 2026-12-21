@@ -40,7 +40,9 @@ class BundledDeckSyncTest {
             sync.start()
 
             val done = sync.state.first { it != BundledDeckSync.State.Running }
-            assertThat(done).isEqualTo(BundledDeckSync.State.Done(BundledDeckSyncReport(installed = listOf(DeckId("a")))))
+            assertThat(
+                done,
+            ).isEqualTo(BundledDeckSync.State.Done(BundledDeckSyncReport(installed = listOf(DeckId("a")), assetIds = listOf(DeckId("a")))))
             assertThat(reads).isEqualTo(1)
         }
 
