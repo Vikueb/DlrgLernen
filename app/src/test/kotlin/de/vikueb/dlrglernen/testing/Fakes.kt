@@ -31,6 +31,7 @@ import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.security.KeyLoss
 import de.vikueb.dlrglernen.security.KeyLossSignal
 import de.vikueb.dlrglernen.security.SecretStore
+import de.vikueb.dlrglernen.ui.settings.ClipboardScrubber
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -330,6 +331,13 @@ class FakeAiSettings(
     override suspend fun setModel(choice: AiModelChoice) {
         model.value = choice
     }
+}
+
+/** Holds [clip] like a clipboard; [clearIfHolds] empties it when it equals the secret. */
+class FakeClipboardScrubber(
+    var clip: String? = null,
+) : ClipboardScrubber {
+    override fun clearIfHolds(secret: String): Boolean = (clip == secret).also { if (it) clip = null }
 }
 
 /** Answers with [result]; while [gate] is set, the check suspends until it completes. */

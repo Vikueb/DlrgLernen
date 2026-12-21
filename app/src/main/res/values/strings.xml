@@ -423,6 +423,7 @@
     <string name="api_key_delete_title">API-Schlüssel löschen?</string>
     <string name="api_key_delete_body">Der AI-Chat ist danach nicht mehr verfügbar, bis du einen neuen Schlüssel hinterlegst. Deine Chat-Verläufe bleiben erhalten.</string>
     <string name="api_key_deleted">API-Schlüssel gelöscht</string>
+    <string name="api_key_saved_clipboard_cleared">Schlüssel gespeichert. Die Zwischenablage wurde geleert.</string>
     <string name="api_key_howto_title">So bekommst du einen Schlüssel</string>
     <string name="api_key_howto_body">Melde dich in der Anthropic-Konsole an, lege unter „API Keys“ einen Schlüssel an und füge ihn hier ein. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert.</string>
     <string name="api_key_cost_title">Kosten</string>

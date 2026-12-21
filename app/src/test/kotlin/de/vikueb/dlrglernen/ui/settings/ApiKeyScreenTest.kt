@@ -245,6 +245,12 @@ class ApiKeyScreenTest {
     }
 
     @Test
+    fun aClearedClipboardIsMentioned() {
+        show(stored.copy(message = ApiKeyMessage.CLIPBOARD_CLEARED))
+        compose.onNodeWithText("Schlüssel gespeichert. Die Zwischenablage wurde geleert.").assertIsDisplayed()
+    }
+
+    @Test
     fun theWindowIsSecureOnlyWhileTheScreenIsShown() {
         var showing by mutableStateOf(true)
         compose.setContent {
