@@ -7,6 +7,7 @@ import de.vikueb.dlrglernen.domain.model.CardContent
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.CardLimits
 import de.vikueb.dlrglernen.domain.model.ContentFlag
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.ImportedDeck
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
@@ -41,9 +42,10 @@ internal class DeckFileReader(
         val title = meta?.let { text("$.deck.title", it["title"], TextField.TITLE) }
         val description = meta?.get("description")?.let { text("$.deck.description", it, TextField.DESCRIPTION) } ?: ""
         val version = meta?.let { int("$.deck.version", it["version"]) }?.takeIf { check(it >= 1, "$.deck.version", "must be at least 1") }
+        val category = meta?.get("category")?.let { string("$.deck.category", it) }
         val cards = cards(file["cards"], deckId ?: PLACEHOLDER_DECK)
         if (errors.isNotEmpty() || deckId == null || title == null || version == null || cards == null) return failure()
-        return DeckParseResult.Success(ImportedDeck(deckId, title, description, version, cards))
+        return DeckParseResult.Success(ImportedDeck(deckId, title, description, version, cards, category(category)))
     }
 
     private fun supportedVersion(element: JsonElement?): Boolean {
@@ -314,6 +316,9 @@ internal class DeckFileReader(
         /** Stands in for an invalid deck id so cards can still be validated; the result is a failure anyway. */
         val PLACEHOLDER_DECK = DeckId("deck")
         const val MAX_QUOTED = 40
+
+        /** Unknown categories (e.g. from a newer app) are not an error: the deck is shown under "Sonstiges". */
+        fun category(value: String?) = DeckCategory.entries.find { WireNames.wireName(it) == value } ?: DeckCategory.SONSTIGES
 
         fun oneOf(names: List<String>) = "must be one of ${names.joinToString { "\"$it\"" }}"
 

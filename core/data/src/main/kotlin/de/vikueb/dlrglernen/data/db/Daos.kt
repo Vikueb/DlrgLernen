@@ -10,6 +10,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 
@@ -38,6 +39,7 @@ internal data class DeckSummaryRow(
     val origin: Deck.Origin,
     val version: Int,
     val cardCount: Int,
+    val category: DeckCategory,
 )
 
 @Dao
@@ -45,7 +47,7 @@ internal interface DeckDao {
     /** Unordered: titles are sorted with a German collator in Kotlin. */
     @Query(
         """
-        SELECT d.id, d.title, d.description, d.origin, d.version, COUNT(c.rowId) AS cardCount
+        SELECT d.id, d.title, d.description, d.origin, d.version, COUNT(c.rowId) AS cardCount, d.category
         FROM decks d LEFT JOIN cards c ON c.deckId = d.id AND c.archived = 0
         GROUP BY d.id
         """,

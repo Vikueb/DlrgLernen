@@ -19,7 +19,9 @@ class FakeDeckRepository(
     var failingDeck: DeckId? = null
 
     override fun observeSummaries(): Flow<List<DeckSummary>> =
-        decks.map { all -> all.values.map { DeckSummary(it.id, it.title, it.description, it.origin, it.version, it.activeCards.size) } }
+        decks.map { all ->
+            all.values.map { DeckSummary(it.id, it.title, it.description, it.origin, it.version, it.activeCards.size, it.category) }
+        }
 
     override suspend fun deck(id: DeckId): Deck? {
         check(id != failingDeck) { "storage failure" }

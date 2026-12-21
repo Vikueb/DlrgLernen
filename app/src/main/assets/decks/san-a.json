@@ -4,7 +4,8 @@
     "id": "san-a",
     "title": "Sanitätsausbildung A",
     "description": "Lernkarten zur DLRG-Sanitätsausbildung A (Sanitätshelfer) auf Grundlage der Teilnehmerunterlage „Sanitätsausbildung A“, 3. Auflage (aktualisiert) Oktober 2021. Abweichungen zum aktuellen Stand (u. a. ERC-Leitlinien 2025) sind an den betroffenen Karten markiert.",
-    "version": 2
+    "version": 3,
+    "category": "sanitaetswesen"
   },
   "cards": [
     {

@@ -75,7 +75,19 @@ class DeckFormat(
         val cards = deck.activeCards
         if (cards.size > limits.maxCards) return DeckEncodeResult.TooManyCards(cards.size, limits.maxCards)
         val dto =
-            DeckFileDto(FORMAT_VERSION, DeckMetaDto(deck.id.value, deck.title, deck.description, deck.version), cards.map { it.toDto() })
+            DeckFileDto(
+                FORMAT_VERSION,
+                DeckMetaDto(
+                    deck.id.value,
+                    deck.title,
+                    deck.description,
+                    deck.version,
+                    WireNames.wireName(deck.category),
+                ),
+                cards.map {
+                    it.toDto()
+                },
+            )
         val json = prettyJson.encodeToString(DeckFileDto.serializer(), dto)
         val bytes = json.utf8Size()
         return if (bytes > limits.maxInputBytes) DeckEncodeResult.TooLarge(bytes, limits.maxInputBytes) else DeckEncodeResult.Success(json)

@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.Rating
 import de.vikueb.dlrglernen.domain.model.ReviewState
@@ -14,6 +15,9 @@ class StoredNamesTest {
     @Test
     fun storedEnumNamesAreStable() {
         assertThat(Deck.Origin.entries.map { it.name }).containsExactly("BUNDLED", "USER").inOrder()
+        assertThat(DeckCategory.entries.map { it.name })
+            .containsExactly("SCHWIMMEN", "RETTUNGSSCHWIMMEN", "SANITAETSWESEN", "EINSATZ", "VERWALTUNG", "SONSTIGES")
+            .inOrder()
         assertThat(Provenance.entries.map { it.name }).containsExactly("AUTHOR", "AI", "USER").inOrder()
         assertThat(ContentFlag.Severity.entries.map { it.name }).containsExactly("INFO", "WARNING").inOrder()
         assertThat(ReviewState.Phase.entries.map { it.name }).containsExactly("LEARNING", "REVIEW", "RELEARNING").inOrder()

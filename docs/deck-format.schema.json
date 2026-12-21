@@ -15,7 +15,11 @@
         "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" },
         "title": { "$ref": "#/$defs/text", "maxLength": 200 },
         "description": { "$ref": "#/$defs/cleanText", "maxLength": 4000 },
-        "version": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+        "version": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+        "category": {
+          "description": "DLRG field for grouping the deck list. Optional; readers treat a missing or unknown value as \"sonstiges\".",
+          "enum": ["schwimmen", "rettungsschwimmen", "sanitaetswesen", "einsatz", "verwaltung", "sonstiges"]
+        }
       }
     },
     "cards": {

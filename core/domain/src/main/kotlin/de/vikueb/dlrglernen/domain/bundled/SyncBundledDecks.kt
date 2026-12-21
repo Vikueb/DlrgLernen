@@ -91,7 +91,7 @@ class SyncBundledDecks(
             }
         }
         return outcome ?: Outcome.INSTALLED.also {
-            decks.create(Deck(asset.id, asset.title, asset.description, asset.version, Deck.Origin.BUNDLED, asset.cards))
+            decks.create(Deck(asset.id, asset.title, asset.description, asset.version, Deck.Origin.BUNDLED, asset.cards, asset.category))
         }
     }
 

@@ -9,6 +9,7 @@ import de.vikueb.dlrglernen.domain.model.CardContent
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.Rating
 import de.vikueb.dlrglernen.domain.model.ReviewState
@@ -21,6 +22,7 @@ internal data class DeckEntity(
     val version: Int,
     val title: String,
     val description: String,
+    @ColumnInfo(defaultValue = "SONSTIGES") val category: DeckCategory,
 )
 
 /**

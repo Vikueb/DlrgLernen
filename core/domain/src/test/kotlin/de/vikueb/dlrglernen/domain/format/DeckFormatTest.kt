@@ -6,6 +6,7 @@ import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.CardLimits
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.ImportedDeck
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
@@ -85,6 +86,29 @@ class DeckFormatTest {
         assertThat(json).contains("\"formatVersion\": 1")
         assertThat(json).doesNotContain("Alt?")
         assertThat(format.decode(json)).isEqualTo(DeckParseResult.Success(expectedDeck))
+    }
+
+    @Test
+    fun readsTheDeckCategoryAndRoundTripsIt() {
+        val json = validJson.replace("\"version\": 3", "\"version\": 3, \"category\": \"sanitaetswesen\"")
+        val deck = (format.decode(json) as DeckParseResult.Success).deck
+
+        assertThat(deck.category).isEqualTo(DeckCategory.SANITAETSWESEN)
+        assertThat(encoded(stored(deck))).contains("\"category\": \"sanitaetswesen\"")
+        assertThat(format.decode(encoded(stored(deck)))).isEqualTo(DeckParseResult.Success(deck))
+    }
+
+    @Test
+    fun aMissingOrUnknownCategoryMeansOther() {
+        assertThat((format.decode(validJson) as DeckParseResult.Success).deck.category).isEqualTo(DeckCategory.SONSTIGES)
+        val unknown = validJson.replace("\"version\": 3", "\"version\": 3, \"category\": \"tauchen\"")
+        assertThat((format.decode(unknown) as DeckParseResult.Success).deck.category).isEqualTo(DeckCategory.SONSTIGES)
+    }
+
+    @Test
+    fun aCategoryMustBeAString() {
+        assertThat(errorsOf(validJson.replace("\"version\": 3", "\"version\": 3, \"category\": 1")))
+            .containsExactly(ValidationError("$.deck.category", "must be a string"))
     }
 
     @Test
@@ -311,7 +335,7 @@ class DeckFormatTest {
     private fun stored(
         deck: ImportedDeck,
         extra: List<Card> = emptyList(),
-    ) = Deck(deck.id, deck.title, deck.description, deck.version, Deck.Origin.USER, deck.cards + extra)
+    ) = Deck(deck.id, deck.title, deck.description, deck.version, Deck.Origin.USER, deck.cards + extra, deck.category)
 
     private fun encoded(deck: Deck): String {
         val result = format.encode(deck)

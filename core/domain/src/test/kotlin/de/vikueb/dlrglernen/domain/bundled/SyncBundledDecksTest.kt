@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
@@ -24,6 +25,17 @@ class SyncBundledDecksTest {
                 decks.deck(sanA),
             ).isEqualTo(Deck(sanA, "San A", "Beschreibung", 2, Deck.Origin.BUNDLED, listOf(card("1", "a"), card("2", "b"))))
             assertThat(report).isEqualTo(BundledDeckSyncReport(installed = listOf(sanA)))
+        }
+
+    @Test
+    fun installsAndUpdatesTheCategoryFromTheAsset() =
+        runTest {
+            val decks = FakeDeckRepository()
+            sync(decks, file("san-a.json", version = 1, "1" to "a", category = "einsatz"))
+            assertThat(decks.deck(sanA)?.category).isEqualTo(DeckCategory.EINSATZ)
+
+            sync(decks, file("san-a.json", version = 2, "1" to "a", category = "sanitaetswesen"))
+            assertThat(decks.deck(sanA)?.category).isEqualTo(DeckCategory.SANITAETSWESEN)
         }
 
     @Test
@@ -155,10 +167,12 @@ class SyncBundledDecksTest {
         name: String,
         version: Int,
         vararg cards: Pair<String, String>,
+        category: String = "sonstiges",
     ) = BundledDeckFile(
         name,
         """
-        {"formatVersion": 1, "deck": {"id": "san-a", "title": "San A", "description": "Beschreibung", "version": $version},
+        {"formatVersion": 1,
+         "deck": {"id": "san-a", "title": "San A", "description": "Beschreibung", "version": $version, "category": "$category"},
          "cards": [${cards.joinToString { (id, answer) ->
             """{"id": "$id", "type": "qa", "question": "Frage $id?", "answer": "$answer", "provenance": "author"}"""
         }}]}
