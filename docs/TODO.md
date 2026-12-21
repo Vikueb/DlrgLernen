@@ -103,12 +103,21 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 
 ## Phase 5 – Upload & Import
 
-- [ ] 5.1 Dateiauswahl (SAF): PDF, TXT/Markdown, eigenes Deck-JSON; Limits & Validierung
+- [~] 5.1 Dateiauswahl (SAF): PDF, TXT/Markdown, eigenes Deck-JSON; Limits & Validierung
+      – JSON-Import umgesetzt (Spez. `docs/design/phase5-import-ui.md` §1–2): FAB + Bottom Sheet, SAF `OpenDocument`,
+      `ContentDocumentReader` (nur `content://`, max. 4 MiB + 1 Byte gelesen, striktes UTF-8 ohne NUL, BOM entfernt),
+      `ValidationCode` + `describeLocation` (max. 20 Fehler, technische Details), Vorschau mit Bereich, Kollisionen
+      (reservierte IDs inkl. aller Asset-IDs, mitgeliefert → Kopie `copyDeckId`). Offen: PDF/TXT für 5.2 (Seitenzahl,
+      verschlüsselt), Eintrag „Aus Dokument erstellen“ im Sheet, Gerätetest/Review.
 - [ ] 5.2 Kartengenerierung via AI (Structured Output, Schema-Validierung, Chunking großer Dokumente,
       Fortschritt + Abbrechen), inkl. Aktualitätsprüfung → `ContentFlag`
 - [ ] 5.3 Vorschau der generierten Karten (bearbeiten/verwerfen vor Speichern)
-- [ ] 5.4 Konflikt-Dialog bei bestehendem Deck: **Erweitern / Ersetzen / Updaten** (mit Diff-Zusammenfassung)
-- [ ] 5.5 Neues Deck anlegen; Deck exportieren/teilen (JSON)
+- [~] 5.4 Konflikt-Dialog bei bestehendem Deck: **Erweitern / Ersetzen / Updaten** (mit Diff-Zusammenfassung)
+      – umgesetzt als Vollbild-Schritt (keine Vorauswahl, vorberechnete `MergeSummary`, „Keine Änderungen“ → „Fertig“
+      ohne Schreiben, „Ersetzen“ in Fehlerfarbe, Neuberechnung in der Transaktion). Offen: Review.
+- [~] 5.5 Neues Deck anlegen; Deck exportieren/teilen (JSON)
+      – 5.5a umgesetzt: Überlaufmenü an eigenen Decks (Umbenennen, Bereich ändern, Löschen mit Bestätigung,
+      `DeckRepository.updateMeta`). Offen: 5.5b Export (Menü mitgelieferter Decks erscheint erst damit).
 
 ## Phase 5b – Weitere AI-Anbieter (optional)
 
@@ -129,11 +138,14 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - [ ] 6.2 Prozess dokumentieren, wie weitere Lehrgänge (Ordner `material/<bereich>/<lehrgang>/`) ergänzt werden
 - [x] 6.3 Quellen-Links für Hinweise: Feld `links` (1–3 HTTPS-URLs) in ContentFlag/Format/Schema/DB, „Quelle öffnen“ in der UI
       (Domain sichtbar), geprüfte Links für alle San-A-Hinweise übernehmen (DOI/AWMF/ERC/ESC/MSD, alle verifiziert)
-- [ ] 6.4 Bereiche für Lernsätze: optionales Feld `category` im Deck-Format (feste Liste: schwimmen,
+- [~] 6.4 Bereiche für Lernsätze: optionales Feld `category` im Deck-Format (feste Liste: schwimmen,
       rettungsschwimmen, sanitaetswesen, einsatz, verwaltung, sonstiges; unbekannt/fehlend → sonstiges) inkl. Schema,
       Doku, DB; Lernsatz-Übersicht nach Bereichen gruppiert (Filter-Chips ab mehreren Bereichen); Bereich beim Import
       wählbar/änderbar; Feingliederung über Tags. Repo-Material nach `material/<bereich>/<lehrgang>/` verschieben
       (`SanA/` → `material/sanitaetswesen/san-a/`), 6.1/6.2 und Doku-Pfade anpassen.
+      – 6.4a fertig (`DeckCategory`, Format/Schema/Doku, Room v3 + Migration, San A = sanitaetswesen, Version 3),
+      Material verschoben, Bereich auf der Deck-Karte, beim Import wählbar, über das Menü änderbar.
+      Offen: gruppierte Übersicht mit Filter-Chips (6.4b).
 
 ## Phase 7 – Release
 
