@@ -74,7 +74,8 @@ class AnthropicDeckGeneratorTest {
         val (first, second) = sent.subList(1, 3).map { it.body.readUtf8() }
         listOf(first, second).forEach { body ->
             assertThat(body).contains("\"source\":{\"file_id\":\"file_1\",\"type\":\"file\"}")
-            assertThat(body).contains("\"cache_control\":{\"type\":\"ephemeral\"}")
+            // One hour: a 20-page chunk often takes longer than the 5-minute cache would live.
+            assertThat(body).contains("\"cache_control\":{\"type\":\"ephemeral\",\"ttl\":\"1h\"}")
             assertThat(body).contains("\"max_tokens\":32000")
             assertThat(body).contains("\"effort\":\"medium\"")
             assertThat(body).contains("\"type\":\"json_schema\"")

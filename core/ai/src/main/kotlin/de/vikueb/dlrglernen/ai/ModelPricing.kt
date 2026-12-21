@@ -5,7 +5,7 @@ import de.vikueb.dlrglernen.domain.generation.TokenEstimate
 import java.time.YearMonth
 import kotlin.math.ceil
 
-/** Prices in US dollars per million tokens. */
+/** Prices in US dollars per million tokens; [cacheWrite] is the 1-hour write (2× input) the generation uses. */
 internal data class ModelPrice(
     val input: Double,
     val cacheWrite: Double,
@@ -43,7 +43,7 @@ object ModelPricing {
     private const val HAIKU_LONG_PROMPT = 100_000L
 
     /**
-     * USD per MTok as of [PRICES_AS_OF] (platform.claude.com/docs/en/about-claude/pricing): base input, 5-minute cache
+     * USD per MTok as of [PRICES_AS_OF] (platform.claude.com/docs/en/about-claude/pricing): base input, 1-hour cache
      * write, cache read, output.
      */
     internal fun price(
@@ -52,18 +52,18 @@ object ModelPricing {
     ): ModelPrice =
         when (model) {
             AiModelChoice.BALANCED -> {
-                ModelPrice(input = 2.0, cacheWrite = 2.5, cacheRead = 0.1, output = 10.0)
+                ModelPrice(input = 2.0, cacheWrite = 4.0, cacheRead = 0.1, output = 10.0)
             }
 
             AiModelChoice.THOROUGH -> {
-                ModelPrice(input = 4.0, cacheWrite = 5.0, cacheRead = 0.2, output = 20.0)
+                ModelPrice(input = 4.0, cacheWrite = 8.0, cacheRead = 0.2, output = 20.0)
             }
 
             AiModelChoice.FAST -> {
                 if (promptTokens > HAIKU_LONG_PROMPT) {
-                    ModelPrice(input = 0.5, cacheWrite = 0.625, cacheRead = 0.05, output = 2.5)
+                    ModelPrice(input = 0.5, cacheWrite = 1.0, cacheRead = 0.05, output = 2.5)
                 } else {
-                    ModelPrice(input = 0.1, cacheWrite = 0.125, cacheRead = 0.01, output = 0.5)
+                    ModelPrice(input = 0.1, cacheWrite = 0.2, cacheRead = 0.01, output = 0.5)
                 }
             }
         }

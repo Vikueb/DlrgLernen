@@ -219,7 +219,8 @@ Scrollende Column (max. 600 dp):
 - **PDF** *(Nutzerentscheidung: Files API mit automatischem Löschen, wie hier beschrieben)*: einmaliger Upload über
   die **Files API** (GA, kein Beta-Header; Upload streamt von der Datei – kein
   Base64 im Speicher, kein Mehrfach-Upload pro Abschnitt). Jede Abschnittsanfrage enthält den `document`-Block per
-  `file_id` mit `cache_control` (identischer Prefix: System + Dokument; Abschnittsanweisung danach) und die
+  `file_id` mit `cache_control` und **`ttl: 1h`** (ein Abschnitt kann länger als 5 min dauern; Schreiben kostet
+  2× Input, Lesen 0,05×; identischer Prefix: System + Dokument; Abschnittsanweisung danach) und die
   Anweisung „nur PDF-Seiten {von}–{bis}“. **20 Seiten je Abschnitt** (`pdfChunks`: 82 Seiten → 5 Abschnitte).
   Die Datei wird im `finally` gelöscht (Erfolg, Fehler, Abbruch). Die `file_id` wird vor dem Upload-Ende in DataStore
   (`pendingUploadIds`, kein Geheimnis) vermerkt und nach dem Löschen entfernt; Reste (Prozess-Tod) werden beim
