@@ -122,26 +122,30 @@ falsche Hände geraten ist, löschst du in der Console.
 - **Kein Konto, kein Tracking.** Die App braucht keine Anmeldung und enthält keine Werbung, keine Analyse- und keine
   Absturzberichts-Dienste.
 - **Deine Daten bleiben auf dem Gerät.** Lernstand, Statistik, eigene Decks und Chat-Verläufe liegen in einer
-  verschlüsselten Datenbank auf deinem Gerät. Die App schließt sie von Android-Backups und der Übertragung auf ein
-  neues Gerät aus. Das heißt auch: Bei einem Gerätewechsel oder nach dem Deinstallieren sind sie weg. Eigene Decks
-  kannst du vorher exportieren; den Lernstand nicht.
-- **Was das Gerät verlässt – nur, wenn du eine AI-Funktion nutzt**, und nur an Anthropic (`api.anthropic.com`, nur
-  verschlüsselt über HTTPS):
-  - *Frage zur Karte:* die Karte (Frage, Antwort bzw. Antwortmöglichkeiten, Erklärung, Quelle und Hinweise), der
-    bisherige Chat-Verlauf dieser Karte und deine neue Frage. Keine Namen, keine Kontodaten, kein Lernstand.
-  - *Aus Dokument erstellen:* das gewählte Dokument. Eine PDF wird über die Dateischnittstelle von Anthropic
-    hochgeladen und gelöscht, sobald die Erstellung endet; falls das nicht klappt (z. B. weil die App beendet wurde),
-    beim nächsten App-Start oder der nächsten Erstellung. Zusätzlich hat jede hochgeladene PDF eine Ablaufzeit von
-    24 Stunden. Text wird abschnittsweise direkt mit den Anfragen gesendet. Lade nur Material hoch, das du
-    weitergeben darfst, und keine personenbezogenen Daten.
-  - *Schlüssel prüfen:* eine Anfrage mit deinem Schlüssel, um ihn zu testen.
-- Anthropic verarbeitet diese Daten nach eigenen Bedingungen, abgerechnet über dein eigenes Konto: siehe
-  [Datenaufbewahrung der API](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) und
-  [Datenschutzerklärung von Anthropic](https://www.anthropic.com/legal/privacy).
-- Ohne AI-Nutzung baut die App keine Internetverbindung auf (außer zum Löschen einer liegengebliebenen PDF, siehe
-  oben). „Quelle öffnen“ öffnet den Link in deinem Browser; die aufgerufene Seite sieht dabei deine IP-Adresse.
-- Die App fordert nur die Berechtigung „Internet“ an. Dateien wählst du selbst über die Android-Dateiauswahl aus; die
-  App hat keinen allgemeinen Zugriff auf deinen Speicher.
+  verschlüsselten Datenbank auf deinem Gerät. Die App schließt alle ihre Daten von Android-Backups (auch Cloud-Backup)
+  und von der Übertragung auf ein neues Gerät aus. Das heißt auch: Bei einem Gerätewechsel oder nach dem
+  Deinstallieren sind sie weg. Eigene Decks kannst du vorher exportieren, den Lernstand nicht.
+
+**Was verlässt das Gerät, wann, an wen** (Verbindungen zu Anthropic laufen nur verschlüsselt über HTTPS):
+
+| Was | Wann | An wen |
+|---|---|---|
+| **Frage zur Karte:** die Karte (Frage, Antwort bzw. Antwortmöglichkeiten, Erklärung, Quelle, Hinweise), deine Frage und bis zu 20 frühere Nachrichten des Chats zu dieser Karte. Keine Namen, keine Kontodaten, kein Lernstand. | Nur wenn du eine Frage absendest. | Anthropic (`api.anthropic.com`) |
+| **Aus Dokument erstellen:** das ganze gewählte Dokument. Eine PDF wird über die Dateischnittstelle von Anthropic unter einem zufälligen Dateinamen (nicht deinem) hochgeladen und nach dem Durchlauf gelöscht; als Sicherheitsnetz läuft sie nach 24 Stunden ab. Text wird abschnittsweise direkt in den Anfragen gesendet. | Nur nachdem du auf dem Bildschirm mit dem Datenschutzhinweis „Karten erstellen“ tippst. | Anthropic (`api.anthropic.com`) |
+| **Schlüssel prüfen:** nur dein API-Schlüssel zur Anmeldung, keine Inhalte. | Wenn du „Prüfen und speichern“ oder „Prüfen“ tippst. | Anthropic (`api.anthropic.com`) |
+| **Aufräumen:** eine Löschanfrage mit den Kennungen liegengebliebener PDFs, keine Inhalte. | Beim App-Start, nur falls eine frühere Erstellung eine PDF nicht löschen konnte (z. B. weil die App beendet wurde). | Anthropic (`api.anthropic.com`) |
+| **Quellen-Links:** der Aufruf der Webseite. Die Seite sieht dabei, wie bei jedem Link, deine IP-Adresse. | Nur wenn du „Quelle öffnen“ tippst; der Link öffnet sich in deinem Browser. | Die verlinkte Webseite (z. B. doi.org, erc.edu) |
+
+**Sonst nichts:** keine Analyse, keine Absturzberichte, kein Cloud-Backup. Ohne AI-Funktionen und Quellen-Links baut
+die App keine Verbindung auf.
+
+Lade nur Material hoch, das du weitergeben darfst, und keine personenbezogenen Daten. Anthropic verarbeitet die Daten
+nach seinen eigenen Bedingungen, abgerechnet über dein eigenes Anthropic-Konto. Wie lange Anthropic Daten aufbewahrt,
+steht in [API and data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) und in der
+[Datenschutzerklärung von Anthropic](https://www.anthropic.com/legal/privacy).
+
+Die App fordert nur die Berechtigung „Internet“ an. Dateien wählst du selbst über die Android-Dateiauswahl aus; die
+App hat keinen allgemeinen Zugriff auf deinen Speicher.
 
 ## Hinweis und Haftung
 
