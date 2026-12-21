@@ -11,6 +11,8 @@ import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import de.vikueb.dlrglernen.domain.session.ObserveDeckOverviews
 import de.vikueb.dlrglernen.time.ClockTicker
 import de.vikueb.dlrglernen.time.Ticker
+import de.vikueb.dlrglernen.ui.decks.ContentDeckExporter
+import de.vikueb.dlrglernen.ui.decks.DeckExporter
 import de.vikueb.dlrglernen.ui.importing.ContentDocumentReader
 import de.vikueb.dlrglernen.ui.importing.DocumentReader
 import kotlinx.coroutines.CoroutineDispatcher
@@ -44,6 +46,9 @@ object AppModule {
 
     @Provides
     fun deckFormat() = DeckFormat()
+
+    @Provides
+    fun deckExporter(exporter: ContentDeckExporter): DeckExporter = exporter
 
     @Provides
     fun documentReader(reader: ContentDocumentReader): DocumentReader = reader

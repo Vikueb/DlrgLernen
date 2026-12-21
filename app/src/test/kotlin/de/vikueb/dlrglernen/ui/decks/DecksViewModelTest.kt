@@ -39,6 +39,9 @@ class DecksViewModelTest {
     private val keyLoss = FakeKeyLossSignal(KeyLoss.KEYSET)
     private val messages = DeckMessages()
     private val own = DeckId("eigen")
+    private val exports = mutableListOf<Pair<DeckId, String>>()
+    private var exportResult = ExportResult.Exported
+    private val exporter = DeckExporter { id, uri -> exportResult.also { exports += id to uri } }
 
     private fun userDeck() = Deck(own, "Eigenes", "", 1, Deck.Origin.USER, listOf(card("e1")), DeckCategory.EINSATZ)
 
@@ -57,6 +60,7 @@ class DecksViewModelTest {
             main.dispatcher,
             clock,
             messages,
+            exporter,
         )
 
     @Test
@@ -152,6 +156,23 @@ class DecksViewModelTest {
         }
 
     @Test
+    fun exportingWritesTheDeckAndReportsTheOutcome() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.export(own, "content://docs/1")
+            assertThat(exports).containsExactly(own to "content://docs/1")
+            assertThat(messages.message.value).isInstanceOf(DeckMessage.Exported::class.java)
+
+            exportResult = ExportResult.TooLarge
+            viewModel.export(own, "content://docs/2")
+            assertThat(messages.message.value).isInstanceOf(DeckMessage.ExportTooLarge::class.java)
+
+            exportResult = ExportResult.Failed
+            viewModel.export(own, "content://docs/3")
+            assertThat(messages.message.value).isInstanceOf(DeckMessage.ExportFailed::class.java)
+        }
+
+    @Test
     fun acknowledgingHidesTheKeyLoss() =
         runTest {
             decks.summaries.value = listOf(summary())
@@ -210,6 +231,7 @@ class DecksViewModelTest {
                     main.dispatcher,
                     clock,
                     messages,
+                    exporter,
                 )
             viewModel.state.test {
                 assertThat((awaitItem() as DecksUiState.Content).keyLosses).isEmpty()

@@ -52,7 +52,7 @@ import de.vikueb.dlrglernen.ui.theme.Spacing
 
 /**
  * The deck list. "Deck hinzufügen" opens a sheet whose import entry calls [onImportFile] (the file picker);
- * [message] is shown once as a snackbar, then reported via [onMessageShown].
+ * "Exportieren" in a deck's menu calls [onExport] (the document creator); [message] is shown once as a snackbar, then reported via [onMessageShown].
  */
 @Composable
 fun DecksScreen(
@@ -63,6 +63,7 @@ fun DecksScreen(
     onRetry: () -> Unit,
     onOpenApiKey: () -> Unit,
     onImportFile: () -> Unit,
+    onExport: (DeckId) -> Unit,
     message: DeckMessage?,
     onMessageShown: (DeckMessage) -> Unit,
     management: DeckManagement,
@@ -85,7 +86,18 @@ fun DecksScreen(
     ) { padding ->
         DecksContent(
             state,
-            DeckActions(onStudy, onBrowse, menu = { dialog = it }),
+            DeckActions(
+                onStudy,
+                onBrowse,
+                menu =
+                    object : DeckMenu {
+                        override fun open(opened: DeckDialog) {
+                            dialog = opened
+                        }
+
+                        override fun export(deck: DeckItem) = onExport(deck.id)
+                    },
+            ),
             KeyLossActions(onAcknowledgeKeyLoss, onOpenApiKey),
             onRetry,
             onAdd = { adding = true },
@@ -164,6 +176,9 @@ private fun MessageSnackbar(
             is DeckMessage.Deleted -> stringResource(R.string.deck_deleted)
             is DeckMessage.ChangeFailed -> stringResource(R.string.deck_change_failed)
             is DeckMessage.DeleteFailed -> stringResource(R.string.deck_delete_failed)
+            is DeckMessage.Exported -> stringResource(R.string.deck_exported)
+            is DeckMessage.ExportTooLarge -> stringResource(R.string.deck_export_too_large)
+            is DeckMessage.ExportFailed -> stringResource(R.string.deck_export_failed)
         }
     LaunchedEffect(message) {
         snackbar.showSnackbar(text)

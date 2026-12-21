@@ -1,6 +1,9 @@
 package de.vikueb.dlrglernen.domain.format
 
 import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.merge.ImportStrategy
+import de.vikueb.dlrglernen.domain.merge.MergeSummary
+import de.vikueb.dlrglernen.domain.merge.mergeDeck
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.CardLimits
@@ -87,6 +90,18 @@ class DeckFormatTest {
         assertThat(json).contains("\"formatVersion\": 1")
         assertThat(json).doesNotContain("Alt?")
         assertThat(format.decode(json)).isEqualTo(DeckParseResult.Success(expectedDeck))
+    }
+
+    @Test
+    fun anExportedDeckUpdatedFromItsOwnFileHasNoChanges() {
+        val archived = Card(CardId("old"), QuestionAnswer("Alt?", "alt"), Provenance.AUTHOR, archived = true)
+        val deck = stored(expectedDeck, extra = listOf(archived)).copy(category = DeckCategory.EINSATZ)
+        val imported = (format.decode(encoded(deck)) as DeckParseResult.Success).deck
+
+        val result = mergeDeck(deck, imported, ImportStrategy.UPDATE, imported.version)
+
+        assertThat(result.summary).isEqualTo(MergeSummary(added = 0, updated = 0, unchanged = 2, archived = 0, removed = 0))
+        assertThat(result.deck).isEqualTo(deck)
     }
 
     @Test

@@ -51,6 +51,7 @@ class DecksScreenTest {
     private var retried = 0
     private var openedKeySettings = 0
     private var importedFiles = 0
+    private val exported = mutableListOf<DeckId>()
     private val shownMessages = mutableListOf<DeckMessage>()
 
     private fun show(
@@ -66,6 +67,7 @@ class DecksScreenTest {
             onRetry = { retried++ },
             onOpenApiKey = { openedKeySettings++ },
             onImportFile = { importedFiles++ },
+            onExport = { exported += it },
             message = message,
             onMessageShown = { shownMessages += it },
             management = management,
@@ -96,6 +98,11 @@ class DecksScreenTest {
         override fun delete(deck: DeckItem) {
             deleted += deck.id
         }
+
+        override fun export(
+            id: DeckId,
+            uri: String,
+        ) = error("the screen exports through the document picker")
     }
 
     private val own = sanA.copy(id = DeckId("eigen"), title = "Eigenes", origin = Deck.Origin.USER)
@@ -108,15 +115,21 @@ class DecksScreenTest {
     }
 
     @Test
-    fun bundledDecksHaveNoManagementMenu() {
+    fun bundledDecksCanOnlyBeExported() {
         show(DecksUiState.Content(listOf(sanA)))
-        compose.onNodeWithContentDescription("Weitere Optionen für San A").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Weitere Optionen für San A").performClick()
+        compose.onNodeWithText("Umbenennen").assertDoesNotExist()
+        compose.onNodeWithText("Bereich ändern").assertDoesNotExist()
+        compose.onNodeWithText("Löschen").assertDoesNotExist()
+        compose.onNodeWithText("Exportieren").performClick()
+        assertThat(exported).containsExactly(sanA.id)
     }
 
     @Test
     fun ownDecksOfferRenamingCategoryAndDeletion() {
         show(DecksUiState.Content(listOf(own)))
         compose.onNodeWithContentDescription("Weitere Optionen für Eigenes").performClick()
+        compose.onNodeWithText("Exportieren").assertIsDisplayed()
         compose.onNodeWithText("Umbenennen").assertIsDisplayed()
         compose.onNodeWithText("Bereich ändern").assertIsDisplayed()
         compose.onNodeWithText("Löschen").assertIsDisplayed()
@@ -220,6 +233,12 @@ class DecksScreenTest {
     fun aFailedChangeIsShownAsASnackbar() {
         show(DecksUiState.Content(listOf(sanA)), message = DeckMessage.ChangeFailed())
         compose.onNodeWithText("Änderung fehlgeschlagen").assertIsDisplayed()
+    }
+
+    @Test
+    fun exportOutcomesAreShownAsSnackbars() {
+        show(DecksUiState.Content(listOf(sanA)), message = DeckMessage.ExportTooLarge())
+        compose.onNodeWithText("Das Deck ist zu groß für eine Datei (höchstens 5 000 Karten und 4 MB).").assertIsDisplayed()
     }
 
     @Test

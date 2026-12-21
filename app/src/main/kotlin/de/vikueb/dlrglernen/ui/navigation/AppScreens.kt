@@ -16,6 +16,7 @@ import de.vikueb.dlrglernen.ui.chat.CardChatScreen
 import de.vikueb.dlrglernen.ui.chat.CardChatViewModel
 import de.vikueb.dlrglernen.ui.decks.DecksScreen
 import de.vikueb.dlrglernen.ui.decks.DecksViewModel
+import de.vikueb.dlrglernen.ui.decks.rememberDeckExportPicker
 import de.vikueb.dlrglernen.ui.importing.ImportScreen
 import de.vikueb.dlrglernen.ui.importing.ImportViewModel
 import de.vikueb.dlrglernen.ui.importing.rememberDeckFilePicker
@@ -110,6 +111,7 @@ object HiltAppScreens : AppScreens {
             onRetry = viewModel::refresh,
             onOpenApiKey,
             onImportFile = rememberDeckFilePicker(onImport),
+            onExport = rememberDeckExportPicker(viewModel::export),
             message = message,
             onMessageShown = viewModel::messageShown,
             management = viewModel,
