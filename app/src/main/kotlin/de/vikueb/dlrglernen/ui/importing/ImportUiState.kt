@@ -22,6 +22,9 @@ sealed interface ImportUiState {
 
     data object Unreadable : ImportUiState
 
+    /** The shipped decks could not be checked, so reserved ids are unknown: importing waits for another start. */
+    data object BundledUnavailable : ImportUiState
+
     /** The file is not a valid deck; [errors] are capped by the reader at [DeckFormatLimits.maxErrors]. */
     data class Invalid(
         val errors: List<ValidationError>,

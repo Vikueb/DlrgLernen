@@ -94,6 +94,14 @@ fun ImportScreen(
                 )
             }
 
+            ImportUiState.BundledUnavailable -> {
+                ErrorState(
+                    stringResource(R.string.import_bundled_unavailable_title),
+                    modifier,
+                    stringResource(R.string.import_bundled_unavailable_body),
+                )
+            }
+
             is ImportUiState.Invalid -> {
                 ValidationErrors(state, onChooseOther, modifier)
             }
