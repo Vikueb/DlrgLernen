@@ -1,0 +1,95 @@
+package de.vikueb.dlrglernen.ai
+
+import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.generation.TokenEstimate
+import java.time.YearMonth
+import kotlin.math.ceil
+
+/** Prices in US dollars per million tokens. */
+internal data class ModelPrice(
+    val input: Double,
+    val cacheWrite: Double,
+    val cacheRead: Double,
+    val output: Double,
+)
+
+/** A cost range in euro cents, for "ca. X–Y €". */
+data class EuroRange(
+    val minCents: Long,
+    val maxCents: Long,
+)
+
+/**
+ * Local cost estimate of a card generation in euros. Anthropic bills in US dollars; the prices and the exchange
+ * rate are maintained here together (no live rate, no request), see [PRICES_AS_OF].
+ */
+object ModelPricing {
+    /** When [price] and [USD_TO_EUR] were last checked. */
+    val PRICES_AS_OF: YearMonth = YearMonth.of(2026, 12)
+
+    /**
+     * Euros per US dollar: ECB euro reference rate of 17 December 2026, 1 EUR = 1.0711 USD (published by the Banca
+     * d'Italia, bancaditalia.it, "Euro foreign exchange reference rates as of 17 Dec 2026"), rounded.
+     */
+    const val USD_TO_EUR = 0.93
+
+    /** The estimate is rough: the range spans half to one and a half times the expected cost. */
+    private const val LOW = 0.5
+    private const val HIGH = 1.5
+    private const val CENTS_STEP = 10.0
+    private const val TOKENS_PER_MTOK = 1_000_000.0
+
+    /** Haiku costs more for prompts above this length (input of one request, cache reads and writes included). */
+    private const val HAIKU_LONG_PROMPT = 100_000L
+
+    /**
+     * USD per MTok as of [PRICES_AS_OF] (platform.claude.com/docs/en/about-claude/pricing): base input, 5-minute cache
+     * write, cache read, output.
+     */
+    internal fun price(
+        model: AiModelChoice,
+        promptTokens: Long,
+    ): ModelPrice =
+        when (model) {
+            AiModelChoice.BALANCED -> {
+                ModelPrice(input = 2.0, cacheWrite = 2.5, cacheRead = 0.1, output = 10.0)
+            }
+
+            AiModelChoice.THOROUGH -> {
+                ModelPrice(input = 4.0, cacheWrite = 5.0, cacheRead = 0.2, output = 20.0)
+            }
+
+            AiModelChoice.FAST -> {
+                if (promptTokens > HAIKU_LONG_PROMPT) {
+                    ModelPrice(input = 0.5, cacheWrite = 0.625, cacheRead = 0.05, output = 2.5)
+                } else {
+                    ModelPrice(input = 0.1, cacheWrite = 0.125, cacheRead = 0.01, output = 0.5)
+                }
+            }
+        }
+
+    /** The expected cost of [estimate] with [model] in US dollars. */
+    fun usd(
+        estimate: TokenEstimate,
+        model: AiModelChoice,
+    ): Double {
+        val price = price(model, estimate.largestPromptTokens)
+        return (
+            estimate.inputTokens * price.input +
+                estimate.cacheWriteTokens * price.cacheWrite +
+                estimate.cacheReadTokens * price.cacheRead +
+                estimate.outputTokens * price.output
+        ) / TOKENS_PER_MTOK
+    }
+
+    /** The range shown to the user: half to one and a half times the converted cost, each rounded up to 10 cents. */
+    fun euroRange(
+        estimate: TokenEstimate,
+        model: AiModelChoice,
+    ): EuroRange {
+        val cents = usd(estimate, model) * USD_TO_EUR * 100
+        return EuroRange(roundUp(cents * LOW), roundUp(cents * HIGH))
+    }
+
+    private fun roundUp(cents: Double): Long = (ceil(cents / CENTS_STEP - 1e-9) * CENTS_STEP).toLong().coerceAtLeast(CENTS_STEP.toLong())
+}
