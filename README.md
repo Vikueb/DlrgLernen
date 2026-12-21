@@ -50,6 +50,7 @@ Gemeinsame Build-Logik liegt in `build-logic/` (Convention Plugins).
 - Format und JSON-Schema: [`docs/deck-format.md`](docs/deck-format.md),
   [`docs/deck-format.schema.json`](docs/deck-format.schema.json)
 - Mitgelieferte Lernsätze: `app/src/main/assets/decks/`
+- Neuen Lehrgang ergänzen: [`docs/adding-courses.md`](docs/adding-courses.md)
 - Geprüfte Quellen-Links der Hinweise: [`docs/sources/`](docs/sources/), eingetragen mit `scripts/add_flag_links.py`
 
 Hochgeladene Inhalte und AI-Antworten werden als nicht vertrauenswürdige Daten behandelt und vor dem Speichern

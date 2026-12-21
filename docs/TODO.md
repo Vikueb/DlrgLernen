@@ -161,7 +161,7 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 
 - [x] 6.1 San A: Karten aus `material/sanitaetswesen/san-a/TeilnehmerunterlageSan_A_2021.pdf` erstellen (alle Kapitel),
       fachlich prüfen, Abweichungen zu aktuellen Leitlinien (ERC 2025 u. a.) als `ContentFlag` markieren
-- [ ] 6.2 Prozess dokumentieren, wie weitere Lehrgänge (Ordner `material/<bereich>/<lehrgang>/`) ergänzt werden
+- [x] 6.2 Prozess dokumentieren (`docs/adding-courses.md`), wie weitere Lehrgänge (Ordner `material/<bereich>/<lehrgang>/`) ergänzt werden
 - [x] 6.3 Quellen-Links für Hinweise: Feld `links` (1–3 HTTPS-URLs) in ContentFlag/Format/Schema/DB, „Quelle öffnen“ in der UI
       (Domain sichtbar), geprüfte Links für alle San-A-Hinweise übernehmen (DOI/AWMF/ERC/ESC/MSD, alle verifiziert)
 - [~] 6.4 Bereiche für Lernsätze: optionales Feld `category` im Deck-Format (feste Liste: schwimmen,
