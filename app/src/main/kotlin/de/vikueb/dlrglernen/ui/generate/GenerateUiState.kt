@@ -1,0 +1,107 @@
+package de.vikueb.dlrglernen.ui.generate
+
+import de.vikueb.dlrglernen.ai.EuroRange
+import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.model.Card
+import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
+import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.TextField
+import de.vikueb.dlrglernen.ui.importing.SaveState
+
+/** Why a picked document cannot be used (shown in place of the setup, no request is made). */
+enum class SourceProblem { TOO_LARGE, TOO_MANY_PAGES, ENCRYPTED, NOT_SUPPORTED, UNREADABLE, TOO_LONG }
+
+/** The picked document as shown: a PDF with [pages] or text with [chars]. */
+data class DocumentInfo(
+    val name: String,
+    val pages: Int? = null,
+    val chars: Int? = null,
+)
+
+/** A deck the cards can be added to. */
+data class DeckChoice(
+    val id: DeckId,
+    val title: String,
+    val origin: Deck.Origin,
+)
+
+/** Where the cards go: a new deck (default) or an existing one (always extended). */
+sealed interface GenerateTarget {
+    data object NewDeck : GenerateTarget
+
+    data class Existing(
+        val deck: DeckChoice,
+    ) : GenerateTarget
+}
+
+sealed interface GenerateUiState {
+    data object Reading : GenerateUiState
+
+    data class Unusable(
+        val problem: SourceProblem,
+    ) : GenerateUiState
+
+    /** Everything is decided locally; nothing has left the device yet. */
+    data class Setup(
+        val document: DocumentInfo,
+        val title: String,
+        val category: DeckCategory,
+        val target: GenerateTarget,
+        val model: AiModelChoice,
+        val cost: EuroRange,
+        val chunks: Int,
+        val hasKey: Boolean,
+        val decks: List<DeckChoice>,
+    ) : GenerateUiState {
+        val titleValid: Boolean get() = target != GenerateTarget.NewDeck || TextField.TITLE.violation(title.trim()) == null
+        val canStart: Boolean get() = hasKey && titleValid
+    }
+
+    data object Uploading : GenerateUiState
+
+    /** Chunk [chunk] (1-based) of [count] is generated; [cards] were made so far. */
+    data class Running(
+        val chunk: Int,
+        val count: Int,
+        val cards: Int,
+        val pages: IntRange?,
+    ) : GenerateUiState
+
+    /** A retryable error; retrying continues at [chunk] (0-based) with the cards made so far. */
+    data class Paused(
+        val error: AiError,
+        val chunk: Int,
+        val cards: Int,
+    ) : GenerateUiState
+
+    data class Failed(
+        val error: AiError,
+        val cards: Int,
+    ) : GenerateUiState
+
+    data class Review(
+        val cards: List<Card>,
+        val selected: Set<CardId>,
+        val rejected: Int,
+        val duplicates: Int,
+        val skipped: List<IntRange>,
+        val limitReached: Boolean,
+        val confirmation: AddConfirmation? = null,
+        val save: SaveState = SaveState.IDLE,
+    ) : GenerateUiState {
+        val selectedCards: List<Card> get() = cards.filter { it.id in selected }
+    }
+
+    /** Saved or discarded: the screen closes. */
+    data object Done : GenerateUiState
+}
+
+/** The short confirmation before adding to an existing deck. */
+data class AddConfirmation(
+    val deckTitle: String,
+    val added: Int,
+    val existing: Int,
+)

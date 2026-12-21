@@ -21,6 +21,7 @@ import de.vikueb.dlrglernen.ui.navigation.CardBrowserRoute
 import de.vikueb.dlrglernen.ui.navigation.CardChatRoute
 import de.vikueb.dlrglernen.ui.navigation.CardDetailRoute
 import de.vikueb.dlrglernen.ui.navigation.DecksRoute
+import de.vikueb.dlrglernen.ui.navigation.GenerateRoute
 import de.vikueb.dlrglernen.ui.navigation.HiltAppScreens
 import de.vikueb.dlrglernen.ui.navigation.ImportRoute
 import de.vikueb.dlrglernen.ui.navigation.SettingsRoute
@@ -48,6 +49,16 @@ fun DlrgLernenRoot(
                     onOpenApiKey = { entry.whenResumed { navController.navigate(ApiKeyRoute) } },
                     // The picker's result arrives before the list is resumed again.
                     onImport = { entry.whenOnTop(navController) { navController.navigate(ImportRoute(it)) } },
+                    onGenerate = { entry.whenOnTop(navController) { navController.navigate(GenerateRoute(it)) } },
+                )
+            }
+            composable<GenerateRoute> { entry ->
+                screens.Generate(
+                    entry.toRoute<GenerateRoute>().uri,
+                    onBack = { entry.whenResumed { navController.navigateUp() } },
+                    onDone = { entry.whenOnTop(navController) { navController.popBackStack() } },
+                    onOpenApiKey = { entry.whenResumed { navController.navigate(ApiKeyRoute) } },
+                    onOpenModelChoice = { entry.whenResumed { navController.navigateToTopLevel(TopLevelDestination.SETTINGS) } },
                 )
             }
             composable<ImportRoute> { entry ->

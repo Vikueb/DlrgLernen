@@ -21,30 +21,50 @@ import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.ui.format.label
 
 /** Chooses one of the fixed deck categories ("Bereich"). */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoryDropdown(
     category: DeckCategory,
     onSelect: (DeckCategory) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+) = ValueDropdown(
+    stringResource(R.string.field_category),
+    category,
+    DeckCategory.entries,
+    { stringResource(it.label) },
+    onSelect,
+    modifier,
+    enabled,
+)
+
+/** A read-only text field that opens a menu of [options]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> ValueDropdown(
+    label: String,
+    selected: T,
+    options: List<T>,
+    optionLabel: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = expanded && enabled, onExpandedChange = { expanded = it && enabled }, modifier = modifier) {
         OutlinedTextField(
-            value = stringResource(category.label),
+            value = optionLabel(selected),
             onValueChange = {},
             readOnly = true,
             enabled = enabled,
-            label = { Text(stringResource(R.string.field_category)) },
+            label = { Text(label) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled),
         )
         // The scope's ExposedDropdownMenu is not resolvable with this Material 3 version; a sized DropdownMenu does the same.
         DropdownMenu(expanded = expanded && enabled, onDismissRequest = { expanded = false }, modifier = Modifier.exposedDropdownSize()) {
-            DeckCategory.entries.forEach {
+            options.forEach {
                 DropdownMenuItem(
-                    text = { Text(stringResource(it.label)) },
+                    text = { Text(optionLabel(it)) },
                     onClick = {
                         expanded = false
                         onSelect(it)

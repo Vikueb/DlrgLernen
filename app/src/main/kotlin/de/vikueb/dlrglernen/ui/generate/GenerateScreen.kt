@@ -1,0 +1,419 @@
+package de.vikueb.dlrglernen.ui.generate
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import de.vikueb.dlrglernen.R
+import de.vikueb.dlrglernen.ai.EuroRange
+import de.vikueb.dlrglernen.ai.ModelPricing
+import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.ui.chat.ErrorAction
+import de.vikueb.dlrglernen.ui.chat.action
+import de.vikueb.dlrglernen.ui.chat.body
+import de.vikueb.dlrglernen.ui.chat.title
+import de.vikueb.dlrglernen.ui.components.BackTopAppBar
+import de.vikueb.dlrglernen.ui.components.Banner
+import de.vikueb.dlrglernen.ui.components.CategoryDropdown
+import de.vikueb.dlrglernen.ui.components.ErrorState
+import de.vikueb.dlrglernen.ui.components.IconNote
+import de.vikueb.dlrglernen.ui.components.LoadingState
+import de.vikueb.dlrglernen.ui.components.StateAction
+import de.vikueb.dlrglernen.ui.components.ValueDropdown
+import de.vikueb.dlrglernen.ui.components.contentWidth
+import de.vikueb.dlrglernen.ui.settings.description
+import de.vikueb.dlrglernen.ui.settings.title
+import de.vikueb.dlrglernen.ui.theme.Spacing
+import kotlinx.coroutines.delay
+import java.text.NumberFormat
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** Where the generation screen leads. */
+class GenerateNavigation(
+    val onBack: () -> Unit,
+    val onDone: () -> Unit,
+    val onOpenApiKey: () -> Unit,
+    val onOpenModelChoice: () -> Unit,
+    val onChooseOther: () -> Unit,
+)
+
+/**
+ * Creating cards from a document (docs/design/phase5-import-ui.md §3): setup with a local cost estimate, progress
+ * with cancel, pauses on retryable errors, and the review before saving. Back during a run or the review asks first.
+ */
+@Composable
+fun GenerateScreen(
+    state: GenerateUiState,
+    actions: GenerateActions,
+    navigation: GenerateNavigation,
+) {
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val running = state is GenerateUiState.Uploading || state is GenerateUiState.Running
+    val reviewing = state is GenerateUiState.Review
+    val back = { if (running || reviewing) asking = true else navigation.onBack() }
+    BackHandler(enabled = running || reviewing) { asking = true }
+    if (state == GenerateUiState.Done) LaunchedEffect(Unit) { navigation.onDone() }
+    Scaffold(
+        topBar = {
+            BackTopAppBar(stringResource(R.string.generate_title), back, actions = {
+                if (state is GenerateUiState.Review) SelectAllAction(state, actions)
+            })
+        },
+        bottomBar = { if (state is GenerateUiState.Review) ReviewSaveBar(state, actions) },
+    ) { padding ->
+        val modifier = Modifier.padding(padding)
+        when (state) {
+            GenerateUiState.Reading, GenerateUiState.Done -> LoadingState(stringResource(R.string.generate_reading), modifier)
+            is GenerateUiState.Unusable -> Unusable(state.problem, navigation, modifier)
+            is GenerateUiState.Setup -> SetupContent(state, actions, navigation, modifier)
+            GenerateUiState.Uploading -> Progress(null, onCancel = { asking = true }, modifier)
+            is GenerateUiState.Running -> Progress(state, onCancel = { asking = true }, modifier)
+            is GenerateUiState.Paused -> PausedContent(state, actions, modifier)
+            is GenerateUiState.Failed -> FailedContent(state, actions, navigation, modifier)
+            is GenerateUiState.Review -> ReviewContent(state, actions, modifier)
+        }
+    }
+    if (asking && running) CancelDialog(actions, onDismiss = { asking = false })
+    if (asking && reviewing) DiscardDialog(onDiscard = actions::discard, onDismiss = { asking = false })
+}
+
+@Composable
+private fun Unusable(
+    problem: SourceProblem,
+    navigation: GenerateNavigation,
+    modifier: Modifier,
+) = ErrorState(
+    stringResource(R.string.generate_unusable_title),
+    modifier,
+    body =
+        stringResource(
+            when (problem) {
+                SourceProblem.TOO_LARGE -> R.string.generate_too_large
+                SourceProblem.TOO_MANY_PAGES -> R.string.generate_too_many_pages
+                SourceProblem.ENCRYPTED -> R.string.generate_encrypted
+                SourceProblem.NOT_SUPPORTED -> R.string.generate_not_supported
+                SourceProblem.UNREADABLE -> R.string.file_unreadable_body
+                SourceProblem.TOO_LONG -> R.string.generate_too_long
+            },
+        ),
+    action = StateAction(stringResource(R.string.file_choose_other), navigation.onChooseOther),
+)
+
+@Composable
+private fun SetupContent(
+    state: GenerateUiState.Setup,
+    actions: GenerateActions,
+    navigation: GenerateNavigation,
+    modifier: Modifier,
+) = Column(
+    modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.l),
+    horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    Column(Modifier.contentWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
+        DocumentSection(state.document, navigation.onChooseOther)
+        TargetSection(state, actions)
+        ModelSection(state.model, actions::setModel)
+        if (state.hasKey) {
+            CostBanner(state.cost, state.chunks)
+            IconNote(R.drawable.ic_info, stringResource(R.string.generate_privacy))
+            Button(onClick = actions::start, enabled = state.canStart, modifier = Modifier.align(Alignment.End)) {
+                Text(stringResource(R.string.generate_start))
+            }
+        } else {
+            NoKeyBanner(navigation.onOpenApiKey)
+        }
+    }
+}
+
+@Composable
+private fun DocumentSection(
+    document: DocumentInfo,
+    onChooseOther: () -> Unit,
+) = Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    Text(document.name, style = MaterialTheme.typography.titleMedium)
+    val size =
+        document.pages?.let { pluralStringResource(R.plurals.generate_doc_pdf, it, it) }
+            ?: stringResource(R.string.generate_doc_text, NumberFormat.getIntegerInstance(Locale.GERMANY).format(document.chars ?: 0))
+    Text(size, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    TextButton(onClick = onChooseOther) { Text(stringResource(R.string.file_choose_other)) }
+}
+
+@Composable
+private fun TargetSection(
+    state: GenerateUiState.Setup,
+    actions: GenerateActions,
+) = Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    RadioRow(
+        stringResource(R.string.generate_target_new),
+        state.target == GenerateTarget.NewDeck,
+    ) { actions.setTarget(GenerateTarget.NewDeck) }
+    if (state.target == GenerateTarget.NewDeck) {
+        OutlinedTextField(
+            value = state.title,
+            onValueChange = actions::setTitle,
+            label = { Text(stringResource(R.string.field_title)) },
+            isError = !state.titleValid,
+            supportingText = if (state.titleValid) null else ({ Text(stringResource(R.string.deck_title_invalid)) }),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        CategoryDropdown(state.category, actions::setCategory, Modifier.fillMaxWidth())
+    }
+    val existing = state.target as? GenerateTarget.Existing
+    if (state.decks.isNotEmpty()) {
+        RadioRow(stringResource(R.string.generate_target_existing), existing != null) {
+            actions.setTarget(GenerateTarget.Existing(state.decks.first()))
+        }
+    }
+    if (existing != null) {
+        ValueDropdown(
+            stringResource(R.string.generate_choose_deck),
+            existing.deck,
+            state.decks,
+            { deckLabel(it) },
+            { actions.setTarget(GenerateTarget.Existing(it)) },
+            Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun deckLabel(deck: DeckChoice): String {
+    val origin = stringResource(if (deck.origin == Deck.Origin.BUNDLED) R.string.deck_bundled_label else R.string.deck_user_label)
+    return "${deck.title} ($origin)"
+}
+
+@Composable
+private fun ModelSection(
+    model: AiModelChoice,
+    onSelect: (AiModelChoice) -> Unit,
+) = Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    Text(stringResource(R.string.generate_model), style = MaterialTheme.typography.titleSmall)
+    AiModelChoice.entries.forEach { choice ->
+        RadioRow(stringResource(choice.title), choice == model, stringResource(choice.description)) { onSelect(choice) }
+    }
+}
+
+@Composable
+private fun RadioRow(
+    label: String,
+    selected: Boolean,
+    supporting: String? = null,
+    onClick: () -> Unit,
+) = Row(
+    Modifier
+        .fillMaxWidth()
+        .heightIn(min = 56.dp)
+        .selectable(selected, role = Role.RadioButton, onClick = onClick),
+    horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    RadioButton(selected = selected, onClick = null)
+    Column {
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+        supporting?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+@Composable
+private fun CostBanner(
+    cost: EuroRange,
+    chunks: Int,
+) = Banner(R.drawable.ic_info, MaterialTheme.colorScheme.secondaryContainer) {
+    Text(
+        pluralStringResource(R.plurals.generate_cost, chunks, euros(cost.minCents), euros(cost.maxCents), chunks),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    val asOf = ModelPricing.PRICES_AS_OF.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.GERMAN))
+    Text(stringResource(R.string.generate_cost_note, asOf), style = MaterialTheme.typography.bodySmall)
+}
+
+/** Euros with two decimals and a comma, as "1,00". */
+internal fun euros(cents: Long): String = "%d,%02d".format(cents / 100, cents % 100)
+
+@Composable
+private fun NoKeyBanner(onOpenApiKey: () -> Unit) =
+    Banner(R.drawable.ic_key, MaterialTheme.colorScheme.secondaryContainer, title = stringResource(R.string.chat_no_key_title)) {
+        Text(stringResource(R.string.generate_no_key_body), style = MaterialTheme.typography.bodyMedium)
+        TextButton(onClick = onOpenApiKey, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.chat_to_settings)) }
+    }
+
+@Composable
+private fun Progress(
+    running: GenerateUiState.Running?,
+    onCancel: () -> Unit,
+    modifier: Modifier,
+) = Column(
+    modifier.fillMaxSize().padding(Spacing.l),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.Center,
+) {
+    Column(Modifier.contentWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+        val status =
+            if (running == null) {
+                stringResource(R.string.generate_uploading)
+            } else {
+                pluralStringResource(R.plurals.generate_progress, running.cards, running.chunk, running.count, running.cards)
+            }
+        if (running == null) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        } else {
+            LinearProgressIndicator(progress = { (running.chunk - 1).toFloat() / running.count }, modifier = Modifier.fillMaxWidth())
+        }
+        // One status node announces chunk changes, not every card.
+        Text(status, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        running?.pages?.let {
+            Text(
+                stringResource(R.string.generate_pages, it.first, it.last),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        Text(stringResource(R.string.generate_keep_open), style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = onCancel, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.generate_cancel)) }
+    }
+}
+
+@Composable
+private fun PausedContent(
+    state: GenerateUiState.Paused,
+    actions: GenerateActions,
+    modifier: Modifier,
+) = Column(
+    modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.l),
+    horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    Banner(
+        R.drawable.ic_warning,
+        MaterialTheme.colorScheme.errorContainer,
+        Modifier.contentWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        title = state.error.title(),
+    ) {
+        Text(state.error.body(), style = MaterialTheme.typography.bodyMedium)
+        PauseActions(state, actions)
+    }
+}
+
+@Composable
+private fun ColumnScope.PauseActions(
+    state: GenerateUiState.Paused,
+    actions: GenerateActions,
+) {
+    var waiting by rememberSaveable(state) { mutableLongStateOf((state.error as? AiError.RateLimited)?.retryAfter?.seconds ?: 0L) }
+    LaunchedEffect(state) {
+        while (waiting > 0) {
+            delay(SECOND_MILLIS)
+            waiting--
+        }
+    }
+    Column(Modifier.align(Alignment.End), horizontalAlignment = Alignment.End) {
+        TextButton(onClick = actions::retry, enabled = waiting <= 0) { Text(stringResource(R.string.retry)) }
+        if (state.cards > 0) TextButton(onClick = actions::reviewSoFar) { Text(stringResource(R.string.generate_continue_with_cards)) }
+        TextButton(onClick = actions::discard) { Text(stringResource(R.string.generate_discard)) }
+    }
+}
+
+private const val SECOND_MILLIS = 1_000L
+
+@Composable
+private fun FailedContent(
+    state: GenerateUiState.Failed,
+    actions: GenerateActions,
+    navigation: GenerateNavigation,
+    modifier: Modifier,
+) = Column(modifier.fillMaxSize()) {
+    val toSettings =
+        when (state.error.action) {
+            ErrorAction.SETTINGS -> navigation.onOpenApiKey
+            ErrorAction.MODEL_CHOICE -> navigation.onOpenModelChoice
+            ErrorAction.NONE, ErrorAction.RETRY -> null
+        }
+    ErrorState(
+        state.error.title(),
+        Modifier.weight(1f),
+        body = state.error.body(),
+        action = toSettings?.let { StateAction(stringResource(R.string.chat_to_settings), it) },
+    )
+    if (state.cards > 0) {
+        TextButton(onClick = actions::reviewSoFar, modifier = Modifier.align(Alignment.CenterHorizontally).padding(Spacing.l)) {
+            Text(stringResource(R.string.generate_continue_with_cards))
+        }
+    }
+}
+
+@Composable
+private fun CancelDialog(
+    actions: GenerateActions,
+    onDismiss: () -> Unit,
+) = AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(R.string.generate_cancel_title)) },
+    text = { Text(stringResource(R.string.generate_cancel_body)) },
+    confirmButton = {
+        Column(horizontalAlignment = Alignment.End) {
+            TextButton(onClick = {
+                onDismiss()
+                actions.reviewSoFar()
+            }) { Text(stringResource(R.string.generate_cancel_review)) }
+            TextButton(onClick = {
+                onDismiss()
+                actions.discard()
+            }) { Text(stringResource(R.string.generate_discard)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.generate_cancel_keep)) }
+        }
+    },
+)
+
+@Composable
+private fun DiscardDialog(
+    onDiscard: () -> Unit,
+    onDismiss: () -> Unit,
+) = AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(R.string.review_discard_title)) },
+    text = { Text(stringResource(R.string.review_discard_body)) },
+    confirmButton = {
+        TextButton(onClick = {
+            onDismiss()
+            onDiscard()
+        }) { Text(stringResource(R.string.generate_discard)) }
+    },
+    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+)

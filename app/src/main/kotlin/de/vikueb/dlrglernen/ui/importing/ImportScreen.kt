@@ -1,6 +1,7 @@
 package de.vikueb.dlrglernen.ui.importing
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -201,7 +202,10 @@ private fun ExpandableText(text: String) {
 
 /** Saving progress or the failure banner; announced politely. */
 @Composable
-internal fun SaveStatus(save: SaveState) =
+internal fun SaveStatus(
+    save: SaveState,
+    @StringRes failedTitle: Int = R.string.import_save_failed_title,
+) =
     Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         when (save) {
             SaveState.IDLE -> {}
@@ -215,7 +219,7 @@ internal fun SaveStatus(save: SaveState) =
                 Banner(
                     R.drawable.ic_error,
                     MaterialTheme.colorScheme.errorContainer,
-                    title = stringResource(R.string.import_save_failed_title),
+                    title = stringResource(failedTitle),
                 ) {
                     Text(stringResource(R.string.import_save_failed_body), style = MaterialTheme.typography.bodyMedium)
                 }

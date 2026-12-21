@@ -501,4 +501,89 @@
     <string name="chat_error_too_large_body">Die Anfrage ist zu groß. Lösche den Verlauf dieser Karte und versuch es erneut.</string>
     <string name="chat_error_unknown_title">Etwas ist schiefgelaufen</string>
     <string name="chat_error_unknown_body">Die Anfrage ist fehlgeschlagen.</string>
+    <string name="add_generate_title">Aus Dokument erstellen</string>
+    <string name="add_generate_body">PDF, Text oder Markdown · nutzt deinen API-Schlüssel</string>
+    <string name="generate_title">Aus Dokument erstellen</string>
+    <string name="generate_reading">Dokument wird gelesen …</string>
+    <plurals name="generate_doc_pdf">
+        <item quantity="one">PDF · %d Seite</item>
+        <item quantity="other">PDF · %d Seiten</item>
+    </plurals>
+    <string name="generate_doc_text">Text · %1$s Zeichen</string>
+    <string name="generate_target_new">Neues Deck</string>
+    <string name="generate_target_existing">Zu einem vorhandenen Deck hinzufügen</string>
+    <string name="generate_choose_deck">Deck wählen</string>
+    <string name="deck_bundled_label">mitgeliefert</string>
+    <string name="deck_user_label">eigenes</string>
+    <string name="generate_model">Modell</string>
+    <plurals name="generate_cost">
+        <item quantity="one">Geschätzt ca. %1$s–%2$s € über dein Anthropic-Konto · %3$d Abschnitt, einige Minuten</item>
+        <item quantity="other">Geschätzt ca. %1$s–%2$s € über dein Anthropic-Konto · ca. %3$d Abschnitte, einige Minuten</item>
+    </plurals>
+    <string name="generate_cost_note">Grobe Schätzung, Preise Stand %1$s. Anthropic rechnet in US-Dollar ab; die tatsächlichen Kosten können abweichen.</string>
+    <string name="generate_privacy">Das Dokument wird zur Erstellung an Anthropic gesendet; hochgeladene PDFs werden danach wieder gelöscht. Lade nur Material hoch, das du weitergeben darfst, und keine personenbezogenen Daten.</string>
+    <string name="generate_no_key_body">Hinterlege deinen Anthropic-API-Schlüssel, um Karten zu erstellen.</string>
+    <string name="generate_start">Karten erstellen</string>
+    <string name="generate_unusable_title">Dokument nicht verwendbar</string>
+    <string name="generate_too_many_pages">Die PDF hat mehr als 150 Seiten. Teile sie bitte auf.</string>
+    <string name="generate_too_large">Die Datei ist zu groß (PDF höchstens 32 MB, Text höchstens 1 MB).</string>
+    <string name="generate_encrypted">Die PDF ist passwortgeschützt.</string>
+    <string name="generate_too_long">Der Text ist zu lang. Teile ihn bitte auf.</string>
+    <string name="generate_not_supported">Diese Datei ist weder PDF noch Text.</string>
+    <string name="generate_uploading">Dokument wird hochgeladen …</string>
+    <plurals name="generate_progress">
+        <item quantity="one">Abschnitt %1$d von %2$d · %3$d Karte bisher</item>
+        <item quantity="other">Abschnitt %1$d von %2$d · %3$d Karten bisher</item>
+    </plurals>
+    <string name="generate_pages">Seiten %1$d–%2$d</string>
+    <string name="generate_keep_open">Lass die App geöffnet, bis die Karten fertig sind.</string>
+    <string name="generate_continue_with_cards">Mit bisherigen Karten weiter</string>
+    <string name="generate_discard">Verwerfen</string>
+    <string name="generate_cancel">Abbrechen</string>
+    <string name="generate_cancel_title">Erstellung abbrechen?</string>
+    <string name="generate_cancel_body">Bereits erstellte Karten kannst du noch prüfen und speichern.</string>
+    <string name="generate_cancel_review">Bisherige Karten prüfen</string>
+    <string name="generate_cancel_keep">Weiter erstellen</string>
+    <plurals name="review_count">
+        <item quantity="one">%d Karte erstellt</item>
+        <item quantity="other">%d Karten erstellt</item>
+    </plurals>
+    <plurals name="review_rejected">
+        <item quantity="one">%d ungültige verworfen</item>
+        <item quantity="other">%d ungültige verworfen</item>
+    </plurals>
+    <plurals name="review_duplicates">
+        <item quantity="one">%d doppelte entfernt</item>
+        <item quantity="other">%d doppelte entfernt</item>
+    </plurals>
+    <!-- A page range, not a count. -->
+    <string name="review_skipped" tools:ignore="PluralsCandidate">Seiten %1$d–%2$d übersprungen</string>
+    <string name="review_limit">Höchstzahl von 5 000 Karten erreicht.</string>
+    <string name="review_warning">Automatisch erstellt. Prüfe die Karten mit deinem Lehrgangsmaterial, bevor du lernst.</string>
+    <string name="review_type_qa">Frage/Antwort</string>
+    <string name="review_type_mc">Multiple Choice</string>
+    <string name="review_show">Karte anzeigen</string>
+    <string name="review_hide">Karte ausblenden</string>
+    <string name="review_edit">Bearbeiten</string>
+    <string name="review_edit_apply">Übernehmen</string>
+    <string name="review_select_all">Alle auswählen</string>
+    <string name="review_select_none">Alle abwählen</string>
+    <plurals name="review_save">
+        <item quantity="one">%d Karte speichern</item>
+        <item quantity="other">%d Karten speichern</item>
+    </plurals>
+    <string name="review_discard_title">Karten verwerfen?</string>
+    <string name="review_discard_body">Die erstellten Karten werden nicht gespeichert.</string>
+    <plurals name="review_add_confirm">
+        <item quantity="one">%1$d Karte wird zu „%2$s“ hinzugefügt, %3$d gibt es dort schon.</item>
+        <item quantity="other">%1$d Karten werden zu „%2$s“ hinzugefügt, %3$d gibt es dort schon.</item>
+    </plurals>
+    <string name="review_add">Hinzufügen</string>
+    <string name="review_add_title">Zum Deck hinzufügen?</string>
+    <string name="review_save_failed">Speichern fehlgeschlagen</string>
+    <plurals name="review_saved">
+        <item quantity="one">%d Karte gespeichert</item>
+        <item quantity="other">%d Karten gespeichert</item>
+    </plurals>
+    <string name="generate_description">Mit AI erstellt aus „%1$s“ am %2$s</string>
 </resources>

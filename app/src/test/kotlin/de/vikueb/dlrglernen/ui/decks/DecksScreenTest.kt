@@ -51,6 +51,7 @@ class DecksScreenTest {
     private var retried = 0
     private var openedKeySettings = 0
     private var importedFiles = 0
+    private var generatedFiles = 0
     private val exported = mutableListOf<DeckId>()
     private val shownMessages = mutableListOf<DeckMessage>()
 
@@ -67,6 +68,7 @@ class DecksScreenTest {
             onRetry = { retried++ },
             onOpenApiKey = { openedKeySettings++ },
             onImportFile = { importedFiles++ },
+            onGenerateFile = { generatedFiles++ },
             onExport = { exported += it },
             message = message,
             onMessageShown = { shownMessages += it },
@@ -217,6 +219,24 @@ class DecksScreenTest {
 
         assertThat(importedFiles).isEqualTo(1)
         compose.onNodeWithText("Deck-Datei importieren").assertDoesNotExist()
+    }
+
+    @Test
+    fun addingADeckOffersTheGenerationFromADocument() {
+        show(DecksUiState.Content(listOf(sanA)))
+        compose.onNodeWithText("Deck hinzufügen").performClick()
+        compose.onNodeWithText("PDF, Text oder Markdown · nutzt deinen API-Schlüssel").assertIsDisplayed()
+
+        compose.onNodeWithText("Aus Dokument erstellen").performClick()
+
+        assertThat(generatedFiles).isEqualTo(1)
+        compose.onNodeWithText("Aus Dokument erstellen").assertDoesNotExist()
+    }
+
+    @Test
+    fun savedGeneratedCardsAreCounted() {
+        show(DecksUiState.Content(listOf(sanA)), message = DeckMessage.Generated(12))
+        compose.onNodeWithText("12 Karten gespeichert").assertIsDisplayed()
     }
 
     @Test

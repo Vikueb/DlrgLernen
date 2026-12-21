@@ -103,17 +103,17 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 
 ## Phase 5 – Upload & Import
 
-- [~] 5.1 Dateiauswahl (SAF): PDF, TXT/Markdown, eigenes Deck-JSON; Limits & Validierung
+- [x] 5.1 Dateiauswahl (SAF): PDF, TXT/Markdown, eigenes Deck-JSON; Limits & Validierung
   - [x] 5.1a JSON-Import (Spez. `docs/design/phase5-import-ui.md` §1–2): FAB + Bottom Sheet, SAF `OpenDocument`,
         `ContentDocumentReader` (nur `content://`, max. 4 MiB + 1 Byte gelesen, striktes UTF-8 ohne NUL, BOM entfernt),
         Vorab-Scan gegen Speicher-DoS (Tiefe ≤ 16, Werte ≤ Kartenlimit × 200), `ValidationCode` + `describeLocation`
         (max. 20 Fehler, technische Details), Vorschau mit Bereich, Kollisionen (reservierte IDs inkl. aller Asset-IDs,
         Groß-/Kleinschreibung egal, mitgeliefert → Kopie; Bundled-Sync fehlgeschlagen → Import später), Review umgesetzt.
-  - [~] 5.1b PDF/TXT für 5.2: `ContentSourceReader` erkennt am Inhalt (`%PDF-` sonst striktes UTF-8), PDF ≤ 32 MiB
+  - [x] 5.1b PDF/TXT für 5.2: `ContentSourceReader` erkennt am Inhalt (`%PDF-` sonst striktes UTF-8), PDF ≤ 32 MiB
         als private Kopie in `cacheDir/import/` (neuer Lesevorgang löscht alte Kopien), ≤ 150 Seiten per `PdfRenderer`
-        (verschlüsselt/beschädigt erkannt), Text ≤ 1 MiB, Anzeigename bereinigt ≤ 80 Zeichen. Offen: Eintrag
-        „Aus Dokument erstellen“ im Sheet (kommt mit 5.3).
-- [~] 5.2 Kartengenerierung via AI (Structured Output, Schema-Validierung, Chunking großer Dokumente,
+        (verschlüsselt/beschädigt erkannt), Text ≤ 1 MiB, Anzeigename bereinigt ≤ 80 Zeichen; Eintrag
+        „Aus Dokument erstellen“ im Sheet (SAF: PDF, Text, Markdown). Gerätetest `RendererPageCounterTest` offen.
+- [x] 5.2 Kartengenerierung via AI (Structured Output, Schema-Validierung, Chunking großer Dokumente,
       Fortschritt + Abbrechen), inkl. Aktualitätsprüfung → `ContentFlag`
   - [x] Ohne UI: Port `DeckGenerator` (kalter Flow, Ereignisse je Abschnitt), `pdfChunks`/`chunkText`,
         `readGeneratedCards` (nur Generierungsfelder, bereinigt, Herkunft AI, Kartenregeln der Deck-Datei, Duplikate),
@@ -122,8 +122,13 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
         Dokument mit `cache_control`, Seitenbereich je Abschnitt, JSON-Schema ohne id/provenance/links, Effort medium,
         `max_tokens` 32 000 gestreamt, abgeschnittener Abschnitt einmal halbiert, Ablehnung überspringt, Fehler
         beendet den Lauf zum Fortsetzen, Löschen im `finally`, Reste über `PendingUploads` (DataStore) beim nächsten
-        Lauf gelöscht), Regeln als `generation-rules.md` (auch für 5b.5). Offen: UI (5.3), `newDeckId`.
-- [ ] 5.3 Vorschau der generierten Karten (bearbeiten/verwerfen vor Speichern)
+        Lauf gelöscht), Regeln als `generation-rules.md` (auch für 5b.5); `newDeckId` (Slug + 6 Hex, nie reserviert).
+- [x] 5.3 Vorschau der generierten Karten (bearbeiten/verwerfen vor Speichern)
+      – `GenerateScreen` (Spez. §3): Einrichtung mit Titel/Bereich oder vorhandenem Deck, Modell, Euro-Spanne mit
+      „Abrechnung in USD“, Datenschutzhinweis, ohne Schlüssel Hinweis statt Start; Fortschritt je Abschnitt mit
+      Abbrechen-Dialog (Zurück fragt nach), Pause bei vorübergehenden Fehlern (Rate-Limit mit Wartezeit, Fortsetzen
+      am Abschnitt), Abbruch mit bisherigen Karten; Prüfliste mit Auswahl, Aufklappen, Bearbeiten (Frage + Antwort
+      bzw. Erklärung), Speichern als neues eigenes Deck oder Erweitern eines Decks nach Bestätigung (Merge EXTEND).
 - [x] 5.4 Konflikt-Dialog bei bestehendem Deck: **Erweitern / Ersetzen / Updaten** (mit Diff-Zusammenfassung)
       – Vollbild-Schritt (keine Vorauswahl, vorberechnete `MergeSummary`, „Keine Änderungen“ → „Fertig“ ohne Schreiben,
       „Ersetzen“ in Fehlerfarbe, Neuberechnung in der Transaktion, nie in mitgelieferte Decks; Erweitern behält Bereich).

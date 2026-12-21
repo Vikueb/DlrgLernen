@@ -157,6 +157,23 @@ class DlrgLernenRootTest {
     }
 
     @Test
+    fun aPickedDocumentOpensTheGenerationAndDoneReturnsToTheDecks() {
+        show()
+        compose.onNodeWithText("generate file").performClick()
+        compose.onNodeWithText("generating content://docs/9").assertIsDisplayed()
+        compose.onNodeWithText("Statistik").assertDoesNotExist()
+        compose.onNodeWithText("key from generate").performClick()
+        compose.onNodeWithText("api key screen").assertIsDisplayed()
+        pressBack()
+        compose.onNodeWithText("generate done").performClick()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+
+        compose.onNodeWithText("generate file").performClick()
+        compose.onNodeWithText("models from generate").performClick()
+        compose.onNodeWithText("settings screen").assertIsDisplayed()
+    }
+
+    @Test
     fun aFilePickedWhileTheDecksAreOnlyStartedOpensTheImportOnce() {
         show()
         compose.onNodeWithText("decks screen").assertIsDisplayed()
@@ -222,10 +239,12 @@ class DlrgLernenRootTest {
             onBrowse: (DeckId) -> Unit,
             onOpenApiKey: () -> Unit,
             onImport: (String) -> Unit,
+            onGenerate: (String) -> Unit,
         ) = Column {
             importFile = onImport
             Text("decks screen")
             Button(onClick = { onImport("content://docs/1") }) { Text("import file") }
+            Button(onClick = { onGenerate("content://docs/9") }) { Text("generate file") }
             Button(onClick = { onStudy(DeckId("san-a")) }) { Text("study san-a") }
             Button(onClick = { repeat(2) { onStudy(DeckId("san-a")) } }) { Text("study san-a twice") }
             Button(onClick = { onBrowse(DeckId("san-a")) }) { Text("browse san-a") }
@@ -303,6 +322,21 @@ class DlrgLernenRootTest {
             Text("importing $uri")
             Button(onClick = onBack) { Text("back") }
             Button(onClick = { repeat(2) { onDone() } }) { Text("import done") }
+        }
+
+        @Composable
+        override fun Generate(
+            uri: String,
+            onBack: () -> Unit,
+            onDone: () -> Unit,
+            onOpenApiKey: () -> Unit,
+            onOpenModelChoice: () -> Unit,
+        ) = Column {
+            Text("generating $uri")
+            Button(onClick = onBack) { Text("back") }
+            Button(onClick = { repeat(2) { onDone() } }) { Text("generate done") }
+            Button(onClick = onOpenApiKey) { Text("key from generate") }
+            Button(onClick = onOpenModelChoice) { Text("models from generate") }
         }
 
         @Composable

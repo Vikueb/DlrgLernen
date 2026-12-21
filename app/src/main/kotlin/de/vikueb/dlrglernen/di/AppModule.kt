@@ -15,6 +15,8 @@ import de.vikueb.dlrglernen.time.ClockTicker
 import de.vikueb.dlrglernen.time.Ticker
 import de.vikueb.dlrglernen.ui.decks.ContentDeckExporter
 import de.vikueb.dlrglernen.ui.decks.DeckExporter
+import de.vikueb.dlrglernen.ui.generate.DeckDescriber
+import de.vikueb.dlrglernen.ui.generate.ResourceDeckDescriber
 import de.vikueb.dlrglernen.ui.importing.ContentDocumentReader
 import de.vikueb.dlrglernen.ui.importing.ContentSourceReader
 import de.vikueb.dlrglernen.ui.importing.DocumentReader
@@ -59,6 +61,9 @@ object AppModule {
         @ApplicationContext context: Context,
         @IoDispatcher io: CoroutineDispatcher,
     ): SourceReader = ContentSourceReader(context, io)
+
+    @Provides
+    fun deckDescriber(describer: ResourceDeckDescriber): DeckDescriber = describer
 
     @Provides
     fun documentReader(reader: ContentDocumentReader): DocumentReader = reader

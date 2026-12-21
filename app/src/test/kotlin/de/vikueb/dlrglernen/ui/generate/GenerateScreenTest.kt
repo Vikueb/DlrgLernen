@@ -1,0 +1,356 @@
+package de.vikueb.dlrglernen.ui.generate
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
+import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.ai.EuroRange
+import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.model.Card
+import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
+import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.MultipleChoice
+import de.vikueb.dlrglernen.domain.model.Provenance
+import de.vikueb.dlrglernen.domain.model.QuestionAnswer
+import de.vikueb.dlrglernen.ui.importing.SaveState
+import de.vikueb.dlrglernen.ui.setThemed
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.time.Duration
+
+@RunWith(RobolectricTestRunner::class)
+class GenerateScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val actions = RecordingActions()
+    private val navigated = mutableListOf<String>()
+
+    private fun show(
+        state: GenerateUiState,
+        fontScale: Float = 1f,
+    ) = compose.setThemed(fontScale) {
+        GenerateScreen(
+            state,
+            actions,
+            GenerateNavigation(
+                onBack = { navigated += "back" },
+                onDone = { navigated += "done" },
+                onOpenApiKey = { navigated += "key" },
+                onOpenModelChoice = { navigated += "models" },
+                onChooseOther = { navigated += "other" },
+            ),
+        )
+    }
+
+    private val sanA = DeckChoice(DeckId("san-a"), "San A", Deck.Origin.BUNDLED)
+
+    private fun setup(
+        hasKey: Boolean = true,
+        title: String = "San A Skript",
+        target: GenerateTarget = GenerateTarget.NewDeck,
+    ) = GenerateUiState.Setup(
+        DocumentInfo("San A Skript.pdf", pages = 82),
+        title,
+        DeckCategory.SANITAETSWESEN,
+        target,
+        AiModelChoice.BALANCED,
+        EuroRange(120, 350),
+        5,
+        hasKey,
+        listOf(sanA),
+    )
+
+    private val qa = Card(CardId("x.a"), QuestionAnswer("Wann ist der Notruf zu wählen?", "Sofort"), Provenance.AI)
+    private val mc = Card(CardId("x.m"), MultipleChoice("Was gehört dazu?", listOf("Decke", "Hammer"), setOf(0), "weil"), Provenance.AI)
+
+    private fun review(
+        selected: Set<CardId> = setOf(qa.id, mc.id),
+        confirmation: AddConfirmation? = null,
+    ) = GenerateUiState.Review(listOf(qa, mc), selected, 1, 2, listOf(21..40), false, confirmation)
+
+    @Test
+    fun theSetupShowsTheDocumentTheEuroRangeAndThePrivacyNote() {
+        show(setup())
+        compose.onNodeWithText("San A Skript.pdf").assertIsDisplayed()
+        compose.onNodeWithText("PDF · 82 Seiten").assertIsDisplayed()
+        scrollTo("Geschätzt ca. 1,20–3,50 € über dein Anthropic-Konto · ca. 5 Abschnitte, einige Minuten")
+        scrollTo("Anthropic rechnet in US-Dollar ab", substring = true)
+        scrollTo("Das Dokument wird zur Erstellung an Anthropic gesendet", substring = true)
+        scrollTo("Karten erstellen").performClick()
+        assertThat(actions.calls).containsExactly("start")
+    }
+
+    @Test
+    fun theSetupChangesTitleTargetAndModel() {
+        show(setup())
+        compose.onNodeWithText("San A Skript").performTextReplacement("Neu")
+        scrollTo("Gründlich (Opus)").performClick()
+        scrollTo("Zu einem vorhandenen Deck hinzufügen").performClick()
+        assertThat(actions.calls).containsExactly("title Neu", "model THOROUGH", "target san-a").inOrder()
+    }
+
+    @Test
+    fun anExistingTargetShowsTheDeckInsteadOfTheTitle() {
+        show(setup(target = GenerateTarget.Existing(sanA)))
+        compose.onNodeWithText("San A (mitgeliefert)").assertIsDisplayed()
+        compose.onNodeWithText("Titel").assertDoesNotExist()
+    }
+
+    @Test
+    fun aBlankTitleDisablesTheStart() {
+        show(setup(title = " "))
+        compose.onNodeWithText("Der Titel darf nicht leer sein", substring = true).assertIsDisplayed()
+        scrollTo("Karten erstellen").assertIsNotEnabled()
+    }
+
+    @Test
+    fun withoutAKeyItLeadsToTheSettingsInsteadOfTheCost() {
+        show(setup(hasKey = false))
+        scrollTo("API-Schlüssel fehlt")
+        compose.onNodeWithText("Karten erstellen").assertDoesNotExist()
+        compose.onNodeWithText("Geschätzt", substring = true).assertDoesNotExist()
+        scrollTo("Zu den Einstellungen").performClick()
+        assertThat(navigated).containsExactly("key")
+    }
+
+    @Test
+    fun unusableDocumentsOfferAnotherFile() {
+        show(GenerateUiState.Unusable(SourceProblem.TOO_MANY_PAGES))
+        compose.onNodeWithText("Die PDF hat mehr als 150 Seiten. Teile sie bitte auf.").assertIsDisplayed()
+        compose.onNodeWithText("Andere Datei wählen").performClick()
+        assertThat(navigated).containsExactly("other")
+    }
+
+    @Test
+    fun theProgressCanBeCancelledToReviewTheCardsSoFar() {
+        show(GenerateUiState.Running(2, 5, 31, 21..40))
+        compose.onNodeWithText("Abschnitt 2 von 5 · 31 Karten bisher").assertIsDisplayed()
+        compose.onNodeWithText("Seiten 21–40").assertIsDisplayed()
+        compose.onNodeWithText("Abbrechen").performClick()
+        compose.onNodeWithText("Erstellung abbrechen?").assertIsDisplayed()
+        compose.onNodeWithText("Bisherige Karten prüfen").performClick()
+        assertThat(actions.calls).containsExactly("reviewSoFar")
+    }
+
+    @Test
+    fun backDuringTheUploadAsksBeforeLeaving() {
+        show(GenerateUiState.Uploading)
+        compose.onNodeWithText("Dokument wird hochgeladen …").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Zurück").performClick()
+        compose.onNodeWithText("Weiter erstellen").performClick()
+        compose.onNodeWithText("Erstellung abbrechen?").assertDoesNotExist()
+        assertThat(navigated).isEmpty()
+    }
+
+    @Test
+    fun aRateLimitPauseWaitsBeforeTheRetry() {
+        compose.mainClock.autoAdvance = false
+        show(GenerateUiState.Paused(AiError.RateLimited(Duration.ofSeconds(2)), 1, 3))
+        compose.onNodeWithText("Erneut versuchen").assertIsNotEnabled()
+        compose.mainClock.advanceTimeBy(2_500)
+        compose.onNodeWithText("Erneut versuchen").assertIsEnabled().performClick()
+        compose.onNodeWithText("Mit bisherigen Karten weiter").performClick()
+        compose.onNodeWithText("Verwerfen").performClick()
+        assertThat(actions.calls).containsExactly("retry", "reviewSoFar", "discard").inOrder()
+    }
+
+    @Test
+    fun aKeyFailureLeadsToTheSettings() {
+        show(GenerateUiState.Failed(AiError.Unauthorized, 0))
+        compose.onNodeWithText("Zu den Einstellungen").performClick()
+        compose.onNodeWithText("Mit bisherigen Karten weiter").assertDoesNotExist()
+        assertThat(navigated).containsExactly("key")
+    }
+
+    @Test
+    fun anUnavailableModelLeadsToTheModelChoiceAndKeepsTheCards() {
+        show(GenerateUiState.Failed(AiError.ModelUnavailable, 4))
+        compose.onNodeWithText("Mit bisherigen Karten weiter").performClick()
+        compose.onNodeWithText("Zu den Einstellungen").performClick()
+        assertThat(actions.calls).containsExactly("reviewSoFar")
+        assertThat(navigated).containsExactly("models")
+    }
+
+    @Test
+    fun theReviewSummarisesAndSelectsCards() {
+        show(review(selected = setOf(qa.id)))
+        compose.onNodeWithText("2 Karten erstellt").assertIsDisplayed()
+        compose.onNodeWithText("1 ungültige verworfen · 2 doppelte entfernt · Seiten 21–40 übersprungen").assertIsDisplayed()
+        compose.onNodeWithText("Automatisch erstellt. Prüfe", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("1 Karte speichern").performClick()
+        compose.onNodeWithText("Was gehört dazu?").performClick()
+        compose.onNodeWithText("Alle auswählen").performClick()
+        assertThat(actions.calls).containsExactly("save", "toggle x.m", "selectAll true").inOrder()
+    }
+
+    @Test
+    fun nothingSelectedCannotBeSaved() {
+        show(review(selected = emptySet()))
+        compose.onNodeWithText("0 Karten speichern").assertIsNotEnabled()
+    }
+
+    @Test
+    fun aCardExpandsToShowItsAnswerAndTheEditButton() {
+        show(review())
+        compose.onNodeWithText("Sofort").assertDoesNotExist()
+        firstShowButton().performClick()
+        compose.onNodeWithText("Sofort").assertIsDisplayed()
+        // The editor itself is tested as EditCardForm: a text field in a dialog window never idles in Robolectric.
+        compose.onNodeWithText("Bearbeiten").assertIsDisplayed()
+    }
+
+    @Test
+    fun theEditorAppliesValidTexts() {
+        val applied = mutableListOf<String>()
+        compose.setThemed { EditCardForm(qa, { question, answer -> applied += "$question|$answer" }, onDismiss = {}) }
+        compose.onNodeWithText("Sofort").performTextReplacement("Bei Bewusstlosigkeit")
+        compose.onNodeWithText("Übernehmen").performClick()
+        assertThat(applied).containsExactly("Wann ist der Notruf zu wählen?|Bei Bewusstlosigkeit")
+    }
+
+    @Test
+    fun theEditorRejectsABlankAnswerButAllowsABlankExplanation() {
+        compose.setThemed {
+            Column {
+                EditCardForm(qa, { _, _ -> }, onDismiss = {})
+                EditCardForm(mc, { _, _ -> }, onDismiss = {})
+            }
+        }
+        compose.onNodeWithText("Sofort").performTextReplacement("")
+        compose.onNodeWithText("weil").performTextReplacement("")
+        compose.onAllNodesWithText("Übernehmen")[0].assertIsNotEnabled()
+        compose.onAllNodesWithText("Übernehmen")[1].assertIsEnabled()
+    }
+
+    @Test
+    fun addingToAnExistingDeckIsConfirmed() {
+        show(review(confirmation = AddConfirmation("San A", added = 2, existing = 1)))
+        compose.onNodeWithText("2 Karten werden zu „San A“ hinzugefügt, 1 gibt es dort schon.").assertIsDisplayed()
+        compose.onNodeWithText("Hinzufügen").performClick()
+        assertThat(actions.calls).containsExactly("confirmAdd")
+    }
+
+    @Test
+    fun backInTheReviewAsksBeforeDiscarding() {
+        show(review())
+        compose.onNodeWithContentDescription("Zurück").performClick()
+        compose.onNodeWithText("Karten verwerfen?").assertIsDisplayed()
+        compose.onNodeWithText("Verwerfen").performClick()
+        assertThat(actions.calls).containsExactly("discard")
+        assertThat(navigated).isEmpty()
+    }
+
+    @Test
+    fun aFailedSaveIsShown() {
+        show(review().copy(save = SaveState.FAILED))
+        compose.onNodeWithText("Speichern fehlgeschlagen", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun doneNavigatesOnce() {
+        show(GenerateUiState.Done)
+        compose.waitForIdle()
+        assertThat(navigated).containsExactly("done")
+    }
+
+    @Test
+    fun theSetupWorksAtDoubleFontSize() {
+        show(setup(), fontScale = 2f)
+        scrollTo("Karten erstellen").assertIsDisplayed()
+    }
+
+    private fun firstShowButton() = compose.onAllNodesWithContentDescription("Karte anzeigen")[0]
+
+    private fun scrollTo(
+        text: String,
+        substring: Boolean = false,
+    ) = compose
+        .onNode(hasScrollAction())
+        .performScrollToNode(hasText(text, substring = substring))
+        .let { compose.onNodeWithText(text, substring = substring) }
+
+    private class RecordingActions : GenerateActions {
+        val calls = mutableListOf<String>()
+
+        override fun load(uri: String) {
+            calls += "load $uri"
+        }
+
+        override fun setTitle(title: String) {
+            calls += "title $title"
+        }
+
+        override fun setCategory(category: DeckCategory) {
+            calls += "category $category"
+        }
+
+        override fun setTarget(target: GenerateTarget) {
+            calls += "target " + ((target as? GenerateTarget.Existing)?.deck?.id?.value ?: "new")
+        }
+
+        override fun setModel(model: AiModelChoice) {
+            calls += "model $model"
+        }
+
+        override fun start() {
+            calls += "start"
+        }
+
+        override fun retry() {
+            calls += "retry"
+        }
+
+        override fun reviewSoFar() {
+            calls += "reviewSoFar"
+        }
+
+        override fun discard() {
+            calls += "discard"
+        }
+
+        override fun toggle(id: CardId) {
+            calls += "toggle ${id.value}"
+        }
+
+        override fun selectAll(selected: Boolean) {
+            calls += "selectAll $selected"
+        }
+
+        override fun edit(
+            id: CardId,
+            question: String,
+            answer: String,
+        ) {
+            calls += "edit ${id.value} $question|$answer"
+        }
+
+        override fun save() {
+            calls += "save"
+        }
+
+        override fun confirmAdd() {
+            calls += "confirmAdd"
+        }
+
+        override fun cancelAdd() {
+            calls += "cancelAdd"
+        }
+    }
+}

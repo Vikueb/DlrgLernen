@@ -42,3 +42,9 @@ data class CardChatRoute(
 data class ImportRoute(
     val uri: String,
 )
+
+/** The picked document's URI for the AI generation; untrusted, only `content://` is read. */
+@Serializable
+data class GenerateRoute(
+    val uri: String,
+)
