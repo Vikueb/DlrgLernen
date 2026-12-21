@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -45,8 +46,8 @@ fun DlrgLernenRoot(
                     onStudy = { entry.whenResumed { navController.navigate(StudyRoute(it.value)) } },
                     onBrowse = { entry.whenResumed { navController.navigate(CardBrowserRoute(it.value)) } },
                     onOpenApiKey = { entry.whenResumed { navController.navigate(ApiKeyRoute) } },
-                    // The picker's result arrives before the destination is resumed again, so only check it is on top.
-                    onImport = { if (navController.currentBackStackEntry == entry) navController.navigate(ImportRoute(it)) },
+                    // The picker's result arrives before the list is resumed again.
+                    onImport = { entry.whenOnTop(navController) { navController.navigate(ImportRoute(it)) } },
                 )
             }
             composable<ImportRoute> { entry ->
@@ -54,7 +55,7 @@ fun DlrgLernenRoot(
                     entry.toRoute<ImportRoute>().uri,
                     onBack = { entry.whenResumed { navController.navigateUp() } },
                     // Called by the screen itself after saving, so not only while resumed; but at most once.
-                    onDone = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+                    onDone = { entry.whenOnTop(navController) { navController.popBackStack() } },
                 )
             }
             composable<StatsRoute> { entry ->
@@ -114,4 +115,15 @@ private fun NavHostController.navigateToTopLevel(destination: TopLevelDestinatio
 /** Runs [block] only while this destination is resumed: a double tap, or a tap during a transition, navigates once. */
 private fun NavBackStackEntry.whenResumed(block: () -> Unit) {
     if (lifecycle.currentState == Lifecycle.State.RESUMED) block()
+}
+
+/**
+ * Runs [block] only while this entry is on top, so a second call does nothing once it navigated. Unlike [whenResumed]
+ * it also runs while the entry is only started, as when an activity result arrives.
+ */
+private fun NavBackStackEntry.whenOnTop(
+    navController: NavController,
+    block: () -> Unit,
+) {
+    if (navController.currentBackStackEntry == this) block()
 }
