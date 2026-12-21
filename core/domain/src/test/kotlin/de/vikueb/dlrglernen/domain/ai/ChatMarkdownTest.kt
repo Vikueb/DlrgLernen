@@ -110,6 +110,29 @@ class ChatMarkdownTest {
     }
 
     @Test
+    fun anthropicLookalikesShowOnlyTheirTextButTheOfficialHostsAreKept() {
+        val lookalikes =
+            listOf(
+                "https://console-anthropic.com/settings/keys",
+                "https://anthropic.com.evil.example/",
+                "https://claude-platform.help/keys",
+                "https://ANTHROPIC.support/",
+                "https://platform.claude.com.keys.example/",
+                "https://claude.ai/",
+            )
+        val official =
+            listOf(
+                "https://console.anthropic.com/settings/keys",
+                "https://platform.claude.com/keys/api-keys",
+                "https://docs.anthropic.com/de/",
+                "https://www.anthropic.com/legal/privacy",
+            )
+        val parsed = parseChatMarkdown((lookalikes + official).joinToString(" ") { "[k]($it)" })
+
+        assertThat(parsed.links.map { it.url }).containsExactlyElementsIn(official.take(MAX_CHAT_LINKS)).inOrder()
+    }
+
+    @Test
     fun atMostFiveDistinctLinks() {
         val text = (1..7).joinToString(" ") { "[l$it](https://a$it.de)" } + " [again](https://a1.de)"
 

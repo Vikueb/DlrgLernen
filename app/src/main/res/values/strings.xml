@@ -239,6 +239,8 @@
     <string name="source_reference">Quelle: %s</string>
     <string name="source_link">Quelle öffnen · %s</string>
     <string name="source_link_description">Quelle auf %s im Browser öffnen</string>
+    <string name="source_link_ai">Von der KI vorgeschlagen – ungeprüft · %s</string>
+    <string name="source_link_ai_description">Ungeprüfter Link der KI: %s im Browser öffnen</string>
     <string name="source_link_no_browser">Kein Browser zum Öffnen des Links gefunden.</string>
 
     <!-- Study -->

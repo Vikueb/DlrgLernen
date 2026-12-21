@@ -31,7 +31,7 @@ import de.vikueb.dlrglernen.ui.theme.Spacing
 
 /**
  * An AI answer in the chat's Markdown subset. Untrusted: styles only, no inline links (no LinkAnnotation, no
- * autolinks); validated links appear as [SourceLinkButton]s below the text.
+ * autolinks); validated links appear below the text as [SourceLinkButton]s marked as unchecked AI suggestions.
  */
 @Composable
 fun ChatMarkdownText(
@@ -41,7 +41,7 @@ fun ChatMarkdownText(
     val markdown = remember(text) { parseChatMarkdown(text) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Blocks(markdown.blocks)
-        markdown.links.forEach { SourceLinkButton(it) }
+        markdown.links.forEach { SourceLinkButton(it, aiSuggested = true) }
     }
 }
 
