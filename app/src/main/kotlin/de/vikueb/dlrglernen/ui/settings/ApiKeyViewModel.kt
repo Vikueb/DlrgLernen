@@ -52,6 +52,7 @@ class ApiKeyViewModel
     constructor(
         private val secretStore: SecretStore,
         private val verifier: ApiKeyVerifier,
+        private val clipboard: ClipboardScrubber,
     ) : ViewModel(),
         ApiKeyActions {
         private val reloads = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -122,13 +123,20 @@ class ApiKeyViewModel
         ) {
             suspendRunCatching { secretStore.saveApiKey(key) }
                 .onSuccess {
-                    local.update { it.copy(check = check, entry = KeyEntry.Idle, replacing = false) }
+                    val message = if (clearClipboard(key)) ApiKeyMessage.CLIPBOARD_CLEARED else null
+                    local.update { it.copy(check = check, entry = KeyEntry.Idle, replacing = false, message = message ?: it.message) }
                     reloads.emit(Unit)
                 }.onFailure {
                     Timber.e(it, "Cannot store the API key")
                     local.update { it.copy(entry = KeyEntry.Failed(EntryError.SAVE_FAILED)) }
                 }
         }
+
+        /** A key pasted from the clipboard should not stay there for any other app to read. */
+        private fun clearClipboard(key: ApiKey): Boolean =
+            runCatching { clipboard.clearIfHolds(key.value) }
+                .onFailure { Timber.w(it, "Cannot clear the clipboard") }
+                .getOrDefault(false)
 
         private companion object {
             const val STOP_TIMEOUT_MILLIS = 5_000L

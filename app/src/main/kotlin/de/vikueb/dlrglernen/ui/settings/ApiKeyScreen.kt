@@ -140,6 +140,7 @@ private fun Messages(
                 ApiKeyMessage.DELETED -> R.string.api_key_deleted
                 ApiKeyMessage.CHECK_FAILED_NETWORK -> R.string.api_key_error_network
                 ApiKeyMessage.CHECK_FAILED_SERVER -> R.string.api_key_error_server
+                ApiKeyMessage.CLIPBOARD_CLEARED -> R.string.api_key_saved_clipboard_cleared
             },
         )
     // Shown from the screen's scope: this composable leaves as soon as the message is marked as shown.

@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.security.ApiKey
+import de.vikueb.dlrglernen.testing.FakeClipboardScrubber
 import de.vikueb.dlrglernen.testing.FakeKeyVerifier
 import de.vikueb.dlrglernen.testing.FakeSecretStore
 import de.vikueb.dlrglernen.testing.MainDispatcherRule
@@ -21,7 +22,9 @@ class ApiKeyViewModelTest {
     private val verifier = FakeKeyVerifier()
     private val otherKey = checkNotNull(ApiKey.parse("sk-ant-api03-othersecretZZ99"))
 
-    private fun viewModel() = ApiKeyViewModel(secrets, verifier)
+    private val clipboard = FakeClipboardScrubber()
+
+    private fun viewModel() = ApiKeyViewModel(secrets, verifier, clipboard)
 
     @Test
     fun withoutAKeyTheEntryIsShown() =
@@ -47,6 +50,43 @@ class ApiKeyViewModelTest {
             }
             assertThat(verifier.verified).containsExactly(TEST_KEY)
             assertThat(secrets.key.value).isEqualTo(TEST_KEY)
+        }
+
+    @Test
+    fun theCopiedKeyIsClearedFromTheClipboardOnceSaved() =
+        runTest {
+            listOf<ApiKeyViewModel.() -> Unit>({ verifyAndSave(TEST_KEY) }, { saveUnchecked(TEST_KEY) }).forEach { save ->
+                clipboard.clip = TEST_KEY.value
+                val viewModel = viewModel()
+                viewModel.state.test {
+                    viewModel.save()
+                    assertThat(expectMostRecentItem().message).isEqualTo(ApiKeyMessage.CLIPBOARD_CLEARED)
+                }
+                assertThat(clipboard.clip).isNull()
+            }
+        }
+
+    @Test
+    fun otherClipboardContentIsNoReasonForAMessage() =
+        runTest {
+            clipboard.clip = "Einkaufsliste"
+            val viewModel = viewModel()
+            viewModel.state.test {
+                viewModel.verifyAndSave(TEST_KEY)
+                assertThat(expectMostRecentItem().message).isNull()
+            }
+            assertThat(clipboard.clip).isEqualTo("Einkaufsliste")
+        }
+
+    @Test
+    fun aKeyThatWasNotSavedStaysOnTheClipboard() =
+        runTest {
+            clipboard.clip = TEST_KEY.value
+            verifier.result = AiError.Unauthorized
+            viewModel().verifyAndSave(TEST_KEY)
+            secrets.failing = true
+            viewModel().saveUnchecked(TEST_KEY)
+            assertThat(clipboard.clip).isEqualTo(TEST_KEY.value)
         }
 
     @Test

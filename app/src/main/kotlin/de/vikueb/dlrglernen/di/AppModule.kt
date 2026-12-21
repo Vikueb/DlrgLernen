@@ -21,6 +21,8 @@ import de.vikueb.dlrglernen.ui.importing.ContentDocumentReader
 import de.vikueb.dlrglernen.ui.importing.ContentSourceReader
 import de.vikueb.dlrglernen.ui.importing.DocumentReader
 import de.vikueb.dlrglernen.ui.importing.SourceReader
+import de.vikueb.dlrglernen.ui.settings.AndroidClipboardScrubber
+import de.vikueb.dlrglernen.ui.settings.ClipboardScrubber
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import java.time.Clock
@@ -61,6 +63,9 @@ object AppModule {
         @ApplicationContext context: Context,
         @IoDispatcher io: CoroutineDispatcher,
     ): SourceReader = ContentSourceReader(context, io)
+
+    @Provides
+    fun clipboardScrubber(scrubber: AndroidClipboardScrubber): ClipboardScrubber = scrubber
 
     @Provides
     fun deckDescriber(describer: ResourceDeckDescriber): DeckDescriber = describer
