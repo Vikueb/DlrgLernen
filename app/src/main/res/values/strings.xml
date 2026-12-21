@@ -15,6 +15,7 @@
     <!-- Deck overview -->
     <string name="decks_setting_up">Decks werden eingerichtet …</string>
     <string name="decks_syncing">Decks werden aktualisiert</string>
+    <string name="decks_filter_all">Alle</string>
     <string name="decks_sync_failed_title">Decks konnten nicht geladen werden</string>
     <string name="decks_sync_failed_body">Die mitgelieferten Lernkarten ließen sich nicht einrichten. Bitte starte die App neu.</string>
     <string name="decks_load_failed_title">Decks konnten nicht angezeigt werden</string>

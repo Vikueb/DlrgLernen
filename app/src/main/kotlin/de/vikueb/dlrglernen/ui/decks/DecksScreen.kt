@@ -1,5 +1,6 @@
 package de.vikueb.dlrglernen.ui.decks
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -12,8 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
@@ -36,9 +40,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.security.KeyLoss
 import de.vikueb.dlrglernen.ui.components.Banner
@@ -49,6 +56,7 @@ import de.vikueb.dlrglernen.ui.components.LoadingState
 import de.vikueb.dlrglernen.ui.components.StateAction
 import de.vikueb.dlrglernen.ui.components.TopLevelScaffold
 import de.vikueb.dlrglernen.ui.components.contentPadding
+import de.vikueb.dlrglernen.ui.format.label
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
 /**
@@ -225,17 +233,54 @@ private fun DeckList(
         val syncing = stringResource(R.string.decks_syncing)
         LinearProgressIndicator(Modifier.fillMaxWidth().semantics { contentDescription = syncing })
     }
+    val sections = state.sections
+    // Saved, so the chosen category survives rotation; a category that has no decks any more falls back to "Alle".
+    var chosen by rememberSaveable { mutableStateOf<DeckCategory?>(null) }
+    val filter = chosen?.takeIf { category -> sections.any { it.category == category } }
     // Full width, so the list also scrolls beside the centred cards on wide screens.
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val horizontal = contentPadding(maxWidth)
-        // The bottom padding keeps the last item clear of the floating action button.
-        DeckItems(state, actions, keyLoss, PaddingValues(horizontal, Spacing.l, horizontal, FAB_CLEARANCE))
+        Column(Modifier.fillMaxSize()) {
+            if (sections.size >= 2) {
+                CategoryFilter(sections.map { it.category }, filter, onChoose = { chosen = it }, horizontal)
+            }
+            // The bottom padding keeps the last item clear of the floating action button.
+            DeckItems(
+                state,
+                sections.filter { filter == null || it.category == filter },
+                actions,
+                keyLoss,
+                PaddingValues(horizontal, Spacing.l, horizontal, FAB_CLEARANCE),
+            )
+        }
+    }
+}
+
+/** "Alle" and one chip per present category; stays above the list, so it does not scroll away. */
+@Composable
+private fun CategoryFilter(
+    categories: List<DeckCategory>,
+    chosen: DeckCategory?,
+    onChoose: (DeckCategory?) -> Unit,
+    horizontal: Dp,
+) = Row(
+    Modifier
+        .fillMaxWidth()
+        .horizontalScroll(rememberScrollState())
+        .padding(start = horizontal, end = horizontal, top = Spacing.s)
+        .selectableGroup(),
+    horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+) {
+    FilterChip(chosen == null, onClick = { onChoose(null) }, label = { Text(stringResource(R.string.decks_filter_all)) })
+    categories.forEach { category ->
+        FilterChip(chosen == category, onClick = { onChoose(category) }, label = { Text(stringResource(category.label)) })
     }
 }
 
 @Composable
 private fun DeckItems(
     state: DecksUiState.Content,
+    sections: List<DeckSection>,
     actions: DeckActions,
     keyLoss: KeyLossActions,
     padding: PaddingValues,
@@ -246,16 +291,28 @@ private fun DeckItems(
 ) {
     if (state.keyLosses.isNotEmpty()) item { KeyLossBanner(state.keyLosses, keyLoss) }
     if (state.syncPartiallyFailed) item { SyncPartialBanner() }
-    items(state.decks, key = { it.id.value }) { deck ->
-        DeckCard(
-            deck,
-            onStudy = { actions.study(deck.id) },
-            onBrowse = actions.browse?.let { { it(deck.id) } },
-            menu = actions.menu,
-        )
+    sections.forEach { section ->
+        item(key = "category-${section.category.name}") { SectionHeading(section.category) }
+        items(section.decks, key = { it.id.value }) { deck ->
+            DeckCard(
+                deck,
+                onStudy = { actions.study(deck.id) },
+                onBrowse = actions.browse?.let { { it(deck.id) } },
+                menu = actions.menu,
+            )
+        }
     }
     item { Disclaimer(Modifier.padding(vertical = Spacing.s)) }
 }
+
+@Composable
+private fun SectionHeading(category: DeckCategory) =
+    Text(
+        stringResource(category.label),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = Spacing.s).semantics { heading() },
+    )
 
 @Composable
 private fun KeyLossBanner(

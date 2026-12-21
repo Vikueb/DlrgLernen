@@ -32,7 +32,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.ui.components.ProgressBar
-import de.vikueb.dlrglernen.ui.format.label
 import de.vikueb.dlrglernen.ui.format.text
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
@@ -65,25 +64,18 @@ fun DeckCard(
 ) {
     Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Row {
-            // One heading for TalkBack: category, origin and title are read together.
+            // One heading for TalkBack: origin and title are read together. The category is the section heading above.
             Column(
                 Modifier.weight(1f).semantics(mergeDescendants = true) { heading() },
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                // Imported decks must not pass as the shipped ones.
+                if (deck.origin == Deck.Origin.USER) {
                     Text(
-                        stringResource(deck.category.label),
+                        stringResource(R.string.deck_origin_user),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    // Imported decks must not pass as the shipped ones.
-                    if (deck.origin == Deck.Origin.USER) {
-                        Text(
-                            stringResource(R.string.deck_origin_user),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
                 Text(deck.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }

@@ -243,8 +243,13 @@ Review-State (für den Fortschritt); in `countStudyCards`/`ObserveDeckOverviews`
      - `Done` mit `failed` oder `invalidFiles` nicht leer, oder `Failed` → Banner (`errorContainer`, Icon
        `ic_error`): `decks_sync_partial` „Einige mitgelieferte Decks konnten nicht aktualisiert werden. Dein
        Lernfortschritt ist davon nicht betroffen.“ (nicht wegklickbar, verschwindet beim nächsten Start).
-   - je Deck eine **DeckCard**,
+   - je nicht leerem Bereich (`DeckCategory`, feste Reihenfolge, „Sonstiges“ zuletzt) eine **Abschnittsüberschrift**
+     (`titleSmall`, `primary`, `heading()`) und darunter je Deck eine **DeckCard** (ohne eigenes Bereichs-Label),
    - als letztes Element der **Disclaimer**.
+
+   Ab zwei Bereichen steht über der Liste (scrollt nicht mit) eine horizontal scrollbare Zeile **FilterChips**:
+   „Alle“ (`decks_filter_all`) + ein Chip je vorhandenem Bereich, Einfachauswahl (`selectableGroup`), Auswahl per
+   `rememberSaveable` (überlebt Rotation). Wird der gewählte Bereich leer, gilt wieder „Alle“.
 
 **DeckCard-Status-Zeile**:
 - `due > 0 || new > 0`: `deck_due_new` „{due} fällig · {new} neu“ (Plurals nicht nötig, Zahlen + Adjektiv).
