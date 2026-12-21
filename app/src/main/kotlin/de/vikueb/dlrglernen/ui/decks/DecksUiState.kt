@@ -27,8 +27,18 @@ sealed interface DecksUiState {
         val keyLosses: Set<KeyLoss> = emptySet(),
         val syncing: Boolean = false,
         val syncPartiallyFailed: Boolean = false,
-    ) : DecksUiState
+    ) : DecksUiState {
+        /** The non-empty categories in their fixed order ("Sonstiges" last), each with its decks in list order. */
+        val sections: List<DeckSection>
+            get() = decks.groupBy { it.category }.toSortedMap().map { (category, decks) -> DeckSection(category, decks) }
+    }
 }
+
+/** The decks of one category, listed under its heading. */
+data class DeckSection(
+    val category: DeckCategory,
+    val decks: List<DeckItem>,
+)
 
 /** A deck as listed: what can be studied today and how much of it was learned. */
 data class DeckItem(

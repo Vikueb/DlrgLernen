@@ -1,13 +1,22 @@
 package de.vikueb.dlrglernen.ui.decks
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -22,6 +31,7 @@ import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.security.KeyLoss
 import de.vikueb.dlrglernen.ui.format.NextDue
 import de.vikueb.dlrglernen.ui.setThemed
+import de.vikueb.dlrglernen.ui.theme.DlrgTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,7 +69,13 @@ class DecksScreenTest {
         state: DecksUiState,
         fontScale: Float = 1f,
         message: DeckMessage? = null,
-    ) = compose.setThemed(fontScale) {
+    ) = compose.setThemed(fontScale) { Screen(state, message) }
+
+    @Composable
+    private fun Screen(
+        state: DecksUiState,
+        message: DeckMessage? = null,
+    ) {
         DecksScreen(
             state,
             onStudy = { studied += it },
@@ -271,7 +287,6 @@ class DecksScreenTest {
     fun deckShowsCountsProgressAndActions() {
         show(DecksUiState.Content(listOf(sanA)))
         compose.onNodeWithText("San A").assertIsDisplayed()
-        compose.onNodeWithText("Sanitätswesen").assertIsDisplayed()
         compose.onNodeWithText("3 fällig · 20 neu").assertIsDisplayed()
         compose.onNodeWithText("10 von 120 Karten gelernt").assertIsDisplayed()
 
@@ -337,5 +352,71 @@ class DecksScreenTest {
         show(DecksUiState.Content(listOf(sanA)), fontScale = 2f)
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Lernen"))
         compose.onNodeWithText("Lernen").assertIsDisplayed()
+    }
+
+    private val swim = sanA.copy(id = DeckId("swim"), title = "Schwimmabzeichen", category = DeckCategory.SCHWIMMEN)
+
+    private fun header(category: String) = compose.onNode(hasText(category) and isHeading())
+
+    private fun chip(label: String) = compose.onNode(hasText(label) and isSelectable())
+
+    @Test
+    fun decksAreListedUnderCategoryHeadingsInTheFixedOrder() {
+        show(DecksUiState.Content(listOf(sanA, swim)))
+        header("Schwimmen").assertIsDisplayed()
+        header("Sanitätswesen").assertIsDisplayed()
+        header("Einsatz").assertDoesNotExist()
+        val headings = compose.onAllNodes(isHeading()).fetchSemanticsNodes().map { it.config[SemanticsProperties.Text].joinToString() }
+        assertThat(headings).containsExactly("Schwimmen", "Schwimmabzeichen", "Sanitätswesen", "San A").inOrder()
+    }
+
+    @Test
+    fun aSingleCategoryHasAHeadingButNoFilter() {
+        show(DecksUiState.Content(listOf(sanA)))
+        header("Sanitätswesen").assertIsDisplayed()
+        chip("Alle").assertDoesNotExist()
+        compose.onAllNodes(isSelectable()).assertCountEquals(0)
+    }
+
+    @Test
+    fun aChipShowsOnlyItsCategoryAndAllShowsEverythingAgain() {
+        show(DecksUiState.Content(listOf(sanA, swim)))
+        chip("Alle").assertIsSelected()
+        chip("Sanitätswesen").assertIsNotSelected()
+        chip("Einsatz").assertDoesNotExist()
+
+        chip("Schwimmen").performClick()
+        chip("Schwimmen").assertIsSelected()
+        chip("Alle").assertIsNotSelected()
+        compose.onNodeWithText("Schwimmabzeichen").assertIsDisplayed()
+        compose.onNodeWithText("San A").assertDoesNotExist()
+
+        chip("Alle").performClick()
+        compose.onNodeWithText("San A").assertIsDisplayed()
+        compose.onNodeWithText("Schwimmabzeichen").assertIsDisplayed()
+    }
+
+    @Test
+    fun theChosenCategorySurvivesRecreation() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { DlrgTheme { Screen(DecksUiState.Content(listOf(sanA, swim))) } }
+        chip("Schwimmen").performClick()
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        chip("Schwimmen").assertIsSelected()
+        compose.onNodeWithText("San A").assertDoesNotExist()
+    }
+
+    @Test
+    fun whenTheChosenCategoryEmptiesAllDecksAreShown() {
+        var state by mutableStateOf<DecksUiState>(DecksUiState.Content(listOf(sanA, swim, own)))
+        compose.setThemed { Screen(state) }
+        chip("Schwimmen").performClick()
+
+        state = DecksUiState.Content(listOf(sanA, own.copy(category = DeckCategory.VERWALTUNG)))
+
+        chip("Alle").assertIsSelected()
+        compose.onNodeWithText("San A").assertIsDisplayed()
     }
 }

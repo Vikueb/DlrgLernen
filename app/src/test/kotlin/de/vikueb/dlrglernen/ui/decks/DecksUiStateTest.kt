@@ -86,4 +86,25 @@ class DecksUiStateTest {
         assertThat(content(State.Done(BundledDeckSyncReport(invalidFiles = listOf("x.json")))).syncPartiallyFailed).isTrue()
         assertThat(content(State.Failed(IllegalStateException())).syncPartiallyFailed).isTrue()
     }
+
+    @Test
+    fun decksAreGroupedInTheFixedCategoryOrderWithOtherLast() {
+        fun deck(
+            id: String,
+            category: DeckCategory,
+        ) = sanA.copy(summary = sanA.summary.copy(id = DeckId(id), category = category))
+        val decks =
+            listOf(
+                deck("misc", DeckCategory.SONSTIGES),
+                deck("san-b", DeckCategory.SANITAETSWESEN),
+                deck("swim", DeckCategory.SCHWIMMEN),
+                deck("san-a", DeckCategory.SANITAETSWESEN),
+            )
+        val content = state(decks, State.Done(BundledDeckSyncReport())) as DecksUiState.Content
+
+        assertThat(content.sections.map { it.category })
+            .containsExactly(DeckCategory.SCHWIMMEN, DeckCategory.SANITAETSWESEN, DeckCategory.SONSTIGES)
+            .inOrder()
+        assertThat(content.sections[1].decks.map { it.id.value }).containsExactly("san-b", "san-a").inOrder()
+    }
 }

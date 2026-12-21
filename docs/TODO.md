@@ -164,14 +164,15 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - [x] 6.2 Prozess dokumentieren (`docs/adding-courses.md`), wie weitere Lehrgänge (Ordner `material/<bereich>/<lehrgang>/`) ergänzt werden
 - [x] 6.3 Quellen-Links für Hinweise: Feld `links` (1–3 HTTPS-URLs) in ContentFlag/Format/Schema/DB, „Quelle öffnen“ in der UI
       (Domain sichtbar), geprüfte Links für alle San-A-Hinweise übernehmen (DOI/AWMF/ERC/ESC/MSD, alle verifiziert)
-- [~] 6.4 Bereiche für Lernsätze: optionales Feld `category` im Deck-Format (feste Liste: schwimmen,
+- [x] 6.4 Bereiche für Lernsätze: optionales Feld `category` im Deck-Format (feste Liste: schwimmen,
       rettungsschwimmen, sanitaetswesen, einsatz, verwaltung, sonstiges; unbekannt/fehlend → sonstiges) inkl. Schema,
       Doku, DB; Lernsatz-Übersicht nach Bereichen gruppiert (Filter-Chips ab mehreren Bereichen); Bereich beim Import
       wählbar/änderbar; Feingliederung über Tags. Repo-Material nach `material/<bereich>/<lehrgang>/` verschieben
       (`SanA/` → `material/sanitaetswesen/san-a/`), 6.1/6.2 und Doku-Pfade anpassen.
   - [x] 6.4a `DeckCategory`, Format/Schema/Doku, Room v3 + Migration, San A = sanitaetswesen (Version 3), Material
         verschoben, Bereich auf der Deck-Karte, beim Import wählbar, über das Menü änderbar.
-  - [ ] 6.4b Gruppierte Übersicht mit Filter-Chips
+  - [x] 6.4b Gruppierte Übersicht (Überschrift je Bereich, Bereichs-Label der Deck-Karte entfällt) mit Filter-Chips
+        ab zwei Bereichen (Auswahl überlebt Rotation)
 
 ## Phase 7 – Release
 
