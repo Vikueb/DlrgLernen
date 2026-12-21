@@ -62,6 +62,17 @@ class ImportScreenTest {
     }
 
     @Test
+    fun anUnavailableBundledCheckAsksToTryLater() {
+        show(ImportUiState.BundledUnavailable)
+        compose.onNodeWithText("Import gerade nicht möglich").assertIsDisplayed()
+        compose
+            .onNodeWithText(
+                "Die mitgelieferten Decks konnten nicht geprüft werden. Bitte versuche es später erneut.",
+            ).assertIsDisplayed()
+        compose.onNodeWithText("Andere Datei wählen").assertDoesNotExist()
+    }
+
+    @Test
     fun showsTwentyErrorsThenACountAndTechnicalDetails() {
         val errors = List(30) { ValidationError("$.cards[$it].question", ValidationCode.BLANK, "must not be blank") }
         show(ImportUiState.Invalid(errors))

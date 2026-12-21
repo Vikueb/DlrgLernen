@@ -46,6 +46,8 @@
     <string name="import_reading">Datei wird gelesen …</string>
     <string name="import_too_large_title">Datei zu groß</string>
     <string name="import_too_large_body">Deck-Dateien dürfen höchstens 4 MB groß sein.</string>
+    <string name="import_bundled_unavailable_title">Import gerade nicht möglich</string>
+    <string name="import_bundled_unavailable_body">Die mitgelieferten Decks konnten nicht geprüft werden. Bitte versuche es später erneut.</string>
     <string name="import_not_text_title">Keine Deck-Datei</string>
     <string name="import_not_text_body">Die Datei ist keine Textdatei im Format UTF-8.</string>
     <string name="import_invalid_title">Datei enthält Fehler</string>

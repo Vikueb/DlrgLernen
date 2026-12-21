@@ -4,6 +4,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import de.vikueb.dlrglernen.domain.format.DeckFormat
 import de.vikueb.dlrglernen.domain.fsrs.FsrsScheduler
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
@@ -40,6 +41,9 @@ object AppModule {
 
     @Provides
     fun scheduler() = FsrsScheduler()
+
+    @Provides
+    fun deckFormat() = DeckFormat()
 
     @Provides
     fun documentReader(reader: ContentDocumentReader): DocumentReader = reader

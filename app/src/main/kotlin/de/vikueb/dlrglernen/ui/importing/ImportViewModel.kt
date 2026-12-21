@@ -9,7 +9,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.vikueb.dlrglernen.data.bundled.BundledDeckSync
 import de.vikueb.dlrglernen.di.DefaultDispatcher
 import de.vikueb.dlrglernen.domain.format.DeckFormat
-import de.vikueb.dlrglernen.domain.format.DeckFormatLimits
 import de.vikueb.dlrglernen.domain.format.DeckParseResult
 import de.vikueb.dlrglernen.domain.importing.ImportTarget
 import de.vikueb.dlrglernen.domain.importing.importTarget
@@ -66,6 +65,7 @@ class ImportViewModel
         private val decks: DeckRepository,
         private val bundledDeckSync: BundledDeckSync,
         private val messages: DeckMessages,
+        private val format: DeckFormat,
         @param:DefaultDispatcher private val default: CoroutineDispatcher,
     ) : ViewModel(),
         ImportActions {
@@ -75,8 +75,6 @@ class ImportViewModel
             fun create(uri: String): ImportViewModel
         }
 
-        private val limits = DeckFormatLimits()
-        private val format = DeckFormat(limits)
         private val mutableState = MutableStateFlow<ImportUiState>(ImportUiState.Reading)
         val state: StateFlow<ImportUiState> = mutableState.asStateFlow()
         private var loading: Job? = null
@@ -120,8 +118,10 @@ class ImportViewModel
             save {
                 // Recomputed in the transaction: the deck may have changed since the options were shown.
                 decks
-                    .update(preview.deck.id) { stored -> merged(stored, preview.deck, option.strategy, preview.category) }
-                    ?.let { DeckMessage.Updated(it.deck.title) }
+                    .update(preview.deck.id) { stored ->
+                        check(stored.origin == Deck.Origin.USER) { "a file is never merged into a bundled deck" }
+                        merged(stored, preview.deck, option.strategy, preview.category)
+                    }?.let { DeckMessage.Updated(it.deck.title) }
                     ?: createUserDeck(preview.deck, preview.deck.id, preview.deck.title, preview.category)
             }
         }
@@ -130,11 +130,26 @@ class ImportViewModel
             mutableState.update { if (it is ImportUiState.Merging && it.save != SaveState.SAVING) it.preview else it }
 
         private suspend fun read(uri: String): ImportUiState =
-            when (val document = reader.readText(uri, limits.maxInputBytes)) {
-                TextDocument.TooLarge -> ImportUiState.TooLarge
-                TextDocument.NotText -> ImportUiState.NotText
-                TextDocument.Unreadable -> ImportUiState.Unreadable
-                is TextDocument.Text -> decoded(withContext(default) { format.decode(document.text) })
+            when (val document = reader.readText(uri, format.limits.maxInputBytes)) {
+                TextDocument.TooLarge -> {
+                    ImportUiState.TooLarge
+                }
+
+                TextDocument.NotText -> {
+                    ImportUiState.NotText
+                }
+
+                TextDocument.Unreadable -> {
+                    ImportUiState.Unreadable
+                }
+
+                is TextDocument.Text -> {
+                    suspendRunCatching { withContext(default) { format.decode(document.text) } }
+                        .fold(onSuccess = { decoded(it) }, onFailure = {
+                            Timber.e(it, "Cannot decode the deck file")
+                            ImportUiState.Unreadable
+                        })
+                }
             }
 
         private suspend fun decoded(result: DeckParseResult): ImportUiState =
@@ -151,20 +166,19 @@ class ImportViewModel
                 }
             }
 
-        private suspend fun preview(deck: ImportedDeck): ImportUiState.Preview {
-            val target = importTarget(deck, decks.observeSummaries().first(), bundledAssetIds())
+        private suspend fun preview(deck: ImportedDeck): ImportUiState {
+            val assetIds = bundledAssetIds() ?: return ImportUiState.BundledUnavailable
+            val target = importTarget(deck, decks.observeSummaries().first(), assetIds)
             val category = (target as? ImportTarget.Merge)?.stored?.category ?: deck.category
             return ImportUiState.Preview(deck, target, category)
         }
 
-        /** Waits until the bundled decks are synced: only then are all reserved ids known. */
-        private suspend fun bundledAssetIds(): List<DeckId> =
-            when (val sync = bundledDeckSync.state.first { it != BundledDeckSync.State.Running }) {
-                is BundledDeckSync.State.Done -> sync.report.assetIds
-
-                // The stored decks are still checked; a shipped deck that never got installed is the only gap.
-                else -> emptyList()
-            }
+        /**
+         * Waits until the bundled decks are synced: only then are all reserved ids known. Null if the sync failed: a
+         * file could then take the id of a shipped deck that never got installed.
+         */
+        private suspend fun bundledAssetIds(): List<DeckId>? =
+            (bundledDeckSync.state.first { it != BundledDeckSync.State.Running } as? BundledDeckSync.State.Done)?.report?.assetIds
 
         private fun openMerge(
             preview: ImportUiState.Preview,
@@ -223,16 +237,21 @@ class ImportViewModel
         }
     }
 
-/** The merge as the import applies it: EXTEND keeps the stored version, the others take the file's. */
+/**
+ * The merge as the import applies it: EXTEND keeps the stored version and category, the others take the file's
+ * version and the chosen [category].
+ */
 private fun merged(
     stored: Deck,
     file: ImportedDeck,
     strategy: ImportStrategy,
     category: DeckCategory,
-): MergeResult {
-    val version = if (strategy == ImportStrategy.EXTEND) stored.version else file.version
-    return mergeDeck(stored, file, strategy, version, category)
-}
+): MergeResult =
+    if (strategy == ImportStrategy.EXTEND) {
+        mergeDeck(stored, file, strategy, stored.version, stored.category)
+    } else {
+        mergeDeck(stored, file, strategy, file.version, category)
+    }
 
 /** False if applying this result would leave [stored] as it is (card order aside). */
 private fun MergeResult.changes(stored: Deck): Boolean =

@@ -6,6 +6,7 @@ import dagger.Lazy
 import de.vikueb.dlrglernen.data.bundled.BundledDeckSync
 import de.vikueb.dlrglernen.domain.bundled.BundledDeckFile
 import de.vikueb.dlrglernen.domain.bundled.SyncBundledDecks
+import de.vikueb.dlrglernen.domain.format.DeckFormat
 import de.vikueb.dlrglernen.domain.importing.ImportTarget
 import de.vikueb.dlrglernen.domain.merge.ImportStrategy
 import de.vikueb.dlrglernen.domain.merge.MergeSummary
@@ -19,6 +20,8 @@ import de.vikueb.dlrglernen.testing.MainDispatcherRule
 import de.vikueb.dlrglernen.testing.card
 import de.vikueb.dlrglernen.ui.decks.DeckMessage
 import de.vikueb.dlrglernen.ui.decks.DeckMessages
+import io.mockk.every
+import io.mockk.spyk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -44,13 +47,16 @@ class ImportViewModelTest {
         uri: String = FILE,
         assets: List<BundledDeckFile> = emptyList(),
         startSync: Boolean = true,
+        format: DeckFormat = DeckFormat(),
+        afterSync: () -> Unit = {},
     ): Pair<ImportViewModel, BundledDeckSync> {
         val sync = BundledDeckSync(Lazy { SyncBundledDecks({ assets }, decks, failOnInvalidFile = true) }, backgroundScope)
         if (startSync) {
             sync.start()
             sync.state.first { it != BundledDeckSync.State.Running }
+            afterSync()
         }
-        return ImportViewModel(uri, reader, decks, sync, messages, main.dispatcher) to sync
+        return ImportViewModel(uri, reader, decks, sync, messages, format, main.dispatcher) to sync
     }
 
     private fun file(
@@ -80,7 +86,7 @@ class ImportViewModelTest {
             assertThat(saved.origin).isEqualTo(Deck.Origin.USER)
             assertThat(saved.category).isEqualTo(DeckCategory.SCHWIMMEN)
             assertThat(saved.cards).hasSize(2)
-            assertThat(messages.message.value).isEqualTo(DeckMessage.Imported("Eigenes Deck"))
+            assertThat((messages.message.value as DeckMessage.Imported).title).isEqualTo("Eigenes Deck")
         }
 
     @Test
@@ -118,7 +124,47 @@ class ImportViewModelTest {
             sync.start()
             sync.state.first { it != BundledDeckSync.State.Running }
 
-            assertThat(viewModel.state.first { it != ImportUiState.Reading }).isInstanceOf(ImportUiState.Preview::class.java)
+            val preview = viewModel.state.first { it != ImportUiState.Reading } as ImportUiState.Preview
+            assertThat(preview.target).isInstanceOf(ImportTarget.Copy::class.java)
+        }
+
+    @Test
+    fun aShippedDeckThatIsNotInstalledStillOnlyGetsACopy() =
+        runTest {
+            file(deckJson("san-a", "San A"))
+            // Shipped but not stored, e.g. its installation failed.
+            val notInstalled = {
+                decks.decks.clear()
+                decks.summaries.value = emptyList()
+            }
+            val (viewModel) =
+                viewModel(
+                    assets = listOf(BundledDeckFile("san-a.json", deckJson("san-a", "San A"))),
+                    afterSync = notInstalled,
+                )
+
+            val preview = viewModel.state.value as ImportUiState.Preview
+            assertThat(preview.target).isEqualTo(ImportTarget.Copy(DeckId("san-a-kopie"), "San A"))
+        }
+
+    @Test
+    fun aFailedBundledSyncRefusesTheImport() =
+        runTest {
+            file(deckJson("san-a", "San A"))
+            val (viewModel, sync) = viewModel(assets = listOf(BundledDeckFile("kaputt.json", "{")))
+            assertThat(sync.state.value).isInstanceOf(BundledDeckSync.State.Failed::class.java)
+
+            assertThat(viewModel.state.value).isEqualTo(ImportUiState.BundledUnavailable)
+            assertThat(decks.decks).isEmpty()
+        }
+
+    @Test
+    fun anUnexpectedDecodingFailureIsShownAsUnreadable() =
+        runTest {
+            file(deckJson("eigen", "Eigenes Deck"))
+            val format = spyk(DeckFormat()) { every { decode(any()) } throws IllegalStateException("parser bug") }
+            val (viewModel) = viewModel(format = format)
+            assertThat(viewModel.state.value).isEqualTo(ImportUiState.Unreadable)
         }
 
     @Test
@@ -175,13 +221,16 @@ class ImportViewModelTest {
             storeOwnDeck()
             file(deckJson("eigen", "Neuer Titel", version = 3, cards = listOf(QA_1_CHANGED, MC_2, QA_4)))
             val (extendVm) = viewModel()
+            extendVm.selectCategory(DeckCategory.SCHWIMMEN)
             extendVm.confirm()
             extendVm.selectStrategy(ImportStrategy.EXTEND)
             extendVm.merge()
             assertThat(extendVm.state.value).isEqualTo(ImportUiState.Done)
             assertThat(decks.decks.getValue(OWN).title).isEqualTo("Eigenes Deck")
             assertThat(decks.decks.getValue(OWN).version).isEqualTo(2)
-            assertThat(messages.message.value).isEqualTo(DeckMessage.Updated("Eigenes Deck"))
+            // "Erweitern" promises to leave the deck as it is, the category included.
+            assertThat(decks.decks.getValue(OWN).category).isEqualTo(DeckCategory.EINSATZ)
+            assertThat((messages.message.value as DeckMessage.Updated).title).isEqualTo("Eigenes Deck")
 
             val (updateVm) = viewModel()
             updateVm.confirm()
@@ -231,6 +280,23 @@ class ImportViewModelTest {
                     .cards
                     .map { it.question },
             ).containsExactly("Frage 4?")
+        }
+
+    @Test
+    fun aMergeNeverWritesIntoABundledDeck() =
+        runTest {
+            storeOwnDeck()
+            file(deckJson("eigen", "Neuer Titel", version = 3, cards = listOf(QA_4)))
+            val (viewModel) = viewModel()
+            viewModel.confirm()
+            viewModel.selectStrategy(ImportStrategy.REPLACE)
+            val bundled = decks.decks.getValue(OWN).copy(origin = Deck.Origin.BUNDLED)
+            decks.store(bundled)
+
+            viewModel.merge()
+
+            assertThat((viewModel.state.value as ImportUiState.Merging).save).isEqualTo(SaveState.FAILED)
+            assertThat(decks.decks.getValue(OWN)).isEqualTo(bundled)
         }
 
     @Test
