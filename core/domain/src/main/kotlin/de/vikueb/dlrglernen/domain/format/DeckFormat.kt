@@ -59,7 +59,7 @@ data class DeckFormatLimits(
 
 /** Versioned JSON deck file format: [decode] never throws on bad input; [encode] only yields re-importable files. */
 class DeckFormat(
-    private val limits: DeckFormatLimits = DeckFormatLimits(),
+    val limits: DeckFormatLimits = DeckFormatLimits(),
 ) {
     fun decode(json: String): DeckParseResult {
         if (json.length > limits.maxInputBytes || json.utf8Size() > limits.maxInputBytes) {
@@ -67,6 +67,7 @@ class DeckFormat(
                 listOf(ValidationError("$", ValidationCode.TOO_LARGE, "must be at most ${limits.maxInputBytes} bytes (UTF-8)")),
             )
         }
+        preScan(json, limits.maxJsonValues)?.let { return DeckParseResult.Failure(listOf(it)) }
         val root =
             try {
                 Json.parseToJsonElement(json)

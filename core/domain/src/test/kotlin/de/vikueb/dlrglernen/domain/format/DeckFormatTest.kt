@@ -147,7 +147,9 @@ class DeckFormatTest {
         val deck =
             ImportedDeck(DeckId("d".repeat(64)), text(TextField.TITLE), text(TextField.DESCRIPTION), Int.MAX_VALUE, listOf(common, mc))
 
-        assertThat(format.decode(encoded(stored(deck)))).isEqualTo(DeckParseResult.Success(deck))
+        // A deck of two cards at every limit also fits the pre-scan's value budget for two cards.
+        val twoCards = DeckFormat(DeckFormatLimits(maxCards = 2))
+        assertThat(twoCards.decode(encoded(stored(deck)))).isEqualTo(DeckParseResult.Success(deck))
     }
 
     @Test
@@ -371,6 +373,25 @@ class DeckFormatTest {
         val nested = "[".repeat(depth) + "]".repeat(depth)
         assertThat(errorsOf(nested)).isNotEmpty()
         assertThat(errorsOf(validJson.replace("\"version\": 3", "\"version\": 3, \"x\": $nested"))).isNotEmpty()
+    }
+
+    @Test
+    fun rejectsDeepNestingBeforeParsing() {
+        val nested = "[".repeat(4 * 1024 * 1024 - 2) + "]]"
+        assertThat(errorsOf(nested)).containsExactly(ValidationError("$", ValidationCode.NOT_JSON, "is nested too deeply"))
+        val seventeen = "[".repeat(17) + "]".repeat(17)
+        assertThat(errorsOf(seventeen)).containsExactly(ValidationError("$", ValidationCode.NOT_JSON, "is nested too deeply"))
+        // Brackets inside strings do not count.
+        val quoted = validJson.replace("\"version\": 3", "\"version\": 3, \"x\": \"${"[".repeat(100)}\\\"[\"")
+        assertThat(errorsOf(quoted).map { it.code }).containsExactly(ValidationCode.UNKNOWN_FIELD)
+    }
+
+    @Test
+    fun rejectsMoreValuesThanTheCardLimitAllowsBeforeParsing() {
+        val values = "[" + "0,".repeat(2_000_000) + "0]"
+        assertThat(errorsOf(values)).containsExactly(ValidationError("$", ValidationCode.TOO_LARGE, "has too many values"))
+        val small = DeckFormat(DeckFormatLimits(maxCards = 1))
+        assertThat(small.decode("[" + "0,".repeat(300) + "0]")).isEqualTo(failure("$", ValidationCode.TOO_LARGE, "has too many values"))
     }
 
     private fun stored(
