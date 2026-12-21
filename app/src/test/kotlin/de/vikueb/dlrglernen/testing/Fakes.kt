@@ -14,6 +14,7 @@ import de.vikueb.dlrglernen.domain.model.CardContent
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.DeckSummary
 import de.vikueb.dlrglernen.domain.model.Provenance
@@ -101,6 +102,17 @@ class FakeDeckRepository(
         id: DeckId,
         merge: (Deck) -> MergeResult?,
     ): MergeResult? = decks[id]?.let(merge)?.also { applyMerge(it) }
+
+    override suspend fun updateMeta(
+        id: DeckId,
+        title: String,
+        category: DeckCategory,
+    ): Boolean {
+        write()
+        val deck = decks[id] ?: return false
+        store(deck.copy(title = title, category = category))
+        return true
+    }
 
     override suspend fun delete(id: DeckId) {
         write()

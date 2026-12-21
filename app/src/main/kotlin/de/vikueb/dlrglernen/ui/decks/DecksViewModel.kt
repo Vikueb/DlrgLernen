@@ -6,10 +6,15 @@ import dagger.Lazy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.vikueb.dlrglernen.data.bundled.BundledDeckSync
 import de.vikueb.dlrglernen.di.IoDispatcher
+import de.vikueb.dlrglernen.domain.model.DeckCategory
+import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.TextField
+import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.session.ObserveDeckOverviews
 import de.vikueb.dlrglernen.security.KeyLossSignal
 import de.vikueb.dlrglernen.time.Ticker
 import de.vikueb.dlrglernen.ui.retryOnRefresh
+import de.vikueb.dlrglernen.util.suspendRunCatching
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,6 +30,23 @@ import timber.log.Timber
 import java.time.Clock
 import javax.inject.Inject
 
+/** Managing the user's own decks from the list (5.5a). */
+interface DeckManagement {
+    /** Renames [deck] to the trimmed [title]; an invalid title is ignored (the dialog prevents it). */
+    fun rename(
+        deck: DeckItem,
+        title: String,
+    )
+
+    fun changeCategory(
+        deck: DeckItem,
+        category: DeckCategory,
+    )
+
+    /** Deletes [deck] with its cards, progress and chats (the statistics keep its reviews). */
+    fun delete(deck: DeckItem)
+}
+
 /**
  * The deck list, recounted every minute and when the screen resumes ([refresh]). The key-loss signal reads and
  * writes SharedPreferences, so it is resolved and acknowledged on [io].
@@ -34,13 +56,15 @@ class DecksViewModel
     @Inject
     constructor(
         observeOverviews: ObserveDeckOverviews,
+        private val decks: DeckRepository,
         ticker: Ticker,
         bundledDeckSync: BundledDeckSync,
         private val keyLoss: Lazy<KeyLossSignal>,
         @param:IoDispatcher private val io: CoroutineDispatcher,
         clock: Clock,
         private val messages: DeckMessages,
-    ) : ViewModel() {
+    ) : ViewModel(),
+        DeckManagement {
         /** A confirmation to show once (e.g. after an import). */
         val message: StateFlow<DeckMessage?> = messages.message
 
@@ -67,6 +91,37 @@ class DecksViewModel
         }
 
         fun messageShown(message: DeckMessage) = messages.shown(message)
+
+        override fun rename(
+            deck: DeckItem,
+            title: String,
+        ) {
+            val trimmed = title.trim()
+            if (TextField.TITLE.violation(trimmed) == null) updateMeta(deck.id, trimmed, deck.category)
+        }
+
+        override fun changeCategory(
+            deck: DeckItem,
+            category: DeckCategory,
+        ) = updateMeta(deck.id, deck.title, category)
+
+        override fun delete(deck: DeckItem) {
+            viewModelScope.launch {
+                suspendRunCatching { decks.delete(deck.id) }
+                    .onSuccess { messages.post(DeckMessage.Deleted) }
+                    .onFailure { Timber.e(it, "Cannot delete the deck") }
+            }
+        }
+
+        private fun updateMeta(
+            id: DeckId,
+            title: String,
+            category: DeckCategory,
+        ) {
+            viewModelScope.launch {
+                suspendRunCatching { decks.updateMeta(id, title, category) }.onFailure { Timber.e(it, "Cannot change the deck") }
+            }
+        }
 
         fun acknowledgeKeyLoss() {
             viewModelScope.launch(io) {

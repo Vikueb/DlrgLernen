@@ -2,6 +2,7 @@ package de.vikueb.dlrglernen.domain.bundled
 
 import de.vikueb.dlrglernen.domain.merge.MergeResult
 import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.DeckSummary
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
@@ -42,6 +43,12 @@ class FakeDeckRepository(
         id: DeckId,
         merge: (Deck) -> MergeResult?,
     ): MergeResult? = deck(id)?.let(merge)?.also { applyMerge(it) }
+
+    override suspend fun updateMeta(
+        id: DeckId,
+        title: String,
+        category: DeckCategory,
+    ): Boolean = decks.value[id]?.also { store(it.copy(title = title, category = category)) } != null
 
     override suspend fun delete(id: DeckId) {
         writes++

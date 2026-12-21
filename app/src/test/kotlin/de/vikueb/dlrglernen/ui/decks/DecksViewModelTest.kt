@@ -6,6 +6,8 @@ import dagger.Lazy
 import de.vikueb.dlrglernen.data.bundled.BundledDeckSync
 import de.vikueb.dlrglernen.domain.bundled.SyncBundledDecks
 import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
+import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.DeckSummary
 import de.vikueb.dlrglernen.domain.session.DailyCounts
 import de.vikueb.dlrglernen.domain.session.ObserveDeckOverviews
@@ -18,6 +20,7 @@ import de.vikueb.dlrglernen.testing.MainDispatcherRule
 import de.vikueb.dlrglernen.testing.MutableClock
 import de.vikueb.dlrglernen.testing.card
 import de.vikueb.dlrglernen.time.Ticker
+import de.vikueb.dlrglernen.ui.format.NextDue
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.TestScope
@@ -35,11 +38,19 @@ class DecksViewModelTest {
     private val reviews = FakeReviewRepository(listOf(StudyItem(card("a"), null)))
     private val keyLoss = FakeKeyLossSignal(KeyLoss.KEYSET)
     private val messages = DeckMessages()
+    private val own = DeckId("eigen")
+
+    private fun userDeck() = Deck(own, "Eigenes", "", 1, Deck.Origin.USER, listOf(card("e1")), DeckCategory.EINSATZ)
+
+    private fun item() =
+        DeckItem(own, "Eigenes", "", 0, 1, 0, 1, NextDue.None, DeckCategory.EINSATZ, Deck.Origin.USER)
+
     private val ticker = Ticker { refreshes -> refreshes.onStart { emit(Unit) }.map { clock.instant() } }
 
     private fun viewModel() =
         DecksViewModel(
             ObserveDeckOverviews(decks, reviews, clock.zone),
+            decks,
             ticker,
             BundledDeckSync(Lazy<SyncBundledDecks> { error("not started") }, TestScope()),
             { keyLoss },
@@ -70,6 +81,47 @@ class DecksViewModelTest {
         viewModel.messageShown(deleted)
         assertThat(viewModel.message.value).isNull()
     }
+
+    @Test
+    fun renamingTrimsTheTitleAndKeepsTheCategory() =
+        runTest {
+            decks.store(userDeck())
+            val viewModel = viewModel()
+
+            viewModel.rename(item(), "  Neuer Name ")
+            viewModel.rename(item(), "   ")
+
+            assertThat(decks.decks.getValue(own).title).isEqualTo("Neuer Name")
+            assertThat(decks.decks.getValue(own).category).isEqualTo(DeckCategory.EINSATZ)
+        }
+
+    @Test
+    fun changingTheCategoryKeepsTheTitle() =
+        runTest {
+            decks.store(userDeck())
+            viewModel().changeCategory(item(), DeckCategory.VERWALTUNG)
+            assertThat(decks.decks.getValue(own).title).isEqualTo("Eigenes")
+            assertThat(decks.decks.getValue(own).category).isEqualTo(DeckCategory.VERWALTUNG)
+        }
+
+    @Test
+    fun deletingRemovesTheDeckAndConfirmsIt() =
+        runTest {
+            decks.store(userDeck())
+            viewModel().delete(item())
+            assertThat(decks.deleted).containsExactly(own)
+            assertThat(messages.message.value).isEqualTo(DeckMessage.Deleted)
+        }
+
+    @Test
+    fun aFailedDeletionIsNotConfirmed() =
+        runTest {
+            decks.store(userDeck())
+            decks.failingWrites = true
+            viewModel().delete(item())
+            assertThat(decks.decks).containsKey(own)
+            assertThat(messages.message.value).isNull()
+        }
 
     @Test
     fun acknowledgingHidesTheKeyLoss() =
@@ -123,6 +175,7 @@ class DecksViewModelTest {
             val viewModel =
                 DecksViewModel(
                     ObserveDeckOverviews(decks, reviews, clock.zone),
+                    decks,
                     ticker,
                     BundledDeckSync(Lazy<SyncBundledDecks> { error("not started") }, TestScope()),
                     { error("keystore unavailable") },

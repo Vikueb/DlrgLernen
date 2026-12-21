@@ -79,6 +79,14 @@ internal interface DeckDao {
     @Delete(entity = CardEntity::class)
     suspend fun deleteCards(cards: List<CardRow>)
 
+    /** Returns the number of updated rows (0 if the deck does not exist). */
+    @Query("UPDATE decks SET title = :title, category = :category WHERE id = :id")
+    suspend fun updateMeta(
+        id: String,
+        title: String,
+        category: DeckCategory,
+    ): Int
+
     @Query("DELETE FROM decks WHERE id = :id")
     suspend fun delete(id: String)
 }

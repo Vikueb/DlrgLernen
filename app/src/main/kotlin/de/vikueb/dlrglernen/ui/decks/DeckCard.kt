@@ -1,37 +1,58 @@
 package de.vikueb.dlrglernen.ui.decks
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import de.vikueb.dlrglernen.R
+import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.ui.components.ProgressBar
 import de.vikueb.dlrglernen.ui.format.label
 import de.vikueb.dlrglernen.ui.format.text
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
-/** A deck with today's counts and progress; only its buttons are clickable. [onBrowse] null hides "Karten". */
+/** Opens a management dialog for a deck from its overflow menu. */
+fun interface DeckMenu {
+    fun open(dialog: DeckDialog)
+}
+
+/**
+ * A deck with today's counts and progress; only its buttons are clickable. [onBrowse] null hides "Karten". The
+ * overflow menu ([menu]) is shown for the user's own decks only: bundled decks come from the app (export follows
+ * with 5.5b).
+ */
 @Composable
 fun DeckCard(
     deck: DeckItem,
     onStudy: () -> Unit,
     onBrowse: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    menu: DeckMenu? = null,
 ) = ElevatedCard(
     modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.medium,
@@ -39,14 +60,23 @@ fun DeckCard(
     colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
 ) {
     Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        Text(stringResource(deck.category.label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-        Text(
-            deck.title,
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.semantics { heading() },
-        )
+        Row {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Text(
+                    stringResource(deck.category.label),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    deck.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+            if (menu != null && deck.origin == Deck.Origin.USER) OverflowMenu(deck, menu)
+        }
         if (deck.description.isNotBlank()) {
             Text(
                 deck.description,
@@ -71,6 +101,29 @@ fun DeckCard(
             onBrowse?.let { TextButton(onClick = it, enabled = deck.cardCount > 0) { Text(stringResource(R.string.deck_browse)) } }
             Button(onClick = onStudy, enabled = deck.canStudy) { Text(stringResource(R.string.deck_study)) }
         }
+    }
+}
+
+@Composable
+private fun OverflowMenu(
+    deck: DeckItem,
+    menu: DeckMenu,
+) = Box {
+    var expanded by remember { mutableStateOf(false) }
+    IconButton(onClick = { expanded = true }) {
+        Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.deck_more_options, deck.title))
+    }
+    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        fun item(dialog: DeckDialog) {
+            expanded = false
+            menu.open(dialog)
+        }
+        DropdownMenuItem(text = { Text(stringResource(R.string.deck_rename)) }, onClick = { item(DeckDialog.Rename(deck)) })
+        DropdownMenuItem(text = { Text(stringResource(R.string.deck_change_category)) }, onClick = { item(DeckDialog.Category(deck)) })
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.deck_delete), color = MaterialTheme.colorScheme.error) },
+            onClick = { item(DeckDialog.Delete(deck)) },
+        )
     }
 }
 
