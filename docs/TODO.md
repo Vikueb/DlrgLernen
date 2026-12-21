@@ -181,8 +181,9 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
       `DLRG_KEYSTORE_*`-Umgebungsvariablen, sonst unsigniert. Signing-Secrets offen (Upload-Keystore + CI-Secrets)
 - [ ] 7.2 GitHub Release mit signierter APK
 - [ ] 7.3 Abschluss-Security-Review, README/Benutzerhinweise, Datenschutzhinweis
-- [~] 7.4 README für Nutzer fertigstellen (Funktionen, Installation, API-Key, Kosten, Datenschutz, Disclaimer) mit
+- [x] 7.4 README für Nutzer fertigstellen (Funktionen, Installation, API-Key, Kosten, Datenschutz, Disclaimer) mit
       Screenshots (hell/dunkel: Übersicht, Lernmodus mit Hinweis, Browser, Statistik, Chat, Einstellungen), automatisch
       erzeugt per Screenshot-Tests (z. B. Roborazzi auf Robolectric), in CI gegen Referenzbilder geprüft
       – Screenshots erledigt: Roborazzi, 8 Bildschirme × hell/dunkel in `docs/screenshots/`, CI verifiziert;
-      offen: README-Texte für Nutzer (Installation, API-Key, Kosten, Datenschutz, Disclaimer)
+      README-Nutzerteil (Funktionen, Installation, API-Key, Kosten, Datenschutz, Haftung) vor „Für Entwickler“;
+      Download-Link nachtragen, sobald 7.2 veröffentlicht ist
