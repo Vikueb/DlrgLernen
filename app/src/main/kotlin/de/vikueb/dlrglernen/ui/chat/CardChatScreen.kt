@@ -204,7 +204,6 @@ private fun ChatList(
         snapshotFlow { list.layoutInfo.totalItemsCount }.first { it > 0 }
         if (followEnd && !list.isScrollInProgress) scrollToEnd(!state.streaming)
     }
-    StatusAnnouncement(state)
     LazyColumn(
         state = list,
         modifier = Modifier.fillMaxSize(),
@@ -213,6 +212,8 @@ private fun ChatList(
     ) {
         chatItems(state, actions, navigation)
     }
+    // After the list: Compose leaves nodes that a later sibling fully covers out of the accessibility tree.
+    StatusAnnouncement(state)
     if (!followEnd && list.canScrollForward) {
         SmallFloatingActionButton(
             onClick = { scope.launch { scrollToEnd(true) } },
