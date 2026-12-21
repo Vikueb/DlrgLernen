@@ -22,6 +22,11 @@ sealed interface DeckMessage {
 
     class Deleted : DeckMessage
 
+    /** [count] cards created from a document were saved. */
+    class Generated(
+        val count: Int,
+    ) : DeckMessage
+
     class ChangeFailed : DeckMessage
 
     class DeleteFailed : DeckMessage

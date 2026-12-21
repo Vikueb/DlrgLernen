@@ -1,0 +1,449 @@
+package de.vikueb.dlrglernen.ui.generate
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import de.vikueb.dlrglernen.R
+import de.vikueb.dlrglernen.ai.ModelPricing
+import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiSettings
+import de.vikueb.dlrglernen.domain.generation.DeckGenerator
+import de.vikueb.dlrglernen.domain.generation.GenerationEvent
+import de.vikueb.dlrglernen.domain.generation.GenerationRequest
+import de.vikueb.dlrglernen.domain.generation.GenerationSource
+import de.vikueb.dlrglernen.domain.generation.SourceSize
+import de.vikueb.dlrglernen.domain.generation.chunkText
+import de.vikueb.dlrglernen.domain.generation.estimateGeneration
+import de.vikueb.dlrglernen.domain.generation.newDeckId
+import de.vikueb.dlrglernen.domain.merge.ImportStrategy
+import de.vikueb.dlrglernen.domain.merge.mergeDeck
+import de.vikueb.dlrglernen.domain.model.Card
+import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
+import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.ImportedDeck
+import de.vikueb.dlrglernen.domain.model.MultipleChoice
+import de.vikueb.dlrglernen.domain.model.QuestionAnswer
+import de.vikueb.dlrglernen.domain.model.TextField
+import de.vikueb.dlrglernen.domain.repository.DeckRepository
+import de.vikueb.dlrglernen.security.SecretStore
+import de.vikueb.dlrglernen.ui.decks.DeckMessage
+import de.vikueb.dlrglernen.ui.decks.DeckMessages
+import de.vikueb.dlrglernen.ui.importing.SaveState
+import de.vikueb.dlrglernen.ui.importing.SourceDocument
+import de.vikueb.dlrglernen.ui.importing.SourceReadResult
+import de.vikueb.dlrglernen.ui.importing.SourceReader
+import de.vikueb.dlrglernen.util.suspendRunCatching
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import timber.log.Timber
+import java.time.Clock
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import javax.inject.Inject
+
+/** What the generation screen can ask its view model to do. */
+interface GenerateActions {
+    /** Reads another document instead; only before a run. */
+    fun load(uri: String)
+
+    fun setTitle(title: String)
+
+    fun setCategory(category: DeckCategory)
+
+    fun setTarget(target: GenerateTarget)
+
+    fun setModel(model: AiModelChoice)
+
+    /** Sends the document: the only step that leaves the device. */
+    fun start()
+
+    /** Continues a paused run at its chunk. */
+    fun retry()
+
+    /** Stops the run (if any) and reviews the cards made so far, or closes if there are none. */
+    fun reviewSoFar()
+
+    /** Stops and closes without saving. */
+    fun discard()
+
+    fun toggle(id: CardId)
+
+    fun selectAll(selected: Boolean)
+
+    /** Replaces question and answer (QA) or explanation (MC) of a card; invalid texts are ignored. */
+    fun edit(
+        id: CardId,
+        question: String,
+        answer: String,
+    )
+
+    /** Saves a new deck, or asks to confirm adding to an existing one; after a failure it tries again. */
+    fun save()
+
+    fun confirmAdd()
+
+    fun cancelAdd()
+}
+
+/** Describes a deck created from a document, in the user's language. */
+fun interface DeckDescriber {
+    fun describe(
+        documentName: String,
+        date: LocalDate,
+    ): String
+}
+
+class ResourceDeckDescriber
+    @Inject
+    constructor(
+        @param:ApplicationContext private val context: Context,
+    ) : DeckDescriber {
+        override fun describe(
+            documentName: String,
+            date: LocalDate,
+        ): String = context.getString(R.string.generate_description, documentName, date.format(DateTimeFormatter.ofPattern("d.M.yyyy")))
+    }
+
+/**
+ * Creates cards from a document (5.2/5.3): read and estimate locally, generate after "Karten erstellen", review and
+ * save only after confirmation. The run lives in the view model (rotation, short app switches) and its cards only in
+ * memory; a PDF's private copy is deleted when the view model is cleared.
+ */
+@HiltViewModel(assistedFactory = GenerateViewModel.Factory::class)
+class GenerateViewModel
+    @AssistedInject
+    constructor(
+        @Assisted uri: String,
+        private val reader: SourceReader,
+        private val generator: DeckGenerator,
+        private val decks: DeckRepository,
+        private val aiSettings: AiSettings,
+        private val secretStore: SecretStore,
+        private val messages: DeckMessages,
+        private val describer: DeckDescriber,
+        private val clock: Clock,
+    ) : ViewModel(),
+        GenerateActions {
+        @AssistedFactory
+        interface Factory {
+            fun create(uri: String): GenerateViewModel
+        }
+
+        private val mutableState = MutableStateFlow<GenerateUiState>(GenerateUiState.Reading)
+        val state: StateFlow<GenerateUiState> = mutableState.asStateFlow()
+
+        private var document: SourceDocument? = null
+        private var run: Job? = null
+        private var setup: GenerateUiState.Setup? = null
+        private var deckId: DeckId? = null
+        private val cards = mutableListOf<Card>()
+        private var rejected = 0
+        private var duplicates = 0
+        private val skipped = mutableListOf<IntRange>()
+        private var limitReached = false
+
+        init {
+            load(uri)
+        }
+
+        override fun load(uri: String) {
+            val current = state.value
+            if (current !is GenerateUiState.Setup && current !is GenerateUiState.Unusable && current != GenerateUiState.Reading) return
+            mutableState.value = GenerateUiState.Reading
+            viewModelScope.launch { mutableState.value = read(uri) }
+        }
+
+        private suspend fun read(uri: String): GenerateUiState {
+            val result = reader.read(uri)
+            val doc = (result as? SourceReadResult.Read)?.document ?: return GenerateUiState.Unusable(problem(result))
+            document = doc
+            val size =
+                when (doc) {
+                    is SourceDocument.Pdf -> {
+                        SourceSize.Pdf(doc.pageCount)
+                    }
+
+                    is SourceDocument.Text -> {
+                        if (chunkText(doc.text) == null) return GenerateUiState.Unusable(SourceProblem.TOO_LONG)
+                        SourceSize.Text(doc.text.length)
+                    }
+                }
+            val model = suspendRunCatching { aiSettings.model.first() }.getOrDefault(AiModelChoice.DEFAULT)
+            val hasKey = suspendRunCatching { secretStore.hasApiKey.first() }.getOrDefault(false)
+            val choices =
+                suspendRunCatching { decks.observeSummaries().first() }
+                    .getOrDefault(emptyList())
+                    .map { DeckChoice(it.id, it.title, it.origin) }
+            val estimate = estimateGeneration(size)
+            return GenerateUiState
+                .Setup(
+                    document = DocumentInfo(doc.name, (doc as? SourceDocument.Pdf)?.pageCount, (doc as? SourceDocument.Text)?.text?.length),
+                    title =
+                        doc.name
+                            .substringBeforeLast('.')
+                            .ifBlank { doc.name }
+                            .take(TextField.TITLE.maxLength),
+                    category = DeckCategory.SONSTIGES,
+                    target = GenerateTarget.NewDeck,
+                    model = model,
+                    cost = ModelPricing.euroRange(estimate, model),
+                    chunks = estimate.chunks,
+                    hasKey = hasKey,
+                    decks = choices,
+                ).also { setup = it }
+        }
+
+        private fun problem(result: SourceReadResult): SourceProblem =
+            when (result) {
+                SourceReadResult.TooLarge -> SourceProblem.TOO_LARGE
+                SourceReadResult.TooManyPages -> SourceProblem.TOO_MANY_PAGES
+                SourceReadResult.Encrypted -> SourceProblem.ENCRYPTED
+                SourceReadResult.NotSupported -> SourceProblem.NOT_SUPPORTED
+                SourceReadResult.Unreadable, is SourceReadResult.Read -> SourceProblem.UNREADABLE
+            }
+
+        private fun updateSetup(change: (GenerateUiState.Setup) -> GenerateUiState.Setup) =
+            mutableState.update { state -> (state as? GenerateUiState.Setup)?.let(change)?.also { setup = it } ?: state }
+
+        override fun setTitle(title: String) = updateSetup { it.copy(title = title) }
+
+        override fun setCategory(category: DeckCategory) = updateSetup { it.copy(category = category) }
+
+        override fun setTarget(target: GenerateTarget) = updateSetup { it.copy(target = target) }
+
+        override fun setModel(model: AiModelChoice) =
+            updateSetup {
+                val size = it.document.pages?.let(SourceSize::Pdf) ?: SourceSize.Text(it.document.chars ?: 0)
+                it.copy(model = model, cost = ModelPricing.euroRange(estimateGeneration(size), model))
+            }
+
+        override fun start() {
+            val current = state.value as? GenerateUiState.Setup ?: return
+            if (!current.canStart) return
+            viewModelScope.launch {
+                val target = current.target
+                deckId =
+                    when (target) {
+                        is GenerateTarget.Existing -> target.deck.id
+                        GenerateTarget.NewDeck -> newDeckId(current.title.trim(), current.decks.map { it.id }.toSet())
+                    }
+                generate(firstChunk = 0)
+            }
+        }
+
+        override fun retry() {
+            val paused = state.value as? GenerateUiState.Paused ?: return
+            generate(paused.chunk)
+        }
+
+        private fun generate(firstChunk: Int) {
+            val doc = document ?: return
+            val settings = setup ?: return
+            val id = deckId ?: return
+            val source =
+                when (doc) {
+                    is SourceDocument.Pdf -> GenerationSource.Pdf(doc.file, doc.pageCount)
+                    is SourceDocument.Text -> GenerationSource.Text(doc.text)
+                }
+            val request = GenerationRequest(source, id, settings.model, cards.toList(), firstChunk)
+            mutableState.value = GenerateUiState.Running(firstChunk + 1, settings.chunks, cards.size, null)
+            run =
+                viewModelScope.launch {
+                    generator.generate(request).collect(::onEvent)
+                }
+        }
+
+        private fun onEvent(event: GenerationEvent) {
+            when (event) {
+                GenerationEvent.Uploading -> {
+                    mutableState.value = GenerateUiState.Uploading
+                }
+
+                is GenerationEvent.ChunkStarted -> {
+                    mutableState.value = GenerateUiState.Running(event.index + 1, event.count, cards.size, event.pages)
+                }
+
+                is GenerationEvent.ChunkDone -> {
+                    cards += event.cards
+                    rejected += event.rejected
+                    duplicates += event.duplicates
+                    mutableState.update { if (it is GenerateUiState.Running) it.copy(cards = cards.size) else it }
+                }
+
+                is GenerationEvent.ChunkSkipped -> {
+                    event.pages?.let(skipped::add)
+                }
+
+                is GenerationEvent.ChunkFailed -> {
+                    mutableState.value = failure(event.error, event.index)
+                }
+
+                is GenerationEvent.Failed -> {
+                    mutableState.value = failure(event.error, chunk = 0)
+                }
+
+                is GenerationEvent.Finished -> {
+                    limitReached = event.limitReached
+                    mutableState.value = review()
+                }
+            }
+        }
+
+        private fun failure(
+            error: AiError,
+            chunk: Int,
+        ): GenerateUiState =
+            if (error.retryable || error == AiError.EmptyAnswer) {
+                GenerateUiState.Paused(error, chunk, cards.size)
+            } else {
+                GenerateUiState.Failed(error, cards.size)
+            }
+
+        private fun review() =
+            GenerateUiState.Review(cards.toList(), cards.map { it.id }.toSet(), rejected, duplicates, skipped.toList(), limitReached)
+
+        override fun reviewSoFar() {
+            run?.cancel()
+            mutableState.value = if (cards.isEmpty()) GenerateUiState.Done else review()
+        }
+
+        override fun discard() {
+            run?.cancel()
+            mutableState.value = GenerateUiState.Done
+        }
+
+        private fun updateReview(change: (GenerateUiState.Review) -> GenerateUiState.Review) =
+            mutableState.update { state ->
+                (state as? GenerateUiState.Review)?.takeIf { it.save != SaveState.SAVING }?.let(change) ?: state
+            }
+
+        override fun toggle(id: CardId) = updateReview { it.copy(selected = if (id in it.selected) it.selected - id else it.selected + id) }
+
+        override fun selectAll(selected: Boolean) =
+            updateReview {
+                it.copy(selected = if (selected) it.cards.map(Card::id).toSet() else emptySet())
+            }
+
+        override fun edit(
+            id: CardId,
+            question: String,
+            answer: String,
+        ) = updateReview { review ->
+            review.copy(cards = review.cards.map { if (it.id == id) edited(it, question.trim(), answer.trim()) ?: it else it })
+        }
+
+        private fun edited(
+            card: Card,
+            question: String,
+            answer: String,
+        ): Card? {
+            if (TextField.QUESTION.violation(question) != null) return null
+            val content =
+                when (val content = card.content) {
+                    is QuestionAnswer -> {
+                        if (TextField.ANSWER.violation(answer) != null) return null
+                        QuestionAnswer(question, answer)
+                    }
+
+                    is MultipleChoice -> {
+                        if (answer.isNotEmpty() && TextField.EXPLANATION.violation(answer) != null) return null
+                        content.copy(question = question, explanation = answer.ifEmpty { null })
+                    }
+                }
+            return card.copy(content = content)
+        }
+
+        override fun save() {
+            val review = state.value as? GenerateUiState.Review ?: return
+            if (review.save == SaveState.SAVING || review.selected.isEmpty()) return
+            val settings = setup ?: return
+            when (val target = settings.target) {
+                GenerateTarget.NewDeck -> saveNewDeck(review, settings)
+                is GenerateTarget.Existing -> confirmExisting(review, target.deck.id)
+            }
+        }
+
+        private fun saveNewDeck(
+            review: GenerateUiState.Review,
+            settings: GenerateUiState.Setup,
+        ) = saving {
+            val id = checkNotNull(deckId)
+            val title = settings.title.trim()
+            val description = describer.describe(settings.document.name, LocalDate.now(clock))
+            decks.create(Deck(id, title, description, 1, Deck.Origin.USER, review.selectedCards, settings.category))
+            DeckMessage.Generated(review.selectedCards.size)
+        }
+
+        private fun confirmExisting(
+            review: GenerateUiState.Review,
+            id: DeckId,
+        ) {
+            mutableState.value = review.copy(save = SaveState.SAVING)
+            viewModelScope.launch {
+                val stored = suspendRunCatching { decks.deck(id) }.getOrNull()
+                mutableState.value =
+                    if (stored == null) {
+                        review.copy(save = SaveState.FAILED)
+                    } else {
+                        val summary = extend(stored, review.selectedCards).summary
+                        review.copy(confirmation = AddConfirmation(stored.title, summary.added, review.selected.size - summary.added))
+                    }
+            }
+        }
+
+        override fun cancelAdd() = updateReview { it.copy(confirmation = null) }
+
+        override fun confirmAdd() {
+            val review = state.value as? GenerateUiState.Review ?: return
+            if (review.confirmation == null) return
+            val target = (setup?.target as? GenerateTarget.Existing)?.deck ?: return
+            val selected = review.selectedCards
+            saving {
+                // Recomputed in the transaction: the deck may have changed since the confirmation was shown.
+                checkNotNull(decks.update(target.id) { stored -> extend(stored, selected) }) { "deck not found" }
+                DeckMessage.Generated(selected.size)
+            }
+        }
+
+        private fun extend(
+            stored: Deck,
+            selected: List<Card>,
+        ) = mergeDeck(
+            stored,
+            ImportedDeck(stored.id, stored.title, stored.description, stored.version, selected, stored.category),
+            ImportStrategy.EXTEND,
+        )
+
+        private fun saving(write: suspend () -> DeckMessage) {
+            updateReview { it.copy(save = SaveState.SAVING, confirmation = null) }
+            viewModelScope.launch {
+                suspendRunCatching { write() }.fold(
+                    onSuccess = {
+                        messages.post(it)
+                        mutableState.value = GenerateUiState.Done
+                    },
+                    onFailure = {
+                        Timber.e(it, "Cannot save the generated cards")
+                        mutableState.update { state -> (state as? GenerateUiState.Review)?.copy(save = SaveState.FAILED) ?: state }
+                    },
+                )
+            }
+        }
+
+        override fun onCleared() {
+            (document as? SourceDocument.Pdf)?.file?.delete()
+        }
+    }

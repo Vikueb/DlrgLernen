@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -63,6 +64,7 @@ fun DecksScreen(
     onRetry: () -> Unit,
     onOpenApiKey: () -> Unit,
     onImportFile: () -> Unit,
+    onGenerateFile: () -> Unit,
     onExport: (DeckId) -> Unit,
     message: DeckMessage?,
     onMessageShown: (DeckMessage) -> Unit,
@@ -110,6 +112,10 @@ fun DecksScreen(
             onImportFile = {
                 adding = false
                 onImportFile()
+            },
+            onGenerateFile = {
+                adding = false
+                onGenerateFile()
             },
             onDismiss = { adding = false },
         )
@@ -174,6 +180,7 @@ private fun MessageSnackbar(
             is DeckMessage.Imported -> stringResource(R.string.import_done, message.title)
             is DeckMessage.Updated -> stringResource(R.string.import_updated, message.title)
             is DeckMessage.Deleted -> stringResource(R.string.deck_deleted)
+            is DeckMessage.Generated -> pluralStringResource(R.plurals.review_saved, message.count, message.count)
             is DeckMessage.ChangeFailed -> stringResource(R.string.deck_change_failed)
             is DeckMessage.DeleteFailed -> stringResource(R.string.deck_delete_failed)
             is DeckMessage.Exported -> stringResource(R.string.deck_exported)
@@ -186,19 +193,25 @@ private fun MessageSnackbar(
     }
 }
 
-/** The ways to add a deck; creating one from a document follows with the AI generation (5.2). */
+/** The ways to add a deck: import a deck file, or create one from a document with the AI. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddDeckSheet(
     onImportFile: () -> Unit,
+    onGenerateFile: () -> Unit,
     onDismiss: () -> Unit,
 ) = ModalBottomSheet(onDismissRequest = onDismiss) {
     ListItem(
         onClick = onImportFile,
         supportingContent = { Text(stringResource(R.string.add_import_body)) },
         leadingContent = { Icon(painterResource(R.drawable.ic_upload_file), contentDescription = null) },
-        modifier = Modifier.padding(bottom = Spacing.l),
     ) { Text(stringResource(R.string.add_import_title)) }
+    ListItem(
+        onClick = onGenerateFile,
+        supportingContent = { Text(stringResource(R.string.add_generate_body)) },
+        leadingContent = { Icon(painterResource(R.drawable.ic_auto_awesome), contentDescription = null) },
+        modifier = Modifier.padding(bottom = Spacing.l),
+    ) { Text(stringResource(R.string.add_generate_title)) }
 }
 
 @Composable

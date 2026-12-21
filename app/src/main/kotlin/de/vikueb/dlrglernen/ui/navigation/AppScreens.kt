@@ -17,9 +17,13 @@ import de.vikueb.dlrglernen.ui.chat.CardChatViewModel
 import de.vikueb.dlrglernen.ui.decks.DecksScreen
 import de.vikueb.dlrglernen.ui.decks.DecksViewModel
 import de.vikueb.dlrglernen.ui.decks.rememberDeckExportPicker
+import de.vikueb.dlrglernen.ui.generate.GenerateNavigation
+import de.vikueb.dlrglernen.ui.generate.GenerateScreen
+import de.vikueb.dlrglernen.ui.generate.GenerateViewModel
 import de.vikueb.dlrglernen.ui.importing.ImportScreen
 import de.vikueb.dlrglernen.ui.importing.ImportViewModel
 import de.vikueb.dlrglernen.ui.importing.rememberDeckFilePicker
+import de.vikueb.dlrglernen.ui.importing.rememberSourcePicker
 import de.vikueb.dlrglernen.ui.settings.ApiKeyScreen
 import de.vikueb.dlrglernen.ui.settings.ApiKeyViewModel
 import de.vikueb.dlrglernen.ui.settings.SettingsScreen
@@ -37,6 +41,16 @@ interface AppScreens {
         onBrowse: (DeckId) -> Unit,
         onOpenApiKey: () -> Unit,
         onImport: (String) -> Unit,
+        onGenerate: (String) -> Unit,
+    )
+
+    @Composable
+    fun Generate(
+        uri: String,
+        onBack: () -> Unit,
+        onDone: () -> Unit,
+        onOpenApiKey: () -> Unit,
+        onOpenModelChoice: () -> Unit,
     )
 
     @Composable
@@ -95,6 +109,7 @@ object HiltAppScreens : AppScreens {
         onBrowse: (DeckId) -> Unit,
         onOpenApiKey: () -> Unit,
         onImport: (String) -> Unit,
+        onGenerate: (String) -> Unit,
     ) {
         val viewModel: DecksViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
@@ -111,10 +126,29 @@ object HiltAppScreens : AppScreens {
             onRetry = viewModel::refresh,
             onOpenApiKey,
             onImportFile = rememberDeckFilePicker(onImport),
+            onGenerateFile = rememberSourcePicker(onGenerate),
             onExport = rememberDeckExportPicker(viewModel::export),
             message = message,
             onMessageShown = viewModel::messageShown,
             management = viewModel,
+        )
+    }
+
+    @Composable
+    override fun Generate(
+        uri: String,
+        onBack: () -> Unit,
+        onDone: () -> Unit,
+        onOpenApiKey: () -> Unit,
+        onOpenModelChoice: () -> Unit,
+    ) {
+        val viewModel = hiltViewModel<GenerateViewModel, GenerateViewModel.Factory> { it.create(uri) }
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        val chooseOther = rememberSourcePicker(viewModel::load)
+        GenerateScreen(
+            state,
+            viewModel,
+            GenerateNavigation(onBack, onDone, onOpenApiKey, onOpenModelChoice, chooseOther),
         )
     }
 
