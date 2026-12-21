@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,15 +29,19 @@ import de.vikueb.dlrglernen.ui.theme.Spacing
 /**
  * Opens a validated [SourceLink] in the browser. Only the host is shown, as plain text, so the reader sees where the
  * link leads; the URL itself was checked by the domain (https, host, no user info) and is never rendered.
+ * [aiSuggested] links come from an AI answer, not from a curated deck: they are labelled as unchecked, with a warning
+ * icon and muted colour, so they do not look like a source.
  */
 @Composable
 fun SourceLinkButton(
     link: SourceLink,
     modifier: Modifier = Modifier,
+    aiSuggested: Boolean = false,
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
-    val description = stringResource(R.string.source_link_description, link.host)
+    val description =
+        stringResource(if (aiSuggested) R.string.source_link_ai_description else R.string.source_link_description, link.host)
     val noBrowser = stringResource(R.string.source_link_no_browser)
     TextButton(
         onClick = {
@@ -53,12 +58,19 @@ fun SourceLinkButton(
             if (!opened) Toast.makeText(context, noBrowser, Toast.LENGTH_LONG).show()
         },
         // Text colour of the surrounding banner (primary would clash with its container); icon aligned with the text.
-        colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+        colors =
+            ButtonDefaults.textButtonColors(
+                contentColor = if (aiSuggested) MaterialTheme.colorScheme.onSurfaceVariant else LocalContentColor.current,
+            ),
         contentPadding = PaddingValues(end = Spacing.m),
         modifier = modifier.heightIn(min = 48.dp).semantics { contentDescription = description },
     ) {
-        Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Icon(
+            painterResource(if (aiSuggested) R.drawable.ic_warning else R.drawable.ic_open_in_new),
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.IconSize),
+        )
         Spacer(Modifier.width(Spacing.s))
-        Text(stringResource(R.string.source_link, link.host))
+        Text(stringResource(if (aiSuggested) R.string.source_link_ai else R.string.source_link, link.host))
     }
 }

@@ -203,8 +203,10 @@ class CardChatScreenTest {
         val bold = annotated.spanStyles.single { it.item.fontWeight == FontWeight.Bold }
         assertThat(annotated.text.substring(bold.start, bold.end)).isEqualTo("wichtig")
         assertThat(annotated.getLinkAnnotations(0, annotated.length)).isEmpty()
-        compose.onNodeWithText("Quelle öffnen · dlrg.de", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("Quelle öffnen · a.de", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Von der KI vorgeschlagen – ungeprüft · dlrg.de", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Ungeprüfter Link der KI: dlrg.de im Browser öffnen", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("a.de", substring = true, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Quelle öffnen", substring = true, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
