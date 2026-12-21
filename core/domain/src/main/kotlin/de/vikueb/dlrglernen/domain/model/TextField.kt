@@ -3,7 +3,8 @@ package de.vikueb.dlrglernen.domain.model
 /**
  * Rules for every user-visible text, shared by the domain model, the deck file reader and (later) the UI.
  * Lengths count UTF-16 code units (Kotlin `String.length`). Line breaks and tabs are allowed; other control
- * characters (Unicode category Cc) and bidi embedding/override/isolate characters are not.
+ * characters (Unicode category Cc), bidi marks and embedding/override/isolate characters, and the Unicode line and
+ * paragraph separators are not.
  */
 enum class TextField(
     val maxLength: Int,
@@ -40,7 +41,15 @@ enum class TextField(
     }
 
     private fun isForbidden(char: Char) =
-        (char.isISOControl() && char != '\n' && char != '\t') || char in '‪'..'‮' || char in '⁦'..'⁩'
+        (char.isISOControl() && char != '\n' && char != '\t') ||
+            char in '\u202A'..'\u202E' ||
+            char in '\u2066'..'\u2069' ||
+            char in FORBIDDEN_FORMAT_CHARACTERS
+
+    private companion object {
+        /** LRM, RLM, ALM (bidi marks), line and paragraph separator. */
+        const val FORBIDDEN_FORMAT_CHARACTERS = "\u200E\u200F\u061C\u2028\u2029"
+    }
 }
 
 /** Count limits per card. */
