@@ -194,9 +194,9 @@ Scrollende Column (max. 600 dp):
    `TextField.TITLE`-Prüfung) und Bereich-Dropdown (Default `sonstiges`) · „Zu einem vorhandenen Deck hinzufügen“ mit
    Deck-Dropdown (alle Decks, Titel + „mitgeliefert“/„eigenes“). Vorhandenes Ziel = immer **Erweitern** (§3.7).
 3. **Modell**: drei Radio-Zeilen wie Phase 4 §1.4, vorbelegt mit der Einstellung; gilt nur für diesen Lauf.
-4. **Kostenschätzung** (`Banner(secondaryContainer, ic_info)`): „Geschätzt {min}–{max} US-$ über dein
+4. **Kostenschätzung** (`Banner(secondaryContainer, ic_info)`): „Geschätzt ca. {min}–{max} € über dein
    Anthropic-Konto · ca. {n} Abschnitte, einige Minuten“. Darunter `bodySmall`: „Grobe Schätzung, Preise Stand
-   {Monat Jahr}. Abgerechnet wird, was Anthropic tatsächlich zählt.“
+   {Monat Jahr}. Anthropic rechnet in US-Dollar ab; die tatsächlichen Kosten können abweichen.“
 5. **Datenschutz** (`IconNote(ic_info)`): §7 `generate_privacy`.
 6. `Button` „Karten erstellen“ (disabled bei ungültigem Titel); ohne Schlüssel statt 4–6 der `NoKey`-Banner.
 
@@ -206,13 +206,18 @@ Scrollende Column (max. 600 dp):
   `E × 1,25` (Cache-Schreiben) + `(Abschnitte − 1) × E × 0,1` (Cache-Lesen).
 - Text: Seitenäquivalente `S = Zeichen / 3 000`; `E = Zeichen / 3` einmal (jeder Abschnitt nur mit seinem Text),
   `A = S × 1 200`.
-- Preis aus `ModelPricing` in `:core:ai` (pro Modell Input/Output/Cache-Read je MTok, inkl. Haiku-Stufe über 100 k
-  Prompt-Token, mit Datum). Anzeige: `0,5×` bis `1,5×`, auf 0,10 $ aufgerundet. Beispiel San A mit Sonnet ≈ 2 $ →
-  „1,00–3,00 US-$“. Bewusste Abweichung von Phase 4 (dort keine Preise): hier geht es um Dollar statt Cent.
+- Preis aus `ModelPricing` in `:core:ai` (pro Modell Input/Output/Cache-Read je MTok **in USD**, inkl. Haiku-Stufe
+  über 100 k Prompt-Token, mit Datum) und einem **festen, dokumentierten Umrechnungskurs** `USD_TO_EUR` (Konstante
+  in `ModelPricing` mit Stand-Datum; wird mit den Preisen gepflegt, kein Live-Kurs, kein Netzaufruf). Anzeige in
+  **Euro-Spannen**: `0,5×` bis `1,5×` des umgerechneten Werts, auf 0,10 € aufgerundet, als „ca. X–Y €“; der Hinweis
+  darunter sagt, dass in USD abgerechnet wird und die Kosten abweichen können. Beispiel San A mit Sonnet ≈ 2 $ ≈
+  1,85 € → „ca. 1,00–2,80 €“. Bewusste Abweichung von Phase 4 (dort keine Preise): hier geht es um Euro statt Cent.
+  *(Nutzerentscheidung: Euro-Spannen statt US-$.)*
 
 ### 3.3 Übertragung und Abschnitte (Chunking)
 
-- **PDF**: einmaliger Upload über die **Files API** (GA, kein Beta-Header; Upload streamt von der Datei – kein
+- **PDF** *(Nutzerentscheidung: Files API mit automatischem Löschen, wie hier beschrieben)*: einmaliger Upload über
+  die **Files API** (GA, kein Beta-Header; Upload streamt von der Datei – kein
   Base64 im Speicher, kein Mehrfach-Upload pro Abschnitt). Jede Abschnittsanfrage enthält den `document`-Block per
   `file_id` mit `cache_control` (identischer Prefix: System + Dokument; Abschnittsanweisung danach) und die
   Anweisung „nur PDF-Seiten {von}–{bis}“. **20 Seiten je Abschnitt** (`pdfChunks`: 82 Seiten → 5 Abschnitte).
@@ -300,7 +305,8 @@ Scrollende Column (max. 600 dp):
 
 - [ ] `pdfChunks(82)` → 5 Bereiche, letzter 81–82; `chunkText` trennt vor `# `, nie in Surrogatpaar, 31 Abschnitte
       → Fehler; 151 Seiten / 33 MiB / verschlüsselte PDF → Setup zeigt den jeweiligen Fehler, kein API-Aufruf.
-- [ ] `estimateGeneration(82 Seiten, BALANCED)` liegt bei den Preisen aus `ModelPricing` in [1,00; 3,00] US-$;
+- [ ] `estimateGeneration(82 Seiten, BALANCED)` liegt bei den USD-Preisen aus `ModelPricing` in [1,00; 3,00] US-$;
+      die Anzeige rechnet mit `USD_TO_EUR` um und zeigt „ca. X–Y €“ samt USD-Hinweis;
       der Setup-Screen ruft vor „Karten erstellen“ keine API auf (Fake-Generator zählt Aufrufe = 0).
 - [ ] Ohne Schlüssel: `NoKey`-Banner, kein „Karten erstellen“.
 - [ ] `readGeneratedCards`: Karte mit `id`/`provenance`/`links` im JSON → diese Felder abgelehnt bzw. nie übernommen;
@@ -411,8 +417,8 @@ category_label = Bereich | category_schwimmen = Schwimmen | category_rettungssch
 category_sanitaetswesen = Sanitätswesen | category_einsatz = Einsatz | category_verwaltung = Verwaltung | category_sonstiges = Sonstiges
 generate_title = Aus Dokument erstellen | generate_doc_pdf = PDF · %1$d Seiten | generate_doc_text = Text · %1$s Zeichen
 generate_target_new = Neues Deck | generate_target_existing = Zu einem vorhandenen Deck hinzufügen | generate_deck_title = Titel | deck_bundled_label = mitgeliefert | deck_user_label = eigenes
-generate_cost = Geschätzt %1$s–%2$s US-$ über dein Anthropic-Konto · ca. %3$d Abschnitte, einige Minuten
-generate_cost_note = Grobe Schätzung, Preise Stand %1$s. Abgerechnet wird, was Anthropic tatsächlich zählt.
+generate_cost = Geschätzt ca. %1$s–%2$s € über dein Anthropic-Konto · ca. %3$d Abschnitte, einige Minuten
+generate_cost_note = Grobe Schätzung, Preise Stand %1$s. Anthropic rechnet in US-Dollar ab; die tatsächlichen Kosten können abweichen.
 generate_privacy = Das Dokument wird zur Erstellung an Anthropic gesendet; hochgeladene PDFs werden danach wieder gelöscht. Lade nur Material hoch, das du weitergeben darfst, und keine personenbezogenen Daten.
 generate_start = Karten erstellen | generate_too_many_pages = Die PDF hat mehr als 150 Seiten. Teile sie bitte auf.
 generate_too_large = Die Datei ist zu groß (PDF höchstens 32 MB, Text höchstens 1 MB).
