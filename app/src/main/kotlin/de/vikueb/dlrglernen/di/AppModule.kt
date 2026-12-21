@@ -1,8 +1,10 @@
 package de.vikueb.dlrglernen.di
 
+import android.content.Context
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import de.vikueb.dlrglernen.domain.format.DeckFormat
 import de.vikueb.dlrglernen.domain.fsrs.FsrsScheduler
@@ -14,7 +16,9 @@ import de.vikueb.dlrglernen.time.Ticker
 import de.vikueb.dlrglernen.ui.decks.ContentDeckExporter
 import de.vikueb.dlrglernen.ui.decks.DeckExporter
 import de.vikueb.dlrglernen.ui.importing.ContentDocumentReader
+import de.vikueb.dlrglernen.ui.importing.ContentSourceReader
 import de.vikueb.dlrglernen.ui.importing.DocumentReader
+import de.vikueb.dlrglernen.ui.importing.SourceReader
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import java.time.Clock
@@ -49,6 +53,12 @@ object AppModule {
 
     @Provides
     fun deckExporter(exporter: ContentDeckExporter): DeckExporter = exporter
+
+    @Provides
+    fun sourceReader(
+        @ApplicationContext context: Context,
+        @IoDispatcher io: CoroutineDispatcher,
+    ): SourceReader = ContentSourceReader(context, io)
 
     @Provides
     fun documentReader(reader: ContentDocumentReader): DocumentReader = reader

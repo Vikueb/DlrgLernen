@@ -109,7 +109,10 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
         Vorab-Scan gegen Speicher-DoS (Tiefe ≤ 16, Werte ≤ Kartenlimit × 200), `ValidationCode` + `describeLocation`
         (max. 20 Fehler, technische Details), Vorschau mit Bereich, Kollisionen (reservierte IDs inkl. aller Asset-IDs,
         Groß-/Kleinschreibung egal, mitgeliefert → Kopie; Bundled-Sync fehlgeschlagen → Import später), Review umgesetzt.
-  - [ ] 5.1b PDF/TXT für 5.2 (Seitenzahl, verschlüsselt), Eintrag „Aus Dokument erstellen“ im Sheet
+  - [~] 5.1b PDF/TXT für 5.2: `ContentSourceReader` erkennt am Inhalt (`%PDF-` sonst striktes UTF-8), PDF ≤ 32 MiB
+        als private Kopie in `cacheDir/import/` (neuer Lesevorgang löscht alte Kopien), ≤ 150 Seiten per `PdfRenderer`
+        (verschlüsselt/beschädigt erkannt), Text ≤ 1 MiB, Anzeigename bereinigt ≤ 80 Zeichen. Offen: Eintrag
+        „Aus Dokument erstellen“ im Sheet (kommt mit 5.3).
 - [ ] 5.2 Kartengenerierung via AI (Structured Output, Schema-Validierung, Chunking großer Dokumente,
       Fortschritt + Abbrechen), inkl. Aktualitätsprüfung → `ContentFlag`
 - [ ] 5.3 Vorschau der generierten Karten (bearbeiten/verwerfen vor Speichern)
