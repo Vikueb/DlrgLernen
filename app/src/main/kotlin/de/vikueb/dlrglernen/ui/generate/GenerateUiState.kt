@@ -70,11 +70,15 @@ sealed interface GenerateUiState {
         val pages: IntRange?,
     ) : GenerateUiState
 
-    /** A retryable error; retrying continues at [chunk] (0-based) with the cards made so far. */
+    /**
+     * A retryable error; retrying continues at [chunk] (0-based) with the cards made so far. With [reupload] the
+     * document is uploaded (and cached) again, which costs once more.
+     */
     data class Paused(
         val error: AiError,
         val chunk: Int,
         val cards: Int,
+        val reupload: Boolean = false,
     ) : GenerateUiState
 
     data class Failed(
@@ -91,6 +95,10 @@ sealed interface GenerateUiState {
         val limitReached: Boolean,
         val confirmation: AddConfirmation? = null,
         val save: SaveState = SaveState.IDLE,
+        /** Text sections the AI declined (no page range to show). */
+        val skippedSections: Int = 0,
+        /** 1-based sections of which only a part produced cards (an answer was cut off). */
+        val incomplete: List<Int> = emptyList(),
     ) : GenerateUiState {
         val selectedCards: List<Card> get() = cards.filter { it.id in selected }
     }

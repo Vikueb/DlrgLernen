@@ -6,6 +6,7 @@ import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.generation.DeckGenerator
 import de.vikueb.dlrglernen.domain.generation.GenerationEvent
 import de.vikueb.dlrglernen.domain.generation.GenerationRequest
+import de.vikueb.dlrglernen.domain.generation.MAX_GENERATED_CARDS
 import de.vikueb.dlrglernen.domain.generation.chunkText
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
@@ -27,6 +28,7 @@ import de.vikueb.dlrglernen.ui.importing.SaveState
 import de.vikueb.dlrglernen.ui.importing.SourceDocument
 import de.vikueb.dlrglernen.ui.importing.SourceReadResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.consumeAsFlow
@@ -162,7 +164,9 @@ class GenerateViewModelTest {
             GenerationEvent.ChunkDone(0, listOf(qa("A?")), 0, 0),
             GenerationEvent.ChunkFailed(1, AiError.RateLimited(Duration.ofSeconds(30))),
         )
-        assertThat(viewModel.state.value).isEqualTo(GenerateUiState.Paused(AiError.RateLimited(Duration.ofSeconds(30)), 1, 1))
+        assertThat(
+            viewModel.state.value,
+        ).isEqualTo(GenerateUiState.Paused(AiError.RateLimited(Duration.ofSeconds(30)), 1, 1, reupload = true))
 
         viewModel.retry()
 
@@ -170,6 +174,81 @@ class GenerateViewModelTest {
         assertThat(retry.firstChunk).isEqualTo(1)
         assertThat(retry.known.map { it.question }).containsExactly("A?")
         assertThat(retry.deckId).isEqualTo(generator.requests.first().deckId)
+    }
+
+    @Test
+    fun partlySkippedAndSkippedTextSectionsAreShownInTheReview() {
+        read = SourceReadResult.Read(SourceDocument.Text("x.md", "Text"))
+        val viewModel = viewModel()
+        viewModel.start()
+        generator.send(
+            GenerationEvent.ChunkDone(0, listOf(qa("A?")), 0, 0),
+            GenerationEvent.ChunkDone(1, listOf(qa("B?")), 0, 0, incomplete = true),
+            GenerationEvent.ChunkSkipped(2, null),
+            GenerationEvent.Finished(),
+        )
+
+        assertThat(viewModel.review.incomplete).containsExactly(2)
+        assertThat(viewModel.review.skippedSections).isEqualTo(1)
+        assertThat(viewModel.review.skipped).isEmpty()
+    }
+
+    @Test
+    fun aPausedPdfRunSaysThatRetryingUploadsAgain() {
+        val viewModel = viewModel()
+        viewModel.start()
+        generator.send(GenerationEvent.ChunkFailed(0, AiError.Overloaded))
+        assertThat((viewModel.state.value as GenerateUiState.Paused).reupload).isTrue()
+    }
+
+    @Test
+    fun aChunkIsRetriedAtMostThreeTimes() {
+        val viewModel = viewModel()
+        viewModel.start()
+        generator.send(GenerationEvent.ChunkDone(0, listOf(qa("A?")), 0, 0), GenerationEvent.ChunkFailed(1, AiError.EmptyAnswer))
+        repeat(3) {
+            assertThat(viewModel.state.value).isInstanceOf(GenerateUiState.Paused::class.java)
+            viewModel.retry()
+            generator.send(GenerationEvent.ChunkFailed(1, AiError.EmptyAnswer))
+        }
+        assertThat(viewModel.state.value).isEqualTo(GenerateUiState.Failed(AiError.EmptyAnswer, 1))
+        assertThat(generator.requests).hasSize(4)
+    }
+
+    @Test
+    fun aRetryAtTheCardLimitGoesToTheReviewWithoutARequest() {
+        val viewModel = viewModel()
+        viewModel.start()
+        val full = List(MAX_GENERATED_CARDS) { qa("Frage $it?") }
+        generator.send(GenerationEvent.ChunkDone(0, full, 0, 0), GenerationEvent.ChunkFailed(1, AiError.Offline))
+
+        viewModel.retry()
+
+        assertThat(generator.requests).hasSize(1)
+        assertThat(viewModel.review.limitReached).isTrue()
+    }
+
+    @Test
+    fun aNewDocumentReplacesOneStillBeingRead() {
+        val first = CompletableDeferred<SourceReadResult>()
+        var reads = 0
+        val viewModel =
+            GenerateViewModel(
+                "content://docs/1",
+                { if (reads++ == 0) first.await() else SourceReadResult.Read(SourceDocument.Text("Neu.md", "Text")) },
+                generator,
+                decks,
+                FakeAiSettings(AiModelChoice.BALANCED),
+                secrets,
+                messages,
+                { name, date -> "Aus $name am $date" },
+                MutableClock(Instant.parse("2026-12-21T10:00:00Z")),
+            )
+
+        viewModel.load("content://docs/2")
+        first.complete(SourceReadResult.Read(SourceDocument.Text("Alt.md", "Text")))
+
+        assertThat(viewModel.setup.document.name).isEqualTo("Neu.md")
     }
 
     @Test
@@ -255,6 +334,43 @@ class GenerateViewModelTest {
         assertThat(stored.origin).isEqualTo(Deck.Origin.BUNDLED)
         assertThat(stored.cards.map { it.question }).containsExactly("Alt?", "Neu?").inOrder()
         assertThat(stored.cards.last().provenance).isEqualTo(Provenance.AI)
+        assertThat(viewModel.state.value).isEqualTo(GenerateUiState.Done)
+    }
+
+    @Test
+    fun aTargetDeletedBeforeSavingBecomesANewOwnDeck() {
+        val gone = DeckChoice(DeckId("eigen"), "Mein Deck", Deck.Origin.USER)
+        val viewModel = viewModel()
+        viewModel.setTarget(GenerateTarget.Existing(gone))
+        viewModel.start()
+        generator.send(GenerationEvent.ChunkDone(0, listOf(qa("A?")), 0, 0), GenerationEvent.Finished())
+
+        viewModel.save()
+
+        val deck = decks.decks.values.single()
+        assertThat(deck.id).isNotEqualTo(gone.id)
+        assertThat(deck.id.value).startsWith("mein-deck-")
+        assertThat(deck.title).isEqualTo("Mein Deck")
+        assertThat(deck.origin).isEqualTo(Deck.Origin.USER)
+        assertThat(viewModel.state.value).isEqualTo(GenerateUiState.Done)
+    }
+
+    @Test
+    fun aTargetDeletedAfterTheConfirmationBecomesANewOwnDeck() {
+        val own = Deck(DeckId("eigen"), "Mein Deck", "", 1, Deck.Origin.USER, listOf(qa("Alt?")))
+        decks.store(own)
+        val viewModel = viewModel()
+        viewModel.setTarget(GenerateTarget.Existing(DeckChoice(own.id, own.title, own.origin)))
+        viewModel.start()
+        generator.send(GenerationEvent.ChunkDone(0, listOf(qa("A?")), 0, 0), GenerationEvent.Finished())
+        viewModel.save()
+        decks.decks.remove(own.id)
+
+        viewModel.confirmAdd()
+
+        val deck = decks.decks.values.single()
+        assertThat(deck.title).isEqualTo("Mein Deck")
+        assertThat(deck.cards.map { it.question }).containsExactly("A?")
         assertThat(viewModel.state.value).isEqualTo(GenerateUiState.Done)
     }
 
