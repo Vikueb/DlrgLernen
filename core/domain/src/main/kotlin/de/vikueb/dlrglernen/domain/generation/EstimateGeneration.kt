@@ -40,7 +40,7 @@ private const val CHARS_PER_PAGE = 3_000
 
 /**
  * A local estimate of the tokens a run will cost (docs/design/phase5-import-ui.md §3.2), without any request: a
- * PDF is part of every chunk's request, written to the prompt cache by the first and read from it by the others;
+ * PDF is part of every chunk's request, written to the 1-hour prompt cache by the first and read from it by the others;
  * text sends each chunk only once.
  */
 fun estimateGeneration(size: SourceSize): TokenEstimate =

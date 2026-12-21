@@ -337,8 +337,9 @@ internal class AnthropicDeckGenerator(
                         BetaRequestDocumentBlock
                             .builder()
                             .fileSource(fileId)
-                            // System prompt and document form the identical prefix of every chunk request.
-                            .cacheControl(BetaCacheControlEphemeral.builder().build())
+                            // System prompt and document form the identical prefix of every chunk request. One
+                            // hour: a chunk of 20 pages can take longer than the 5-minute cache would live.
+                            .cacheControl(BetaCacheControlEphemeral.builder().ttl(BetaCacheControlEphemeral.Ttl.TTL_1H).build())
                             .build(),
                     ),
                     text(GeneratorPrompt.pdfInstruction(pages)),

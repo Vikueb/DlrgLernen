@@ -27,6 +27,18 @@ class ModelPricingTest {
     }
 
     @Test
+    fun theDocumentIsWrittenAtTheOneHourPriceAndReadAtTheCachePrice() {
+        // Docs "Pricing": 1h cache writes are twice the base input price.
+        val writes = TokenEstimate(1, 0, 1_000_000, 0, 0, 0)
+        assertThat(ModelPricing.usd(writes, AiModelChoice.BALANCED)).isWithin(1e-9).of(4.0)
+        assertThat(ModelPricing.usd(writes, AiModelChoice.THOROUGH)).isWithin(1e-9).of(8.0)
+        assertThat(ModelPricing.usd(writes, AiModelChoice.FAST)).isWithin(1e-9).of(0.2)
+        assertThat(ModelPricing.usd(writes.copy(largestPromptTokens = 200_000), AiModelChoice.FAST)).isWithin(1e-9).of(1.0)
+        val reads = TokenEstimate(1, 0, 0, 1_000_000, 0, 0)
+        assertThat(ModelPricing.usd(reads, AiModelChoice.BALANCED)).isWithin(1e-9).of(0.1)
+    }
+
+    @Test
     fun theEuroRangeSpansHalfToOneAndAHalfTimesRoundedUpToTenCents() {
         // 1 MTok output with Sonnet = 10 $ = 9,30 €.
         val estimate = TokenEstimate(1, 0, 0, 0, 1_000_000, 0)
