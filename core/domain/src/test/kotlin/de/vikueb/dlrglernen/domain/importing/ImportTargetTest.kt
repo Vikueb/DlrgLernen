@@ -42,6 +42,22 @@ class ImportTargetTest {
     }
 
     @Test
+    fun reservedIdsAreComparedIgnoringCase() {
+        val upper = file.copy(id = DeckId("SAN-A"))
+        assertThat(
+            importTarget(upper, stored = emptyList(), assetIds = listOf(sanA)),
+        ).isEqualTo(ImportTarget.Copy(DeckId("SAN-A-kopie"), "San A"))
+        val target = importTarget(upper, listOf(summary(Deck.Origin.BUNDLED)), assetIds = listOf(sanA))
+        assertThat(target).isEqualTo(ImportTarget.Copy(DeckId("SAN-A-kopie"), "San A (Kopie)"))
+        // A user deck that differs only in case is not merged into, but its id stays taken.
+        val own = summary(Deck.Origin.USER, id = "san-a")
+        assertThat(
+            importTarget(upper, listOf(own), assetIds = emptyList()),
+        ).isEqualTo(ImportTarget.Copy(DeckId("SAN-A-kopie"), "San A (Kopie)"))
+        assertThat(copyDeckId(DeckId("X"), setOf(DeckId("x-KOPIE")))).isEqualTo(DeckId("X-kopie-2"))
+    }
+
+    @Test
     fun copyDeckIdNumbersAndShortensToFitThePattern() {
         assertThat(copyDeckId(DeckId("x"), setOf(DeckId("x-kopie")))).isEqualTo(DeckId("x-kopie-2"))
         assertThat(copyDeckId(DeckId("x"), setOf(DeckId("x-kopie"), DeckId("x-kopie-2")))).isEqualTo(DeckId("x-kopie-3"))
@@ -56,6 +72,13 @@ class ImportTargetTest {
         val copy = copyTitle(title)
         assertThat(copy).hasLength(TextField.TITLE.maxLength)
         assertThat(copy).endsWith(" (Kopie)")
+    }
+
+    @Test
+    fun copyTitleNeverSplitsACharacter() {
+        val limit = TextField.TITLE.maxLength - " (Kopie)".length
+        val title = "t".repeat(limit - 1) + "🚑" + "t"
+        assertThat(copyTitle(title)).isEqualTo("t".repeat(limit - 1) + " (Kopie)")
     }
 
     private fun summary(
