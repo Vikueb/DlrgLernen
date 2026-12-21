@@ -520,6 +520,10 @@
         <item quantity="one">Geschätzt ca. %1$s–%2$s € über dein Anthropic-Konto · %3$d Abschnitt, einige Minuten</item>
         <item quantity="other">Geschätzt ca. %1$s–%2$s € über dein Anthropic-Konto · ca. %3$d Abschnitte, einige Minuten</item>
     </plurals>
+    <plurals name="generate_cost_tiny">
+        <item quantity="one">Geschätzt unter %1$s € über dein Anthropic-Konto · %2$d Abschnitt, einige Minuten</item>
+        <item quantity="other">Geschätzt unter %1$s € über dein Anthropic-Konto · ca. %2$d Abschnitte, einige Minuten</item>
+    </plurals>
     <string name="generate_cost_note">Grobe Schätzung, Preise Stand %1$s. Anthropic rechnet in US-Dollar ab; die tatsächlichen Kosten können abweichen.</string>
     <string name="generate_privacy">Das Dokument wird zur Erstellung an Anthropic gesendet; hochgeladene PDFs werden danach wieder gelöscht. Lade nur Material hoch, das du weitergeben darfst, und keine personenbezogenen Daten.</string>
     <string name="generate_no_key_body">Hinterlege deinen Anthropic-API-Schlüssel, um Karten zu erstellen.</string>

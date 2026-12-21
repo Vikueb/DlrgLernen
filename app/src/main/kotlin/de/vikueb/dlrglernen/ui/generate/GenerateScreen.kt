@@ -258,10 +258,14 @@ private fun CostBanner(
     cost: EuroRange,
     chunks: Int,
 ) = Banner(R.drawable.ic_info, MaterialTheme.colorScheme.secondaryContainer) {
-    Text(
-        pluralStringResource(R.plurals.generate_cost, chunks, euros(cost.minCents), euros(cost.maxCents), chunks),
-        style = MaterialTheme.typography.bodyMedium,
-    )
+    val text =
+        if (cost.minCents == cost.maxCents) {
+            // Both ends at the 10-cent floor: the run costs less than that.
+            pluralStringResource(R.plurals.generate_cost_tiny, chunks, euros(cost.maxCents), chunks)
+        } else {
+            pluralStringResource(R.plurals.generate_cost, chunks, euros(cost.minCents), euros(cost.maxCents), chunks)
+        }
+    Text(text, style = MaterialTheme.typography.bodyMedium)
     val asOf = ModelPricing.PRICES_AS_OF.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.GERMAN))
     Text(stringResource(R.string.generate_cost_note, asOf), style = MaterialTheme.typography.bodySmall)
 }

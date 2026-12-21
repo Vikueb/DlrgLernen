@@ -6,8 +6,10 @@ sealed interface SourceSize {
         val pages: Int,
     ) : SourceSize
 
+    /** [chunks] as [chunkText] splits the text (splits at paragraphs can make more than chars / chunk size). */
     data class Text(
         val chars: Int,
+        val chunks: Int,
     ) : SourceSize
 }
 
@@ -59,13 +61,14 @@ fun estimateGeneration(size: SourceSize): TokenEstimate =
         }
 
         is SourceSize.Text -> {
-            val chunks = (size.chars + TEXT_CHUNK_CHARS - 1) / TEXT_CHUNK_CHARS
+            val chunks = size.chunks
             TokenEstimate(
                 chunks = chunks,
                 inputTokens = size.chars / CHARS_PER_TOKEN + chunks * PROMPT_TOKENS,
                 cacheWriteTokens = 0,
                 cacheReadTokens = 0,
-                outputTokens = size.chars / CHARS_PER_PAGE * OUTPUT_TOKENS_PER_PAGE,
+                // Rounded up: even a short note yields some cards.
+                outputTokens = (size.chars + CHARS_PER_PAGE - 1L) / CHARS_PER_PAGE * OUTPUT_TOKENS_PER_PAGE,
                 largestPromptTokens = minOf(size.chars, TEXT_CHUNK_CHARS) / CHARS_PER_TOKEN.toLong() + PROMPT_TOKENS,
             )
         }

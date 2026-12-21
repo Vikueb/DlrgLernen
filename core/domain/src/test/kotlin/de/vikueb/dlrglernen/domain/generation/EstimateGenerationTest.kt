@@ -18,12 +18,23 @@ class EstimateGenerationTest {
 
     @Test
     fun textIsSentOnceChunkByChunk() {
-        val estimate = estimateGeneration(SourceSize.Text(chars = 90_000))
+        val estimate = estimateGeneration(SourceSize.Text(chars = 90_000, chunks = 3))
         assertThat(estimate.chunks).isEqualTo(3)
         assertThat(estimate.cacheWriteTokens).isEqualTo(0)
         assertThat(estimate.cacheReadTokens).isEqualTo(0)
         assertThat(estimate.inputTokens).isEqualTo(30_000L + 3 * PROMPT_TOKENS)
         assertThat(estimate.outputTokens).isEqualTo(30 * 1_200L)
         assertThat(estimate.largestPromptTokens).isEqualTo(TEXT_CHUNK_CHARS / 3L + PROMPT_TOKENS)
+    }
+
+    @Test
+    fun theChunkCountComesFromTheActualSplitAndAShortTextStillCostsOutput() {
+        val text = "Absatz.\n\n".repeat(9_000)
+        val chunks = chunkText(text)!!.size
+        val estimate = estimateGeneration(SourceSize.Text(text.length, chunks))
+        assertThat(estimate.chunks).isEqualTo(chunks)
+        assertThat(estimate.inputTokens).isEqualTo(text.length / 3L + chunks * PROMPT_TOKENS)
+
+        assertThat(estimateGeneration(SourceSize.Text(chars = 100, chunks = 1)).outputTokens).isEqualTo(1_200L)
     }
 }

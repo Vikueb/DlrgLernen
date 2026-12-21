@@ -177,8 +177,8 @@ class GenerateViewModel
                     }
 
                     is SourceDocument.Text -> {
-                        if (chunkText(doc.text) == null) return GenerateUiState.Unusable(SourceProblem.TOO_LONG)
-                        SourceSize.Text(doc.text.length)
+                        val chunks = chunkText(doc.text) ?: return GenerateUiState.Unusable(SourceProblem.TOO_LONG)
+                        SourceSize.Text(doc.text.length, chunks.size)
                     }
                 }
             val model = suspendRunCatching { aiSettings.model.first() }.getOrDefault(AiModelChoice.DEFAULT)
@@ -226,7 +226,7 @@ class GenerateViewModel
 
         override fun setModel(model: AiModelChoice) =
             updateSetup {
-                val size = it.document.pages?.let(SourceSize::Pdf) ?: SourceSize.Text(it.document.chars ?: 0)
+                val size = it.document.pages?.let(SourceSize::Pdf) ?: SourceSize.Text(it.document.chars ?: 0, it.chunks)
                 it.copy(model = model, cost = ModelPricing.euroRange(estimateGeneration(size), model))
             }
 
