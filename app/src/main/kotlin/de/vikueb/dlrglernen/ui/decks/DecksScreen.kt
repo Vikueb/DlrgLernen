@@ -292,7 +292,9 @@ private fun DeckItems(
     if (state.keyLosses.isNotEmpty()) item { KeyLossBanner(state.keyLosses, keyLoss) }
     if (state.syncPartiallyFailed) item { SyncPartialBanner() }
     sections.forEach { section ->
-        item(key = "category-${section.category.name}") { SectionHeading(section.category) }
+        // No key: the list keeps its first visible item by key, so a keyed heading at the top would scroll a
+        // category added above it (e.g. after an import) out of view.
+        item { SectionHeading(section.category) }
         items(section.decks, key = { it.id.value }) { deck ->
             DeckCard(
                 deck,

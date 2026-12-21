@@ -419,4 +419,14 @@ class DecksScreenTest {
         chip("Alle").assertIsSelected()
         compose.onNodeWithText("San A").assertIsDisplayed()
     }
+
+    @Test
+    fun aDeckAddedAboveTheFirstCategoryIsShownAtTheTop() {
+        var state by mutableStateOf<DecksUiState>(DecksUiState.Content(listOf(sanA)))
+        compose.setThemed { Screen(state) }
+
+        state = DecksUiState.Content(listOf(sanA, swim))
+
+        header("Schwimmen").assertIsDisplayed()
+    }
 }
