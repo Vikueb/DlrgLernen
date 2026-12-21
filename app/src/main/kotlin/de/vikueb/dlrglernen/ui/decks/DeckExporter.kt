@@ -11,6 +11,7 @@ import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
@@ -41,6 +42,13 @@ class ContentDeckExporter
         @param:DefaultDispatcher private val default: CoroutineDispatcher,
     ) : DeckExporter {
         override suspend fun export(
+            id: DeckId,
+            uri: String,
+        ): ExportResult =
+            // Not cancellable: the user already created the document, leaving the screen must not leave it empty.
+            withContext(NonCancellable) { write(id, uri) }
+
+        private suspend fun write(
             id: DeckId,
             uri: String,
         ): ExportResult {
