@@ -101,8 +101,27 @@ class ContentSourceReaderTest {
         serve(ByteArray(101) { 'a'.code.toByte() })
         assertThat(read()).isEqualTo(SourceReadResult.TooLarge)
 
-        serve(byteArrayOf(0x50, 0xC3.toByte(), 0x28))
+        serve(byteArrayOf(0x50, 0x01, 0xC3.toByte(), 0x28, 0x7F))
         assertThat(read()).isEqualTo(SourceReadResult.NotSupported)
+    }
+
+    @Test
+    fun textInALegacyEncodingIsToldApartFromBinaryData() {
+        serve("# Kapitel 1\nÄrztliche Hilfe bei Unterkühlung".toByteArray(Charsets.ISO_8859_1))
+        assertThat(read()).isEqualTo(SourceReadResult.NotUtf8)
+    }
+
+    @Test
+    fun aRendererCrashingOnADamagedPdfIsNotSupportedButCancellationPassesThrough() {
+        serve(pdf())
+        pages = { throw IllegalStateException("renderer") }
+        assertThat(read()).isEqualTo(SourceReadResult.NotSupported)
+        assertThat(importDir().listFiles().orEmpty()).isEmpty()
+
+        serve(pdf())
+        pages = { throw kotlinx.coroutines.CancellationException("left") }
+        val thrown = runCatching { read() }.exceptionOrNull()
+        assertThat(thrown).isInstanceOf(kotlinx.coroutines.CancellationException::class.java)
     }
 
     @Test

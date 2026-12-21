@@ -220,6 +220,7 @@ class GenerateViewModel
                 SourceReadResult.TooManyPages -> SourceProblem.TOO_MANY_PAGES
                 SourceReadResult.Encrypted -> SourceProblem.ENCRYPTED
                 SourceReadResult.NotSupported -> SourceProblem.NOT_SUPPORTED
+                SourceReadResult.NotUtf8 -> SourceProblem.NOT_UTF8
                 SourceReadResult.Unreadable, is SourceReadResult.Read -> SourceProblem.UNREADABLE
             }
 

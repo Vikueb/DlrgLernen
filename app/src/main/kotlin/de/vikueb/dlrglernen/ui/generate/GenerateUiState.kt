@@ -12,7 +12,7 @@ import de.vikueb.dlrglernen.domain.model.TextField
 import de.vikueb.dlrglernen.ui.importing.SaveState
 
 /** Why a picked document cannot be used (shown in place of the setup, no request is made). */
-enum class SourceProblem { TOO_LARGE, TOO_MANY_PAGES, ENCRYPTED, NOT_SUPPORTED, UNREADABLE, TOO_LONG }
+enum class SourceProblem { TOO_LARGE, TOO_MANY_PAGES, ENCRYPTED, NOT_SUPPORTED, NOT_UTF8, UNREADABLE, TOO_LONG }
 
 /** The picked document as shown: a PDF with [pages] or text with [chars]. */
 data class DocumentInfo(

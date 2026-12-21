@@ -99,6 +99,8 @@ class GenerateViewModelTest {
     fun unusableDocumentsAndAMissingKeyStopBeforeAnyRequest() {
         read = SourceReadResult.TooManyPages
         assertThat(viewModel().state.value).isEqualTo(GenerateUiState.Unusable(SourceProblem.TOO_MANY_PAGES))
+        read = SourceReadResult.NotUtf8
+        assertThat(viewModel().state.value).isEqualTo(GenerateUiState.Unusable(SourceProblem.NOT_UTF8))
         read = SourceReadResult.Read(SourceDocument.Text("x.md", "a".repeat(31 * 40_000)))
         assertThat(viewModel().state.value).isEqualTo(GenerateUiState.Unusable(SourceProblem.TOO_LONG))
 

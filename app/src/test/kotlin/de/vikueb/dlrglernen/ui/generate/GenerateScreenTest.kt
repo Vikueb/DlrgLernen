@@ -145,6 +145,12 @@ class GenerateScreenTest {
     }
 
     @Test
+    fun aLegacyEncodingAsksToSaveAsUtf8() {
+        show(GenerateUiState.Unusable(SourceProblem.NOT_UTF8))
+        compose.onNodeWithText("Bitte als UTF-8 speichern", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun theProgressCanBeCancelledToReviewTheCardsSoFar() {
         show(GenerateUiState.Running(2, 5, 31, 21..40))
         compose.onNodeWithText("Abschnitt 2 von 5 · 31 Karten bisher").assertIsDisplayed()
