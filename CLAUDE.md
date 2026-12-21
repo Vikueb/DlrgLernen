@@ -13,7 +13,7 @@ export JAVA_HOME=~/.local/opt/jdk-21.0.13.1+2   # lokal; CI nutzt Temurin 21
 
 Abhängigkeiten werden per `gradle/verification-metadata.xml` (SHA-256) verifiziert. Nach jeder Versionsänderung
 (auch Dependabot-PRs) neu erzeugen: `./gradlew --write-verification-metadata sha256 build assembleAndroidTest spotlessCheck`.
-Mit leerem Cache erzeugen (sonst fehlen Einträge, die nur CI auflöst): `GRADLE_USER_HOME=<scratch>` (mit Kopie von
+Mit leerem Cache erzeugen (sonst fehlen Einträge, die nur CI auflöst): `GRADLE_USER_HOME=~/.cache/dlrg-gradle-scratch` (nicht unter `/tmp`: tmpfs zu klein; mit Kopie von
 `~/.gradle/gradle.properties`), `--no-configuration-cache --no-daemon`; danach den Scratch-Ordner löschen. Nie parallel
 zu einem anderen Build: jeder Gradle-Home startet einen eigenen Daemon (bis 3 GB).
 
