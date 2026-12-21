@@ -26,7 +26,7 @@ class TextFieldTest {
 
     @Test
     fun rejectsControlAndBidiCharacters() {
-        listOf("\u0000", "\r", "\u001b", "\u007f", "\u0085", "‪", "‮", "⁦", "⁩").forEach {
+        listOf("\u0000", "\r", "\u001b", "\u007f", "\u0085", "‪", "‮", "⁦", "⁩", "\u200E", "\u200F", "\u061C", "\u2028", "\u2029").forEach {
             assertThat(
                 TextField.QUESTION.violation("a${it}b"),
             ).isEqualTo(Violation(ValidationCode.INVALID_CHARACTERS, "must not contain control or bidi formatting characters"))
