@@ -19,7 +19,7 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
   PDFs werden als `document`-Block direkt übergeben (kein lokales PDF-Parsing nötig).
 - **Lernalgorithmus**: FSRS (aktuelle Version), rein in `:core:domain`, vollständig unit-getestet.
 - **Mitgelieferte Datensätze**: versionierte JSON-Dateien unter `app/src/main/assets/decks/`, erzeugt aus
-  den Lehrgangsmaterialien in diesem Repo (`<Lehrgang>/`), mit JSON-Schema validiert.
+  den Lehrgangsmaterialien in diesem Repo (`material/<bereich>/<lehrgang>/`), mit JSON-Schema validiert.
 
 ## Sicherheitskonzept (gilt für alle Features)
 
@@ -124,9 +124,9 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 
 ## Phase 6 – Inhalte
 
-- [x] 6.1 San A: Karten aus `SanA/TeilnehmerunterlageSan_A_2021.pdf` erstellen (alle Kapitel),
+- [x] 6.1 San A: Karten aus `material/sanitaetswesen/san-a/TeilnehmerunterlageSan_A_2021.pdf` erstellen (alle Kapitel),
       fachlich prüfen, Abweichungen zu aktuellen Leitlinien (ERC 2025 u. a.) als `ContentFlag` markieren
-- [ ] 6.2 Prozess dokumentieren, wie weitere Lehrgänge (Ordner im Repo) ergänzt werden
+- [ ] 6.2 Prozess dokumentieren, wie weitere Lehrgänge (Ordner `material/<bereich>/<lehrgang>/`) ergänzt werden
 - [x] 6.3 Quellen-Links für Hinweise: Feld `links` (1–3 HTTPS-URLs) in ContentFlag/Format/Schema/DB, „Quelle öffnen“ in der UI
       (Domain sichtbar), geprüfte Links für alle San-A-Hinweise übernehmen (DOI/AWMF/ERC/ESC/MSD, alle verifiziert)
 - [ ] 6.4 Bereiche für Lernsätze: optionales Feld `category` im Deck-Format (feste Liste: schwimmen,
