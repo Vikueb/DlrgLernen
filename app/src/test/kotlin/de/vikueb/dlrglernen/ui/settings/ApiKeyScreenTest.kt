@@ -1,6 +1,10 @@
 package de.vikueb.dlrglernen.ui.settings
 
+import android.text.InputType
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -24,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.core.view.children
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.testing.TEST_KEY
@@ -53,6 +58,14 @@ class ApiKeyScreenTest {
     private fun obfuscated(expected: Boolean) =
         SemanticsMatcher("password obfuscated = $expected") { node ->
             node.config.any { it.key.name == "IsPasswordObfuscated" && it.value == expected }
+        }
+
+    /** The view the keyboard talks to (the compose host, once a field has started an input session). */
+    private fun textEditor(view: View): View? =
+        if (view.onCheckIsTextEditor()) {
+            view
+        } else {
+            (view as? ViewGroup)?.children?.firstNotNullOfOrNull(::textEditor)
         }
 
     private fun field() = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
@@ -244,6 +257,16 @@ class ApiKeyScreenTest {
 
         compose.runOnIdle { showing = false }
         compose.runOnIdle { assertThat(flags()).isEqualTo(0) }
+    }
+
+    @Test
+    fun theKeyboardIsAskedNotToLearnFromTheKey() {
+        show(noKey)
+        field().performClick()
+        val info = EditorInfo()
+        compose.runOnIdle { checkNotNull(textEditor(compose.activity.window.decorView)).onCreateInputConnection(info) }
+        assertThat(info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING).isNotEqualTo(0)
+        assertThat(info.inputType and InputType.TYPE_MASK_VARIATION).isEqualTo(InputType.TYPE_TEXT_VARIATION_PASSWORD)
     }
 
     @Test
