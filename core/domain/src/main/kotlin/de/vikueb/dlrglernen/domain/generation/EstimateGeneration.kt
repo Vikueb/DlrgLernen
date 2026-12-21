@@ -1,0 +1,72 @@
+package de.vikueb.dlrglernen.domain.generation
+
+/** The size of a document, all the estimate needs (it is made before anything leaves the device). */
+sealed interface SourceSize {
+    data class Pdf(
+        val pages: Int,
+    ) : SourceSize
+
+    data class Text(
+        val chars: Int,
+    ) : SourceSize
+}
+
+/**
+ * Billed tokens of a whole generation run, by price class: [inputTokens] at the base price, [cacheWriteTokens] and
+ * [cacheReadTokens] for the cached PDF, [outputTokens] (cards and thinking). [largestPromptTokens] is the longest
+ * single request's prompt (some models cost more above a prompt length).
+ */
+data class TokenEstimate(
+    val chunks: Int,
+    val inputTokens: Long,
+    val cacheWriteTokens: Long,
+    val cacheReadTokens: Long,
+    val outputTokens: Long,
+    val largestPromptTokens: Long,
+)
+
+/** System prompt, rules, schema and chunk instruction of one request (rough). */
+const val PROMPT_TOKENS = 3_000L
+
+/** Upper end of a PDF page: 1 500–3 000 text tokens plus up to 1 568 image tokens (docs "PDF support"). */
+private const val TOKENS_PER_PDF_PAGE = 4_500L
+
+/** Cards and thinking per page (or page equivalent of text). */
+private const val OUTPUT_TOKENS_PER_PAGE = 1_200L
+
+/** Characters of text per token (German prose) and per page equivalent. */
+private const val CHARS_PER_TOKEN = 3
+private const val CHARS_PER_PAGE = 3_000
+
+/**
+ * A local estimate of the tokens a run will cost (docs/design/phase5-import-ui.md §3.2), without any request: a
+ * PDF is part of every chunk's request, written to the prompt cache by the first and read from it by the others;
+ * text sends each chunk only once.
+ */
+fun estimateGeneration(size: SourceSize): TokenEstimate =
+    when (size) {
+        is SourceSize.Pdf -> {
+            val document = size.pages * TOKENS_PER_PDF_PAGE
+            val chunks = pdfChunks(size.pages).size
+            TokenEstimate(
+                chunks = chunks,
+                inputTokens = chunks * PROMPT_TOKENS,
+                cacheWriteTokens = document,
+                cacheReadTokens = (chunks - 1).coerceAtLeast(0) * document,
+                outputTokens = size.pages * OUTPUT_TOKENS_PER_PAGE,
+                largestPromptTokens = document + PROMPT_TOKENS,
+            )
+        }
+
+        is SourceSize.Text -> {
+            val chunks = (size.chars + TEXT_CHUNK_CHARS - 1) / TEXT_CHUNK_CHARS
+            TokenEstimate(
+                chunks = chunks,
+                inputTokens = size.chars / CHARS_PER_TOKEN + chunks * PROMPT_TOKENS,
+                cacheWriteTokens = 0,
+                cacheReadTokens = 0,
+                outputTokens = size.chars / CHARS_PER_PAGE * OUTPUT_TOKENS_PER_PAGE,
+                largestPromptTokens = minOf(size.chars, TEXT_CHUNK_CHARS) / CHARS_PER_TOKEN.toLong() + PROMPT_TOKENS,
+            )
+        }
+    }
