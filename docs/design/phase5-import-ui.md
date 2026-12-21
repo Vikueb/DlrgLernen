@@ -228,9 +228,11 @@ Scrollende Column (max. 600 dp):
   `file_id` mit `cache_control` und **`ttl: 1h`** (ein Abschnitt kann länger als 5 min dauern; Schreiben kostet
   2× Input, Lesen 0,05×; identischer Prefix: System + Dokument; Abschnittsanweisung danach) und die
   Anweisung „nur PDF-Seiten {von}–{bis}“. **20 Seiten je Abschnitt** (`pdfChunks`: 82 Seiten → 5 Abschnitte).
-  Die Datei wird im `finally` gelöscht (Erfolg, Fehler, Abbruch). Die `file_id` wird vor dem Upload-Ende in DataStore
-  (`pendingUploadIds`, kein Geheimnis) vermerkt und nach dem Löschen entfernt; Reste (Prozess-Tod) werden beim
-  nächsten Start einer Erstellung still gelöscht.
+  Die Datei wird im `finally` gelöscht (Erfolg, Fehler, Abbruch). Die `file_id` wird direkt nach dem Upload mit Upload-Zeit in DataStore
+  (`pendingUploadIds` als `id@epochSekunden`, kein Geheimnis) vermerkt und nach dem Löschen entfernt. Der Upload
+  selbst ist nicht abbrechbar und wird vom SDK nicht wiederholt, damit seine id immer das Löschen erreicht. Reste
+  (Prozess-Tod) werden beim App-Start (mit Schlüssel, Application-Scope) und vor jeder Erstellung still gelöscht;
+  ids älter als der Ablauf (24 h) werden nur vergessen. `cacheDir/import/` wird beim App-Start geleert.
 - **Text/Markdown**: `chunkText(text, maxChars = 40 000)` trennt bevorzugt vor `#`-Überschriften, sonst an
   Leerzeilen, sonst an Satzende, nie mitten in einem Surrogatpaar; ≤ 30 Abschnitte (sonst Fehler „zu lang“).
   Abschnitt als escapter `<dokument>`-Block (wie `TutorPrompt`), kein Upload.

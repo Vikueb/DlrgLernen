@@ -8,12 +8,15 @@ import de.vikueb.dlrglernen.ai.AnthropicCardTutor
 import de.vikueb.dlrglernen.ai.AnthropicClients
 import de.vikueb.dlrglernen.ai.AnthropicDeckGenerator
 import de.vikueb.dlrglernen.ai.AnthropicKeyVerifier
+import de.vikueb.dlrglernen.ai.AnthropicUploads
 import de.vikueb.dlrglernen.ai.ApiKeyVerifier
 import de.vikueb.dlrglernen.domain.ai.CardTutor
 import de.vikueb.dlrglernen.domain.generation.DeckGenerator
 import de.vikueb.dlrglernen.domain.generation.PendingUploads
+import de.vikueb.dlrglernen.domain.generation.UploadCleaner
 import de.vikueb.dlrglernen.security.SecretStore
 import kotlinx.coroutines.Dispatchers
+import java.time.Clock
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -22,10 +25,20 @@ internal object AiModule {
     fun cardTutor(secretStore: SecretStore): CardTutor = AnthropicCardTutor(secretStore, AnthropicClients())
 
     @Provides
-    fun deckGenerator(
+    fun uploads(
         secretStore: SecretStore,
         pendingUploads: PendingUploads,
-    ): DeckGenerator = AnthropicDeckGenerator(secretStore, AnthropicClients.forGeneration(), pendingUploads, Dispatchers.IO)
+        clock: Clock,
+    ): AnthropicUploads = AnthropicUploads(secretStore, AnthropicClients(), pendingUploads, Dispatchers.IO, clock)
+
+    @Provides
+    fun uploadCleaner(uploads: AnthropicUploads): UploadCleaner = uploads
+
+    @Provides
+    fun deckGenerator(
+        secretStore: SecretStore,
+        uploads: AnthropicUploads,
+    ): DeckGenerator = AnthropicDeckGenerator(secretStore, AnthropicClients.forGeneration(), uploads, Dispatchers.IO)
 
     @Provides
     fun apiKeyVerifier(): ApiKeyVerifier = AnthropicKeyVerifier(AnthropicClients.forVerification(), Dispatchers.IO)

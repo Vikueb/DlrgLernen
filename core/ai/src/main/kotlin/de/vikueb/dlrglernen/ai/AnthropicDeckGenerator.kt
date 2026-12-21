@@ -1,7 +1,6 @@
 package de.vikueb.dlrglernen.ai
 
 import com.anthropic.client.AnthropicClient
-import com.anthropic.errors.NotFoundException
 import com.anthropic.helpers.BetaMessageAccumulator
 import com.anthropic.models.beta.AnthropicBeta
 import com.anthropic.models.beta.messages.BetaCacheControlEphemeral
@@ -20,7 +19,6 @@ import de.vikueb.dlrglernen.domain.generation.GenerationEvent
 import de.vikueb.dlrglernen.domain.generation.GenerationRequest
 import de.vikueb.dlrglernen.domain.generation.GenerationSource
 import de.vikueb.dlrglernen.domain.generation.MAX_GENERATED_CARDS
-import de.vikueb.dlrglernen.domain.generation.PendingUploads
 import de.vikueb.dlrglernen.domain.generation.chunkText
 import de.vikueb.dlrglernen.domain.generation.pdfChunks
 import de.vikueb.dlrglernen.domain.generation.readGeneratedCards
@@ -41,15 +39,15 @@ import kotlinx.coroutines.withContext
 /**
  * [DeckGenerator] on the Anthropic Messages API. A PDF is uploaded once with the Files API (with an expiry as a
  * safety net) and referenced by every chunk request as a cached document, together with the chunk's page range; the
- * file is deleted when the run ends in any way. Its id is recorded in [pendingUploads] right after the upload, so a
- * run interrupted by the process dying is cleaned up by the next one. Text is sent chunk by chunk as an escaped data
+ * file is deleted when the run ends in any way. Its id is recorded in [uploads] right after the upload, so a
+ * run interrupted by the process dying is cleaned up at the next start or run. Text is sent chunk by chunk as an escaped data
  * block. Chunks run one after another (cache hits, rate limits). Blocking SDK calls run on [io] and are interrupted
  * on cancellation.
  */
 internal class AnthropicDeckGenerator(
     private val secretStore: SecretStore,
     private val clients: AnthropicClients,
-    private val pendingUploads: PendingUploads,
+    private val uploads: AnthropicUploads,
     private val io: CoroutineDispatcher,
 ) : DeckGenerator {
     override fun generate(request: GenerationRequest): Flow<GenerationEvent> =
@@ -61,7 +59,7 @@ internal class AnthropicDeckGenerator(
             }
             val client = clients.create(key)
             try {
-                deleteLeftovers(client)
+                uploads.deleteLeftovers(client)
                 when (val source = request.source) {
                     is GenerationSource.Pdf -> generatePdf(client, request, source)
                     is GenerationSource.Text -> generateText(client, request, source)
@@ -89,12 +87,12 @@ internal class AnthropicDeckGenerator(
                 return
             }
         try {
-            withContext(NonCancellable) { recordUpload(fileId) }
+            withContext(NonCancellable) { uploads.record(fileId) }
             currentCoroutineContext().ensureActive()
             val chunks = pdfChunks(source.pageCount).map { Chunk.Pages(fileId, it) }
             run(client, request, chunks)
         } finally {
-            withContext(NonCancellable) { delete(client, fileId) }
+            withContext(NonCancellable) { uploads.delete(client, fileId) }
         }
     }
 
@@ -295,34 +293,7 @@ internal class AnthropicDeckGenerator(
             .id()
     }
 
-    /** Deletes [fileId] and forgets it; on failure it stays recorded for the next run. */
-    private suspend fun delete(
-        client: AnthropicClient,
-        fileId: String,
-    ) {
-        val deleted =
-            try {
-                blocking { client.files().delete(fileId) }
-                true
-            } catch (_: NotFoundException) {
-                true
-            } catch (_: Exception) {
-                false
-            }
-        if (deleted) runCatchingStore { pendingUploads.remove(fileId) }
-    }
-
-    private suspend fun deleteLeftovers(client: AnthropicClient) {
-        runCatchingStore { pendingUploads.all() }?.forEach { delete(client, it) }
-    }
-
-    /** The store failing must not stop a run; a leftover id then stays (or is not deleted this time). */
-    private inline fun <T> runCatchingStore(block: () -> T): T? = suspendRunCatching(block).getOrNull()
-
     private suspend fun <T> blocking(block: () -> T): T = runInterruptible(io, block)
-
-    /** Uploads are recorded right after the upload returns, before anything else can fail. */
-    private suspend fun recordUpload(fileId: String) = runCatchingStore { pendingUploads.add(fileId) }
 
     private sealed interface Chunk {
         val pages: IntRange?

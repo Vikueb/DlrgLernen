@@ -59,6 +59,14 @@ sealed interface SourceReadResult {
     data object Unreadable : SourceReadResult
 }
 
+/** The folder of the private PDF copies, below [cacheDir]. */
+private fun importCopies(cacheDir: File) = File(cacheDir, "import")
+
+/** Deletes every private PDF copy: before each read, and at app start (a crash may have left one). */
+fun clearImportCopies(cacheDir: File) {
+    importCopies(cacheDir).listFiles()?.forEach(File::delete)
+}
+
 /** Reads a document the user picked to generate cards from. */
 fun interface SourceReader {
     /** Reads [uri] (untrusted: only `content://` is opened); never throws except for cancellation. */
@@ -96,13 +104,13 @@ class ContentSourceReader(
     private val limits: SourceLimits = SourceLimits(),
     private val pages: PdfPageCounter = RendererPageCounter,
 ) : SourceReader {
-    private val importDir get() = File(context.cacheDir, IMPORT_DIR)
+    private val importDir get() = importCopies(context.cacheDir)
 
     override suspend fun read(uri: String): SourceReadResult =
         withContext(io) {
             val parsed = uri.toUri()
             if (parsed.scheme != CONTENT_SCHEME) return@withContext SourceReadResult.Unreadable
-            importDir.listFiles()?.forEach(File::delete)
+            clearImportCopies(context.cacheDir)
             val (name, size) = describe(parsed)
             if ((size ?: 0) > limits.maxPdfBytes) return@withContext SourceReadResult.TooLarge
             try {
@@ -200,7 +208,6 @@ class ContentSourceReader(
 
     private companion object {
         const val CONTENT_SCHEME = "content"
-        const val IMPORT_DIR = "import"
         const val MIN_ASCII_SHARE = 0.7
         val PDF_MAGIC = "%PDF-".toByteArray(Charsets.US_ASCII)
     }
