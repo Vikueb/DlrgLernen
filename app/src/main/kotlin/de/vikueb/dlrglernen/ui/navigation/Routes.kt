@@ -36,3 +36,9 @@ data class CardChatRoute(
     val deckId: String,
     val cardId: String,
 )
+
+/** The picked file's URI; untrusted, only `content://` is read. */
+@Serializable
+data class ImportRoute(
+    val uri: String,
+)

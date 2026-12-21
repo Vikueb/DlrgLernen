@@ -39,7 +39,11 @@ class DecksViewModel
         private val keyLoss: Lazy<KeyLossSignal>,
         @param:IoDispatcher private val io: CoroutineDispatcher,
         clock: Clock,
+        private val messages: DeckMessages,
     ) : ViewModel() {
+        /** A confirmation to show once (e.g. after an import). */
+        val message: StateFlow<DeckMessage?> = messages.message
+
         private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         private val ticks = ticker.ticks(refreshes)
         private val keyLosses =
@@ -61,6 +65,8 @@ class DecksViewModel
         fun refresh() {
             refreshes.tryEmit(Unit)
         }
+
+        fun messageShown(message: DeckMessage) = messages.shown(message)
 
         fun acknowledgeKeyLoss() {
             viewModelScope.launch(io) {

@@ -21,6 +21,7 @@ import de.vikueb.dlrglernen.ui.navigation.CardChatRoute
 import de.vikueb.dlrglernen.ui.navigation.CardDetailRoute
 import de.vikueb.dlrglernen.ui.navigation.DecksRoute
 import de.vikueb.dlrglernen.ui.navigation.HiltAppScreens
+import de.vikueb.dlrglernen.ui.navigation.ImportRoute
 import de.vikueb.dlrglernen.ui.navigation.SettingsRoute
 import de.vikueb.dlrglernen.ui.navigation.StatsRoute
 import de.vikueb.dlrglernen.ui.navigation.StudyRoute
@@ -44,6 +45,15 @@ fun DlrgLernenRoot(
                     onStudy = { entry.whenResumed { navController.navigate(StudyRoute(it.value)) } },
                     onBrowse = { entry.whenResumed { navController.navigate(CardBrowserRoute(it.value)) } },
                     onOpenApiKey = { entry.whenResumed { navController.navigate(ApiKeyRoute) } },
+                    onImport = { entry.whenResumed { navController.navigate(ImportRoute(it)) } },
+                )
+            }
+            composable<ImportRoute> { entry ->
+                screens.Import(
+                    entry.toRoute<ImportRoute>().uri,
+                    onBack = { entry.whenResumed { navController.navigateUp() } },
+                    // Called by the screen itself after saving, so not only while resumed; but at most once.
+                    onDone = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
                 )
             }
             composable<StatsRoute> { entry ->

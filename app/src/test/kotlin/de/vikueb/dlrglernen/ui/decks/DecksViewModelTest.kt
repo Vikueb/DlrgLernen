@@ -34,6 +34,7 @@ class DecksViewModelTest {
     private val decks = FakeDeckRepository()
     private val reviews = FakeReviewRepository(listOf(StudyItem(card("a"), null)))
     private val keyLoss = FakeKeyLossSignal(KeyLoss.KEYSET)
+    private val messages = DeckMessages()
     private val ticker = Ticker { refreshes -> refreshes.onStart { emit(Unit) }.map { clock.instant() } }
 
     private fun viewModel() =
@@ -44,6 +45,7 @@ class DecksViewModelTest {
             { keyLoss },
             main.dispatcher,
             clock,
+            messages,
         )
 
     @Test
@@ -58,6 +60,16 @@ class DecksViewModelTest {
                 assertThat(content.syncing).isTrue()
             }
         }
+
+    @Test
+    fun passesMessagesOnUntilShown() {
+        val viewModel = viewModel()
+        val deleted = DeckMessage.Deleted
+        messages.post(deleted)
+        assertThat(viewModel.message.value).isEqualTo(deleted)
+        viewModel.messageShown(deleted)
+        assertThat(viewModel.message.value).isNull()
+    }
 
     @Test
     fun acknowledgingHidesTheKeyLoss() =
@@ -116,6 +128,7 @@ class DecksViewModelTest {
                     { error("keystore unavailable") },
                     main.dispatcher,
                     clock,
+                    messages,
                 )
             viewModel.state.test {
                 assertThat((awaitItem() as DecksUiState.Content).keyLosses).isEmpty()

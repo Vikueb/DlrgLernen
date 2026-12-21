@@ -142,6 +142,20 @@ class DlrgLernenRootTest {
     }
 
     @Test
+    fun aPickedFileOpensTheImportFullScreenAndDoneReturnsToTheDecks() {
+        show()
+        compose.onNodeWithText("import file").performClick()
+        compose.onNodeWithText("importing content://docs/1").assertIsDisplayed()
+        compose.onNodeWithText("Statistik").assertDoesNotExist()
+
+        compose.onNodeWithText("import done").performClick()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+        compose.onNodeWithText("import file").performClick()
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+    }
+
+    @Test
     fun anUnavailableModelLeadsToTheSettingsTab() {
         show()
         compose.onNodeWithText("study san-a").performClick()
@@ -189,8 +203,10 @@ class DlrgLernenRootTest {
             onStudy: (DeckId) -> Unit,
             onBrowse: (DeckId) -> Unit,
             onOpenApiKey: () -> Unit,
+            onImport: (String) -> Unit,
         ) = Column {
             Text("decks screen")
+            Button(onClick = { onImport("content://docs/1") }) { Text("import file") }
             Button(onClick = { onStudy(DeckId("san-a")) }) { Text("study san-a") }
             Button(onClick = { repeat(2) { onStudy(DeckId("san-a")) } }) { Text("study san-a twice") }
             Button(onClick = { onBrowse(DeckId("san-a")) }) { Text("browse san-a") }
@@ -258,6 +274,17 @@ class DlrgLernenRootTest {
                 Text("settings screen")
                 Button(onClick = onOpenApiKey) { Text("open key") }
             }
+
+        @Composable
+        override fun Import(
+            uri: String,
+            onBack: () -> Unit,
+            onDone: () -> Unit,
+        ) = Column {
+            Text("importing $uri")
+            Button(onClick = onBack) { Text("back") }
+            Button(onClick = { repeat(2) { onDone() } }) { Text("import done") }
+        }
 
         @Composable
         override fun ApiKey(onBack: () -> Unit) =

@@ -10,16 +10,31 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.security.KeyLoss
@@ -33,6 +48,10 @@ import de.vikueb.dlrglernen.ui.components.TopLevelScaffold
 import de.vikueb.dlrglernen.ui.components.contentPadding
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
+/**
+ * The deck list. "Deck hinzufügen" opens a sheet whose import entry calls [onImportFile] (the file picker);
+ * [message] is shown once as a snackbar, then reported via [onMessageShown].
+ */
 @Composable
 fun DecksScreen(
     state: DecksUiState,
@@ -41,8 +60,57 @@ fun DecksScreen(
     onAcknowledgeKeyLoss: () -> Unit,
     onRetry: () -> Unit,
     onOpenApiKey: () -> Unit,
-) = TopLevelScaffold(stringResource(R.string.app_name)) { padding ->
-    val modifier = Modifier.padding(padding)
+    onImportFile: () -> Unit,
+    message: DeckMessage?,
+    onMessageShown: (DeckMessage) -> Unit,
+) {
+    var adding by rememberSaveable { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    MessageSnackbar(message, snackbar, onMessageShown)
+    TopLevelScaffold(
+        stringResource(R.string.app_name),
+        snackbarHost = { SnackbarHost(snackbar) },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                text = { Text(stringResource(R.string.decks_add)) },
+                icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+                onClick = { adding = true },
+            )
+        },
+    ) { padding ->
+        DecksContent(
+            state,
+            onStudy,
+            onBrowse,
+            onAcknowledgeKeyLoss,
+            onRetry,
+            onOpenApiKey,
+            onAdd = { adding = true },
+            Modifier.padding(padding),
+        )
+    }
+    if (adding) {
+        AddDeckSheet(
+            onImportFile = {
+                adding = false
+                onImportFile()
+            },
+            onDismiss = { adding = false },
+        )
+    }
+}
+
+@Composable
+private fun DecksContent(
+    state: DecksUiState,
+    onStudy: (DeckId) -> Unit,
+    onBrowse: ((DeckId) -> Unit)?,
+    onAcknowledgeKeyLoss: () -> Unit,
+    onRetry: () -> Unit,
+    onOpenApiKey: () -> Unit,
+    onAdd: () -> Unit,
+    modifier: Modifier,
+) {
     when (state) {
         DecksUiState.SettingUp -> {
             LoadingState(stringResource(R.string.decks_setting_up), modifier)
@@ -66,13 +134,52 @@ fun DecksScreen(
         }
 
         DecksUiState.Empty -> {
-            EmptyState(stringResource(R.string.decks_empty_title), stringResource(R.string.decks_empty_body), modifier)
+            EmptyState(
+                stringResource(R.string.decks_empty_title),
+                stringResource(R.string.decks_empty_body),
+                modifier,
+                action = StateAction(stringResource(R.string.decks_add), onAdd),
+            )
         }
 
         is DecksUiState.Content -> {
             DeckList(state, onStudy, onBrowse, KeyLossActions(onAcknowledgeKeyLoss, onOpenApiKey), modifier)
         }
     }
+}
+
+@Composable
+private fun MessageSnackbar(
+    message: DeckMessage?,
+    snackbar: SnackbarHostState,
+    onShown: (DeckMessage) -> Unit,
+) {
+    val text =
+        when (message) {
+            null -> return
+            is DeckMessage.Imported -> stringResource(R.string.import_done, message.title)
+            is DeckMessage.Updated -> stringResource(R.string.import_updated, message.title)
+            DeckMessage.Deleted -> stringResource(R.string.deck_deleted)
+        }
+    LaunchedEffect(message) {
+        snackbar.showSnackbar(text)
+        onShown(message)
+    }
+}
+
+/** The ways to add a deck; creating one from a document follows with the AI generation (5.2). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddDeckSheet(
+    onImportFile: () -> Unit,
+    onDismiss: () -> Unit,
+) = ModalBottomSheet(onDismissRequest = onDismiss) {
+    ListItem(
+        onClick = onImportFile,
+        supportingContent = { Text(stringResource(R.string.add_import_body)) },
+        leadingContent = { Icon(painterResource(R.drawable.ic_upload_file), contentDescription = null) },
+        modifier = Modifier.padding(bottom = Spacing.l),
+    ) { Text(stringResource(R.string.add_import_title)) }
 }
 
 @Composable
@@ -89,7 +196,9 @@ private fun DeckList(
     }
     // Full width, so the list also scrolls beside the centred cards on wide screens.
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        DeckItems(state, onStudy, onBrowse, keyLoss, PaddingValues(contentPadding(maxWidth), Spacing.l))
+        val horizontal = contentPadding(maxWidth)
+        // The bottom padding keeps the last item clear of the floating action button.
+        DeckItems(state, onStudy, onBrowse, keyLoss, PaddingValues(horizontal, Spacing.l, horizontal, FAB_CLEARANCE))
     }
 }
 
@@ -135,6 +244,8 @@ private fun SyncPartialBanner() =
     Banner(icon = R.drawable.ic_error, containerColor = MaterialTheme.colorScheme.errorContainer) {
         Text(stringResource(R.string.decks_sync_partial), style = MaterialTheme.typography.bodyMedium)
     }
+
+private val FAB_CLEARANCE = 88.dp
 
 private class KeyLossActions(
     val acknowledge: () -> Unit,

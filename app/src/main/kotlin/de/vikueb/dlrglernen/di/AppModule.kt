@@ -10,6 +10,8 @@ import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import de.vikueb.dlrglernen.domain.session.ObserveDeckOverviews
 import de.vikueb.dlrglernen.time.ClockTicker
 import de.vikueb.dlrglernen.time.Ticker
+import de.vikueb.dlrglernen.ui.importing.ContentDocumentReader
+import de.vikueb.dlrglernen.ui.importing.DocumentReader
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import java.time.Clock
@@ -38,6 +40,9 @@ object AppModule {
 
     @Provides
     fun scheduler() = FsrsScheduler()
+
+    @Provides
+    fun documentReader(reader: ContentDocumentReader): DocumentReader = reader
 
     @Provides
     fun observeDeckOverviews(
