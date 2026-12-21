@@ -176,7 +176,9 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 
 ## Phase 7 – Release
 
-- [ ] 7.1 Release-Build: R8, Signing via CI-Secrets, Versionierung
+- [~] 7.1 Release-Build: R8, Signing via CI-Secrets, Versionierung – R8 an (keine eigenen Keep-Regeln nötig, minifizierter
+      Smoke-Test auf dem Emulator ohne Befund), Version zentral in `build-logic` (`AppVersion`), Signierung aus
+      `DLRG_KEYSTORE_*`-Umgebungsvariablen, sonst unsigniert. Signing-Secrets offen (Upload-Keystore + CI-Secrets)
 - [ ] 7.2 GitHub Release mit signierter APK
 - [ ] 7.3 Abschluss-Security-Review, README/Benutzerhinweise, Datenschutzhinweis
 - [ ] 7.4 README für Nutzer fertigstellen (Funktionen, Installation, API-Key, Kosten, Datenschutz, Disclaimer) mit

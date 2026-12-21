@@ -12,9 +12,10 @@ Anthropic-API-Key – Fragen an Claude zu einzelnen Karten.
 |---|---|
 | Lernsatz-Übersicht, Lernmodus (Karteikarte, Multiple Choice), Kartenbrowser, Statistik | fertig |
 | Lernsatz Sanitätsausbildung A (434 Karten, 31 Leitlinien-Hinweise mit Quellen-Links) | fertig |
-| AI-Chat zu Karten (BYOK, Claude) | in Arbeit |
-| Eigenes Material hochladen (PDF/TXT/MD/JSON), Erweitern/Ersetzen/Updaten | geplant |
-| Bereiche (Sanitätswesen, Rettungsschwimmen, …), Release | geplant |
+| AI-Chat zu Karten (BYOK, Claude) | fertig |
+| Eigenes Material hochladen (PDF/TXT/MD/JSON), Erweitern/Ersetzen/Updaten | fertig |
+| Bereiche (Sanitätswesen, Rettungsschwimmen, …) mit Filter in der Übersicht | fertig |
+| Release (R8, Versionierung, Signierung) | in Arbeit |
 
 Plan, Fortschritt und Sicherheitskonzept: [`docs/TODO.md`](docs/TODO.md).
 
@@ -29,6 +30,14 @@ Voraussetzungen: JDK 21, Android SDK mit Plattform 37.1 (`compileSdk 37`, `compi
 ./gradlew spotlessApply  # ktlint-Formatierung
 ./gradlew installDebug   # auf Gerät/Emulator installieren
 ```
+
+### Release-Build
+
+`./gradlew assembleRelease` (läuft auch in `build`) baut mit R8 (Minify + Resource-Shrinking). Version: nur in
+`build-logic/convention/src/main/kotlin/AppRelease.kt` (`AppVersion.NAME`, SemVer; versionCode =
+Major · 10 000 + Minor · 100 + Patch). Signiert wird nur, wenn die Umgebungsvariablen `DLRG_KEYSTORE_FILE`,
+`DLRG_KEYSTORE_PASSWORD`, `DLRG_KEY_ALIAS` und `DLRG_KEY_PASSWORD` gesetzt sind (CI-Secrets); sonst entsteht
+`app-release-unsigned.apk`. Keystore und Passwörter gehören nie ins Repository.
 
 Abhängigkeiten werden per SHA-256 verifiziert (`gradle/verification-metadata.xml`). Hinweise zum Neuerzeugen,
 zu Gerätetests und zum Speicherbudget stehen in [`CLAUDE.md`](CLAUDE.md).

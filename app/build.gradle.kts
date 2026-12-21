@@ -9,8 +9,7 @@ android {
     namespace = "de.vikueb.dlrglernen"
     defaultConfig {
         applicationId = "de.vikueb.dlrglernen"
-        versionCode = 1
-        versionName = "0.1.0"
+        // versionCode/versionName: build-logic AppVersion; release signing: build-logic configureReleaseSigning.
     }
     buildTypes {
         release {
