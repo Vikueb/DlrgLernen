@@ -77,7 +77,7 @@ internal object TutorPrompt {
                     appendLine("<optionen>")
                     content.options.forEachIndexed { index, option ->
                         val correct = if (index in content.correctIndices) "ja" else "nein"
-                        appendLine("<option richtig=\"$correct\">${escape(option)}</option>")
+                        appendLine("<option richtig=\"$correct\">${escapeUntrusted(option)}</option>")
                     }
                     appendLine("</optionen>")
                     content.explanation?.let { element("erklaerung", it) }
@@ -95,21 +95,21 @@ internal object TutorPrompt {
     private fun flag(flag: ContentFlag): String {
         val severity = if (flag.severity == ContentFlag.Severity.WARNING) "warnung" else "info"
         val reference = flag.reference?.let { " (Quelle: $it)" }.orEmpty()
-        return "<hinweis stufe=\"$severity\">${escape(flag.note + reference)}</hinweis>"
+        return "<hinweis stufe=\"$severity\">${escapeUntrusted(flag.note + reference)}</hinweis>"
     }
 
     private fun StringBuilder.element(
         name: String,
         text: String,
     ) {
-        appendLine("<$name>${escape(text)}</$name>")
+        appendLine("<$name>${escapeUntrusted(text)}</$name>")
     }
-
-    /** Untrusted text inside the card block: markup characters escaped, so no text can close or open a tag. */
-    private fun escape(text: String) =
-        UntrustedText
-            .sanitize(text)
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
 }
+
+/** Untrusted text inside a prompt block: markup characters escaped, so no text can close or open a tag. */
+internal fun escapeUntrusted(text: String) =
+    UntrustedText
+        .sanitize(text)
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")

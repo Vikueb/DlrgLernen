@@ -113,8 +113,16 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
         als private Kopie in `cacheDir/import/` (neuer Lesevorgang löscht alte Kopien), ≤ 150 Seiten per `PdfRenderer`
         (verschlüsselt/beschädigt erkannt), Text ≤ 1 MiB, Anzeigename bereinigt ≤ 80 Zeichen. Offen: Eintrag
         „Aus Dokument erstellen“ im Sheet (kommt mit 5.3).
-- [ ] 5.2 Kartengenerierung via AI (Structured Output, Schema-Validierung, Chunking großer Dokumente,
+- [~] 5.2 Kartengenerierung via AI (Structured Output, Schema-Validierung, Chunking großer Dokumente,
       Fortschritt + Abbrechen), inkl. Aktualitätsprüfung → `ContentFlag`
+  - [x] Ohne UI: Port `DeckGenerator` (kalter Flow, Ereignisse je Abschnitt), `pdfChunks`/`chunkText`,
+        `readGeneratedCards` (nur Generierungsfelder, bereinigt, Herkunft AI, Kartenregeln der Deck-Datei, Duplikate),
+        `estimateGeneration` + `ModelPricing` (USD je MTok, `USD_TO_EUR` = 0,93 nach EZB-Referenzkurs 17.12.2026,
+        Euro-Spanne 0,5–1,5×), `AnthropicDeckGenerator` (Files API einmal hochladen mit 24-h-Ablauf als Netz,
+        Dokument mit `cache_control`, Seitenbereich je Abschnitt, JSON-Schema ohne id/provenance/links, Effort medium,
+        `max_tokens` 32 000 gestreamt, abgeschnittener Abschnitt einmal halbiert, Ablehnung überspringt, Fehler
+        beendet den Lauf zum Fortsetzen, Löschen im `finally`, Reste über `PendingUploads` (DataStore) beim nächsten
+        Lauf gelöscht), Regeln als `generation-rules.md` (auch für 5b.5). Offen: UI (5.3), `newDeckId`.
 - [ ] 5.3 Vorschau der generierten Karten (bearbeiten/verwerfen vor Speichern)
 - [x] 5.4 Konflikt-Dialog bei bestehendem Deck: **Erweitern / Ersetzen / Updaten** (mit Diff-Zusammenfassung)
       – Vollbild-Schritt (keine Vorauswahl, vorberechnete `MergeSummary`, „Keine Änderungen“ → „Fertig“ ohne Schreiben,

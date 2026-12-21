@@ -47,11 +47,16 @@ sealed interface GenerationEvent {
         val pages: IntRange?,
     ) : GenerationEvent
 
+    /**
+     * Chunk [index] produced [cards]; [rejected] invalid and [duplicates] repeated cards were dropped. [incomplete] if
+     * a part of the chunk was declined or too long even after halving it once.
+     */
     data class ChunkDone(
         val index: Int,
         val cards: List<Card>,
         val rejected: Int,
         val duplicates: Int,
+        val incomplete: Boolean = false,
     ) : GenerationEvent
 
     /** The model declined the chunk (e.g. a safety classifier); the run goes on. */
