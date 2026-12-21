@@ -33,6 +33,123 @@
     <string name="deck_browse">Karten</string>
     <string name="deck_study">Lernen</string>
 
+    <!-- Adding decks -->
+    <string name="decks_add">Deck hinzufügen</string>
+    <string name="add_import_title">Deck-Datei importieren</string>
+    <string name="add_import_body">JSON-Datei, z. B. ein Export von dir oder einer anderen Person</string>
+    <string name="file_choose_other">Andere Datei wählen</string>
+    <string name="file_unreadable_title">Datei nicht lesbar</string>
+    <string name="file_unreadable_body">Die Datei ließ sich nicht öffnen. Wähle sie bitte erneut aus.</string>
+
+    <!-- JSON import -->
+    <string name="import_title">Deck importieren</string>
+    <string name="import_reading">Datei wird gelesen …</string>
+    <string name="import_too_large_title">Datei zu groß</string>
+    <string name="import_too_large_body">Deck-Dateien dürfen höchstens 4 MB groß sein.</string>
+    <string name="import_not_text_title">Keine Deck-Datei</string>
+    <string name="import_not_text_body">Die Datei ist keine Textdatei im Format UTF-8.</string>
+    <string name="import_invalid_title">Datei enthält Fehler</string>
+    <plurals name="import_invalid_body">
+        <item quantity="one">%d Problem gefunden. Die Datei wurde nicht importiert.</item>
+        <item quantity="other">%d Probleme gefunden. Die Datei wurde nicht importiert.</item>
+    </plurals>
+    <string name="import_invalid_body_max">Mindestens 100 Probleme gefunden. Die Datei wurde nicht importiert.</string>
+    <plurals name="import_errors_more">
+        <item quantity="one">… und %d weiteres</item>
+        <item quantity="other">… und %d weitere</item>
+    </plurals>
+    <string name="import_details">Technische Details</string>
+    <string name="location_file">Datei</string>
+    <string name="location_deck">Deck</string>
+    <string name="location_cards">Karten</string>
+    <string name="location_card">Karte %1$d</string>
+    <string name="location_flag">Hinweis %1$d</string>
+    <string name="location_link">Link %1$d</string>
+    <string name="location_option">Option %1$d</string>
+    <string name="location_tag">Schlagwort %1$d</string>
+    <string name="location_correct">Richtige Antwort %1$d</string>
+    <string name="field_title">Titel</string>
+    <string name="field_description">Beschreibung</string>
+    <string name="field_question">Frage</string>
+    <string name="field_answer">Antwort</string>
+    <string name="field_options">Optionen</string>
+    <string name="field_correct">Richtige Antworten</string>
+    <string name="field_explanation">Erklärung</string>
+    <string name="field_source">Quelle</string>
+    <string name="field_tags">Schlagwörter</string>
+    <string name="field_flags">Hinweise</string>
+    <string name="field_links">Links</string>
+    <string name="field_note">Hinweistext</string>
+    <string name="field_reference">Quellenangabe</string>
+    <string name="field_id">Kennung</string>
+    <string name="field_version">Version</string>
+    <string name="field_category">Bereich</string>
+    <string name="field_type">Kartentyp</string>
+    <string name="field_provenance">Herkunft</string>
+    <string name="field_severity">Art des Hinweises</string>
+    <string name="field_format_version">Formatversion</string>
+    <string name="validation_not_json">Die Datei ist kein gültiges JSON.</string>
+    <string name="validation_too_large">Die Datei ist zu groß.</string>
+    <string name="validation_unsupported_version">Diese Formatversion kennt die App nicht. Aktualisiere die App.</string>
+    <string name="validation_required">fehlt</string>
+    <string name="validation_wrong_type">hat den falschen Typ</string>
+    <string name="validation_blank">ist leer</string>
+    <string name="validation_too_long">ist zu lang</string>
+    <string name="validation_invalid_characters">enthält unzulässige Zeichen</string>
+    <string name="validation_invalid_id">ist keine gültige Kennung (nur Buchstaben, Ziffern, . _ -)</string>
+    <string name="validation_unknown_field">enthält ein unbekanntes Feld</string>
+    <string name="validation_not_allowed_for_type">passt nicht zum Kartentyp</string>
+    <string name="validation_not_one_of">hat einen unzulässigen Wert</string>
+    <string name="validation_too_many">hat zu viele Einträge</string>
+    <string name="validation_too_few">hat zu wenige Einträge</string>
+    <string name="validation_invalid_index">verweist auf keine vorhandene Option</string>
+    <string name="validation_duplicate_index">nennt eine Option doppelt</string>
+    <string name="validation_duplicate_id">Kennung kommt doppelt vor</string>
+    <string name="validation_duplicate_question">Frage kommt doppelt vor (Karten ohne Kennung brauchen verschiedene Fragen)</string>
+    <string name="validation_invalid_link">ist kein zulässiger https-Link</string>
+    <plurals name="import_card_count">
+        <item quantity="one">%1$d Karte (davon %2$d Multiple Choice)</item>
+        <item quantity="other">%1$d Karten (davon %2$d Multiple Choice)</item>
+    </plurals>
+    <plurals name="import_flag_count">
+        <item quantity="one">%d Karte mit Hinweis</item>
+        <item quantity="other">%d Karten mit Hinweis</item>
+    </plurals>
+    <plurals name="import_ai_count">
+        <item quantity="one">%d Karte von einer AI erstellt</item>
+        <item quantity="other">%d Karten von einer AI erstellt</item>
+    </plurals>
+    <string name="import_version">Version %1$d</string>
+    <string name="import_more">Mehr</string>
+    <string name="import_less">Weniger</string>
+    <string name="import_action">Importieren</string>
+    <string name="import_continue">Weiter</string>
+    <string name="import_saving">Deck wird gespeichert …</string>
+    <string name="import_save_failed_title">Import fehlgeschlagen</string>
+    <string name="import_save_failed_body">Deine Daten sind unverändert.</string>
+    <string name="import_done">„%1$s“ importiert</string>
+    <string name="import_updated">„%1$s“ aktualisiert</string>
+    <string name="import_bundled_title">Mitgeliefertes Deck</string>
+    <string name="import_bundled_body">Ein Deck mit dieser Kennung ist in der App enthalten und wird von ihr aktualisiert. Du kannst die Datei als eigenes Deck importieren.</string>
+    <string name="import_as_copy">Als eigenes Deck importieren</string>
+    <string name="merge_title">„%1$s“ ist schon vorhanden</string>
+    <string name="merge_compare" tools:ignore="PluralsCandidate">Dein Deck: %1$d Karten, Version %2$d · Datei: %3$d Karten, Version %4$d</string>
+    <string name="merge_older">Die Datei ist älter als dein Deck.</string>
+    <string name="merge_confirm">Zusammenführen</string>
+    <string name="merge_no_changes">Keine Änderungen</string>
+    <string name="merge_done">Fertig</string>
+    <string name="merge_extend">Erweitern</string>
+    <string name="merge_extend_body">Fügt nur Karten hinzu, die dein Deck noch nicht hat. Vorhandene Karten, Titel, Lernstand und Chats bleiben unverändert.</string>
+    <string name="merge_update">Updaten</string>
+    <string name="merge_update_body">Übernimmt Titel und geänderte Inhalte aus der Datei und fügt neue Karten hinzu. Dein Lernstand und deine Chats bleiben. Karten, die in der Datei fehlen, werden archiviert.</string>
+    <string name="merge_replace">Ersetzen</string>
+    <string name="merge_replace_body">Löscht alle bisherigen Karten mit Lernstand und Chats und legt die Karten der Datei neu an. Deine Lernstatistik bleibt.</string>
+    <string name="merge_summary" tools:ignore="PluralsCandidate">%1$d neu · %2$d aktualisiert · %3$d archiviert · %4$d unverändert</string>
+    <string name="merge_summary_extend" tools:ignore="PluralsCandidate">%1$d neu · %2$d wiederhergestellt · %3$d unverändert</string>
+    <string name="merge_summary_replace" tools:ignore="PluralsCandidate">%1$d Karten samt Lernstand und Chats werden gelöscht, %2$d neu angelegt</string>
+    <string name="deck_deleted">Deck gelöscht</string>
+    <string name="merge_archived_note">Archivierte Karten sind ausgeblendet, behalten Lernstand und Chat und kehren zurück, wenn sie in einer späteren Datei wieder vorkommen.</string>
+
     <!-- Deck categories (DLRG fields) -->
     <string name="category_schwimmen">Schwimmen</string>
     <string name="category_rettungsschwimmen">Rettungsschwimmen</string>

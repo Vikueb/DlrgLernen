@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -45,16 +46,25 @@ class DecksScreenTest {
     private var acknowledged = 0
     private var retried = 0
     private var openedKeySettings = 0
+    private var importedFiles = 0
+    private val shownMessages = mutableListOf<DeckMessage>()
 
     private fun show(
         state: DecksUiState,
         fontScale: Float = 1f,
+        message: DeckMessage? = null,
     ) = compose.setThemed(fontScale) {
-        DecksScreen(state, onStudy = {
-            studied += it
-        }, onBrowse = { browsed += it }, onAcknowledgeKeyLoss = { acknowledged++ }, onRetry = { retried++ }, onOpenApiKey = {
-            openedKeySettings++
-        })
+        DecksScreen(
+            state,
+            onStudy = { studied += it },
+            onBrowse = { browsed += it },
+            onAcknowledgeKeyLoss = { acknowledged++ },
+            onRetry = { retried++ },
+            onOpenApiKey = { openedKeySettings++ },
+            onImportFile = { importedFiles++ },
+            message = message,
+            onMessageShown = { shownMessages += it },
+        )
     }
 
     @Test
@@ -79,9 +89,33 @@ class DecksScreenTest {
     }
 
     @Test
-    fun noDecksShowsTheEmptyState() {
+    fun noDecksShowsTheEmptyStateWithTheAddAction() {
         show(DecksUiState.Empty)
         compose.onNodeWithText("Noch keine Decks").assertIsDisplayed()
+        compose.onAllNodesWithText("Deck hinzufügen")[0].performClick()
+        compose.onNodeWithText("Deck-Datei importieren").assertIsDisplayed()
+    }
+
+    @Test
+    fun addingADeckOffersTheFileImport() {
+        show(DecksUiState.Content(listOf(sanA)))
+        compose.onNodeWithText("Deck hinzufügen", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("JSON-Datei, z. B. ein Export von dir oder einer anderen Person").assertIsDisplayed()
+
+        compose.onNodeWithText("Deck-Datei importieren").performClick()
+
+        assertThat(importedFiles).isEqualTo(1)
+        compose.onNodeWithText("Deck-Datei importieren").assertDoesNotExist()
+    }
+
+    @Test
+    fun aMessageIsShownOnceAsASnackbar() {
+        val message = DeckMessage.Imported("Eigenes Deck")
+        show(DecksUiState.Content(listOf(sanA)), message = message)
+        compose.onNodeWithText("„Eigenes Deck“ importiert").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(10_000)
+        compose.waitForIdle()
+        assertThat(shownMessages).containsExactly(message)
     }
 
     @Test

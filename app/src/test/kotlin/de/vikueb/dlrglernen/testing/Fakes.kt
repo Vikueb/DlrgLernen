@@ -60,12 +60,20 @@ fun card(
     content: CardContent = QuestionAnswer("Frage $id", "Antwort $id"),
 ) = Card(CardId(id), content, Provenance.AUTHOR)
 
-/** Deck summaries only; deck contents are not needed by the UI. */
+/**
+ * Decks in memory. [summaries] can also be set directly (list tests without deck contents); stored decks update it.
+ * [failingWrites] makes writes fail; while [writeGate] is set, writes suspend until it completes.
+ */
 class FakeDeckRepository(
     vararg summaries: DeckSummary,
 ) : DeckRepository {
     val summaries = MutableStateFlow(summaries.toList())
+    val decks = mutableMapOf<DeckId, Deck>()
     var failing = false
+    var failingWrites = false
+    var writeGate: CompletableDeferred<Unit>? = null
+    val merges = mutableListOf<MergeResult>()
+    val deleted = mutableListOf<DeckId>()
 
     /** Fails while [failing] when collected, so a retry can succeed. */
     override fun observeSummaries(): Flow<List<DeckSummary>> =
@@ -74,18 +82,44 @@ class FakeDeckRepository(
             emitAll(summaries)
         }
 
-    override suspend fun deck(id: DeckId): Deck? = error("not used")
+    override suspend fun deck(id: DeckId): Deck? = decks[id]
 
-    override suspend fun create(deck: Deck) = error("not used")
+    override suspend fun create(deck: Deck) {
+        write()
+        check(deck.id !in decks) { "deck exists" }
+        store(deck)
+    }
 
-    override suspend fun applyMerge(result: MergeResult) = error("not used")
+    override suspend fun applyMerge(result: MergeResult) {
+        write()
+        check(result.deck.id in decks) { "deck missing" }
+        merges += result
+        store(result.deck)
+    }
 
     override suspend fun update(
         id: DeckId,
         merge: (Deck) -> MergeResult?,
-    ): MergeResult? = error("not used")
+    ): MergeResult? = decks[id]?.let(merge)?.also { applyMerge(it) }
 
-    override suspend fun delete(id: DeckId) = error("not used")
+    override suspend fun delete(id: DeckId) {
+        write()
+        deleted += id
+        decks -= id
+        summaries.value = summaries.value.filterNot { it.id == id }
+    }
+
+    /** Stores [deck] directly, as if it had been there before the test. */
+    fun store(deck: Deck) {
+        decks[deck.id] = deck
+        val summary = DeckSummary(deck.id, deck.title, deck.description, deck.origin, deck.version, deck.activeCards.size, deck.category)
+        summaries.value = summaries.value.filterNot { it.id == deck.id } + summary
+    }
+
+    private suspend fun write() {
+        writeGate?.await()
+        check(!failingWrites) { "disk full" }
+    }
 }
 
 /** Study items of one deck kept in memory; [saveReview] updates them and counts what was studied. */

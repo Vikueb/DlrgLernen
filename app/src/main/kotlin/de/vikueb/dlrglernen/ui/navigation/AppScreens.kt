@@ -16,6 +16,9 @@ import de.vikueb.dlrglernen.ui.chat.CardChatScreen
 import de.vikueb.dlrglernen.ui.chat.CardChatViewModel
 import de.vikueb.dlrglernen.ui.decks.DecksScreen
 import de.vikueb.dlrglernen.ui.decks.DecksViewModel
+import de.vikueb.dlrglernen.ui.importing.ImportScreen
+import de.vikueb.dlrglernen.ui.importing.ImportViewModel
+import de.vikueb.dlrglernen.ui.importing.rememberDeckFilePicker
 import de.vikueb.dlrglernen.ui.settings.ApiKeyScreen
 import de.vikueb.dlrglernen.ui.settings.ApiKeyViewModel
 import de.vikueb.dlrglernen.ui.settings.SettingsScreen
@@ -32,6 +35,14 @@ interface AppScreens {
         onStudy: (DeckId) -> Unit,
         onBrowse: (DeckId) -> Unit,
         onOpenApiKey: () -> Unit,
+        onImport: (String) -> Unit,
+    )
+
+    @Composable
+    fun Import(
+        uri: String,
+        onBack: () -> Unit,
+        onDone: () -> Unit,
     )
 
     @Composable
@@ -82,9 +93,11 @@ object HiltAppScreens : AppScreens {
         onStudy: (DeckId) -> Unit,
         onBrowse: (DeckId) -> Unit,
         onOpenApiKey: () -> Unit,
+        onImport: (String) -> Unit,
     ) {
         val viewModel: DecksViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
+        val message by viewModel.message.collectAsStateWithLifecycle()
         LifecycleResumeEffect(viewModel) {
             viewModel.refresh()
             onPauseOrDispose {}
@@ -96,7 +109,21 @@ object HiltAppScreens : AppScreens {
             onAcknowledgeKeyLoss = viewModel::acknowledgeKeyLoss,
             onRetry = viewModel::refresh,
             onOpenApiKey,
+            onImportFile = rememberDeckFilePicker(onImport),
+            message = message,
+            onMessageShown = viewModel::messageShown,
         )
+    }
+
+    @Composable
+    override fun Import(
+        uri: String,
+        onBack: () -> Unit,
+        onDone: () -> Unit,
+    ) {
+        val viewModel = hiltViewModel<ImportViewModel, ImportViewModel.Factory> { it.create(uri) }
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        ImportScreen(state, viewModel, onChooseOther = rememberDeckFilePicker(viewModel::load), onBack, onDone)
     }
 
     @Composable
