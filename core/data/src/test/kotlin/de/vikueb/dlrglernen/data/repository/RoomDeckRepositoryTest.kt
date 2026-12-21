@@ -169,9 +169,9 @@ class RoomDeckRepositoryTest {
         }
 
     @Test
-    fun deletesADeckWithItsCardsProgressAndChats() =
+    fun deletesAUserDeckWithItsCardsProgressAndChats() =
         runTest {
-            decks.create(deck(qa("1")))
+            decks.create(deck(qa("1"), origin = Deck.Origin.USER))
             reviews.saveReview(sanA, CardId("1"), firstReview())
             chats.appendExchange(sanA, CardId("1"), "Frage", "Antwort", ChatMessage.Status.COMPLETE)
 
@@ -184,19 +184,52 @@ class RoomDeckRepositoryTest {
         }
 
     @Test
-    fun updatesTitleAndCategoryKeepingCardsAndProgress() =
+    fun renamesAndRecategorizesAUserDeckKeepingCardsAndProgress() =
         runTest {
             decks.create(deck(qa("1"), origin = Deck.Origin.USER))
             reviews.saveReview(sanA, CardId("1"), firstReview())
 
-            assertThat(decks.updateMeta(sanA, "Neu", DeckCategory.EINSATZ)).isTrue()
+            decks.rename(sanA, "Neu")
+            decks.changeCategory(sanA, DeckCategory.EINSATZ)
 
             val stored = decks.deck(sanA)
             assertThat(stored?.title).isEqualTo("Neu")
             assertThat(stored?.category).isEqualTo(DeckCategory.EINSATZ)
             assertThat(stored?.cards).containsExactly(qa("1"))
             assertThat(reviews.studyItems(sanA).single().review).isNotNull()
-            assertThat(decks.updateMeta(DeckId("missing"), "x", DeckCategory.SONSTIGES)).isFalse()
+        }
+
+    @Test
+    fun renamingKeepsACategoryChangedMeanwhile() =
+        runTest {
+            decks.create(deck(qa("1"), origin = Deck.Origin.USER))
+            decks.changeCategory(sanA, DeckCategory.EINSATZ)
+            decks.rename(sanA, "Neu")
+            assertThat(decks.deck(sanA)?.category).isEqualTo(DeckCategory.EINSATZ)
+        }
+
+    @Test
+    fun bundledAndMissingDecksAreNeitherChangedNorDeleted() =
+        runTest {
+            val bundled = deck(qa("1"))
+            decks.create(bundled)
+
+            for (id in listOf(sanA, DeckId("missing"))) {
+                assertThat(runCatching { decks.rename(id, "Neu") }.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
+                assertThat(
+                    runCatching { decks.changeCategory(id, DeckCategory.EINSATZ) }.exceptionOrNull(),
+                ).isInstanceOf(IllegalStateException::class.java)
+                assertThat(runCatching { decks.delete(id) }.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
+            }
+            assertThat(decks.deck(sanA)).isEqualTo(bundled)
+        }
+
+    @Test
+    fun renamingRejectsAnInvalidTitle() =
+        runTest {
+            decks.create(deck(qa("1"), origin = Deck.Origin.USER))
+            assertThat(runCatching { decks.rename(sanA, " ") }.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
+            assertThat(decks.deck(sanA)?.title).isEqualTo("San A")
         }
 
     private fun countCardUpdates() =

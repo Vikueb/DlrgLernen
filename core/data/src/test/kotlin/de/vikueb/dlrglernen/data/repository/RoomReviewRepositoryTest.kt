@@ -13,6 +13,7 @@ import de.vikueb.dlrglernen.domain.fsrs.FsrsScheduler
 import de.vikueb.dlrglernen.domain.merge.ImportStrategy
 import de.vikueb.dlrglernen.domain.merge.mergeDeck
 import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.ImportedDeck
 import de.vikueb.dlrglernen.domain.model.Rating
@@ -113,7 +114,7 @@ class RoomReviewRepositoryTest {
     fun keepsReviewLogsOfRemovedCardsAndDeletedDecks() =
         runTest {
             val decks = RoomDeckRepository(db.access())
-            val stored = deck(qa("1"))
+            val stored = deck(qa("1"), origin = Deck.Origin.USER)
             decks.create(stored)
             val review = firstReview()
             reviews.saveReview(sanA, CardId("1"), review)

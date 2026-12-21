@@ -43,16 +43,22 @@ internal class RoomDeckRepository
             merge: (Deck) -> MergeResult?,
         ): MergeResult? = db.transaction { load(id)?.let(merge)?.also { apply(it) } }
 
-        override suspend fun updateMeta(
+        override suspend fun rename(
             id: DeckId,
             title: String,
-            category: DeckCategory,
-        ): Boolean {
+        ) {
             TextField.TITLE.violation(title)?.let { throw IllegalArgumentException("title ${it.message}") }
-            return db.read { deckDao().updateMeta(id.value, title, category) } == 1
+            checkUserDeck(db.read { deckDao().renameUserDeck(id.value, title) })
         }
 
-        override suspend fun delete(id: DeckId) = db.read { deckDao().delete(id.value) }
+        override suspend fun changeCategory(
+            id: DeckId,
+            category: DeckCategory,
+        ) = checkUserDeck(db.read { deckDao().changeUserDeckCategory(id.value, category) })
+
+        override suspend fun delete(id: DeckId) = checkUserDeck(db.read { deckDao().deleteUserDeck(id.value) })
+
+        private fun checkUserDeck(changedRows: Int) = check(changedRows == 1) { "no user deck with this id" }
 
         private suspend fun DlrgDatabase.load(id: DeckId): Deck? =
             deckDao().deck(id.value)?.toDomain(deckDao().cards(id.value).map { it.toDomain() })

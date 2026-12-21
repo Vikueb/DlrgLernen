@@ -35,15 +35,24 @@ interface DeckRepository {
     ): MergeResult?
 
     /**
-     * Renames the deck and files it under [category], without touching its cards; [title] must be a valid
-     * [de.vikueb.dlrglernen.domain.model.TextField.TITLE]. Returns false if the deck is not stored.
+     * Renames the user's deck without touching anything else; [title] must be a valid
+     * [de.vikueb.dlrglernen.domain.model.TextField.TITLE]. Fails if no user deck has this id (bundled decks change
+     * only with their assets).
      */
-    suspend fun updateMeta(
+    suspend fun rename(
         id: DeckId,
         title: String,
-        category: DeckCategory,
-    ): Boolean
+    )
 
-    /** Deletes the deck with its cards, review progress and chats (the review history stays). */
+    /** Files the user's deck under [category] without touching anything else; fails like [rename]. */
+    suspend fun changeCategory(
+        id: DeckId,
+        category: DeckCategory,
+    )
+
+    /**
+     * Deletes the user's deck with its cards, review progress and chats (the review history stays); fails like
+     * [rename].
+     */
     suspend fun delete(id: DeckId)
 }

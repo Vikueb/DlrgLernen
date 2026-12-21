@@ -21,6 +21,7 @@ import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import de.vikueb.dlrglernen.domain.model.ReviewLog
 import de.vikueb.dlrglernen.domain.model.ReviewState
+import de.vikueb.dlrglernen.domain.model.TextField
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
@@ -76,6 +77,10 @@ class FakeDeckRepository(
     val merges = mutableListOf<MergeResult>()
     val deleted = mutableListOf<DeckId>()
 
+    /** Writes that got past [writeGate] and [failingWrites]. */
+    var writes = 0
+        private set
+
     /** Fails while [failing] when collected, so a retry can succeed. */
     override fun observeSummaries(): Flow<List<DeckSummary>> =
         flow {
@@ -103,19 +108,26 @@ class FakeDeckRepository(
         merge: (Deck) -> MergeResult?,
     ): MergeResult? = decks[id]?.let(merge)?.also { applyMerge(it) }
 
-    override suspend fun updateMeta(
+    override suspend fun rename(
         id: DeckId,
         title: String,
-        category: DeckCategory,
-    ): Boolean {
+    ) {
+        require(TextField.TITLE.violation(title) == null) { "invalid title" }
         write()
-        val deck = decks[id] ?: return false
-        store(deck.copy(title = title, category = category))
-        return true
+        store(userDeck(id).copy(title = title))
+    }
+
+    override suspend fun changeCategory(
+        id: DeckId,
+        category: DeckCategory,
+    ) {
+        write()
+        store(userDeck(id).copy(category = category))
     }
 
     override suspend fun delete(id: DeckId) {
         write()
+        userDeck(id)
         deleted += id
         decks -= id
         summaries.value = summaries.value.filterNot { it.id == id }
@@ -131,7 +143,10 @@ class FakeDeckRepository(
     private suspend fun write() {
         writeGate?.await()
         check(!failingWrites) { "disk full" }
+        writes++
     }
+
+    private fun userDeck(id: DeckId) = checkNotNull(decks[id]?.takeIf { it.origin == Deck.Origin.USER }) { "no user deck" }
 }
 
 /** Study items of one deck kept in memory; [saveReview] updates them and counts what was studied. */

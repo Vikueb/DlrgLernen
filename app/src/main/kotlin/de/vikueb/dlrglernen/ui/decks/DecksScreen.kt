@@ -161,7 +161,9 @@ private fun MessageSnackbar(
             null -> return
             is DeckMessage.Imported -> stringResource(R.string.import_done, message.title)
             is DeckMessage.Updated -> stringResource(R.string.import_updated, message.title)
-            DeckMessage.Deleted -> stringResource(R.string.deck_deleted)
+            is DeckMessage.Deleted -> stringResource(R.string.deck_deleted)
+            is DeckMessage.ChangeFailed -> stringResource(R.string.deck_change_failed)
+            is DeckMessage.DeleteFailed -> stringResource(R.string.deck_delete_failed)
         }
     LaunchedEffect(message) {
         snackbar.showSnackbar(text)
