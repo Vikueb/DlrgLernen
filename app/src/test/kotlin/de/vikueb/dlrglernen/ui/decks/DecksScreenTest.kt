@@ -188,7 +188,7 @@ class DecksScreenTest {
     @Test
     fun addingADeckOffersTheFileImport() {
         show(DecksUiState.Content(listOf(sanA)))
-        compose.onNodeWithText("Deck hinzufügen", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Deck hinzufügen").performClick()
         compose.onNodeWithText("JSON-Datei, z. B. ein Export von dir oder einer anderen Person").assertIsDisplayed()
 
         compose.onNodeWithText("Deck-Datei importieren").performClick()
