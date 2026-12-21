@@ -400,7 +400,7 @@
     <!-- API key -->
     <string name="api_key_title">API-Schlüssel</string>
     <string name="api_key_none_title">Kein Schlüssel hinterlegt</string>
-    <string name="api_key_none_body">Ohne Schlüssel funktioniert alles außer dem AI-Chat.</string>
+    <string name="api_key_none_body">Ohne Schlüssel funktioniert alles außer dem AI-Chat und „Aus Dokument erstellen“.</string>
     <string name="api_key_masked">sk-ant-…%1$s</string>
     <string name="api_key_masked_description">Gespeicherter Schlüssel, endet auf %1$s</string>
     <string name="api_key_unchecked">Hinterlegt, noch nicht geprüft</string>
@@ -427,11 +427,11 @@
     <string name="api_key_deleted">API-Schlüssel gelöscht</string>
     <string name="api_key_saved_clipboard_cleared">Schlüssel gespeichert. Die Zwischenablage wurde geleert.</string>
     <string name="api_key_howto_title">So bekommst du einen Schlüssel</string>
-    <string name="api_key_howto_body">Melde dich in der Anthropic-Konsole an, lege unter „API Keys“ einen Schlüssel an und füge ihn hier ein. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert.</string>
+    <string name="api_key_howto_body">Melde dich in der Claude Console (platform.claude.com) an, lege auf der Seite „API keys“ mit „Create key“ einen Schlüssel an und füge ihn hier ein. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert.</string>
     <string name="api_key_cost_title">Kosten</string>
     <string name="api_key_cost_body">Du nutzt deinen eigenen Schlüssel: Jede Frage wird über dein Anthropic-Konto abgerechnet, meist nur wenige Cent. Die App selbst kostet nichts und verdient daran nichts.</string>
     <string name="api_key_privacy_title">Datenschutz</string>
-    <string name="api_key_privacy_body">Beim Chat werden die Karte (Frage, Antwort, Quelle) und deine Fragen an Anthropic gesendet. Es werden keine Kontodaten, Namen oder Lernstände übertragen.</string>
+    <string name="api_key_privacy_body">Beim Chat werden die Karte (Frage, Antwort, Quelle) und deine Fragen an Anthropic gesendet, bei „Aus Dokument erstellen“ das gewählte Dokument – erst wenn du die Erstellung startest. Es werden keine Kontodaten, Namen oder Lernstände übertragen.</string>
 
     <!-- Card chat -->
     <string name="chat_title">Frage zur Karte</string>
