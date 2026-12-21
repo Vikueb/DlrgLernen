@@ -152,6 +152,10 @@
     <string name="deck_deleted">Deck gelöscht</string>
     <string name="deck_change_failed">Änderung fehlgeschlagen</string>
     <string name="deck_delete_failed">Löschen fehlgeschlagen</string>
+    <string name="deck_export">Exportieren</string>
+    <string name="deck_exported">Deck exportiert</string>
+    <string name="deck_export_too_large">Das Deck ist zu groß für eine Datei (höchstens 5 000 Karten und 4 MB).</string>
+    <string name="deck_export_failed">Export fehlgeschlagen</string>
     <string name="deck_origin_user">Eigenes Deck</string>
     <string name="deck_more_options">Weitere Optionen für %1$s</string>
     <string name="deck_rename">Umbenennen</string>

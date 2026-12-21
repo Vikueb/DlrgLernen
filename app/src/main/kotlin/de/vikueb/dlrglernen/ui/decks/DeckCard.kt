@@ -36,15 +36,19 @@ import de.vikueb.dlrglernen.ui.format.label
 import de.vikueb.dlrglernen.ui.format.text
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
-/** Opens a management dialog for a deck from its overflow menu. */
-fun interface DeckMenu {
-    fun open(dialog: DeckDialog)
+/** The actions of a deck's overflow menu. */
+interface DeckMenu {
+    /** Opens a management dialog (own decks only). */
+    fun open(opened: DeckDialog)
+
+    /** Exports the deck as a file (any deck). */
+    fun export(deck: DeckItem)
 }
 
 /**
  * A deck with today's counts and progress; only its buttons are clickable. [onBrowse] null hides "Karten". The
- * overflow menu ([menu]) is shown for the user's own decks only: bundled decks come from the app (export follows
- * with 5.5b).
+ * overflow menu ([menu]) offers the export for every deck; renaming, the category and deleting only for the user's own
+ * decks (bundled decks come from the app).
  */
 @Composable
 fun DeckCard(
@@ -83,7 +87,7 @@ fun DeckCard(
                 }
                 Text(deck.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            if (menu != null && deck.origin == Deck.Origin.USER) OverflowMenu(deck, menu)
+            if (menu != null) OverflowMenu(deck, menu)
         }
         if (deck.description.isNotBlank()) {
             Text(
@@ -126,12 +130,22 @@ private fun OverflowMenu(
             expanded = false
             menu.open(dialog)
         }
-        DropdownMenuItem(text = { Text(stringResource(R.string.deck_rename)) }, onClick = { item(DeckDialog.Rename(deck)) })
-        DropdownMenuItem(text = { Text(stringResource(R.string.deck_change_category)) }, onClick = { item(DeckDialog.Category(deck)) })
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.deck_delete), color = MaterialTheme.colorScheme.error) },
-            onClick = { item(DeckDialog.Delete(deck)) },
+            text = { Text(stringResource(R.string.deck_export)) },
+            onClick = {
+                expanded = false
+                menu.export(deck)
+            },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_download), contentDescription = null) },
         )
+        if (deck.origin == Deck.Origin.USER) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.deck_rename)) }, onClick = { item(DeckDialog.Rename(deck)) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.deck_change_category)) }, onClick = { item(DeckDialog.Category(deck)) })
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.deck_delete), color = MaterialTheme.colorScheme.error) },
+                onClick = { item(DeckDialog.Delete(deck)) },
+            )
+        }
     }
 }
 

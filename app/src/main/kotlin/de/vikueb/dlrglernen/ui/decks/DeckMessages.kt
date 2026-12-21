@@ -25,6 +25,12 @@ sealed interface DeckMessage {
     class ChangeFailed : DeckMessage
 
     class DeleteFailed : DeckMessage
+
+    class Exported : DeckMessage
+
+    class ExportTooLarge : DeckMessage
+
+    class ExportFailed : DeckMessage
 }
 
 /** Carries a [DeckMessage] from the screen that saved (e.g. the import) to the deck list, which shows it. */

@@ -119,7 +119,9 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - [~] 5.5 Neues Deck anlegen; Deck exportieren/teilen (JSON)
   - [x] 5.5a Überlaufmenü an eigenen Decks: Umbenennen, Bereich ändern, Löschen mit Bestätigung; Datenschicht ändert
         nur Decks mit `origin = USER` (Titel und Bereich getrennt), Fehler als Snackbar, Label „Eigenes Deck“.
-  - [ ] 5.5b Export/Teilen (Menü mitgelieferter Decks erscheint erst damit)
+  - [x] 5.5b Export über SAF `CreateDocument` (`{deck-id}.json`, nur `content://`, `wt`) aus dem Überlaufmenü jedes
+        Decks (mitgelieferte: nur „Exportieren“); nur aktive Karten mit IDs, Hinweisen und Links, kein Lernstand, keine
+        Chats, keine Herkunft des Decks; Round-Trip-Test (Export → UPDATE = keine Änderungen); Snackbars je Ergebnis.
 
 ## Phase 5b – Weitere AI-Anbieter (optional)
 

@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.vikueb.dlrglernen.data.bundled.BundledDeckSync
 import de.vikueb.dlrglernen.di.IoDispatcher
 import de.vikueb.dlrglernen.domain.model.DeckCategory
+import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.TextField
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.session.ObserveDeckOverviews
@@ -29,7 +30,7 @@ import timber.log.Timber
 import java.time.Clock
 import javax.inject.Inject
 
-/** Managing the user's own decks from the list (5.5a). */
+/** Managing decks from the list: the user's own (5.5a) and exporting any (5.5b). */
 interface DeckManagement {
     /** Renames [deck] to the trimmed [title]; an invalid title is ignored (the dialog prevents it). */
     fun rename(
@@ -44,6 +45,12 @@ interface DeckManagement {
 
     /** Deletes [deck] with its cards, progress and chats (the statistics keep its reviews). */
     fun delete(deck: DeckItem)
+
+    /** Writes the deck [id] (also a bundled one) as a deck file to the document [uri] the user created. */
+    fun export(
+        id: DeckId,
+        uri: String,
+    )
 }
 
 /**
@@ -62,6 +69,7 @@ class DecksViewModel
         @param:IoDispatcher private val io: CoroutineDispatcher,
         clock: Clock,
         private val messages: DeckMessages,
+        private val exporter: DeckExporter,
     ) : ViewModel(),
         DeckManagement {
         /** A confirmation to show once (e.g. after an import). */
@@ -112,6 +120,21 @@ class DecksViewModel
                         Timber.e(it, "Cannot delete the deck")
                         messages.post(DeckMessage.DeleteFailed())
                     }
+            }
+        }
+
+        override fun export(
+            id: DeckId,
+            uri: String,
+        ) {
+            viewModelScope.launch {
+                val message =
+                    when (exporter.export(id, uri)) {
+                        ExportResult.Exported -> DeckMessage.Exported()
+                        ExportResult.TooLarge -> DeckMessage.ExportTooLarge()
+                        ExportResult.Failed -> DeckMessage.ExportFailed()
+                    }
+                messages.post(message)
             }
         }
 
