@@ -141,7 +141,7 @@
     <string name="merge_no_changes">Keine Änderungen</string>
     <string name="merge_done">Fertig</string>
     <string name="merge_extend">Erweitern</string>
-    <string name="merge_extend_body">Fügt nur Karten hinzu, die dein Deck noch nicht hat. Vorhandene Karten, Titel, Lernstand und Chats bleiben unverändert.</string>
+    <string name="merge_extend_body">Fügt nur Karten hinzu, die dein Deck noch nicht hat. Vorhandene Karten, Titel, Bereich, Lernstand und Chats bleiben unverändert.</string>
     <string name="merge_update">Updaten</string>
     <string name="merge_update_body">Übernimmt Titel und geänderte Inhalte aus der Datei und fügt neue Karten hinzu. Dein Lernstand und deine Chats bleiben. Karten, die in der Datei fehlen, werden archiviert.</string>
     <string name="merge_replace">Ersetzen</string>
