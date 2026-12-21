@@ -6,6 +6,7 @@ import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.generation.DeckGenerator
 import de.vikueb.dlrglernen.domain.generation.GenerationEvent
 import de.vikueb.dlrglernen.domain.generation.GenerationRequest
+import de.vikueb.dlrglernen.domain.generation.chunkText
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.Deck
@@ -80,6 +81,16 @@ class GenerateViewModelTest {
 
         viewModel.setModel(AiModelChoice.THOROUGH)
         assertThat(viewModel.setup.cost.maxCents).isGreaterThan(setup.cost.maxCents)
+    }
+
+    @Test
+    fun aTextIsEstimatedWithTheChunksItIsActuallySplitInto() {
+        val text = "Ein Absatz über Rettungsgriffe.\n\n".repeat(2_500)
+        read = SourceReadResult.Read(SourceDocument.Text("Skript.md", text))
+        val viewModel = viewModel()
+        assertThat(viewModel.setup.chunks).isEqualTo(chunkText(text)!!.size)
+        viewModel.setModel(AiModelChoice.FAST)
+        assertThat(viewModel.setup.chunks).isEqualTo(chunkText(text)!!.size)
     }
 
     @Test

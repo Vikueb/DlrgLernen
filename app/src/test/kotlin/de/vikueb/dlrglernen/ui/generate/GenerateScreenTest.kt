@@ -98,6 +98,12 @@ class GenerateScreenTest {
     }
 
     @Test
+    fun aTinyCostIsShownAsBelowTenCents() {
+        show(setup().copy(cost = EuroRange(10, 10), chunks = 1))
+        scrollTo("Geschätzt unter 0,10 € über dein Anthropic-Konto · 1 Abschnitt, einige Minuten")
+    }
+
+    @Test
     fun theSetupChangesTitleTargetAndModel() {
         show(setup())
         compose.onNodeWithText("San A Skript").performTextReplacement("Neu")
