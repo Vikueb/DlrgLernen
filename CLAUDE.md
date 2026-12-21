@@ -17,6 +17,14 @@ Mit leerem Cache erzeugen (sonst fehlen Einträge, die nur CI auflöst): `GRADLE
 `~/.gradle/gradle.properties`), `--no-configuration-cache --no-daemon`; danach den Scratch-Ordner löschen. Nie parallel
 zu einem anderen Build: jeder Gradle-Home startet einen eigenen Daemon (bis 3 GB).
 
+Screenshots (Roborazzi, Robolectric): `app/src/testDebug/.../screenshots/ScreenshotTest.kt`, Referenzbilder in
+`docs/screenshots/` (auch README-Bilder). Nach UI-Änderungen neu aufnehmen: `./gradlew recordRoborazziDebug`, Bilder
+ansehen und mitcommitten. Prüfen: `./gradlew testDebugUnitTest -Proborazzi.test.verify=true` (CI hängt das an
+`build`; Differenzbilder unter `app/build/outputs/roborazzi/`). Ohne Flag laufen die Tests, vergleichen aber nicht.
+
+Release: `assembleRelease` mit R8; Version nur in `build-logic/.../AppRelease.kt` (`AppVersion`); signiert nur mit
+den Umgebungsvariablen `DLRG_KEYSTORE_FILE`, `DLRG_KEYSTORE_PASSWORD`, `DLRG_KEY_ALIAS`, `DLRG_KEY_PASSWORD`.
+
 Gerätetests: Emulator `dlrg37` (`~/Android/Sdk/emulator/emulator -avd dlrg37 -no-window`), dann
 `./gradlew connectedDebugAndroidTest` (nicht in CI). Emulator danach beenden (`adb emu kill`): Er belegt ~4 GB RAM.
 **Emulator und Gradle nie gleichzeitig** (zusammen ~8,5 GB → OOM): erst `./gradlew assembleDebug`, dann

@@ -1,0 +1,343 @@
+package de.vikueb.dlrglernen.screenshots
+
+import androidx.compose.runtime.Composable
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.captureRoboImage
+import de.vikueb.dlrglernen.ai.EuroRange
+import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.browse.CardFilter
+import de.vikueb.dlrglernen.domain.importing.ImportTarget
+import de.vikueb.dlrglernen.domain.merge.ImportStrategy
+import de.vikueb.dlrglernen.domain.merge.MergeSummary
+import de.vikueb.dlrglernen.domain.model.Card
+import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.ContentFlag
+import de.vikueb.dlrglernen.domain.model.ContentFlag.Severity
+import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
+import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.ImportedDeck
+import de.vikueb.dlrglernen.domain.model.Provenance
+import de.vikueb.dlrglernen.domain.model.QuestionAnswer
+import de.vikueb.dlrglernen.domain.model.Rating
+import de.vikueb.dlrglernen.domain.model.ReviewLog
+import de.vikueb.dlrglernen.domain.model.ReviewState
+import de.vikueb.dlrglernen.domain.model.SourceLink
+import de.vikueb.dlrglernen.domain.stats.summarizeStats
+import de.vikueb.dlrglernen.ui.browser.CardBrowserScreen
+import de.vikueb.dlrglernen.ui.browser.CardBrowserUiState
+import de.vikueb.dlrglernen.ui.browser.CardRow
+import de.vikueb.dlrglernen.ui.browser.CardStatus
+import de.vikueb.dlrglernen.ui.chat.CardChatScreen
+import de.vikueb.dlrglernen.ui.chat.CardChatUiState
+import de.vikueb.dlrglernen.ui.decks.DeckItem
+import de.vikueb.dlrglernen.ui.decks.DecksScreen
+import de.vikueb.dlrglernen.ui.decks.DecksUiState
+import de.vikueb.dlrglernen.ui.format.Interval
+import de.vikueb.dlrglernen.ui.format.NextDue
+import de.vikueb.dlrglernen.ui.generate.DeckChoice
+import de.vikueb.dlrglernen.ui.generate.DocumentInfo
+import de.vikueb.dlrglernen.ui.generate.GenerateNavigation
+import de.vikueb.dlrglernen.ui.generate.GenerateScreen
+import de.vikueb.dlrglernen.ui.generate.GenerateTarget
+import de.vikueb.dlrglernen.ui.generate.GenerateUiState
+import de.vikueb.dlrglernen.ui.importing.ImportScreen
+import de.vikueb.dlrglernen.ui.importing.ImportUiState
+import de.vikueb.dlrglernen.ui.importing.MergeOption
+import de.vikueb.dlrglernen.ui.importing.StoredDeckInfo
+import de.vikueb.dlrglernen.ui.settings.SettingsScreen
+import de.vikueb.dlrglernen.ui.settings.SettingsUiState
+import de.vikueb.dlrglernen.ui.stats.StatsScreen
+import de.vikueb.dlrglernen.ui.stats.StatsUiState
+import de.vikueb.dlrglernen.ui.study.StudyPhase
+import de.vikueb.dlrglernen.ui.study.StudyScreen
+import de.vikueb.dlrglernen.ui.study.StudyUiState
+import de.vikueb.dlrglernen.ui.theme.DlrgTheme
+import io.mockk.mockk
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+/**
+ * Reference screenshots of the key screens in light and dark, from fixed data (no clock, no database). They are
+ * the README images in `docs/screenshots/`: record with `./gradlew recordRoborazziDebug`, CI verifies them.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h800dp-xhdpi")
+class ScreenshotTest {
+    @Test
+    fun decks() =
+        capture("decks") {
+            DecksScreen(
+                DecksUiState.Content(listOf(sanA, rsSilber, ownDeck)),
+                onStudy = {},
+                onBrowse = {},
+                onAcknowledgeKeyLoss = {},
+                onRetry = {},
+                onOpenApiKey = {},
+                onImportFile = {},
+                onGenerateFile = {},
+                onExport = {},
+                message = null,
+                onMessageShown = {},
+                management = mockk(relaxed = true),
+            )
+        }
+
+    // Taller, so the warning's source links fit below the answer.
+    @Test
+    @Config(qualifiers = "w360dp-h1100dp-xhdpi")
+    fun studyWithWarning() =
+        capture("study") {
+            StudyScreen(
+                StudyUiState.Studying("Sanitätsausbildung A", stroke, StudyPhase.Answer, intervals, reviewed = 4, remaining = 16),
+                mockk(relaxed = true),
+                onBack = {},
+                onOpenChat = {},
+            )
+        }
+
+    @Test
+    fun browserWithFilter() =
+        capture("browser") {
+            CardBrowserScreen(
+                CardBrowserUiState.Content(
+                    "Sanitätsausbildung A",
+                    listOf("Kapitel 8", "Schlaganfall", "Herzinfarkt"),
+                    CardFilter(flaggedOnly = true, tags = setOf("Kapitel 8")),
+                    listOf(
+                        CardRow(stroke.id, stroke.question(), multipleChoice = false, CardStatus.Due, Severity.WARNING, hasChat = true),
+                        CardRow(CardId("k08.002"), "Woran erkennt man einen Herzinfarkt?", false, CardStatus.New, Severity.WARNING),
+                        CardRow(
+                            CardId("k08.010"),
+                            "Welche Lagerung bei Atemnot?",
+                            true,
+                            CardStatus.Scheduled(Interval.Days(3)),
+                            Severity.INFO,
+                        ),
+                    ),
+                    totalCards = 434,
+                ),
+                query = "",
+                actions = mockk(relaxed = true),
+                onOpen = {},
+                onBack = {},
+            )
+        }
+
+    @Test
+    fun stats() =
+        capture("stats") {
+            StatsScreen(StatsUiState.Content(stats), onGoToDecks = {}, onRetry = {})
+        }
+
+    @Test
+    fun settings() =
+        capture("settings") {
+            SettingsScreen("0.1.0", SettingsUiState(chatCount = 3), mockk(relaxed = true), onOpenApiKey = {})
+        }
+
+    @Test
+    fun chatWithoutKey() =
+        capture("chat") {
+            CardChatScreen(
+                CardChatUiState.Content(stroke, emptyList(), hasKey = false),
+                input = "",
+                actions = mockk(relaxed = true),
+                onBack = {},
+                onOpenSettings = {},
+            )
+        }
+
+    @Test
+    fun importMergeChoice() =
+        capture("import") {
+            ImportScreen(merging, mockk(relaxed = true), onChooseOther = {}, onBack = {}, onDone = {})
+        }
+
+    @Test
+    fun generationSetup() =
+        capture("generate") {
+            GenerateScreen(
+                GenerateUiState.Setup(
+                    DocumentInfo("Skript Rettungsschwimmen.pdf", pages = 48),
+                    "Skript Rettungsschwimmen",
+                    DeckCategory.RETTUNGSSCHWIMMEN,
+                    GenerateTarget.NewDeck,
+                    AiModelChoice.BALANCED,
+                    EuroRange(60, 180),
+                    3,
+                    true,
+                    listOf(DeckChoice(sanA.id, sanA.title, Deck.Origin.BUNDLED)),
+                ),
+                mockk(relaxed = true),
+                GenerateNavigation(onBack = {}, onDone = {}, onOpenApiKey = {}, onOpenModelChoice = {}, onChooseOther = {}),
+            )
+        }
+
+    /** Captures [content] as `<name>_light.png` and `<name>_dark.png`. */
+    private fun capture(
+        name: String,
+        content: @Composable () -> Unit,
+    ) = listOf(false, true).forEach { dark ->
+        captureRoboImage("${name}_${if (dark) "dark" else "light"}.png", OPTIONS) { DlrgTheme(darkTheme = dark, content = content) }
+    }
+
+    private companion object {
+        // Font rendering may differ in single pixels between machines; real changes move far more.
+        val OPTIONS = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.005f))
+
+        val berlin: ZoneId = ZoneId.of("Europe/Berlin")
+        val now = LocalDateTime.parse("2026-12-20T15:00").atZone(berlin).toInstant()
+
+        val sanA =
+            DeckItem(
+                DeckId("san-a"),
+                "Sanitätsausbildung A",
+                "Lernkarten zur DLRG-Sanitätsausbildung A (Sanitätshelfer)",
+                12,
+                20,
+                138,
+                434,
+                NextDue.InMinutes(45),
+                DeckCategory.SANITAETSWESEN,
+                Deck.Origin.BUNDLED,
+            )
+        val rsSilber =
+            sanA.copy(
+                id = DeckId("rs-silber"),
+                title = "Rettungsschwimmen Silber",
+                description = "Theorie zum Deutschen Rettungsschwimmabzeichen Silber",
+                due = 0,
+                new = 0,
+                seen = 85,
+                cardCount = 85,
+                nextDue = NextDue.Tomorrow,
+                category = DeckCategory.RETTUNGSSCHWIMMEN,
+            )
+        val ownDeck =
+            sanA.copy(
+                id = DeckId("eigen"),
+                title = "Funkverkehr",
+                description = "",
+                due = 3,
+                new = 5,
+                seen = 10,
+                cardCount = 24,
+                category = DeckCategory.EINSATZ,
+                origin = Deck.Origin.USER,
+            )
+
+        // A real card of the bundled deck with its guideline warning.
+        val stroke =
+            Card(
+                CardId("san-a.k08.006"),
+                QuestionAnswer(
+                    "Welche Maßnahmen gelten beim Schlaganfall?",
+                    "• Ansprechen, beruhigen\n• Oberkörper erhöht lagern; bei Bewusstlosigkeit Seitenlage\n" +
+                        "• Ständige Kontrolle der Lebensfunktionen\n• Sauerstoffgabe\n• Notruf (veranlassen)\n• Ständige Betreuung",
+                ),
+                Provenance.AUTHOR,
+                sourceReference = "Kapitel 8 – Schlaganfall, S. 50",
+                contentFlags =
+                    listOf(
+                        ContentFlag(
+                            Severity.WARNING,
+                            "ERC 2025: Sauerstoff nur geben, wenn man darin ausgebildet ist und Atemnot bzw. Zeichen von " +
+                                "Sauerstoffmangel bestehen; mit Pulsoxymeter auf SpO2 94–98 % titrieren (bekannte COPD: 88–92 %). " +
+                                "Unkontrollierte, routinemäßige Sauerstoffgabe (z. B. bei Brustschmerz oder Schlaganfall ohne " +
+                                "Hypoxie) wird nicht mehr empfohlen.",
+                            Provenance.AI,
+                            reference = "ERC-Leitlinien 2025, Erste Hilfe (Resuscitation 2025;215:110752)",
+                            links =
+                                listOf(
+                                    SourceLink("https://doi.org/10.1016/j.resuscitation.2025.110752"),
+                                    SourceLink("https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"),
+                                ),
+                        ),
+                    ),
+            )
+
+        fun Card.question() = (content as QuestionAnswer).question
+
+        val intervals =
+            mapOf(
+                Rating.AGAIN to Interval.LessThanMinute,
+                Rating.HARD to Interval.Minutes(10),
+                Rating.GOOD to Interval.Days(3),
+                Rating.EASY to Interval.Days(8),
+            )
+
+        val stats =
+            run {
+                fun at(local: String) = LocalDateTime.parse(local).atZone(berlin).toInstant()
+
+                val days = listOf(14, 15, 16, 18, 19, 20)
+                val logs =
+                    days.flatMap { day ->
+                        List(day % 7 + 4) { i ->
+                            val rating = if (i % 5 == 0) Rating.AGAIN else Rating.GOOD
+                            ReviewLog(
+                                rating,
+                                at("2026-12-%02dT%02d:00".format(day, 8 + i)),
+                                if (i <
+                                    2
+                                ) {
+                                    null
+                                } else {
+                                    ReviewState.Phase.REVIEW
+                                },
+                                null,
+                                null,
+                            )
+                        }
+                    }
+                val schedules =
+                    listOf(21, 21, 22, 23, 23, 23, 25, 26).map { day ->
+                        ReviewState(ReviewState.Phase.REVIEW, 3.0, 5.0, at("2026-12-${day}T09:00"), now, 1, 0, 0)
+                    }
+                summarizeStats(logs, schedules, logs.map { it.reviewedAt.atZone(berlin).toLocalDate() }.toSet(), now, berlin)
+            }
+
+        val merging =
+            ImportUiState.Merging(
+                preview =
+                    ImportUiState.Preview(
+                        ImportedDeck(
+                            DeckId("eigen"),
+                            "Funkverkehr",
+                            "",
+                            3,
+                            List(26) { i -> Card(CardId("f$i"), QuestionAnswer("Frage $i?", "Antwort $i"), Provenance.USER) },
+                        ),
+                        ImportTarget.New,
+                        DeckCategory.EINSATZ,
+                    ),
+                stored = StoredDeckInfo("Funkverkehr", activeCards = 24, version = 2),
+                options =
+                    listOf(
+                        MergeOption(
+                            ImportStrategy.EXTEND,
+                            MergeSummary(added = 2, updated = 0, unchanged = 24, archived = 0, removed = 0),
+                            true,
+                        ),
+                        MergeOption(
+                            ImportStrategy.UPDATE,
+                            MergeSummary(added = 2, updated = 3, unchanged = 20, archived = 1, removed = 0),
+                            true,
+                        ),
+                        MergeOption(
+                            ImportStrategy.REPLACE,
+                            MergeSummary(added = 26, updated = 0, unchanged = 0, archived = 0, removed = 24),
+                            true,
+                        ),
+                    ),
+                selected = ImportStrategy.UPDATE,
+            )
+    }
+}

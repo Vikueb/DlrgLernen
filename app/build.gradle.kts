@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.dlrg.compose)
     alias(libs.plugins.dlrg.hilt)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -21,6 +22,11 @@ android {
     buildFeatures.buildConfig = true
 }
 
+// Screenshot tests (src/testDebug/.../screenshots) render on the JVM; the references double as README images.
+roborazzi {
+    outputDir.set(rootProject.file("docs/screenshots"))
+}
+
 dependencies {
     implementation(projects.core.data)
     implementation(projects.core.ai)
@@ -31,4 +37,6 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.timber)
+    testDebugImplementation(libs.roborazzi)
+    testDebugImplementation(libs.roborazzi.compose)
 }
