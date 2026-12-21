@@ -96,7 +96,7 @@ verdient daran nichts.
 **Schlüssel eintragen:** In der App „Einstellungen“ → „AI-Assistent“ → „API-Schlüssel“, Schlüssel einfügen und
 „Prüfen und speichern“ tippen. Beim Prüfen fragt die App bei Anthropic nach, ob der Schlüssel funktioniert. Der
 Schlüssel wird verschlüsselt und nur auf diesem Gerät gespeichert (mit einem Schlüssel aus dem Android Keystore). Nach
-dem Speichern zeigt die App nur noch die letzten Zeichen, und er wird nicht protokolliert. Auf derselben Seite kannst du ihn ersetzen oder löschen.
+dem Speichern zeigt die App nur noch die letzten Zeichen, und er wird nicht protokolliert. Steht der Schlüssel noch in der Zwischenablage, leert die App sie nach dem Speichern. Auf derselben Seite kannst du ihn ersetzen oder löschen.
 
 **Modell wählen:** Unter „Einstellungen“ → „Modell“:
 
@@ -134,7 +134,7 @@ falsche Hände geraten ist, löschst du in der Console.
 | **Aus Dokument erstellen:** das ganze gewählte Dokument. Eine PDF wird über die Dateischnittstelle von Anthropic unter einem zufälligen Dateinamen (nicht deinem) hochgeladen und nach dem Durchlauf gelöscht; als Sicherheitsnetz läuft sie nach 24 Stunden ab. Text wird abschnittsweise direkt in den Anfragen gesendet. | Nur nachdem du auf dem Bildschirm mit dem Datenschutzhinweis „Karten erstellen“ tippst. | Anthropic (`api.anthropic.com`) |
 | **Schlüssel prüfen:** nur dein API-Schlüssel zur Anmeldung, keine Inhalte. | Wenn du „Prüfen und speichern“ oder „Prüfen“ tippst. | Anthropic (`api.anthropic.com`) |
 | **Aufräumen:** eine Löschanfrage mit den Kennungen liegengebliebener PDFs, keine Inhalte. | Beim App-Start, nur falls eine frühere Erstellung eine PDF nicht löschen konnte (z. B. weil die App beendet wurde). | Anthropic (`api.anthropic.com`) |
-| **Quellen-Links:** der Aufruf der Webseite. Die Seite sieht dabei, wie bei jedem Link, deine IP-Adresse. | Nur wenn du „Quelle öffnen“ tippst; der Link öffnet sich in deinem Browser. | Die verlinkte Webseite (z. B. doi.org, erc.edu) |
+| **Quellen-Links:** der Aufruf der Webseite. Die Seite sieht dabei, wie bei jedem Link, deine IP-Adresse. | Nur wenn du „Quelle öffnen“ oder einen Link unter einer AI-Antwort tippst; der Link öffnet sich in deinem Browser. Links aus AI-Antworten sind als „Von der KI vorgeschlagen – ungeprüft“ gekennzeichnet; Links auf Seiten, die sich als Anthropic oder Claude ausgeben, zeigt die App nicht an. | Die verlinkte Webseite (z. B. doi.org, erc.edu) |
 
 **Sonst nichts:** keine Analyse, keine Absturzberichte, kein Cloud-Backup. Ohne AI-Funktionen und Quellen-Links baut
 die App keine Verbindung auf.
