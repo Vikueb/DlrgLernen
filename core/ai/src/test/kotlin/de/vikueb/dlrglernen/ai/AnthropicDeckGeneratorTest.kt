@@ -10,8 +10,12 @@ import de.vikueb.dlrglernen.domain.generation.PendingUploads
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.Provenance
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
@@ -120,6 +124,52 @@ class AnthropicDeckGeneratorTest {
 
         assertThat(requests().map { it.method + " " + it.path }).contains("DELETE /v1/files/file_1")
         assertThat(pending.ids).isEmpty()
+    }
+
+    @Test
+    fun cancellingDuringTheUploadStillDeletesTheUploadedFile() {
+        lateinit var run: Job
+        server.dispatcher =
+            object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse =
+                    if (request.method == "POST") {
+                        // The user cancels while the upload is still on its way back.
+                        run.cancel()
+                        uploaded("file_1")
+                    } else {
+                        deleted("file_1")
+                    }
+            }
+
+        runIo {
+            run = launch { generator.generate(GenerationRequest(pdf(), deck, AiModelChoice.BALANCED)).collect() }
+            run.join()
+        }
+
+        assertThat(requests().map { it.method + " " + it.path }).containsExactly("POST /v1/files", "DELETE /v1/files/file_1").inOrder()
+        assertThat(pending.ids).isEmpty()
+    }
+
+    @Test
+    fun aMissingDocumentInAChunkCanBeRetried() {
+        server.enqueue(uploaded("file_1"))
+        server.enqueue(errorResponse(404, "not_found_error"))
+        server.enqueue(deleted("file_1"))
+
+        assertThat(generate(pdf()).last()).isEqualTo(GenerationEvent.ChunkFailed(0, AiError.DocumentUnavailable))
+    }
+
+    @Test
+    fun aFailedUploadIsNotRetriedBecauseARetryCouldLeaveAnUnknownFileBehind() {
+        server.enqueue(errorResponse(500, "api_error"))
+        server.enqueue(uploaded("file_1"))
+        val retrying = AnthropicClients(baseUrl = server.url("/").toString().removeSuffix("/"), maxRetries = 2)
+        val generator = AnthropicDeckGenerator(FakeSecretStore(TEST_KEY), retrying, pending, Dispatchers.IO)
+
+        val events = runIo { generator.generate(GenerationRequest(pdf(), deck, AiModelChoice.BALANCED)).toList() }
+
+        assertThat(events.last()).isEqualTo(GenerationEvent.Failed(AiError.Overloaded))
+        assertThat(requests()).hasSize(1)
     }
 
     @Test

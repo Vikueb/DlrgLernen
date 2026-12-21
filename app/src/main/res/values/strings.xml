@@ -530,6 +530,8 @@
     <string name="generate_encrypted">Die PDF ist passwortgeschützt.</string>
     <string name="generate_too_long">Der Text ist zu lang. Teile ihn bitte auf.</string>
     <string name="generate_not_supported">Diese Datei ist weder PDF noch Text.</string>
+    <string name="generate_error_document_title">Dokument nicht mehr verfügbar</string>
+    <string name="generate_error_document_body">Das hochgeladene Dokument ist bei Anthropic nicht mehr vorhanden. Beim nächsten Versuch wird es neu hochgeladen.</string>
     <string name="generate_uploading">Dokument wird hochgeladen …</string>
     <plurals name="generate_progress">
         <item quantity="one">Abschnitt %1$d von %2$d · %3$d Karte bisher</item>

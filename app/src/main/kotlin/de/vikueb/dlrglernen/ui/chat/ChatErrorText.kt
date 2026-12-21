@@ -76,6 +76,10 @@ private fun AiError.texts(): ErrorTexts =
             ErrorTexts(R.string.chat_error_empty_title, R.string.chat_error_empty_body, ErrorAction.RETRY)
         }
 
+        AiError.DocumentUnavailable -> {
+            ErrorTexts(R.string.generate_error_document_title, R.string.generate_error_document_body, ErrorAction.RETRY)
+        }
+
         AiError.InvalidRequest -> {
             ErrorTexts(R.string.chat_error_invalid_title, R.string.chat_error_invalid_body, ErrorAction.NONE)
         }
