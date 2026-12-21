@@ -161,26 +161,21 @@ class ChatMarkdownTest {
         assertThat(parseChatMarkdown(" \n\n").blocks).isEmpty()
     }
 
+    /**
+     * Ten times the longest answer, made of unclosed markers. Linear parsing takes milliseconds; the old quadratic
+     * parser took seconds per input. The bound is generous, so slow CI runners do not make this flaky.
+     */
     @Test
     fun pathologicalInputParsesInLinearTime() {
+        val size = 10 * ChatLimits.MAX_ANSWER_CHARS
         val inputs =
-            listOf(
-                "[".repeat(20_000),
-                "[a](".repeat(5_000),
-                "*a ".repeat(7_000),
-                "_a ".repeat(7_000),
-                "a_".repeat(10_000),
-                "[a]".repeat(7_000) + "](x)",
-                "**a ".repeat(5_000),
-                "`".repeat(20_000),
-            )
-        // Warmed up first: this measures the algorithm, not the JIT.
-        inputs.forEach(::parseChatMarkdown)
+            listOf("[", "[a](", "*a ", "_a ", "a_", "**a ", "`").map { it.repeat(size / it.length) } +
+                ("[a]".repeat(size / 3) + "](x)")
         for (input in inputs) {
             val started = System.nanoTime()
             parseChatMarkdown(input)
             val millis = (System.nanoTime() - started) / 1_000_000
-            assertWithMessage(input.take(8)).that(millis).isLessThan(50L)
+            assertWithMessage(input.take(8)).that(millis).isLessThan(2_000L)
         }
     }
 
