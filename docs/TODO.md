@@ -129,6 +129,12 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
       Abbrechen-Dialog (Zurück fragt nach), Pause bei vorübergehenden Fehlern (Rate-Limit mit Wartezeit, Fortsetzen
       am Abschnitt), Abbruch mit bisherigen Karten; Prüfliste mit Auswahl, Aufklappen, Bearbeiten (Frage + Antwort
       bzw. Erklärung), Speichern als neues eigenes Deck oder Erweitern eines Decks nach Bestätigung (Merge EXTEND).
+  - [x] Review-Nacharbeiten: Dokument-Cache mit `ttl: 1h` und Schätzung zum 1-h-Schreibpreis (2× Input); Upload
+        nicht abbrechbar und ohne SDK-Wiederholung (id erreicht immer das Löschen); 404 eines Abschnitts mit Datei →
+        `DocumentUnavailable` (wiederholbar); höchstens 3 Wiederholungen je Abschnitt, Hinweis auf erneuten Upload;
+        Teilergebnisse (teilweise/übersprungene Abschnitte) in der Prüfliste; inzwischen gelöschtes Ziel-Deck → neues
+        eigenes Deck (§2.5); Aufräumen beim App-Start (Uploads mit Zeitstempel, Ablauf 24 h; `cacheDir/import/`);
+        Renderer-Ausnahmen → `NotSupported`, Nicht-UTF-8-Text mit eigenem Hinweis; Export läuft nach Verlassen weiter.
 - [x] 5.4 Konflikt-Dialog bei bestehendem Deck: **Erweitern / Ersetzen / Updaten** (mit Diff-Zusammenfassung)
       – Vollbild-Schritt (keine Vorauswahl, vorberechnete `MergeSummary`, „Keine Änderungen“ → „Fertig“ ohne Schreiben,
       „Ersetzen“ in Fehlerfarbe, Neuberechnung in der Transaktion, nie in mitgelieferte Decks; Erweitern behält Bereich).

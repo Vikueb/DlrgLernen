@@ -13,6 +13,8 @@ import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.ImportedDeck
 import de.vikueb.dlrglernen.testing.FakeDeckRepository
 import de.vikueb.dlrglernen.testing.card
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -69,6 +71,22 @@ class ContentDeckExporterTest {
         assertThat(json).doesNotContain("bundled")
         val imported = (DeckFormat().decode(json) as DeckParseResult.Success).deck
         assertThat(imported).isEqualTo(ImportedDeck(id, "San A", "Sanitätslehrgang", 3, deck.activeCards, DeckCategory.SANITAETSWESEN))
+    }
+
+    @Test
+    fun leavingTheScreenDuringTheExportStillWritesTheWholeFile() {
+        decks.store(deck)
+        val file = capture()
+
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val exporter = ContentDeckExporter(context, decks, DeckFormat(), dispatcher, dispatcher)
+            val job = launch(start = CoroutineStart.UNDISPATCHED) { exporter.export(id, uri) }
+            job.cancel()
+        }
+
+        // The user already created the (empty) document; abandoning the write would leave it empty.
+        assertThat(DeckFormat().decode(file.toString(Charsets.UTF_8))).isInstanceOf(DeckParseResult.Success::class.java)
     }
 
     @Test
