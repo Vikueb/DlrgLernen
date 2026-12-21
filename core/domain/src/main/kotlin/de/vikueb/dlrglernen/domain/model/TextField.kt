@@ -1,10 +1,11 @@
 package de.vikueb.dlrglernen.domain.model
 
 /**
- * Rules for every user-visible text, shared by the domain model, the deck file reader and (later) the UI.
- * Lengths count UTF-16 code units (Kotlin `String.length`). Line breaks and tabs are allowed; other control
- * characters (Unicode category Cc), bidi marks and embedding/override/isolate characters, and the Unicode line and
- * paragraph separators are not.
+ * Rules for every user-visible text, shared by the domain model, the deck file reader and the UI.
+ * Lengths count UTF-16 code units (Kotlin `String.length`). Line breaks and tabs are allowed; [InvisibleCharacters]
+ * (other control characters, bidi controls, zero-width and tag characters) and the Unicode line and paragraph
+ * separators are not, except soft hyphens and zero-width joiners (emoji sequences such as 👩‍⚕️). Rejected rather than
+ * removed: deck files are authored, so a clear error beats silently changed text.
  */
 enum class TextField(
     val maxLength: Int,
@@ -29,9 +30,9 @@ enum class TextField(
 
             value.length > maxLength -> Violation(ValidationCode.TOO_LONG, "must be at most $maxLength characters")
 
-            value.any(
-                ::isForbidden,
-            ) -> Violation(ValidationCode.INVALID_CHARACTERS, "must not contain control or bidi formatting characters")
+            hasForbiddenCharacter(
+                value,
+            ) -> Violation(ValidationCode.INVALID_CHARACTERS, "must not contain control or invisible formatting characters")
 
             else -> null
         }
@@ -40,15 +41,15 @@ enum class TextField(
         violation(value)?.let { throw IllegalArgumentException("${name.lowercase()} ${it.message}") }
     }
 
-    private fun isForbidden(char: Char) =
-        (char.isISOControl() && char != '\n' && char != '\t') ||
-            char in '\u202A'..'\u202E' ||
-            char in '\u2066'..'\u2069' ||
-            char in FORBIDDEN_FORMAT_CHARACTERS
+    private fun hasForbiddenCharacter(value: String) =
+        value.any { it in SEPARATORS } || InvisibleCharacters.pattern.findAll(value).any { it.value !in ALLOWED_INVISIBLE }
 
     private companion object {
-        /** LRM, RLM, ALM (bidi marks), line and paragraph separator. */
-        const val FORBIDDEN_FORMAT_CHARACTERS = "\u200E\u200F\u061C\u2028\u2029"
+        /** Line and paragraph separator. */
+        const val SEPARATORS = "\u2028\u2029"
+
+        /** Soft hyphen and zero-width joiner. */
+        val ALLOWED_INVISIBLE = setOf("\u00AD", "\u200D")
     }
 }
 

@@ -56,8 +56,13 @@ punctuation treated as a word separator, whitespace collapsed, lowercased), so `
 ## Text rules and limits
 
 Files may be user-uploaded and are untrusted. All text fields reject control characters except line feed and tab,
-as well as bidi embedding/override/isolate characters (U+202A–U+202E, U+2066–U+2069). Lengths count UTF-16 code
-units (`String.length`, an emoji counts as 2):
+the line and paragraph separators (U+2028, U+2029) and invisible format characters (Unicode category Cf): bidi marks
+and embedding/override/isolate characters (U+200E, U+200F, U+061C, U+202A–U+202E, U+2066–U+2069), zero-width space
+and non-joiner, word joiner, byte order mark, tag characters and the like, which could hide text or disguise what is
+shown. Two are allowed because authored text legitimately uses them: the soft hyphen (U+00AD) and the zero-width
+joiner (U+200D, emoji sequences such as 👩‍⚕️). Such files are rejected with an error rather than silently cleaned, so
+the author sees and fixes the text. (At the AI boundary the same characters are removed instead, since nobody can
+fix a model's answer.) Lengths count UTF-16 code units (`String.length`, an emoji counts as 2):
 
 | Field | Max length |
 |---|---|
