@@ -19,6 +19,10 @@ zu einem anderen Build: jeder Gradle-Home startet einen eigenen Daemon (bis 3 GB
 
 Gerätetests: Emulator `dlrg37` (`~/Android/Sdk/emulator/emulator -avd dlrg37 -no-window`), dann
 `./gradlew connectedDebugAndroidTest` (nicht in CI). Emulator danach beenden (`adb emu kill`): Er belegt ~4 GB RAM.
+**Emulator und Gradle nie gleichzeitig** (zusammen ~8,5 GB → OOM): erst `./gradlew assembleDebug`, dann
+`./gradlew --stop`, dann Emulator starten und per `adb install -r app/build/outputs/apk/debug/app-debug.apk`
+installieren. Vor dem nächsten Build den Emulator beenden. Einzige Ausnahme: `connectedDebugAndroidTest`, kurz und
+ohne weitere Builds.
 
 Speicher: Immer nur ein Gradle-Build gleichzeitig (auch kein zweites Terminal, keine IDE-Synchronisierung parallel).
 Gradle-Daemon max. 3 GB, nach 10 min Leerlauf beendet, Kotlin läuft im Daemon (kein eigener Kotlin-Daemon), Test-JVMs max. 1 GB.
