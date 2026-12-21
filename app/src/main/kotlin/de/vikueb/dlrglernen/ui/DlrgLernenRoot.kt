@@ -45,7 +45,8 @@ fun DlrgLernenRoot(
                     onStudy = { entry.whenResumed { navController.navigate(StudyRoute(it.value)) } },
                     onBrowse = { entry.whenResumed { navController.navigate(CardBrowserRoute(it.value)) } },
                     onOpenApiKey = { entry.whenResumed { navController.navigate(ApiKeyRoute) } },
-                    onImport = { entry.whenResumed { navController.navigate(ImportRoute(it)) } },
+                    // The picker's result arrives before the destination is resumed again, so only check it is on top.
+                    onImport = { if (navController.currentBackStackEntry == entry) navController.navigate(ImportRoute(it)) },
                 )
             }
             composable<ImportRoute> { entry ->
