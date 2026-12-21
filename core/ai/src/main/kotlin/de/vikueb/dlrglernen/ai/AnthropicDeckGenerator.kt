@@ -29,6 +29,8 @@ import de.vikueb.dlrglernen.security.SecretStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
@@ -83,7 +85,9 @@ internal class AnthropicDeckGenerator(
         emit(GenerationEvent.Uploading)
         val fileId =
             try {
-                blocking { upload(client, source) }
+                // Not cancellable: once Anthropic has the file, its id must reach the finally below to delete it.
+                // Cancelling therefore waits for the upload's answer (bounded by the client's timeouts).
+                withContext(NonCancellable) { blocking { upload(client, source) } }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -91,7 +95,8 @@ internal class AnthropicDeckGenerator(
                 return
             }
         try {
-            recordUpload(fileId)
+            withContext(NonCancellable) { recordUpload(fileId) }
+            currentCoroutineContext().ensureActive()
             val chunks = pdfChunks(source.pageCount).map { Chunk.Pages(fileId, it) }
             run(client, request, chunks)
         } finally {
@@ -128,7 +133,7 @@ internal class AnthropicDeckGenerator(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    ChunkOutcome.Failed(e.toAiError())
+                    ChunkOutcome.Failed(e.toAiError().forChunk(chunk))
                 }
             when (outcome) {
                 is ChunkOutcome.Failed -> {
@@ -155,7 +160,14 @@ internal class AnthropicDeckGenerator(
         emit(GenerationEvent.Finished())
     }
 
-    /** One chunk; a truncated answer is retried once as halves, whose own truncation or refusal skips them. */
+    /** A 404 for a request with an uploaded document means the file is gone (expired), not the model. */
+    private fun AiError.forChunk(chunk: Chunk): AiError =
+        if (this == AiError.ModelUnavailable && chunk is Chunk.Pages) AiError.DocumentUnavailable else this
+
+    /**
+     * One chunk. A truncated answer is retried once in smaller parts ([Chunk.halves]); a part that is truncated or
+     * refused again is left out and marks the chunk incomplete, and without any cards the chunk counts as skipped.
+     */
     private suspend fun generateChunk(
         client: AnthropicClient,
         request: GenerationRequest,
@@ -281,7 +293,12 @@ internal class AnthropicDeckGenerator(
                 .file(source.file.toPath())
                 .expiresInSeconds(UPLOAD_EXPIRY_SECONDS)
                 .build()
-        return client.files().upload(params).id()
+        // No automatic retry: a retried upload whose first attempt did arrive would leave a file nobody knows of.
+        return client
+            .withOptions { it.maxRetries(0) }
+            .files()
+            .upload(params)
+            .id()
     }
 
     /** Deletes [fileId] and forgets it; on failure it stays recorded for the next run. */
@@ -325,6 +342,10 @@ internal class AnthropicDeckGenerator(
 
         fun blocks(): List<BetaContentBlockParam>
 
+        /**
+         * The chunk split for a retry after a truncated answer: two page ranges (none for a single page), or text
+         * parts of at most half the length (usually two, more if no good split point is found).
+         */
         fun halves(): List<Chunk>
 
         data class Pages(

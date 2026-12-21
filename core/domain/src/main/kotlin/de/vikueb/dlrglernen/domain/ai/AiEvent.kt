@@ -72,6 +72,11 @@ sealed interface AiError {
         override val retryable get() = true
     }
 
+    /** An uploaded document is gone (it expired or was deleted); a new attempt uploads it again. */
+    data object DocumentUnavailable : AiError {
+        override val retryable get() = true
+    }
+
     /** The request is too large (HTTP 413). */
     data object RequestTooLarge : AiError
 

@@ -1,5 +1,7 @@
 package de.vikueb.dlrglernen.ai
 
+import com.anthropic.core.jsonMapper
+import com.fasterxml.jackson.databind.JsonNode
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -23,5 +25,21 @@ class GeneratorPromptTest {
         assertThat(schema).contains("anyOf")
         assertThat(schema).contains("additionalProperties")
         listOf("\"id\"", "provenance", "links").forEach { assertThat(schema).doesNotContain(it) }
+    }
+
+    @Test
+    fun noPropertyAnywhereInTheSchemaIsAnIdProvenanceOrLinks() {
+        val root = jsonMapper().valueToTree<JsonNode>(GeneratorPrompt.SCHEMA)
+        val names = mutableSetOf<String>()
+
+        fun walk(node: JsonNode) {
+            node.get("properties")?.fieldNames()?.forEach(names::add)
+            node.get("required")?.forEach { names += it.asText() }
+            node.forEach(::walk)
+        }
+        walk(root)
+
+        assertThat(names).containsAtLeast("question", "answer", "options")
+        assertThat(names).containsNoneOf("id", "provenance", "links")
     }
 }
