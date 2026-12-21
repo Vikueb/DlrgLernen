@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
@@ -156,6 +157,20 @@ class DlrgLernenRootTest {
     }
 
     @Test
+    fun aFilePickedWhileTheDecksAreOnlyStartedOpensTheImportOnce() {
+        show()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+        // The picker's result arrives before the activity is resumed again.
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        compose.runOnUiThread { repeat(2) { FakeScreens.importFile?.invoke("content://docs/2") } }
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+
+        compose.onNodeWithText("importing content://docs/2").assertIsDisplayed()
+        pressBack()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+    }
+
+    @Test
     fun anUnavailableModelLeadsToTheSettingsTab() {
         show()
         compose.onNodeWithText("study san-a").performClick()
@@ -198,6 +213,9 @@ class DlrgLernenRootTest {
             .boundsInRoot.top
 
     private object FakeScreens : AppScreens {
+        /** The deck list's import callback, as a file picker would call it. */
+        var importFile: ((String) -> Unit)? = null
+
         @Composable
         override fun Decks(
             onStudy: (DeckId) -> Unit,
@@ -205,6 +223,7 @@ class DlrgLernenRootTest {
             onOpenApiKey: () -> Unit,
             onImport: (String) -> Unit,
         ) = Column {
+            importFile = onImport
             Text("decks screen")
             Button(onClick = { onImport("content://docs/1") }) { Text("import file") }
             Button(onClick = { onStudy(DeckId("san-a")) }) { Text("study san-a") }
