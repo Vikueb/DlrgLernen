@@ -7,7 +7,7 @@ Reader/encoder: `DeckFormat` in `:core:domain` (`de.vikueb.dlrglernen.domain.for
 ```json
 {
   "formatVersion": 1,
-  "deck": { "id": "san-a", "title": "Sanitätsausbildung A", "description": "…", "version": 3 },
+  "deck": { "id": "san-a", "title": "Sanitätsausbildung A", "description": "…", "version": 3, "category": "sanitaetswesen" },
   "cards": [
     {
       "id": "san-a-hlw-001",
@@ -40,6 +40,7 @@ Reader/encoder: `DeckFormat` in `:core:domain` (`de.vikueb.dlrglernen.domain.for
 | `deck.id` | `[A-Za-z0-9._-]{1,64}`. |
 | `deck.title`, `deck.description` | Title required and non-blank; description optional. |
 | `deck.version` | Integer ≥ 1. Raise it whenever a bundled deck's content changes (triggers the automatic update). |
+| `deck.category` | Optional DLRG field for grouping the deck list: `schwimmen`, `rettungsschwimmen`, `sanitaetswesen`, `einsatz`, `verwaltung` or `sonstiges`. Missing or unknown values (e.g. from a newer app) are read as `sonstiges`, not rejected; a non-string is an error. A bundled deck's category follows its asset on update; on import the user confirms or changes it. Finer grouping uses card tags. |
 | `cards[].id` | Optional, `[A-Za-z0-9._-]{1,100}`, unique within the deck. Strongly recommended: it keeps review progress when the question text is edited. If missing, the id is derived as `<deck id>.q-<hash of the normalized question>`, so cards without id need distinct questions. |
 | `cards[].type` | `qa`: requires `answer`. `mc`: requires `options` (2–10) and `correct` (distinct zero-based indices into `options`), optional `explanation`. Fields of the other type are rejected. |
 | `cards[].provenance`, `flags[].provenance` | Who wrote it: `author` (course material), `ai` or `user`. |
@@ -83,7 +84,7 @@ reject the file instead of loading it completely; `decode` checks the limit agai
 
 - `formatVersion` changes only for incompatible changes; adding optional fields also bumps it, because unknown
   fields are rejected. Exception: until the first release, version `1` is still open; `flags[].links` was added to
-  it without a bump (no released reader exists that would reject it).
+  it without a bump (no released reader exists that would reject it), and so was `deck.category`.
 - The reader accepts every version from `1` to the current one. Each older version gets a pure upgrade function
   (`vN → vN+1`, applied on the parsed JSON before validation), so validation only exists for the current version.
 - Newer versions than the app knows are rejected with an error at `$.formatVersion`.

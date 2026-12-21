@@ -8,4 +8,5 @@ data class DeckSummary(
     val origin: Deck.Origin,
     val version: Int,
     val cardCount: Int,
+    val category: DeckCategory = DeckCategory.SONSTIGES,
 )

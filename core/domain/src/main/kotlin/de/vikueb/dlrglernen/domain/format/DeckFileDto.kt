@@ -20,6 +20,7 @@ internal data class DeckMetaDto(
     val title: String,
     val description: String = "",
     val version: Int,
+    val category: String? = null,
 )
 
 @Serializable

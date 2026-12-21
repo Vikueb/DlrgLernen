@@ -7,11 +7,13 @@ import de.vikueb.dlrglernen.domain.merge.CardChange.Unchanged
 import de.vikueb.dlrglernen.domain.merge.CardChange.Updated
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.ImportedDeck
 
 /**
  * Merges [imported] into [existing] according to [strategy]. The result keeps the id and origin of [existing] and
- * gets [version]; REPLACE and UPDATE also take title and description from [imported], EXTEND leaves them untouched.
+ * gets [version] and [category]; REPLACE and UPDATE also take title and description from [imported], EXTEND leaves them
+ * untouched (and by default the category, which REPLACE and UPDATE take from [imported]).
  * UPDATE archives a stored card missing from the import only if [archivesMissing] allows it (a bundled deck keeps
  * the cards the user added); other missing cards stay unchanged.
  */
@@ -20,6 +22,7 @@ fun mergeDeck(
     imported: ImportedDeck,
     strategy: ImportStrategy,
     version: Int = existing.version,
+    category: DeckCategory = if (strategy == ImportStrategy.EXTEND) existing.category else imported.category,
     archivesMissing: (Card) -> Boolean = { true },
 ): MergeResult {
     val changes =
@@ -31,9 +34,15 @@ fun mergeDeck(
     val cards = changes.mapNotNull { it.result }
     val deck =
         if (strategy == ImportStrategy.EXTEND) {
-            existing.copy(version = version, cards = cards)
+            existing.copy(version = version, cards = cards, category = category)
         } else {
-            existing.copy(title = imported.title, description = imported.description, version = version, cards = cards)
+            existing.copy(
+                title = imported.title,
+                description = imported.description,
+                version = version,
+                cards = cards,
+                category = category,
+            )
         }
     return MergeResult(deck, changes)
 }

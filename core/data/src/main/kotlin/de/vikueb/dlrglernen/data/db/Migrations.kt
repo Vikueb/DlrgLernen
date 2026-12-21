@@ -10,3 +10,11 @@ internal val MIGRATION_1_2 =
             db.execSQL("ALTER TABLE chat_messages ADD COLUMN status TEXT NOT NULL DEFAULT 'COMPLETE'")
         }
     }
+
+/** Decks get a category for grouping; existing decks start under "Sonstiges" (bundled ones are corrected by their update). */
+internal val MIGRATION_2_3 =
+    object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE decks ADD COLUMN category TEXT NOT NULL DEFAULT 'SONSTIGES'")
+        }
+    }

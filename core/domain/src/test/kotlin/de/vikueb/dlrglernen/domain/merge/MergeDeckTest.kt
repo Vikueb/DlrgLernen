@@ -10,6 +10,7 @@ import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.ImportedDeck
 import de.vikueb.dlrglernen.domain.model.Provenance
@@ -46,6 +47,17 @@ class MergeDeckTest {
             assertThat(deck.title).isEqualTo("Neu")
             assertThat(deck.description).isEqualTo("neu beschrieben")
         }
+    }
+
+    @Test
+    fun replaceAndUpdateTakeTheCategoryFromImportExtendKeepsItUnlessGiven() {
+        val sorted = imported.copy(category = DeckCategory.SANITAETSWESEN)
+
+        assertThat(mergeDeck(existing, sorted, ImportStrategy.REPLACE).deck.category).isEqualTo(DeckCategory.SANITAETSWESEN)
+        assertThat(mergeDeck(existing, sorted, ImportStrategy.UPDATE).deck.category).isEqualTo(DeckCategory.SANITAETSWESEN)
+        assertThat(mergeDeck(existing, sorted, ImportStrategy.EXTEND).deck.category).isEqualTo(DeckCategory.SONSTIGES)
+        assertThat(mergeDeck(existing, sorted, ImportStrategy.EXTEND, category = DeckCategory.EINSATZ).deck.category)
+            .isEqualTo(DeckCategory.EINSATZ)
     }
 
     @Test

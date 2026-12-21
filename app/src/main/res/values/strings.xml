@@ -33,6 +33,14 @@
     <string name="deck_browse">Karten</string>
     <string name="deck_study">Lernen</string>
 
+    <!-- Deck categories (DLRG fields) -->
+    <string name="category_schwimmen">Schwimmen</string>
+    <string name="category_rettungsschwimmen">Rettungsschwimmen</string>
+    <string name="category_sanitaetswesen">Sanitätswesen</string>
+    <string name="category_einsatz">Einsatz</string>
+    <string name="category_verwaltung">Verwaltung</string>
+    <string name="category_sonstiges">Sonstiges</string>
+
     <!-- Key loss -->
     <string name="key_loss_title">Daten wurden zurückgesetzt</string>
     <string name="key_loss_database">Der Schlüssel deiner verschlüsselten Daten war nicht mehr verfügbar (z. B. nach Änderung der Displaysperre oder einer Gerätewiederherstellung). Lernfortschritt und eigene Decks wurden deshalb zurückgesetzt; die mitgelieferten Decks sind neu eingerichtet.</string>

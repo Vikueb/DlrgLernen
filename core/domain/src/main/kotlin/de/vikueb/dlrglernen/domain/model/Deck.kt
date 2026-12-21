@@ -8,6 +8,7 @@ data class Deck(
     val version: Int,
     val origin: Origin,
     val cards: List<Card>,
+    val category: DeckCategory = DeckCategory.SONSTIGES,
 ) {
     init {
         requireValidDeck(title, description, version, cards)
@@ -25,6 +26,7 @@ data class ImportedDeck(
     val description: String,
     val version: Int,
     val cards: List<Card>,
+    val category: DeckCategory = DeckCategory.SONSTIGES,
 ) {
     init {
         requireValidDeck(title, description, version, cards)

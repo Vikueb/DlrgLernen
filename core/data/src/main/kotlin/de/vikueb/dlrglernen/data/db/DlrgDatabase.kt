@@ -18,9 +18,9 @@ internal abstract class DlrgDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "dlrg.db"
-        const val VERSION = 2
+        const val VERSION = 3
 
         /** Every schema change since the first release; destructive migration is never allowed. */
-        val MIGRATIONS = arrayOf(MIGRATION_1_2)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
     }
 }

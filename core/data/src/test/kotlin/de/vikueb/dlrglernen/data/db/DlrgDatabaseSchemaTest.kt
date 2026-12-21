@@ -26,11 +26,25 @@ class DlrgDatabaseSchemaTest {
             it.execSQL("INSERT INTO chat_messages (cardRowId, role, text, createdAt) VALUES (1, 'USER', 'Frage', 0)")
         }
 
-        helper.runMigrationsAndValidate(NAME, 2, true, *DlrgDatabase.MIGRATIONS).use {
+        helper.runMigrationsAndValidate(NAME, 2, true, MIGRATION_1_2).use {
             it.query("SELECT text, status FROM chat_messages").use { row ->
                 assertThat(row.moveToFirst()).isTrue()
                 assertThat(row.getString(0)).isEqualTo("Frage")
                 assertThat(row.getString(1)).isEqualTo("COMPLETE")
+            }
+        }
+    }
+
+    @Test
+    fun migration2To3FilesExistingDecksUnderOther() {
+        helper.createDatabase(NAME, 2).use {
+            it.execSQL("INSERT INTO decks (id, origin, version, title, description) VALUES ('d', 'USER', 1, 'D', '')")
+        }
+
+        helper.runMigrationsAndValidate(NAME, 3, true, *DlrgDatabase.MIGRATIONS).use {
+            it.query("SELECT category FROM decks").use { row ->
+                assertThat(row.moveToFirst()).isTrue()
+                assertThat(row.getString(0)).isEqualTo("SONSTIGES")
             }
         }
     }

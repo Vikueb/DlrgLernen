@@ -15,6 +15,7 @@ import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.DeckSummary
 import de.vikueb.dlrglernen.domain.model.ImportedDeck
@@ -53,7 +54,9 @@ class RoomDeckRepositoryTest {
                     contentFlags = listOf(ContentFlag(ContentFlag.Severity.INFO, "Hinweis", Provenance.AI, "ERC")),
                     archived = true,
                 )
-            val stored = deck(qa("2"), mc, qa("1"), origin = Deck.Origin.USER, version = 3).copy(description = "Beschreibung")
+            val stored =
+                deck(qa("2"), mc, qa("1"), origin = Deck.Origin.USER, version = 3)
+                    .copy(description = "Beschreibung", category = DeckCategory.SANITAETSWESEN)
 
             decks.create(stored)
 
@@ -79,13 +82,13 @@ class RoomDeckRepositoryTest {
     fun summarizesDecksWithTheirActiveCardCountOrderedByGermanTitle() =
         runTest {
             decks.create(deck(qa("1"), qa("2"), qa("archived").copy(archived = true), title = "Zelt"))
-            decks.create(deck(id = "u", title = "Übung", origin = Deck.Origin.USER))
+            decks.create(deck(id = "u", title = "Übung", origin = Deck.Origin.USER).copy(category = DeckCategory.EINSATZ))
             decks.create(deck(id = "a", title = "anfang"))
 
             assertThat(decks.observeSummaries().first())
                 .containsExactly(
                     DeckSummary(DeckId("a"), "anfang", "", Deck.Origin.BUNDLED, 1, cardCount = 0),
-                    DeckSummary(DeckId("u"), "Übung", "", Deck.Origin.USER, 1, cardCount = 0),
+                    DeckSummary(DeckId("u"), "Übung", "", Deck.Origin.USER, 1, cardCount = 0, DeckCategory.EINSATZ),
                     DeckSummary(sanA, "Zelt", "", Deck.Origin.BUNDLED, 1, cardCount = 2),
                 ).inOrder()
         }

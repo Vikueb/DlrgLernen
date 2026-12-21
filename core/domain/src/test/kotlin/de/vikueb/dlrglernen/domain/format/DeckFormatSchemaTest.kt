@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.CardLimits
 import de.vikueb.dlrglernen.domain.model.ContentFlag
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.SourceLink
@@ -61,6 +62,7 @@ class DeckFormatSchemaTest {
         assertThat(schema.at("properties", "formatVersion").int("maximum")).isEqualTo(DeckFormat.FORMAT_VERSION)
         assertThat(deck.at("id").string("pattern")).isEqualTo("^${DeckId.PATTERN.pattern}$")
         assertThat(card.at("id").string("pattern")).isEqualTo("^${CardId.PATTERN.pattern}$")
+        assertThat(deck.at("category").enum()).containsExactlyElementsIn(DeckCategory.entries.map(WireNames::wireName))
         assertThat(card.at("type").enum()).containsExactlyElementsIn(WireNames.CARD_TYPES)
         assertThat(schema.at("\$defs", "provenance").enum()).containsExactlyElementsIn(Provenance.entries.map(WireNames::wireName))
         assertThat(flag.at("severity").enum()).containsExactlyElementsIn(ContentFlag.Severity.entries.map(WireNames::wireName))
