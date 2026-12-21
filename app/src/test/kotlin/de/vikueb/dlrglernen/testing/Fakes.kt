@@ -184,6 +184,11 @@ class FakeChatRepository(
             emitAll(chats.map { it[deckId to cardId].orEmpty() })
         }
 
+    override fun observeMessageCount(
+        deckId: DeckId,
+        cardId: CardId,
+    ): Flow<Int> = observe(deckId, cardId).map { it.size }
+
     override fun observeCardsWithChat(deckId: DeckId): Flow<Set<CardId>> =
         chats.map { all -> all.filter { it.key.first == deckId && it.value.isNotEmpty() }.keys.mapTo(mutableSetOf()) { it.second } }
 

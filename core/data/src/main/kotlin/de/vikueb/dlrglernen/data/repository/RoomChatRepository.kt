@@ -26,6 +26,11 @@ internal class RoomChatRepository
             cardId: CardId,
         ): Flow<List<ChatMessage>> = db.observe { chatDao().observe(deckId.value, cardId.value) }.map { rows -> rows.map { it.toDomain() } }
 
+        override fun observeMessageCount(
+            deckId: DeckId,
+            cardId: CardId,
+        ): Flow<Int> = db.observe { chatDao().observeMessageCount(deckId.value, cardId.value) }.distinctUntilChanged()
+
         override fun observeCardsWithChat(deckId: DeckId): Flow<Set<CardId>> =
             db
                 .observe { chatDao().observeCardsWithChat(deckId.value) }

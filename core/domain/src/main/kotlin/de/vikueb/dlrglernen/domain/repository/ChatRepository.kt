@@ -17,6 +17,12 @@ interface ChatRepository {
         cardId: CardId,
     ): Flow<List<ChatMessage>>
 
+    /** The number of messages in the chat about one card, counted by the store (no messages are loaded). */
+    fun observeMessageCount(
+        deckId: DeckId,
+        cardId: CardId,
+    ): Flow<Int>
+
     /** The cards of [deckId] that have a chat. */
     fun observeCardsWithChat(deckId: DeckId): Flow<Set<CardId>>
 
