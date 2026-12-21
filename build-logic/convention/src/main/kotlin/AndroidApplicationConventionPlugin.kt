@@ -10,6 +10,9 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             extensions.configure<ApplicationExtension> {
                 configureAndroid(this)
                 defaultConfig.targetSdk = BuildConfig.COMPILE_SDK
+                defaultConfig.versionCode = AppVersion.code
+                defaultConfig.versionName = AppVersion.NAME
+                configureReleaseSigning(this)
             }
         }
 }
