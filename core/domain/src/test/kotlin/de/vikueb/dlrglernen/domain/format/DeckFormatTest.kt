@@ -238,7 +238,7 @@ class DeckFormatTest {
                 ValidationError(
                     "$.cards[0].answer",
                     ValidationCode.INVALID_CHARACTERS,
-                    "must not contain control or bidi formatting characters",
+                    "must not contain control or invisible formatting characters",
                 ),
                 ValidationError("$.cards[0].flags[0].severity", ValidationCode.NOT_ONE_OF, "must be one of \"info\", \"warning\""),
                 ValidationError("$.cards[1].correct[1]", ValidationCode.INVALID_INDEX, "must be the index of an option"),
