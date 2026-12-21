@@ -53,6 +53,9 @@ sealed interface SourceReadResult {
     /** Neither a readable PDF nor UTF-8 text. */
     data object NotSupported : SourceReadResult
 
+    /** Looks like text in an older encoding (e.g. Windows-1252); it has to be saved as UTF-8 first. */
+    data object NotUtf8 : SourceReadResult
+
     data object Unreadable : SourceReadResult
 }
 
@@ -128,7 +131,7 @@ class ContentSourceReader(
             } else {
                 when (val text = decodeText(bytes)) {
                     is TextDocument.Text -> SourceReadResult.Read(SourceDocument.Text(name, text.text))
-                    else -> SourceReadResult.NotSupported
+                    else -> if (looksLikeLegacyText(bytes)) SourceReadResult.NotUtf8 else SourceReadResult.NotSupported
                 }
             }
         }
@@ -156,6 +159,12 @@ class ContentSourceReader(
                     return SourceReadResult.Encrypted
                 } catch (_: IOException) {
                     return SourceReadResult.NotSupported
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: RuntimeException) {
+                    // PdfRenderer throws unchecked exceptions for some damaged files. A crash in its native code
+                    // cannot be caught here (residual risk, see docs/design/phase5-import-ui.md §3.1).
+                    return SourceReadResult.NotSupported
                 }
             if (count > limits.maxPdfPages) return SourceReadResult.TooManyPages
             kept = true
@@ -163,6 +172,14 @@ class ContentSourceReader(
         } finally {
             if (!kept) file.delete()
         }
+    }
+
+    /** Not UTF-8 but text-like: no control characters except line breaks and tabs, and mostly ASCII. */
+    private fun looksLikeLegacyText(bytes: ByteArray): Boolean {
+        if (bytes.isEmpty()) return false
+        val controls = bytes.count { (it in 0..0x1F && it.toInt().toChar() !in "\t\n\r\u000C") || it.toInt() == 0x7F }
+        val ascii = bytes.count { it >= 0 }
+        return controls == 0 && ascii >= bytes.size * MIN_ASCII_SHARE
     }
 
     /** Display name (sanitized, shortened) and size as the provider reports them; both untrusted. */
@@ -184,6 +201,7 @@ class ContentSourceReader(
     private companion object {
         const val CONTENT_SCHEME = "content"
         const val IMPORT_DIR = "import"
+        const val MIN_ASCII_SHARE = 0.7
         val PDF_MAGIC = "%PDF-".toByteArray(Charsets.US_ASCII)
     }
 }

@@ -536,6 +536,7 @@
     <string name="generate_not_supported">Diese Datei ist weder PDF noch Text.</string>
     <string name="generate_error_document_title">Dokument nicht mehr verfügbar</string>
     <string name="generate_error_document_body">Das hochgeladene Dokument ist bei Anthropic nicht mehr vorhanden. Beim nächsten Versuch wird es neu hochgeladen.</string>
+    <string name="generate_not_utf8">Der Text ist nicht als UTF-8 gespeichert. Bitte als UTF-8 speichern (z. B. im Editor über „Speichern unter“) und erneut auswählen.</string>
     <string name="generate_uploading">Dokument wird hochgeladen …</string>
     <plurals name="generate_progress">
         <item quantity="one">Abschnitt %1$d von %2$d · %3$d Karte bisher</item>

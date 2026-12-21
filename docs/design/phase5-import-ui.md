@@ -61,7 +61,13 @@ Upload-Zeit und mobiles Datenvolumen (Referenz: Teilnehmerunterlage San A = 82 S
   `CodingErrorAction.REPORT` als UTF-8 dekodieren und darf kein `\u0000` enthalten.
 - PDF-Seitenzahl lokal über `android.graphics.pdf.PdfRenderer` auf dem `ParcelFileDescriptor` aus
   `openFileDescriptor(uri, "r")` (nicht seekbar → Kopie nach `cacheDir/import/`, im `finally` gelöscht).
-  `SecurityException` (Passwort) → `Encrypted`. Seiten werden nicht gerendert.
+  `SecurityException` (Passwort) → `Encrypted`; `IOException` und unchecked Exceptions des Renderers (beschädigte
+  Datei) → `NotSupported`, `CancellationException` wird weitergereicht. Seiten werden nicht gerendert.
+  **Restrisiko:** Ein Absturz im nativen PDF-Code (pdfium) lässt sich in Kotlin nicht abfangen und beendet den
+  Prozess; die Kopie in `cacheDir/import/` wird beim nächsten App-Start gelöscht. Ein eigener Prozess für das
+  Zählen wäre die Abhilfe, ist aber für die Seitenzahl allein nicht verhältnismäßig.
+- Text, der kein UTF-8 ist, aber wie Text aussieht (keine Steuerzeichen außer Zeilenumbruch/Tab, ≥ 70 % ASCII,
+  z. B. Windows-1252) → `NotUtf8` mit dem Hinweis „Bitte als UTF-8 speichern“; sonst `NotSupported`.
 - Anzeigename (`DISPLAY_NAME`) ist untrusted: `UntrustedText.sanitize`, max. 80 Zeichen, nur Anzeige/Vorbelegung.
 
 ## 2. JSON-Import (5.1, 5.4)
