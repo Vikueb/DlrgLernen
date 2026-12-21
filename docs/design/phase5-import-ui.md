@@ -407,7 +407,7 @@ import_bundled_title = Mitgeliefertes Deck | import_bundled_body = Ein Deck mit 
 import_as_copy = Als eigenes Deck importieren | import_copy_suffix = %1$s (Kopie)
 merge_title = „%1$s“ ist schon vorhanden | merge_compare = Dein Deck: %1$d Karten, Version %2$d · Datei: %3$d Karten, Version %4$d
 merge_older = Die Datei ist älter als dein Deck. | merge_confirm = Zusammenführen | merge_no_changes = Keine Änderungen | merge_done = Fertig | merge_extend = Erweitern
-merge_extend_body = Fügt nur Karten hinzu, die dein Deck noch nicht hat. Vorhandene Karten, Titel, Lernstand und Chats bleiben unverändert. | merge_update = Updaten
+merge_extend_body = Fügt nur Karten hinzu, die dein Deck noch nicht hat. Vorhandene Karten, Titel, Bereich, Lernstand und Chats bleiben unverändert. | merge_update = Updaten
 merge_update_body = Übernimmt Titel und geänderte Inhalte aus der Datei und fügt neue Karten hinzu. Dein Lernstand und deine Chats bleiben. Karten, die in der Datei fehlen, werden archiviert.
 merge_replace = Ersetzen | merge_replace_body = Löscht alle bisherigen Karten mit Lernstand und Chats und legt die Karten der Datei neu an. Deine Lernstatistik bleibt.
 merge_summary = %1$d neu · %2$d aktualisiert · %3$d archiviert · %4$d unverändert | merge_summary_extend = %1$d neu · %2$d wiederhergestellt · %3$d unverändert
