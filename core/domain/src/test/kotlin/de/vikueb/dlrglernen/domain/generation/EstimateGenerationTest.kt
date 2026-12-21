@@ -1,0 +1,29 @@
+package de.vikueb.dlrglernen.domain.generation
+
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+
+class EstimateGenerationTest {
+    @Test
+    fun aPdfIsWrittenToTheCacheOnceAndReadFromItByEveryFurtherChunk() {
+        val estimate = estimateGeneration(SourceSize.Pdf(pages = 82))
+        val document = 82 * 4_500L
+        assertThat(estimate.chunks).isEqualTo(5)
+        assertThat(estimate.cacheWriteTokens).isEqualTo(document)
+        assertThat(estimate.cacheReadTokens).isEqualTo(4 * document)
+        assertThat(estimate.inputTokens).isEqualTo(5 * PROMPT_TOKENS)
+        assertThat(estimate.outputTokens).isEqualTo(82 * 1_200L)
+        assertThat(estimate.largestPromptTokens).isEqualTo(document + PROMPT_TOKENS)
+    }
+
+    @Test
+    fun textIsSentOnceChunkByChunk() {
+        val estimate = estimateGeneration(SourceSize.Text(chars = 90_000))
+        assertThat(estimate.chunks).isEqualTo(3)
+        assertThat(estimate.cacheWriteTokens).isEqualTo(0)
+        assertThat(estimate.cacheReadTokens).isEqualTo(0)
+        assertThat(estimate.inputTokens).isEqualTo(30_000L + 3 * PROMPT_TOKENS)
+        assertThat(estimate.outputTokens).isEqualTo(30 * 1_200L)
+        assertThat(estimate.largestPromptTokens).isEqualTo(TEXT_CHUNK_CHARS / 3L + PROMPT_TOKENS)
+    }
+}
