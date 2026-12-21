@@ -15,7 +15,7 @@ data class SourceLink(
     val host: String
 
     init {
-        violation(url)?.let { throw IllegalArgumentException("link $it") }
+        violation(url)?.let { throw IllegalArgumentException("link ${it.message}") }
         host = checkNotNull(URI(url).host).lowercase()
     }
 
@@ -24,16 +24,18 @@ data class SourceLink(
         private const val PREFIX = "https://"
 
         /** Why [url] is not an acceptable link, or null if it is. */
-        fun violation(url: String): String? {
+        fun violation(url: String): Violation? {
             val uri = if (url.startsWith(PREFIX)) parse(url) else null
             return when {
-                url.length > MAX_LENGTH -> "must be at most $MAX_LENGTH characters"
-                url.any { it !in '!'..'~' } -> "must only contain printable ASCII characters (no spaces)"
-                uri?.host.isNullOrEmpty() -> "must be an absolute https URL with a host"
-                uri.rawUserInfo != null -> "must not contain user information"
+                url.length > MAX_LENGTH -> Violation(ValidationCode.TOO_LONG, "must be at most $MAX_LENGTH characters")
+                url.any { it !in '!'..'~' } -> invalid("must only contain printable ASCII characters (no spaces)")
+                uri?.host.isNullOrEmpty() -> invalid("must be an absolute https URL with a host")
+                uri.rawUserInfo != null -> invalid("must not contain user information")
                 else -> null
             }
         }
+
+        private fun invalid(message: String) = Violation(ValidationCode.INVALID_LINK, message)
 
         private fun parse(url: String): URI? =
             try {

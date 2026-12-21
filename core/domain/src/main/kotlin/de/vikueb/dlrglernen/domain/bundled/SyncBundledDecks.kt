@@ -23,13 +23,17 @@ fun interface BundledDeckSource {
     suspend fun files(): List<BundledDeckFile>
 }
 
-/** What [SyncBundledDecks] did; decks that were already up to date are not listed. */
+/**
+ * What [SyncBundledDecks] did; decks that were already up to date are not listed. [assetIds] lists every valid
+ * bundled deck, installed or not: these ids are reserved, a user import must not take them.
+ */
 data class BundledDeckSyncReport(
     val installed: List<DeckId> = emptyList(),
     val updated: List<DeckId> = emptyList(),
     val invalidFiles: List<String> = emptyList(),
     val blockedByUserDeck: List<DeckId> = emptyList(),
     val failed: List<DeckId> = emptyList(),
+    val assetIds: List<DeckId> = emptyList(),
 )
 
 /**
@@ -57,7 +61,8 @@ class SyncBundledDecks(
             }
         }
         val outcomes = mutableMapOf<Outcome, MutableList<DeckId>>()
-        for (asset in parsed.mapNotNull { (it.second as? DeckParseResult.Success)?.deck }) {
+        val assets = parsed.mapNotNull { (it.second as? DeckParseResult.Success)?.deck }
+        for (asset in assets) {
             val outcome =
                 try {
                     sync(asset)
@@ -75,6 +80,7 @@ class SyncBundledDecks(
             invalidFiles = invalid.map { it.first },
             blockedByUserDeck = outcomes[Outcome.BLOCKED_BY_USER_DECK].orEmpty(),
             failed = outcomes[Outcome.FAILED].orEmpty(),
+            assetIds = assets.map { it.id },
         )
     }
 

@@ -22,16 +22,21 @@ enum class TextField(
     ;
 
     /** Why [value] is not acceptable for this field, or null if it is. */
-    fun violation(value: String): String? =
+    fun violation(value: String): Violation? =
         when {
-            !allowBlank && value.isBlank() -> "must not be blank"
-            value.length > maxLength -> "must be at most $maxLength characters"
-            value.any(::isForbidden) -> "must not contain control or bidi formatting characters"
+            !allowBlank && value.isBlank() -> Violation(ValidationCode.BLANK, "must not be blank")
+
+            value.length > maxLength -> Violation(ValidationCode.TOO_LONG, "must be at most $maxLength characters")
+
+            value.any(
+                ::isForbidden,
+            ) -> Violation(ValidationCode.INVALID_CHARACTERS, "must not contain control or bidi formatting characters")
+
             else -> null
         }
 
     internal fun requireValid(value: String) {
-        violation(value)?.let { throw IllegalArgumentException("${name.lowercase()} $it") }
+        violation(value)?.let { throw IllegalArgumentException("${name.lowercase()} ${it.message}") }
     }
 
     private fun isForbidden(char: Char) =

@@ -24,7 +24,7 @@ class SyncBundledDecksTest {
             assertThat(
                 decks.deck(sanA),
             ).isEqualTo(Deck(sanA, "San A", "Beschreibung", 2, Deck.Origin.BUNDLED, listOf(card("1", "a"), card("2", "b"))))
-            assertThat(report).isEqualTo(BundledDeckSyncReport(installed = listOf(sanA)))
+            assertThat(report).isEqualTo(BundledDeckSyncReport(installed = listOf(sanA), assetIds = listOf(sanA)))
         }
 
     @Test
@@ -46,7 +46,7 @@ class SyncBundledDecksTest {
             val report = sync(decks, file("san-a.json", version = 2, "1" to "changed"))
 
             assertThat(decks.writes).isEqualTo(0)
-            assertThat(report).isEqualTo(BundledDeckSyncReport())
+            assertThat(report).isEqualTo(BundledDeckSyncReport(assetIds = listOf(sanA)))
         }
 
     @Test
@@ -66,7 +66,7 @@ class SyncBundledDecksTest {
                     listOf(card("1", "neu"), card("3", "c"), card("2", "b").copy(archived = true)),
                 ),
             )
-            assertThat(report).isEqualTo(BundledDeckSyncReport(updated = listOf(sanA)))
+            assertThat(report).isEqualTo(BundledDeckSyncReport(updated = listOf(sanA), assetIds = listOf(sanA)))
         }
 
     @Test
@@ -89,7 +89,7 @@ class SyncBundledDecksTest {
             val report = sync(decks, file("san-a.json", version = 5, "1" to "a"))
 
             assertThat(decks.deck(sanA)).isEqualTo(userDeck)
-            assertThat(report).isEqualTo(BundledDeckSyncReport(blockedByUserDeck = listOf(sanA)))
+            assertThat(report).isEqualTo(BundledDeckSyncReport(blockedByUserDeck = listOf(sanA), assetIds = listOf(sanA)))
         }
 
     @Test
@@ -120,7 +120,9 @@ class SyncBundledDecksTest {
             val report =
                 sync(decks, BundledDeckFile("broken.json", "not json"), file("san-a.json", version = 1, "1" to "a"), strict = false)
 
-            assertThat(report).isEqualTo(BundledDeckSyncReport(installed = listOf(sanA), invalidFiles = listOf("broken.json")))
+            assertThat(
+                report,
+            ).isEqualTo(BundledDeckSyncReport(installed = listOf(sanA), invalidFiles = listOf("broken.json"), assetIds = listOf(sanA)))
         }
 
     @Test
@@ -134,7 +136,13 @@ class SyncBundledDecksTest {
 
             val report = sync(decks, broken, file("san-a.json", version = 1, "1" to "a"), strict = false)
 
-            assertThat(report).isEqualTo(BundledDeckSyncReport(installed = listOf(sanA), failed = listOf(DeckId("broken"))))
+            assertThat(report).isEqualTo(
+                BundledDeckSyncReport(
+                    installed = listOf(sanA),
+                    failed = listOf(DeckId("broken")),
+                    assetIds = listOf(DeckId("broken"), sanA),
+                ),
+            )
         }
 
     @Test
