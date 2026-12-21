@@ -6,9 +6,9 @@ import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.generation.GenerationEvent
 import de.vikueb.dlrglernen.domain.generation.GenerationRequest
 import de.vikueb.dlrglernen.domain.generation.GenerationSource
-import de.vikueb.dlrglernen.domain.generation.PendingUploads
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.Provenance
+import de.vikueb.dlrglernen.security.ApiKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collect
@@ -23,6 +23,8 @@ import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.time.Clock
+import java.time.ZoneOffset
 import java.util.concurrent.TimeUnit
 
 class AnthropicDeckGeneratorTest {
@@ -31,7 +33,18 @@ class AnthropicDeckGeneratorTest {
 
     private val server = MockWebServer().apply { start() }
     private val pending = FakePendingUploads()
-    private val generator = AnthropicDeckGenerator(FakeSecretStore(TEST_KEY), server.clients(), pending, Dispatchers.IO)
+    private val generator = generator(server.clients())
+
+    private fun generator(
+        clients: AnthropicClients,
+        key: ApiKey? = TEST_KEY,
+    ) = AnthropicDeckGenerator(
+        FakeSecretStore(key),
+        clients,
+        AnthropicUploads(FakeSecretStore(key), clients, pending, Dispatchers.IO, Clock.fixed(NOW, ZoneOffset.UTC)),
+        Dispatchers.IO,
+    )
+
     private val deck = DeckId("eigen")
 
     @After
@@ -92,7 +105,7 @@ class AnthropicDeckGeneratorTest {
         assertThat(first.substringBefore("Erstelle Lernkarten nur")).isEqualTo(second.substringBefore("Erstelle Lernkarten nur"))
         assertThat(first).contains("Seiten 1 bis 20")
         assertThat(second).contains("Seiten 21 bis 25")
-        assertThat(pending.ids).isEmpty()
+        assertThat(pending.times.keys).isEmpty()
     }
 
     @Test
@@ -106,7 +119,7 @@ class AnthropicDeckGeneratorTest {
 
         assertThat(events.last()).isEqualTo(GenerationEvent.ChunkFailed(1, AiError.RateLimited(java.time.Duration.ofSeconds(30))))
         assertThat(requests().last().path).isEqualTo("/v1/files/file_1")
-        assertThat(pending.ids).isEmpty()
+        assertThat(pending.times.keys).isEmpty()
     }
 
     @Test
@@ -123,7 +136,7 @@ class AnthropicDeckGeneratorTest {
         }
 
         assertThat(requests().map { it.method + " " + it.path }).contains("DELETE /v1/files/file_1")
-        assertThat(pending.ids).isEmpty()
+        assertThat(pending.times.keys).isEmpty()
     }
 
     @Test
@@ -147,7 +160,7 @@ class AnthropicDeckGeneratorTest {
         }
 
         assertThat(requests().map { it.method + " " + it.path }).containsExactly("POST /v1/files", "DELETE /v1/files/file_1").inOrder()
-        assertThat(pending.ids).isEmpty()
+        assertThat(pending.times.keys).isEmpty()
     }
 
     @Test
@@ -164,7 +177,7 @@ class AnthropicDeckGeneratorTest {
         server.enqueue(errorResponse(500, "api_error"))
         server.enqueue(uploaded("file_1"))
         val retrying = AnthropicClients(baseUrl = server.url("/").toString().removeSuffix("/"), maxRetries = 2)
-        val generator = AnthropicDeckGenerator(FakeSecretStore(TEST_KEY), retrying, pending, Dispatchers.IO)
+        val generator = generator(retrying)
 
         val events = runIo { generator.generate(GenerationRequest(pdf(), deck, AiModelChoice.BALANCED)).toList() }
 
@@ -180,7 +193,7 @@ class AnthropicDeckGeneratorTest {
         server.enqueue(errorResponse(500, "api_error"))
 
         generate(pdf())
-        assertThat(pending.ids).containsExactly("file_1")
+        assertThat(pending.times.keys).containsExactly("file_1")
         requests()
 
         server.enqueue(deleted("file_1"))
@@ -188,7 +201,7 @@ class AnthropicDeckGeneratorTest {
         generate(GenerationSource.Text("Kurzer Text."))
 
         assertThat(requests().first().path).isEqualTo("/v1/files/file_1")
-        assertThat(pending.ids).isEmpty()
+        assertThat(pending.times.keys).isEmpty()
     }
 
     @Test
@@ -230,7 +243,7 @@ class AnthropicDeckGeneratorTest {
         assertThat(generate(pdf())).containsExactly(GenerationEvent.Uploading, GenerationEvent.Failed(AiError.Unauthorized)).inOrder()
         assertThat(requests()).hasSize(1)
 
-        val withoutKey = AnthropicDeckGenerator(FakeSecretStore(null), server.clients(), pending, Dispatchers.IO)
+        val withoutKey = generator(server.clients(), key = null)
         val events = runIo { withoutKey.generate(GenerationRequest(GenerationSource.Text("x"), deck, AiModelChoice.BALANCED)).toList() }
         assertThat(events).containsExactly(GenerationEvent.Failed(AiError.MissingKey))
     }
@@ -246,20 +259,6 @@ class AnthropicDeckGeneratorTest {
             .single { it.index == index }
             .cards
 
-    private class FakePendingUploads : PendingUploads {
-        val ids = mutableSetOf<String>()
-
-        override suspend fun all(): Set<String> = ids.toSet()
-
-        override suspend fun add(id: String) {
-            ids += id
-        }
-
-        override suspend fun remove(id: String) {
-            ids -= id
-        }
-    }
-
     private companion object {
         fun qa(question: String) = """{"type": "qa", "question": "$question", "answer": "Antwort"}"""
 
@@ -267,15 +266,5 @@ class AnthropicDeckGeneratorTest {
 
         /** A streamed structured answer with [cards]; the JSON is escaped into the SSE text delta. */
         fun cards(vararg cards: String): MockResponse = answer("""{"cards": [${cards.joinToString()}]}""".replace("\"", "\\\""))
-
-        fun uploaded(id: String): MockResponse =
-            json(
-                """{"id":"$id","type":"file","filename":"a1b2.pdf","mime_type":"application/pdf","size_bytes":8,""" +
-                    """"created_at":"2026-12-21T00:00:00Z","downloadable":false,"expires_at":"2026-12-22T00:00:00Z"}""",
-            )
-
-        fun deleted(id: String): MockResponse = json("""{"id":"$id","type":"file_deleted"}""")
-
-        fun json(body: String): MockResponse = MockResponse().setHeader("content-type", "application/json").setBody(body)
     }
 }

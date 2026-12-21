@@ -1,5 +1,6 @@
 package de.vikueb.dlrglernen.ai
 
+import de.vikueb.dlrglernen.domain.generation.PendingUploads
 import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.security.SecretStore
 import kotlinx.coroutines.CoroutineScope
@@ -9,6 +10,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -79,3 +81,32 @@ internal fun errorResponse(
         .setHeader("content-type", "application/json")
         .setBody("""{"type":"error","error":{"type":"$type","message":"Secret detail sk-ant-test-000"$details}}""")
 }
+
+internal val NOW: Instant = Instant.parse("2026-12-21T12:00:00Z")
+
+internal class FakePendingUploads : PendingUploads {
+    val times = mutableMapOf<String, Instant?>()
+
+    override suspend fun all(): Map<String, Instant?> = times.toMap()
+
+    override suspend fun add(
+        id: String,
+        uploadedAt: Instant,
+    ) {
+        times[id] = uploadedAt
+    }
+
+    override suspend fun remove(id: String) {
+        times -= id
+    }
+}
+
+internal fun uploaded(id: String): MockResponse =
+    json(
+        """{"id":"$id","type":"file","filename":"a1b2.pdf","mime_type":"application/pdf","size_bytes":8,""" +
+            """"created_at":"2026-12-21T00:00:00Z","downloadable":false,"expires_at":"2026-12-22T00:00:00Z"}""",
+    )
+
+internal fun deleted(id: String): MockResponse = json("""{"id":"$id","type":"file_deleted"}""")
+
+internal fun json(body: String): MockResponse = MockResponse().setHeader("content-type", "application/json").setBody(body)
