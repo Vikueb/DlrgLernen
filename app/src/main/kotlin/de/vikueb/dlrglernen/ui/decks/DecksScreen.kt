@@ -63,8 +63,10 @@ fun DecksScreen(
     onImportFile: () -> Unit,
     message: DeckMessage?,
     onMessageShown: (DeckMessage) -> Unit,
+    management: DeckManagement,
 ) {
     var adding by rememberSaveable { mutableStateOf(false) }
+    var dialog by remember { mutableStateOf<DeckDialog?>(null) }
     val snackbar = remember { SnackbarHostState() }
     MessageSnackbar(message, snackbar, onMessageShown)
     TopLevelScaffold(
@@ -80,15 +82,14 @@ fun DecksScreen(
     ) { padding ->
         DecksContent(
             state,
-            onStudy,
-            onBrowse,
-            onAcknowledgeKeyLoss,
+            DeckActions(onStudy, onBrowse, menu = { dialog = it }),
+            KeyLossActions(onAcknowledgeKeyLoss, onOpenApiKey),
             onRetry,
-            onOpenApiKey,
             onAdd = { adding = true },
             Modifier.padding(padding),
         )
     }
+    dialog?.let { DeckDialogHost(it, management, onDismiss = { dialog = null }) }
     if (adding) {
         AddDeckSheet(
             onImportFile = {
@@ -103,11 +104,9 @@ fun DecksScreen(
 @Composable
 private fun DecksContent(
     state: DecksUiState,
-    onStudy: (DeckId) -> Unit,
-    onBrowse: ((DeckId) -> Unit)?,
-    onAcknowledgeKeyLoss: () -> Unit,
+    actions: DeckActions,
+    keyLoss: KeyLossActions,
     onRetry: () -> Unit,
-    onOpenApiKey: () -> Unit,
     onAdd: () -> Unit,
     modifier: Modifier,
 ) {
@@ -143,7 +142,7 @@ private fun DecksContent(
         }
 
         is DecksUiState.Content -> {
-            DeckList(state, onStudy, onBrowse, KeyLossActions(onAcknowledgeKeyLoss, onOpenApiKey), modifier)
+            DeckList(state, actions, keyLoss, modifier)
         }
     }
 }
@@ -185,8 +184,7 @@ private fun AddDeckSheet(
 @Composable
 private fun DeckList(
     state: DecksUiState.Content,
-    onStudy: (DeckId) -> Unit,
-    onBrowse: ((DeckId) -> Unit)?,
+    actions: DeckActions,
     keyLoss: KeyLossActions,
     modifier: Modifier,
 ) = Column(modifier.fillMaxSize()) {
@@ -198,15 +196,14 @@ private fun DeckList(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val horizontal = contentPadding(maxWidth)
         // The bottom padding keeps the last item clear of the floating action button.
-        DeckItems(state, onStudy, onBrowse, keyLoss, PaddingValues(horizontal, Spacing.l, horizontal, FAB_CLEARANCE))
+        DeckItems(state, actions, keyLoss, PaddingValues(horizontal, Spacing.l, horizontal, FAB_CLEARANCE))
     }
 }
 
 @Composable
 private fun DeckItems(
     state: DecksUiState.Content,
-    onStudy: (DeckId) -> Unit,
-    onBrowse: ((DeckId) -> Unit)?,
+    actions: DeckActions,
     keyLoss: KeyLossActions,
     padding: PaddingValues,
 ) = LazyColumn(
@@ -217,7 +214,12 @@ private fun DeckItems(
     if (state.keyLosses.isNotEmpty()) item { KeyLossBanner(state.keyLosses, keyLoss) }
     if (state.syncPartiallyFailed) item { SyncPartialBanner() }
     items(state.decks, key = { it.id.value }) { deck ->
-        DeckCard(deck, onStudy = { onStudy(deck.id) }, onBrowse = onBrowse?.let { { it(deck.id) } })
+        DeckCard(
+            deck,
+            onStudy = { actions.study(deck.id) },
+            onBrowse = actions.browse?.let { { it(deck.id) } },
+            menu = actions.menu,
+        )
     }
     item { Disclaimer(Modifier.padding(vertical = Spacing.s)) }
 }
@@ -246,6 +248,12 @@ private fun SyncPartialBanner() =
     }
 
 private val FAB_CLEARANCE = 88.dp
+
+private class DeckActions(
+    val study: (DeckId) -> Unit,
+    val browse: ((DeckId) -> Unit)?,
+    val menu: DeckMenu,
+)
 
 private class KeyLossActions(
     val acknowledge: () -> Unit,

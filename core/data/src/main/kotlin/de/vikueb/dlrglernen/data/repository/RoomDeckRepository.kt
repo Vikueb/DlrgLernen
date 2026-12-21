@@ -6,8 +6,10 @@ import de.vikueb.dlrglernen.domain.merge.CardChange
 import de.vikueb.dlrglernen.domain.merge.MergeResult
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.DeckSummary
+import de.vikueb.dlrglernen.domain.model.TextField
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -40,6 +42,15 @@ internal class RoomDeckRepository
             id: DeckId,
             merge: (Deck) -> MergeResult?,
         ): MergeResult? = db.transaction { load(id)?.let(merge)?.also { apply(it) } }
+
+        override suspend fun updateMeta(
+            id: DeckId,
+            title: String,
+            category: DeckCategory,
+        ): Boolean {
+            TextField.TITLE.violation(title)?.let { throw IllegalArgumentException("title ${it.message}") }
+            return db.read { deckDao().updateMeta(id.value, title, category) } == 1
+        }
 
         override suspend fun delete(id: DeckId) = db.read { deckDao().delete(id.value) }
 

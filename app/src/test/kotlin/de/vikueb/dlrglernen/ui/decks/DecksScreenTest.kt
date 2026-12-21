@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckCategory
@@ -64,7 +66,94 @@ class DecksScreenTest {
             onImportFile = { importedFiles++ },
             message = message,
             onMessageShown = { shownMessages += it },
+            management = management,
         )
+    }
+
+    private val management = RecordingManagement()
+
+    private class RecordingManagement : DeckManagement {
+        val renamed = mutableListOf<Pair<DeckId, String>>()
+        val categories = mutableListOf<Pair<DeckId, DeckCategory>>()
+        val deleted = mutableListOf<DeckId>()
+
+        override fun rename(
+            deck: DeckItem,
+            title: String,
+        ) {
+            renamed += deck.id to title
+        }
+
+        override fun changeCategory(
+            deck: DeckItem,
+            category: DeckCategory,
+        ) {
+            categories += deck.id to category
+        }
+
+        override fun delete(deck: DeckItem) {
+            deleted += deck.id
+        }
+    }
+
+    private val own = sanA.copy(id = DeckId("eigen"), title = "Eigenes", origin = Deck.Origin.USER)
+
+    @Test
+    fun bundledDecksHaveNoManagementMenu() {
+        show(DecksUiState.Content(listOf(sanA)))
+        compose.onNodeWithContentDescription("Weitere Optionen für San A").assertDoesNotExist()
+    }
+
+    @Test
+    fun ownDecksOfferRenamingCategoryAndDeletion() {
+        show(DecksUiState.Content(listOf(own)))
+        compose.onNodeWithContentDescription("Weitere Optionen für Eigenes").performClick()
+        compose.onNodeWithText("Umbenennen").assertIsDisplayed()
+        compose.onNodeWithText("Bereich ändern").assertIsDisplayed()
+        compose.onNodeWithText("Löschen").assertIsDisplayed()
+    }
+
+    @Test
+    fun renamingRejectsABlankTitle() {
+        val saved = mutableListOf<String>()
+        var dismissed = 0
+        compose.setThemed { RenameForm("Eigenes", onSave = { saved += it }, onDismiss = { dismissed++ }) }
+        compose.onNodeWithText("Beim Updaten aus einer Datei wird der Titel aus der Datei übernommen.").assertIsDisplayed()
+
+        compose.onNode(hasSetTextAction()).performTextReplacement("   ")
+        compose.onNodeWithText("Der Titel darf nicht leer sein und höchstens 200 Zeichen haben.").assertIsDisplayed()
+        compose.onNodeWithText("Speichern").assertIsNotEnabled()
+
+        compose.onNode(hasSetTextAction()).performTextReplacement("Neu")
+        compose.onNodeWithText("Speichern").performClick()
+        assertThat(saved).containsExactly("Neu")
+        assertThat(dismissed).isEqualTo(1)
+    }
+
+    @Test
+    fun ownDecksCanBeFiledUnderAnotherCategory() {
+        show(DecksUiState.Content(listOf(own)))
+        compose.onNodeWithContentDescription("Weitere Optionen für Eigenes").performClick()
+        compose.onNodeWithText("Bereich ändern").performClick()
+        compose.onNodeWithText("Verwaltung").performClick()
+        compose.onNodeWithText("Speichern").performClick()
+        assertThat(management.categories).containsExactly(own.id to DeckCategory.VERWALTUNG)
+    }
+
+    @Test
+    fun deletingAsksFirstAndCancelDeletesNothing() {
+        show(DecksUiState.Content(listOf(own)))
+        compose.onNodeWithContentDescription("Weitere Optionen für Eigenes").performClick()
+        compose.onNodeWithText("Löschen").performClick()
+        compose.onNodeWithText("Deck löschen?").assertIsDisplayed()
+        compose.onNodeWithText("„Eigenes“ wird mit allen Karten", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Abbrechen").performClick()
+        assertThat(management.deleted).isEmpty()
+
+        compose.onNodeWithContentDescription("Weitere Optionen für Eigenes").performClick()
+        compose.onNodeWithText("Löschen").performClick()
+        compose.onNodeWithText("Löschen").performClick()
+        assertThat(management.deleted).containsExactly(own.id)
     }
 
     @Test

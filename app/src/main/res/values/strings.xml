@@ -148,6 +148,15 @@
     <string name="merge_summary_extend" tools:ignore="PluralsCandidate">%1$d neu · %2$d wiederhergestellt · %3$d unverändert</string>
     <string name="merge_summary_replace" tools:ignore="PluralsCandidate">%1$d Karten samt Lernstand und Chats werden gelöscht, %2$d neu angelegt</string>
     <string name="deck_deleted">Deck gelöscht</string>
+    <string name="deck_more_options">Weitere Optionen für %1$s</string>
+    <string name="deck_rename">Umbenennen</string>
+    <string name="deck_change_category">Bereich ändern</string>
+    <string name="deck_delete">Löschen</string>
+    <string name="deck_rename_note">Beim Updaten aus einer Datei wird der Titel aus der Datei übernommen.</string>
+    <string name="deck_title_invalid">Der Titel darf nicht leer sein und höchstens 200 Zeichen haben.</string>
+    <string name="deck_delete_title">Deck löschen?</string>
+    <string name="deck_delete_body">„%1$s“ wird mit allen Karten, deinem Lernstand und den Chats zu diesen Karten gelöscht. Deine Lernstatistik bleibt erhalten. Das lässt sich nicht rückgängig machen.</string>
+    <string name="action_save">Speichern</string>
     <string name="merge_archived_note">Archivierte Karten sind ausgeblendet, behalten Lernstand und Chat und kehren zurück, wenn sie in einer späteren Datei wieder vorkommen.</string>
 
     <!-- Deck categories (DLRG fields) -->

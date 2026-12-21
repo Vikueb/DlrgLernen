@@ -112,6 +112,7 @@ object HiltAppScreens : AppScreens {
             onImportFile = rememberDeckFilePicker(onImport),
             message = message,
             onMessageShown = viewModel::messageShown,
+            management = viewModel,
         )
     }
 

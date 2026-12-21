@@ -2,6 +2,7 @@ package de.vikueb.dlrglernen.domain.repository
 
 import de.vikueb.dlrglernen.domain.merge.MergeResult
 import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.DeckSummary
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +33,16 @@ interface DeckRepository {
         id: DeckId,
         merge: (Deck) -> MergeResult?,
     ): MergeResult?
+
+    /**
+     * Renames the deck and files it under [category], without touching its cards; [title] must be a valid
+     * [de.vikueb.dlrglernen.domain.model.TextField.TITLE]. Returns false if the deck is not stored.
+     */
+    suspend fun updateMeta(
+        id: DeckId,
+        title: String,
+        category: DeckCategory,
+    ): Boolean
 
     /** Deletes the deck with its cards, review progress and chats (the review history stays). */
     suspend fun delete(id: DeckId)

@@ -129,6 +129,7 @@ class RoomDeckRepositoryTest {
             assertThat(decks.deck(sanA)?.cards).containsExactly(qa("1"), qa("3")).inOrder()
             assertThat(reviews.studyItems(sanA).map { it.review }).containsExactly(null, null)
             assertNoProgressOrChatsLeft()
+            assertThat(reviews.reviewLogs(NOW.minusSeconds(1))).hasSize(1)
         }
 
     @Test
@@ -179,6 +180,23 @@ class RoomDeckRepositoryTest {
             assertThat(decks.deck(sanA)).isNull()
             assertThat(db.rowCount("cards")).isEqualTo(0)
             assertNoProgressOrChatsLeft()
+            assertThat(reviews.reviewLogs(NOW.minusSeconds(1))).hasSize(1)
+        }
+
+    @Test
+    fun updatesTitleAndCategoryKeepingCardsAndProgress() =
+        runTest {
+            decks.create(deck(qa("1"), origin = Deck.Origin.USER))
+            reviews.saveReview(sanA, CardId("1"), firstReview())
+
+            assertThat(decks.updateMeta(sanA, "Neu", DeckCategory.EINSATZ)).isTrue()
+
+            val stored = decks.deck(sanA)
+            assertThat(stored?.title).isEqualTo("Neu")
+            assertThat(stored?.category).isEqualTo(DeckCategory.EINSATZ)
+            assertThat(stored?.cards).containsExactly(qa("1"))
+            assertThat(reviews.studyItems(sanA).single().review).isNotNull()
+            assertThat(decks.updateMeta(DeckId("missing"), "x", DeckCategory.SONSTIGES)).isFalse()
         }
 
     private fun countCardUpdates() =
