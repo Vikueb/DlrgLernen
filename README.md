@@ -131,13 +131,15 @@ falsche Hände geraten ist, löschst du in der Console.
     bisherige Chat-Verlauf dieser Karte und deine neue Frage. Keine Namen, keine Kontodaten, kein Lernstand.
   - *Aus Dokument erstellen:* das gewählte Dokument. Eine PDF wird über die Dateischnittstelle von Anthropic
     hochgeladen und gelöscht, sobald die Erstellung endet; falls das nicht klappt (z. B. weil die App beendet wurde),
-    beim nächsten App-Start oder der nächsten Erstellung. Zusätzlich hat jede hochgeladene PDF eine Ablaufzeit von 24 Stunden. Text wird abschnittsweise
-    direkt mit den Anfragen gesendet. Lade nur Material hoch, das du weitergeben darfst, und keine personenbezogenen
-    Daten.
+    beim nächsten App-Start oder der nächsten Erstellung. Zusätzlich hat jede hochgeladene PDF eine Ablaufzeit von
+    24 Stunden. Text wird abschnittsweise direkt mit den Anfragen gesendet. Lade nur Material hoch, das du
+    weitergeben darfst, und keine personenbezogenen Daten.
   - *Schlüssel prüfen:* eine Anfrage mit deinem Schlüssel, um ihn zu testen.
-- Was Anthropic mit Anfragen macht, regeln die Datenschutzbestimmungen von Anthropic.
+- Anthropic verarbeitet diese Daten nach eigenen Bedingungen, abgerechnet über dein eigenes Konto: siehe
+  [Datenaufbewahrung der API](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) und
+  [Datenschutzerklärung von Anthropic](https://www.anthropic.com/legal/privacy).
 - Ohne AI-Nutzung baut die App keine Internetverbindung auf (außer zum Löschen einer liegengebliebenen PDF, siehe
-  oben). „Quelle öffnen“ öffnet den Link in deinem Browser.
+  oben). „Quelle öffnen“ öffnet den Link in deinem Browser; die aufgerufene Seite sieht dabei deine IP-Adresse.
 - Die App fordert nur die Berechtigung „Internet“ an. Dateien wählst du selbst über die Android-Dateiauswahl aus; die
   App hat keinen allgemeinen Zugriff auf deinen Speicher.
 
