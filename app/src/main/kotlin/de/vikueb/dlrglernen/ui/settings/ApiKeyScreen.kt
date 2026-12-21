@@ -1,5 +1,7 @@
 package de.vikueb.dlrglernen.ui.settings
 
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -43,7 +45,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.PlatformTextInputInterceptor
+import androidx.compose.ui.platform.PlatformTextInputMethodRequest
+import androidx.compose.ui.platform.PlatformTextInputSession
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -282,27 +288,29 @@ private fun KeyEntryField(
             failure != null -> failure.message
             else -> null
         }
-    OutlinedSecureTextField(
-        state = field,
-        modifier = Modifier.fillMaxWidth(),
-        enabled = !verifying,
-        inputTransformation = InputTransformation.maxLengthTrim(MAX_INPUT_CHARS),
-        label = { Text(stringResource(R.string.api_key_field_label)) },
-        placeholder = { Text(stringResource(R.string.api_key_field_placeholder)) },
-        trailingIcon = {
-            IconButton(onClick = { visible = !visible }) {
-                Icon(
-                    painterResource(if (visible) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
-                    contentDescription = stringResource(if (visible) R.string.api_key_hide else R.string.api_key_show),
-                )
-            }
-        },
-        supportingText = error?.let { { Text(stringResource(it)) } },
-        isError = error != null,
-        textObfuscationMode = if (visible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-        onKeyboardAction = { submit() },
-    )
+    InterceptPlatformTextInput(NoPersonalizedLearning) {
+        OutlinedSecureTextField(
+            state = field,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !verifying,
+            inputTransformation = InputTransformation.maxLengthTrim(MAX_INPUT_CHARS),
+            label = { Text(stringResource(R.string.api_key_field_label)) },
+            placeholder = { Text(stringResource(R.string.api_key_field_placeholder)) },
+            trailingIcon = {
+                IconButton(onClick = { visible = !visible }) {
+                    Icon(
+                        painterResource(if (visible) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
+                        contentDescription = stringResource(if (visible) R.string.api_key_hide else R.string.api_key_show),
+                    )
+                }
+            },
+            supportingText = error?.let { { Text(stringResource(it)) } },
+            isError = error != null,
+            textObfuscationMode = if (visible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+            onKeyboardAction = { submit() },
+        )
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Button(onClick = ::submit, enabled = field.text.isNotBlank() && !verifying) {
             Text(stringResource(R.string.api_key_verify_and_save))
@@ -327,6 +335,22 @@ private fun KeyEntryField(
             }
         }
     }
+}
+
+/** Asks the keyboard not to learn from the typed key; Compose's KeyboardOptions have no flag for it. */
+private object NoPersonalizedLearning : PlatformTextInputInterceptor {
+    override suspend fun interceptStartInputMethod(
+        request: PlatformTextInputMethodRequest,
+        nextHandler: PlatformTextInputSession,
+    ): Nothing =
+        nextHandler.startInputMethod(
+            object : PlatformTextInputMethodRequest {
+                override fun createInputConnection(outAttributes: EditorInfo): InputConnection =
+                    request.createInputConnection(outAttributes).also {
+                        outAttributes.imeOptions = outAttributes.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+                    }
+            },
+        )
 }
 
 private val EntryError.message: Int
