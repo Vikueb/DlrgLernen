@@ -542,6 +542,7 @@
         <item quantity="other">Abschnitt %1$d von %2$d · %3$d Karten bisher</item>
     </plurals>
     <string name="generate_pages">Seiten %1$d–%2$d</string>
+    <string name="generate_retry_reupload">Ein neuer Versuch lädt das Dokument erneut hoch; das verursacht noch einmal Kosten für das Einlesen.</string>
     <string name="generate_keep_open">Lass die App geöffnet, bis die Karten fertig sind.</string>
     <string name="generate_continue_with_cards">Mit bisherigen Karten weiter</string>
     <string name="generate_discard">Verwerfen</string>
@@ -564,6 +565,14 @@
     </plurals>
     <!-- A page range, not a count. -->
     <string name="review_skipped" tools:ignore="PluralsCandidate">Seiten %1$d–%2$d übersprungen</string>
+    <plurals name="review_skipped_sections">
+        <item quantity="one">%d Abschnitt übersprungen</item>
+        <item quantity="other">%d Abschnitte übersprungen</item>
+    </plurals>
+    <plurals name="review_incomplete">
+        <item quantity="one">Abschnitt %s teilweise übersprungen</item>
+        <item quantity="other">Abschnitte %s teilweise übersprungen</item>
+    </plurals>
     <string name="review_limit">Höchstzahl von 5 000 Karten erreicht.</string>
     <string name="review_warning">Automatisch erstellt. Prüfe die Karten mit deinem Lehrgangsmaterial, bevor du lernst.</string>
     <string name="review_type_qa">Frage/Antwort</string>

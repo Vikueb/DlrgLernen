@@ -17,6 +17,7 @@ import de.vikueb.dlrglernen.domain.generation.DeckGenerator
 import de.vikueb.dlrglernen.domain.generation.GenerationEvent
 import de.vikueb.dlrglernen.domain.generation.GenerationRequest
 import de.vikueb.dlrglernen.domain.generation.GenerationSource
+import de.vikueb.dlrglernen.domain.generation.MAX_GENERATED_CARDS
 import de.vikueb.dlrglernen.domain.generation.SourceSize
 import de.vikueb.dlrglernen.domain.generation.chunkText
 import de.vikueb.dlrglernen.domain.generation.estimateGeneration
@@ -153,7 +154,13 @@ class GenerateViewModel
         private var rejected = 0
         private var duplicates = 0
         private val skipped = mutableListOf<IntRange>()
+        private var skippedSections = 0
+        private val incomplete = mutableListOf<Int>()
         private var limitReached = false
+        private var reading: Job? = null
+
+        /** Retries per chunk index: each one uploads and caches a PDF again, so they are limited. */
+        private val retries = mutableMapOf<Int, Int>()
 
         init {
             load(uri)
@@ -163,7 +170,8 @@ class GenerateViewModel
             val current = state.value
             if (current !is GenerateUiState.Setup && current !is GenerateUiState.Unusable && current != GenerateUiState.Reading) return
             mutableState.value = GenerateUiState.Reading
-            viewModelScope.launch { mutableState.value = read(uri) }
+            reading?.cancel()
+            reading = viewModelScope.launch { mutableState.value = read(uri) }
         }
 
         private suspend fun read(uri: String): GenerateUiState {
@@ -233,19 +241,22 @@ class GenerateViewModel
         override fun start() {
             val current = state.value as? GenerateUiState.Setup ?: return
             if (!current.canStart) return
-            viewModelScope.launch {
-                val target = current.target
-                deckId =
-                    when (target) {
-                        is GenerateTarget.Existing -> target.deck.id
-                        GenerateTarget.NewDeck -> newDeckId(current.title.trim(), current.decks.map { it.id }.toSet())
-                    }
-                generate(firstChunk = 0)
-            }
+            deckId =
+                when (val target = current.target) {
+                    is GenerateTarget.Existing -> target.deck.id
+                    GenerateTarget.NewDeck -> newDeckId(current.title.trim(), current.decks.map { it.id }.toSet())
+                }
+            generate(firstChunk = 0)
         }
 
         override fun retry() {
             val paused = state.value as? GenerateUiState.Paused ?: return
+            if (cards.size >= MAX_GENERATED_CARDS) {
+                limitReached = true
+                mutableState.value = review()
+                return
+            }
+            retries[paused.chunk] = retries.getOrDefault(paused.chunk, 0) + 1
             generate(paused.chunk)
         }
 
@@ -277,6 +288,7 @@ class GenerateViewModel
                 }
 
                 is GenerationEvent.ChunkDone -> {
+                    if (event.incomplete) incomplete += event.index + 1
                     cards += event.cards
                     rejected += event.rejected
                     duplicates += event.duplicates
@@ -284,7 +296,8 @@ class GenerateViewModel
                 }
 
                 is GenerationEvent.ChunkSkipped -> {
-                    event.pages?.let(skipped::add)
+                    val pages = event.pages
+                    if (pages == null) skippedSections++ else skipped += pages
                 }
 
                 is GenerationEvent.ChunkFailed -> {
@@ -306,14 +319,23 @@ class GenerateViewModel
             error: AiError,
             chunk: Int,
         ): GenerateUiState =
-            if (error.retryable || error == AiError.EmptyAnswer) {
-                GenerateUiState.Paused(error, chunk, cards.size)
+            if (error.retryable && retries.getOrDefault(chunk, 0) < MAX_RETRIES) {
+                GenerateUiState.Paused(error, chunk, cards.size, reupload = document is SourceDocument.Pdf)
             } else {
                 GenerateUiState.Failed(error, cards.size)
             }
 
         private fun review() =
-            GenerateUiState.Review(cards.toList(), cards.map { it.id }.toSet(), rejected, duplicates, skipped.toList(), limitReached)
+            GenerateUiState.Review(
+                cards.toList(),
+                cards.map { it.id }.toSet(),
+                rejected,
+                duplicates,
+                skipped.toList(),
+                limitReached,
+                skippedSections = skippedSections,
+                incomplete = incomplete.toList(),
+            )
 
         override fun reviewSoFar() {
             run?.cancel()
@@ -372,35 +394,56 @@ class GenerateViewModel
             val settings = setup ?: return
             when (val target = settings.target) {
                 GenerateTarget.NewDeck -> saveNewDeck(review, settings)
-                is GenerateTarget.Existing -> confirmExisting(review, target.deck.id)
+                is GenerateTarget.Existing -> confirmExisting(review, target.deck)
             }
         }
 
         private fun saveNewDeck(
             review: GenerateUiState.Review,
             settings: GenerateUiState.Setup,
-        ) = saving {
-            val id = checkNotNull(deckId)
-            val title = settings.title.trim()
+        ) = saving { createDeck(settings.title.trim(), review.selectedCards, checkNotNull(deckId)) }
+
+        /** Creates an own deck from [selected]; a fresh id unless the run already chose one. */
+        private suspend fun createDeck(
+            title: String,
+            selected: List<Card>,
+            id: DeckId? = null,
+        ): DeckMessage {
+            val settings = checkNotNull(setup)
+            val deckId =
+                id ?: newDeckId(
+                    title,
+                    decks
+                        .observeSummaries()
+                        .first()
+                        .map { it.id }
+                        .toSet(),
+                )
             val description = describer.describe(settings.document.name, LocalDate.now(clock))
-            decks.create(Deck(id, title, description, 1, Deck.Origin.USER, review.selectedCards, settings.category))
-            DeckMessage.Generated(review.selectedCards.size)
+            decks.create(Deck(deckId, title, description, 1, Deck.Origin.USER, selected, settings.category))
+            return DeckMessage.Generated(selected.size)
         }
 
         private fun confirmExisting(
             review: GenerateUiState.Review,
-            id: DeckId,
+            target: DeckChoice,
         ) {
             mutableState.value = review.copy(save = SaveState.SAVING)
             viewModelScope.launch {
-                val stored = suspendRunCatching { decks.deck(id) }.getOrNull()
-                mutableState.value =
-                    if (stored == null) {
-                        review.copy(save = SaveState.FAILED)
-                    } else {
-                        val summary = extend(stored, review.selectedCards).summary
-                        review.copy(confirmation = AddConfirmation(stored.title, summary.added, review.selected.size - summary.added))
+                val stored =
+                    suspendRunCatching { decks.deck(target.id) }.getOrElse {
+                        mutableState.value = review.copy(save = SaveState.FAILED)
+                        return@launch
                     }
+                if (stored == null) {
+                    // Deleted meanwhile (spec §2.5): the cards become a new own deck with its title.
+                    mutableState.value = review
+                    saving { createDeck(target.title, review.selectedCards) }
+                } else {
+                    val summary = extend(stored, review.selectedCards).summary
+                    mutableState.value =
+                        review.copy(confirmation = AddConfirmation(stored.title, summary.added, review.selected.size - summary.added))
+                }
             }
         }
 
@@ -412,9 +455,13 @@ class GenerateViewModel
             val target = (setup?.target as? GenerateTarget.Existing)?.deck ?: return
             val selected = review.selectedCards
             saving {
-                // Recomputed in the transaction: the deck may have changed since the confirmation was shown.
-                checkNotNull(decks.update(target.id) { stored -> extend(stored, selected) }) { "deck not found" }
-                DeckMessage.Generated(selected.size)
+                // Recomputed in the transaction: the deck may have changed since the confirmation was shown, or
+                // been deleted (spec §2.5: then the cards become a new own deck).
+                if (decks.update(target.id) { stored -> extend(stored, selected) } == null) {
+                    createDeck(target.title, selected)
+                } else {
+                    DeckMessage.Generated(selected.size)
+                }
             }
         }
 
@@ -447,3 +494,6 @@ class GenerateViewModel
             (document as? SourceDocument.Pdf)?.file?.delete()
         }
     }
+
+/** Retries of one chunk before a pause becomes a failure (each retry of a PDF uploads and caches it again). */
+private const val MAX_RETRIES = 3

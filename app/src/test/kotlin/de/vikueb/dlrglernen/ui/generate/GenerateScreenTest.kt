@@ -178,6 +178,27 @@ class GenerateScreenTest {
     }
 
     @Test
+    fun aPausedPdfRunWarnsThatRetryingCostsAgain() {
+        show(GenerateUiState.Paused(AiError.Overloaded, 1, 3, reupload = true))
+        compose.onNodeWithText("Ein neuer Versuch lädt das Dokument erneut hoch", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun backWhilePausedWithCardsAsksBeforeDiscarding() {
+        show(GenerateUiState.Paused(AiError.Overloaded, 1, 3))
+        compose.onNodeWithContentDescription("Zurück").performClick()
+        compose.onNodeWithText("Karten verwerfen?").assertIsDisplayed()
+        assertThat(navigated).isEmpty()
+    }
+
+    @Test
+    fun backAfterAFailureWithoutCardsLeavesDirectly() {
+        show(GenerateUiState.Failed(AiError.Unauthorized, 0))
+        compose.onNodeWithContentDescription("Zurück").performClick()
+        assertThat(navigated).containsExactly("back")
+    }
+
+    @Test
     fun aKeyFailureLeadsToTheSettings() {
         show(GenerateUiState.Failed(AiError.Unauthorized, 0))
         compose.onNodeWithText("Zu den Einstellungen").performClick()
@@ -204,6 +225,12 @@ class GenerateScreenTest {
         compose.onNodeWithText("Was gehört dazu?").performClick()
         compose.onNodeWithText("Alle auswählen").performClick()
         assertThat(actions.calls).containsExactly("save", "toggle x.m", "selectAll true").inOrder()
+    }
+
+    @Test
+    fun partlySkippedSectionsAreListed() {
+        show(review().copy(skipped = emptyList(), rejected = 0, duplicates = 0, skippedSections = 2, incomplete = listOf(1, 3)))
+        compose.onNodeWithText("2 Abschnitte übersprungen · Abschnitte 1, 3 teilweise übersprungen").assertIsDisplayed()
     }
 
     @Test

@@ -87,7 +87,11 @@ fun GenerateScreen(
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
     val running = state is GenerateUiState.Uploading || state is GenerateUiState.Running
-    val reviewing = state is GenerateUiState.Review
+    // Leaving drops the cards made so far: in the review, and after a pause or failure with cards, ask first.
+    val reviewing =
+        state is GenerateUiState.Review ||
+            (state as? GenerateUiState.Paused)?.cards?.let { it > 0 } == true ||
+            (state as? GenerateUiState.Failed)?.cards?.let { it > 0 } == true
     val back = { if (running || reviewing) asking = true else navigation.onBack() }
     BackHandler(enabled = running || reviewing) { asking = true }
     if (state == GenerateUiState.Done) LaunchedEffect(Unit) { navigation.onDone() }
@@ -331,6 +335,7 @@ private fun PausedContent(
         title = state.error.title(),
     ) {
         Text(state.error.body(), style = MaterialTheme.typography.bodyMedium)
+        if (state.reupload) Text(stringResource(R.string.generate_retry_reupload), style = MaterialTheme.typography.bodySmall)
         PauseActions(state, actions)
     }
 }

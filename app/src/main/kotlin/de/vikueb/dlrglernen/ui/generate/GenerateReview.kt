@@ -95,7 +95,13 @@ private fun ReviewSummary(
         listOfNotNull(
             state.rejected.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.review_rejected, it, it) },
             state.duplicates.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.review_duplicates, it, it) },
-        ) + state.skipped.map { stringResource(R.string.review_skipped, it.first, it.last) }
+        ) + state.skipped.map { stringResource(R.string.review_skipped, it.first, it.last) } +
+            listOfNotNull(
+                state.skippedSections.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.review_skipped_sections, it, it) },
+                state.incomplete.takeIf { it.isNotEmpty() }?.let {
+                    pluralStringResource(R.plurals.review_incomplete, it.size, it.joinToString(", "))
+                },
+            )
     if (dropped.isNotEmpty()) Text(dropped.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
     if (state.limitReached) Text(stringResource(R.string.review_limit), style = MaterialTheme.typography.bodyMedium)
     Banner(R.drawable.ic_warning, MaterialTheme.colorScheme.tertiaryContainer) {
