@@ -74,7 +74,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /** Where keys are created; shown as its host only. */
-private val CONSOLE_KEYS = SourceLink("https://console.anthropic.com/settings/keys")
+private val CONSOLE_KEYS = SourceLink("https://platform.claude.com/keys/api-keys")
 
 /**
  * Stores, checks, replaces and deletes the API key. The window is secure (no screenshots) while shown. A typed key

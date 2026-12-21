@@ -91,7 +91,7 @@ verdient daran nichts.
    [platform.claude.com](https://platform.claude.com/) (früher console.anthropic.com).
 2. Guthaben aufladen (die API wird im Voraus bezahlt). Wichtig: Ein Claude-Abo (Pro oder Max) für claude.ai enthält
    keine API-Nutzung; das API-Guthaben ist davon getrennt.
-3. Unter „API Keys“ einen Schlüssel anlegen und kopieren. Er beginnt mit `sk-ant-` und wird nur einmal angezeigt.
+3. Auf der Seite „API keys“ mit „Create key“ einen Schlüssel anlegen und kopieren. Er beginnt mit `sk-ant-` und wird nur einmal angezeigt.
 
 **Schlüssel eintragen:** In der App „Einstellungen“ → „AI-Assistent“ → „API-Schlüssel“, Schlüssel einfügen und
 „Prüfen und speichern“ tippen. Beim Prüfen fragt die App bei Anthropic nach, ob der Schlüssel funktioniert. Der

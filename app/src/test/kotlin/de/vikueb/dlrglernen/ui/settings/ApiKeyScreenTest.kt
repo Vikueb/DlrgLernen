@@ -74,7 +74,7 @@ class ApiKeyScreenTest {
     fun withoutAKeyTheEmptyEntryIsShownAndSavingNeedsInput() {
         show(noKey)
         compose.onNodeWithText("Kein Schlüssel hinterlegt").assertIsDisplayed()
-        compose.onNodeWithText("Ohne Schlüssel funktioniert alles außer dem AI-Chat.").assertIsDisplayed()
+        compose.onNodeWithText("Ohne Schlüssel funktioniert alles außer dem AI-Chat und „Aus Dokument erstellen“.").assertIsDisplayed()
         field().assertIsDisplayed()
         compose.onNodeWithText("Prüfen und speichern").assertIsNotEnabled()
     }
@@ -224,9 +224,11 @@ class ApiKeyScreenTest {
     @Test
     fun showsHowToGetAKeyCostsAndPrivacy() {
         show(noKey, fontScale = 2f)
-        compose.onNodeWithText("Quelle öffnen · console.anthropic.com").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Claude Console (platform.claude.com)", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Quelle öffnen · platform.claude.com").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Jede Frage wird über dein Anthropic-Konto abgerechnet", substring = true).performScrollTo()
         compose.onNodeWithText("Es werden keine Kontodaten", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("erst wenn du die Erstellung startest", substring = true).performScrollTo().assertIsDisplayed()
     }
 
     @Test
