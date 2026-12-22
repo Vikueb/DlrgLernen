@@ -311,7 +311,8 @@ gegen diese Referenzen geprüft; Details in [`CLAUDE.md`](CLAUDE.md).
 `build-logic/convention/src/main/kotlin/AppRelease.kt` (`AppVersion.NAME`, SemVer; versionCode =
 Major · 10 000 + Minor · 100 + Patch). Signiert wird nur, wenn die Umgebungsvariablen `DLRG_KEYSTORE_FILE`,
 `DLRG_KEYSTORE_PASSWORD`, `DLRG_KEY_ALIAS` und `DLRG_KEY_PASSWORD` gesetzt sind (CI-Secrets); sonst entsteht
-`app-release-unsigned.apk`. Keystore und Passwörter gehören nie ins Repository.
+`app-release-unsigned.apk`. Keystore und Passwörter gehören nie ins Repository. Releases (signierte APK als
+Entwurf per Tag `v<Version>`, Einrichtung von Keystore und Secrets): [`docs/release.md`](docs/release.md).
 
 ### Module
 
