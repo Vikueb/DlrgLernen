@@ -62,15 +62,23 @@ class ChunkingTest {
 
     @Test
     fun megabytesOfTextAreSplitInLinearTime() {
-        val text = "Wort ".repeat(1 shl 20) // 5 MiB, only whitespace to split at
-        chunkText(text, 1_200, Int.MAX_VALUE) // warm-up
-
-        val started = System.nanoTime()
-        val chunks = checkNotNull(chunkText(text, 1_200, Int.MAX_VALUE))
-        val millis = (System.nanoTime() - started) / 1_000_000
-
-        assertThat(chunks.joinToString("")).isEqualTo(text)
+        // Compares growth instead of an absolute bound, which is flaky on shared CI runners: four times the text
+        // takes about four times as long when linear, about sixteen times when quadratic.
+        val small = "Wort ".repeat(1 shl 18) // 1.25 MiB, only whitespace to split at
+        val large = "Wort ".repeat(1 shl 20) // 5 MiB
+        val chunks = checkNotNull(chunkText(large, 1_200, Int.MAX_VALUE))
+        assertThat(chunks.joinToString("")).isEqualTo(large)
         assertThat(chunks.all { it.length <= 1_200 }).isTrue()
-        assertThat(millis).isLessThan(500)
+
+        val ratio = fastestNanos(large).toDouble() / fastestNanos(small)
+
+        assertThat(ratio).isLessThan(9.0)
     }
+
+    private fun fastestNanos(text: String): Long =
+        (1..3).minOf {
+            val started = System.nanoTime()
+            chunkText(text, 1_200, Int.MAX_VALUE)
+            System.nanoTime() - started
+        }
 }
