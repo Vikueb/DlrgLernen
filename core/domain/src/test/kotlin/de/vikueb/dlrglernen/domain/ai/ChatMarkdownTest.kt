@@ -140,6 +140,13 @@ class ChatMarkdownTest {
                 "https://gemini-api.help/keys",
                 "https://aistudio.google.com.evil.example/",
                 "https://GEMINI.support/",
+                "https://google-keys.example/",
+                "https://makersuite.example/app/apikey",
+                "https://generativelanguage.example.com/",
+                "https://ai-studio.example/",
+                // User-hosted pages under Google's domain: only the exact hosts below are Google's own key pages.
+                "https://sites.google.com/view/api-key",
+                "https://generativelanguage.googleapis.com/v1beta/models",
             )
         val official =
             listOf(
