@@ -29,7 +29,8 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - `allowBackup=false` + `dataExtractionRules` (keine Cloud-/Device-Transfer-Backups von Key/DB).
 - Netzwerk: nur HTTPS (`networkSecurityConfig`, `cleartextTrafficPermitted=false`), einzige Gegenstellen
   `api.anthropic.com` und (nur wenn Gemini gewählt ist) `generativelanguage.googleapis.com`; Gemini-Key nur im Header
-  `x-goog-api-key`, nie in der URL; kein HTTP-Logging; nur `INTERNET`-Permission, keine weiteren.
+  `x-goog-api-key`, nie in der URL; Redirects werden nie verfolgt; kein HTTP-Logging; nur `INTERNET`-Permission,
+  keine weiteren.
 - Uploads über Storage Access Framework (keine Storage-Permission), Größen-/MIME-Limits, Inhalte werden
   als **untrusted data** behandelt (Prompt-Injection-Schutz: klare Trennung Systemprompt ↔ Dokument,
   Structured Output + Schema-Validierung jeder AI-Antwort vor Persistierung, Längenlimits).
@@ -155,12 +156,18 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       (Eintragsname = AAD), Formatprüfung (`sk-ant-…`; `AIza…`/`AQ.…`) und Verifikation je Anbieter, Einstellungen
       „Anbieter“ → Schlüssel → Modell, Key-Screen-Texte/Link/Kosten/Datenschutz je Anbieter, Gemini-Hinweis zur
       Datennutzung (kostenlose vs. bezahlte Stufe, EWR/CH/UK), Fehlertexte mit Anbietername, Doppelgänger-Hosts
-      für Gemini/AI Studio verworfen. Offen: OpenAI; Live-Test mit echtem Gemini-Key im Emulator;
-      rechtliche Klärung der Gemini-Klausel „nur Paid Services für Nutzer im EWR“ (siehe Spezifikation).
+      für Gemini/AI Studio und alle übrigen Google-Hosts verworfen (Allowlist exakt), Hinweise „nur für Volljährige
+      mit eigenem Google-Konto“, „Schlüssel nicht weitergeben“ und „für die Weitergabe verlangt Google die bezahlte
+      Stufe“. Offen: OpenAI; Live-Test mit echtem Gemini-Key im Emulator (auch: welchen Fehler liefert Neon in der
+      kostenlosen Stufe? Chat mit mehreren Runden und Anbieterwechsel mittendrin – Risiko fehlender
+      Thought-Signatures); **Entscheidung des Maintainers vor einer Verteilung** zur Gemini-Klausel „nur Paid
+      Services für Nutzer im EWR“ (nur dokumentiert, siehe Spezifikation §4).
 - [~] 5b.2 Adapter hinter dem `CardTutor`-Port: **Gemini erledigt** – `GeminiCardTutor` (REST
       `streamGenerateContent?alt=sse` über OkHttp, geteilter Tutor-Prompt, `store: false`, Abbruch schließt den
-      Stream, Safety-Block → `Refused`, leere Antwort → `EmptyAnswer`, Fehler-Mapping geteilt mit Anthropic),
-      `GeminiKeyVerifier` (`models?pageSize=1`), MockWebServer-Tests. Offen: OpenAI; Live-Test.
+      Stream, Safety-Block → `Refused`, leere Antwort → `EmptyAnswer`, Fehler-Mapping geteilt mit Anthropic, 408 →
+      `Overloaded`), `GeminiKeyVerifier` (`models?pageSize=1`), MockWebServer-Tests. Härtung: keine Redirects (auch
+      nicht im Anthropic-SDK, per Interceptor), SSE-Grenzen (Zeile 1 MiB, Event 1 MiB, Antwort 16 MiB),
+      Fehler-Body geteilt und auf 64 KiB begrenzt. Offen: OpenAI; Live-Test.
 - [ ] 5b.3 Strukturierte Ausgaben für die Kartenerzeugung (Phase 5) je Anbieter (bis dahin sperrt
       „Aus Dokument erstellen“ bei aktivem Gemini mit Hinweis und Weg in die Einstellungen)
 - [ ] 5b.4 Qualitätsabgleich (medizinische Antworten, Abweichungs-Marker) je Anbieter
