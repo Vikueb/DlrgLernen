@@ -242,6 +242,24 @@ class CardChatScreenTest {
     }
 
     @Test
+    fun aModelOutsideTheFreeTierExplainsWhatHelps() {
+        show(
+            empty.copy(
+                provider = AiProvider.GEMINI,
+                pending = PendingExchange("Q", "", AnswerState.FAILED),
+                error = ChatError(AiError.PaidTierRequired),
+            ),
+        )
+        scrollTo("Nicht im kostenlosen Zugang")
+        compose
+            .onNodeWithText(
+                "Dieses Modell ist im kostenlosen Zugang bei Google nicht verfügbar. Wähle ein anderes Modell oder " +
+                    "aktiviere die Abrechnung bei Google.",
+                useUnmergedTree = true,
+            ).assertExists()
+    }
+
+    @Test
     fun eachErrorShowsItsTitleAndAction() {
         val cases =
             listOf(
@@ -255,6 +273,7 @@ class CardChatScreenTest {
                 Triple(AiError.EmptyAnswer, "Leere Antwort", "Erneut versuchen"),
                 Triple(AiError.Unknown, "Etwas ist schiefgelaufen", "Erneut versuchen"),
                 Triple(AiError.Billing, "Kein Guthaben", null),
+                Triple(AiError.PaidTierRequired, "Nicht im kostenlosen Zugang", "Zu den Einstellungen"),
                 Triple(AiError.Refused, "Keine Antwort", null),
                 Triple(AiError.InvalidRequest, "Anfrage abgelehnt", null),
                 Triple(AiError.RequestTooLarge, "Anfrage zu groß", null),

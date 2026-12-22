@@ -16,3 +16,6 @@ internal val AiModelChoice.geminiModelId: String
 
 /** `thinkingConfig.thinkingLevel`: low suits short chat answers; the thorough tier thinks a bit more. */
 internal val AiModelChoice.geminiThinkingLevel: String get() = if (this == AiModelChoice.THOROUGH) "MEDIUM" else "LOW"
+
+/** Models without a free tier (aistudio.google.com/docs/pricing): their free-tier quota is 0. */
+internal val GEMINI_PAID_ONLY_MODELS: Set<String> = setOf(AiModelChoice.THOROUGH.geminiModelId)

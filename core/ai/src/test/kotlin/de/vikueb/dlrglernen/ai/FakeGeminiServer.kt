@@ -61,6 +61,37 @@ internal fun geminiError(
         )
 }
 
+/**
+ * A 429 as Google sends it when a free-tier quota is hit (shape as reported on discuss.ai.google.dev, 2025/2026):
+ * `Help`, a `QuotaFailure` naming the per-model free-tier quotas and `RetryInfo`. [quotaValue] is the limit, if Google
+ * includes it; [model] is the quota's model dimension.
+ */
+internal fun freeTierQuotaError(
+    model: String,
+    quotaValue: String? = null,
+    retryDelay: String = "41s",
+): MockResponse {
+    val value = quotaValue?.let { ""","quotaValue":"$it"""" }.orEmpty()
+
+    fun violation(id: String) =
+        """{"quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests",""" +
+            """"quotaId":"$id","quotaDimensions":{"model":"$model","location":"global"}$value}"""
+    return MockResponse()
+        .setResponseCode(429)
+        .setHeader("content-type", "application/json")
+        .setBody(
+            """{"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing """ +
+                """details. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, """ +
+                """limit: 0, model: $model","status":"RESOURCE_EXHAUSTED","details":[""" +
+                """{"@type":"type.googleapis.com/google.rpc.Help","links":[{"description":"Learn more about Gemini API """ +
+                """quotas","url":"https://ai.google.dev/gemini-api/docs/rate-limits"}]},""" +
+                """{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[""" +
+                violation("GenerateRequestsPerDayPerProjectPerModel-FreeTier") + "," +
+                violation("GenerateRequestsPerMinutePerProjectPerModel-FreeTier") + "]}," +
+                """{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"$retryDelay"}]}}""",
+        )
+}
+
 /** A redirect to [target]: a client that followed it would send the key and the content to another host. */
 internal fun redirectTo(target: MockWebServer): MockResponse =
     MockResponse().setResponseCode(302).setHeader("Location", target.url("/elsewhere"))

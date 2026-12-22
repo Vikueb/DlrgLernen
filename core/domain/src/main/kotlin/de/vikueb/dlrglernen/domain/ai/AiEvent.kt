@@ -47,6 +47,12 @@ sealed interface AiError {
     /** The account cannot pay for the request (HTTP 402, or a reached spend limit). */
     data object Billing : AiError
 
+    /**
+     * The chosen model is not part of the account's free tier (Gemini: its free-tier quota is 0). Waiting does not
+     * help; another model or turning on billing does.
+     */
+    data object PaidTierRequired : AiError
+
     /** Too many requests (HTTP 429); [retryAfter] is the server's hint, if any. */
     data class RateLimited(
         val retryAfter: Duration?,

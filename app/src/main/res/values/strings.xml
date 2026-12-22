@@ -522,6 +522,8 @@
     <string name="chat_error_offline_title">Keine Verbindung</string>
     <string name="chat_error_offline_body">Prüfe deine Internetverbindung und versuch es erneut.</string>
     <string name="chat_error_billing_title">Kein Guthaben</string>
+    <string name="chat_error_paid_tier_title">Nicht im kostenlosen Zugang</string>
+    <string name="chat_error_paid_tier_body">Dieses Modell ist im kostenlosen Zugang bei %1$s nicht verfügbar. Wähle ein anderes Modell oder aktiviere die Abrechnung bei %1$s.</string>
     <string name="chat_error_billing_body">Dein Konto bei %1$s hat kein ausreichendes Guthaben.</string>
     <string name="chat_error_refusal_title">Keine Antwort</string>
     <string name="chat_error_refusal_body">Die AI hat diese Frage nicht beantwortet. Formuliere sie gern anders.</string>

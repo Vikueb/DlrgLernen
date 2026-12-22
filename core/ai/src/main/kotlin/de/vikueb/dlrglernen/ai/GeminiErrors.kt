@@ -14,7 +14,7 @@ private val RETRY_DELAY = Regex("(\\d{1,9})(?:\\.(\\d{1,9}))?s")
 
 /**
  * The [AiError] for a Google API error ([httpStatus] and the parsed `error` object, if any). Classified by HTTP
- * status, `status` and `ErrorInfo.reason` as documented; the message is never inspected (its wording may change) nor
+ * status, `status`, `ErrorInfo.reason` and the free-tier quotas in `QuotaFailure`; the message is never inspected (its wording may change) nor
  * passed on (it is untrusted and may echo the key). A 400 with `API_KEY_INVALID` is Google's answer to a wrong key.
  */
 internal fun geminiError(
@@ -27,6 +27,7 @@ internal fun geminiError(
     return when {
         "API_KEY_INVALID" in reasons -> AiError.Unauthorized
         error?.string("status") == "FAILED_PRECONDITION" -> AiError.Forbidden
+        details.quotaViolations().any { it.isClosedFreeTier() } -> AiError.PaidTierRequired
         else -> httpStatusError(httpStatus) { details.retryDelay() ?: retryAfterSeconds(retryAfterHeader) }
     }
 }
@@ -41,6 +42,25 @@ internal fun Response.geminiError(): AiError {
 }
 
 private const val MAX_ERROR_BYTES = 64L * 1024
+
+/** The violations of a `google.rpc.QuotaFailure` detail (sent with a 429 `RESOURCE_EXHAUSTED`). */
+private fun List<JsonObject>.quotaViolations(): List<JsonObject> =
+    filter { it.string("@type")?.endsWith("google.rpc.QuotaFailure") == true }
+        .flatMap { it.array("violations").orEmpty() }
+        .mapNotNull { it as? JsonObject }
+
+/**
+ * A free-tier quota (`quotaId` ending in "-FreeTier") that is 0: the model has no free tier. Google leaves out the
+ * limit (`quotaValue`) at times; then a model known to be paid-only stands for it. A free-tier quota above 0 that is
+ * used up is an ordinary rate limit.
+ */
+private fun JsonObject.isClosedFreeTier(): Boolean {
+    if (string("quotaId")?.endsWith(FREE_TIER_SUFFIX) != true) return false
+    val limit = string("quotaValue")
+    return limit == "0" || (limit == null && obj("quotaDimensions")?.string("model") in GEMINI_PAID_ONLY_MODELS)
+}
+
+private const val FREE_TIER_SUFFIX = "-FreeTier"
 
 private fun List<JsonObject>.retryDelay(): Duration? =
     firstNotNullOfOrNull { detail ->
