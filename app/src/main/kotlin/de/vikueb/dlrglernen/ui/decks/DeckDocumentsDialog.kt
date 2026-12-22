@@ -91,6 +91,7 @@ val AttachResult.text: Int
             AttachResult.NO_TEXT -> R.string.document_no_text
             AttachResult.TOO_LONG -> R.string.document_too_long
             AttachResult.TOO_MANY_PAGES -> R.string.document_too_many_pages
+            AttachResult.TOO_SLOW -> R.string.document_too_slow
             AttachResult.TOO_MANY_DOCUMENTS -> R.string.document_too_many_documents
             AttachResult.DECK_FULL -> R.string.document_deck_full
             AttachResult.FAILED -> R.string.document_failed

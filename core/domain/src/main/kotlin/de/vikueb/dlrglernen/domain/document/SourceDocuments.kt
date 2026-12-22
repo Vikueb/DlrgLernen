@@ -99,6 +99,9 @@ class NewSourceDocument(
 ) {
     val name: String = name.take(MAX_DOCUMENT_NAME_CHARS)
     val charCount: Int = passages.sumOf { it.text.length }
+
+    /** Whether [stored] is this document added before (same name and length): it is then replaced, not doubled. */
+    fun sameAs(stored: SourceDocumentInfo): Boolean = name == stored.name && charCount == stored.charCount
 }
 
 /** Why a document cannot be stored. */

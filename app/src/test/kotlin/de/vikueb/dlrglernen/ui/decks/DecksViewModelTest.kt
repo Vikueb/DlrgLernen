@@ -25,6 +25,7 @@ import de.vikueb.dlrglernen.time.Ticker
 import de.vikueb.dlrglernen.ui.format.NextDue
 import de.vikueb.dlrglernen.ui.generate.SourceProblem
 import de.vikueb.dlrglernen.ui.importing.AttachResult
+import de.vikueb.dlrglernen.ui.importing.PdfText
 import de.vikueb.dlrglernen.ui.importing.SourceDocument
 import de.vikueb.dlrglernen.ui.importing.SourceReadResult
 import de.vikueb.dlrglernen.ui.importing.StoringSourceAttacher
@@ -54,7 +55,11 @@ class DecksViewModelTest {
     private val sourceDocuments = FakeSourceDocumentRepository()
     private var read: SourceReadResult = SourceReadResult.Read(SourceDocument.Text("Skript.md", "Die stabile Seitenlage."))
     private val documents =
-        DeckDocuments({ read }, StoringSourceAttacher(sourceDocuments, { null }, Dispatchers.Unconfined), sourceDocuments)
+        DeckDocuments(
+            { read },
+            StoringSourceAttacher(sourceDocuments, { _, _ -> PdfText.Unsupported }, Dispatchers.Unconfined),
+            sourceDocuments,
+        )
 
     private fun userDeck() = Deck(own, "Eigenes", "", 1, Deck.Origin.USER, listOf(card("e1")), DeckCategory.EINSATZ)
 
