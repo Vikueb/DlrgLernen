@@ -221,19 +221,34 @@ ausdrücklicher Wahl und mit Kostenhinweis; bisher sucht keine Option im Interne
 - Kein Screenshot des Unterlagen-Dialogs und des Kosten-Dialogs (eigene Fenster, Roborazzi erfasst sie nicht);
   abgedeckt durch Compose-Tests.
 
-**8.6 Synonyme (2026-12-23):** `SearchSynonyms` mit der Liste `core/domain/src/main/resources/de/vikueb/dlrglernen/domain/document/synonyms.txt`
-(39 Gruppen; Format im Dateikopf: eine Gruppe je Zeile, Komma-getrennt, Wort der Unterlage zuerst). Nur die Anfrage
-wird erweitert, der Index bleibt gleich. Wörter laufen durch dieselbe `GermanTerms`-Normalisierung; Mehrwortbegriffe
-treffen nur zusammenhängend; je Gruppe höchstens 4 Ergänzungen; ein Wort gehört zu höchstens einer Gruppe (beim Laden
-geprüft). Ergänzte Wörter wiegen 0,5 des Ausgangsworts (`GermanTerms.weightedTerms` nimmt das Maximum, die
-Ergänzungen fallen beim 32-Begriffe-Limit zuerst weg). Vor der Liste 11 neue Fragen in anderen Worten als die Unterlage
-geschrieben (`SYNONYM_HELD_OUT`, Seiten am Handbuch geprüft). Golden Set vorher → nachher: abgestimmt 97 % (36/37) →
-97 % (36/37), zurückgehalten 71 % (5/7) → 86 % (6/7), Synonym-Fragen 27 % (3/11) → 82 % (9/11). Gewicht: 0,25 und
-0,4 bringen nur 73 % bei den Synonym-Fragen (unter 0,5 entscheidet ein Synonym der Frage nicht über einen Treffer, siehe
-`selectPassages`), 0,7 und 1,0 kosten eine Frage des abgestimmten Sets („Sauerstoffinhalation“, S. 26). Ehrlichkeit:
-Die Liste entstand mit Kenntnis der neuen Fragen und der Wortwahl der Unterlage; „Rautekgriff“ (vorher ein
-zurückgehaltener Fehlgriff) steht in der Liste, die 86 % sind dort also nicht mehr unabhängig. Fehlgriffe nachher:
-„Stroke“ (S. 50, „Symptome“ zieht woandershin), „Hypothermie“ (S. 73, findet die Nachbarseiten der Unterlage).
+**8.6 Synonyme (2026-12-23, Review-Runde am selben Tag):** `SearchSynonyms` mit der Liste
+`core/domain/src/main/resources/de/vikueb/dlrglernen/domain/document/synonyms.txt` (32 Gruppen; Format im Dateikopf:
+eine Gruppe je Zeile, Komma-getrennt, Wort der Unterlage zuerst; Wörter nach `<-` nur in eine Richtung, für
+Unterbegriffe wie „Wespenstich“ → „Insektenstich“ oder „Epilepsie“ → „Krampfanfall“). Nur die Anfrage wird erweitert,
+der Index bleibt gleich.
+
+- Abgleich: Wörter werden in ihre gestemmten Teile zerlegt (Stoppwörter bleiben), so trifft „HWS Stützkragen“ auch
+  „HWS-Stützkragen“ und „Mund zu Mund Beatmung“ „Mund-zu-Mund-Beatmung“. Ein Listenwort muss ganze Wörter der Frage
+  treffen: Der Teil eines Kompositums löst keine Gruppe aus („Kreislauf“ in „Herz-Kreislauf-Stillstand“ nicht).
+- Ergänzt wird ein Bindestrich-Wort nur als Ganzes („herzlungenwiederbelebung“), nie mit seinen Teilen („herz“,
+  „lung“), damit allgemeine Teile nicht über Treffer entscheiden. Mehrwortbegriffe („Rettungsgriff nach Rautek“)
+  ergänzen ihre Wörter.
+- Je Gruppe höchstens 4 Wörter, je Anfrage höchstens 8 ergänzte Begriffe zusätzlich zu den eigenen (die eigenen behalten
+  ihre 32 Plätze, ergänzte verdrängen also nie Begriffe von Frage oder Karte). Ergänzte Begriffe wiegen 0,5 des
+  Ausgangsworts: das kleinste Gewicht, mit dem ein Synonym der Frage über einen Treffer entscheiden kann.
+- Liste nach medizinischer Durchsicht nur mit eindeutigen Wörtern: ohne „Ohnmacht“, „Infarkt“, „Herzanfall“, „Bolus“,
+  „Badeunfall“, „Frostbeule“, „Hypo“, „Glukose“, „Rachentubus“, allgemeinen „Rettungsgriff“, „NTP-Lage“, „AF“ (auch
+  Vorhofflimmern), „NA“ (auch „na“); Notarzt eigene Gruppe. Englische ABCDE-Gruppen (Airway …) entfernt: Keine Frage
+  des Golden Sets nutzt sie, und sie belegen nur Plätze.
+
+Golden Set (richtige Seite unter den ersten 4) vor 8.6 → nach der Review-Runde: abgestimmt 97 % (36/37) → 97 %
+(36/37); zurückgehalten 71 % (5/7) → 86 % (6/7); Synonym-Fragen (`SYNONYM_REGRESSION`, 11 Fragen in anderen Worten als
+die Unterlage, vor der Liste geschrieben, Seiten am Handbuch geprüft) 27 % (3/11) → 82 % (9/11). Gewicht: 0,4 bringt
+71 % / 97 % / 73 %, 0,7 dasselbe wie 0,5, 1,0 eine Synonym-Frage mehr (91 %), würde Synonyme aber wie die eigenen Wörter
+der Frage gewichten. Ehrlichkeit: Die Synonym-Fragen sind eine Regressionsprüfung, kein unabhängiges Maß (Liste und
+Fragen mit derselben Kenntnis der Unterlage). Das zurückgehaltene Set ist teilweise verbraucht: „Rautekgriff“ steht in
+der Liste (mit der Wortwahl der Unterlage, „Rettungsgriff nach Rautek“), „Insektenstich“ ist Ziel einer Gruppe.
+Fehlgriffe nachher: „Stroke“ (S. 50, „Symptome“ zieht woandershin), „Hypothermie“ (S. 73, findet die Nachbarseiten).
 
 **Offen:** Live-Test mit echten Schlüsseln beider Anbieter; Geräte unter Android 15 nur per
 Unit-Test (Hinweis) geprüft.

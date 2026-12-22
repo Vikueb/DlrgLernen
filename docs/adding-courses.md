@@ -56,7 +56,7 @@ dann Emulator).
 
 Für die Stellensuche im Chat („Passende Stellen“) gibt es eine Synonym- und Abkürzungsliste:
 `core/domain/src/main/resources/de/vikueb/dlrglernen/domain/document/synonyms.txt` (Format im Dateikopf: eine Gruppe je
-Zeile, Wörter durch Komma, das Wort der Unterlage zuerst). Fachbegriffe eines neuen Lehrgangs, die Lernende anders
+Zeile, Wörter durch Komma, das Wort der Unterlage zuerst, Unterbegriffe nach `<-`). Fachbegriffe eines neuen Lehrgangs, die Lernende anders
 nennen als die Unterlage, dort ergänzen und mit Fragen im Golden Set (`SanAGoldenSetTest`) prüfen.
 
 ## 4. Bestehenden Lernsatz aktualisieren

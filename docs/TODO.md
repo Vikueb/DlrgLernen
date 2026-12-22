@@ -284,7 +284,7 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       Kostenanzeige und Zustimmung je Anbieter/Modell/Umfang; letzte Frage bearbeiten (ersetzt das letzte Paar);
       Room v4; Review-Runde
       12/2026 umgesetzt (Cache-Breakpoints, PDF-Limits beim Lesen, Duplikate, Anker, 2,5 Zeichen/Token, Fortschritt,
-      Nachfrage beim Entfernen); 8.6 Synonyme (39 Gruppen, nur Anfrage, Gewicht 0,5; Synonym-Fragen 27 % → 82 %,
+      Nachfrage beim Entfernen); 8.6 Synonyme (32 Gruppen, nur Anfrage, Gewicht 0,5; Synonym-Fragen 27 % → 82 %,
       abgestimmtes Set unverändert 97 %). Offen: Live-Test mit beiden Anbietern, Index beim Schließen freigeben.
       Details: `docs/design/phase8-document-search.md` Abschnitt 8.
 - [x] F.11 Prüfungssimulation in den Lernoptionen: 10 / 20 / 30 / Alle MC-Fragen (Vorauswahl 30), zufällig, ohne
