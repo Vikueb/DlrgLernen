@@ -71,7 +71,7 @@ internal fun BottomBar(
         } else {
             if (state.hasDocument) {
                 DocumentScopeSelector(state.scope, actions::selectDocumentScope)
-                IconNote(R.drawable.ic_info, sentText(state))
+                ScopeNote(state)
             } else if (state.messages.isEmpty()) {
                 IconNote(R.drawable.ic_info, stringResource(R.string.chat_privacy_note, stringResource(state.provider.text.organization)))
                 Text(
