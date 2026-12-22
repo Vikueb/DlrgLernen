@@ -4,6 +4,7 @@ import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.ai.EuroRange
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
@@ -72,7 +73,7 @@ sealed interface GenerateUiState {
         val problem: SourceProblem,
     ) : GenerateUiState
 
-    /** Everything is decided locally; nothing has left the device yet. */
+    /** Everything is decided locally; nothing has left the device yet. [model] and the key are [provider]'s. */
     data class Setup(
         val document: DocumentInfo,
         val title: String,
@@ -83,13 +84,13 @@ sealed interface GenerateUiState {
         val chunks: Int,
         val hasKey: Boolean,
         val decks: List<DeckChoice>,
-        /** Only Anthropic generates cards so far; with another active provider the start is blocked. */
-        val anthropicActive: Boolean = true,
+        /** The active provider: it generates the cards, its prices and privacy terms are shown. */
+        val provider: AiProvider = AiProvider.DEFAULT,
         /** The card types asked for; only for this run. */
         val cardMix: CardMix = CardMix.DEFAULT,
     ) : GenerateUiState {
         val titleValid: Boolean get() = target != GenerateTarget.NewDeck || TextField.TITLE.violation(title.trim()) == null
-        val canStart: Boolean get() = anthropicActive && hasKey && titleValid
+        val canStart: Boolean get() = hasKey && titleValid
     }
 
     data object Uploading : GenerateUiState
@@ -103,19 +104,21 @@ sealed interface GenerateUiState {
     ) : GenerateUiState
 
     /**
-     * A retryable error; retrying continues at [chunk] (0-based) with the cards made so far. With [reupload] the
-     * document is uploaded (and cached) again, which costs once more.
+     * A retryable error of [provider]; retrying continues at [chunk] (0-based) with the cards made so far. With
+     * [reupload] the document is uploaded (and cached) again, which costs once more.
      */
     data class Paused(
         val error: AiError,
         val chunk: Int,
         val cards: Int,
         val reupload: Boolean = false,
+        val provider: AiProvider = AiProvider.DEFAULT,
     ) : GenerateUiState
 
     data class Failed(
         val error: AiError,
         val cards: Int,
+        val provider: AiProvider = AiProvider.DEFAULT,
     ) : GenerateUiState
 
     data class Review(

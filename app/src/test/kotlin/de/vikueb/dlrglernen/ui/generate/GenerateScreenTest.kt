@@ -24,6 +24,7 @@ import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.ai.EuroRange
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
@@ -72,18 +73,19 @@ class GenerateScreenTest {
         hasKey: Boolean = true,
         title: String = "San A Skript",
         target: GenerateTarget = GenerateTarget.NewDeck,
-        anthropicActive: Boolean = true,
+        provider: AiProvider = AiProvider.ANTHROPIC,
+        model: AiModelChoice = AiModelChoice.BALANCED,
     ) = GenerateUiState.Setup(
         DocumentInfo("San A Skript.pdf", pages = 82),
         title,
         DeckCategory.SANITAETSWESEN,
         target,
-        AiModelChoice.BALANCED,
+        model,
         EuroRange(120, 350),
         5,
         hasKey,
         listOf(sanA),
-        anthropicActive,
+        provider,
     )
 
     private val qa = Card(CardId("x.a"), QuestionAnswer("Wann ist der Notruf zu wählen?", "Sofort"), Provenance.AI)
@@ -174,13 +176,34 @@ class GenerateScreenTest {
     }
 
     @Test
-    fun withAnotherProviderItExplainsThatOnlyAnthropicCreatesCards() {
-        show(setup(anthropicActive = false))
-        scrollTo("Kartenerstellung derzeit nur mit Anthropic")
+    fun withGeminiTheSetupShowsGooglesModelsPricesAndPrivacyTerms() {
+        show(setup(provider = AiProvider.GEMINI))
+        scrollTo("Ausgewogen (Gemini Helium)").assert(isSelected())
+        scrollTo("Gründlich (Gemini 4 Neon)").performClick()
+        scrollTo("Geschätzt ca. 1,20–3,50 € über dein Google-Konto · ca. 5 Abschnitte, einige Minuten")
+        scrollTo("In der kostenlosen Stufe kostet es nichts", substring = true)
+        scrollTo("Das Dokument wird zur Erstellung an Google gesendet", substring = true)
+        scrollTo("spätestens nach 48 Stunden automatisch", substring = true)
+        scrollTo("außer im EWR, in der Schweiz und im Vereinigten Königreich", substring = true)
+        scrollTo("Nur für Volljährige mit eigenem Google-Konto", substring = true)
+        compose.onNodeWithText("Anthropic", substring = true).assertDoesNotExist()
+        scrollTo("Karten erstellen").performClick()
+        assertThat(actions.calls).containsExactly("model THOROUGH", "start").inOrder()
+    }
+
+    @Test
+    fun withGeminiButNoGeminiKeyItAsksForThatKey() {
+        show(setup(provider = AiProvider.GEMINI, hasKey = false))
+        scrollTo("Hinterlege deinen API-Schlüssel für Google Gemini, um Karten zu erstellen.")
         compose.onNodeWithText("Karten erstellen").assertDoesNotExist()
-        compose.onNodeWithText("API-Schlüssel fehlt").assertDoesNotExist()
         scrollTo("Zu den Einstellungen").performClick()
-        assertThat(navigated).containsExactly("models")
+        assertThat(navigated).containsExactly("key")
+    }
+
+    @Test
+    fun errorsOfAGeminiRunNameGoogle() {
+        show(GenerateUiState.Paused(AiError.DocumentUnavailable, 1, 3, reupload = true, provider = AiProvider.GEMINI))
+        compose.onNodeWithText("Das hochgeladene Dokument ist bei Google nicht mehr vorhanden.", substring = true).assertIsDisplayed()
     }
 
     @Test

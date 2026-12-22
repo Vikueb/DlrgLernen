@@ -115,7 +115,8 @@ class SettingsScreenTest {
         show(SettingsUiState(provider = AiProvider.GEMINI, keySuffixes = mapOf(AiProvider.GEMINI to "GE34")))
         val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
         compose.onNodeWithText("Datennutzung bei Google").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Karten aus Dokumenten erstellen geht derzeit nur mit Anthropic", substring = true).assertExists()
+        // Since 5b.3 Gemini creates cards too.
+        compose.onNodeWithText("nur mit Anthropic", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Nur für Volljährige mit eigenem Google-Konto", substring = true).assertExists()
         compose.onNodeWithText("Gib deinen Schlüssel nicht an andere weiter", substring = true).assertExists()
         compose.onNodeWithText("Für die Weitergabe an andere verlangt Google die bezahlte Stufe.").assertExists()

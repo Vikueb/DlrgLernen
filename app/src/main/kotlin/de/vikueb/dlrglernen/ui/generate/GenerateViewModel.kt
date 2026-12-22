@@ -197,14 +197,13 @@ class GenerateViewModel
                         SourceSize.Text(doc.text.length, chunks.size)
                     }
                 }
-            val model = suspendRunCatching { aiSettings.model(AiProvider.ANTHROPIC).first() }.getOrDefault(AiModelChoice.DEFAULT)
-            val hasKey = suspendRunCatching { secretStore.hasApiKey(AiProvider.ANTHROPIC).first() }.getOrDefault(false)
             val provider = suspendRunCatching { aiSettings.provider.first() }.getOrDefault(AiProvider.DEFAULT)
+            val model = suspendRunCatching { aiSettings.model(provider).first() }.getOrDefault(AiModelChoice.DEFAULT)
+            val hasKey = suspendRunCatching { secretStore.hasApiKey(provider).first() }.getOrDefault(false)
             val choices =
                 suspendRunCatching { decks.observeSummaries().first() }
                     .getOrDefault(emptyList())
                     .map { DeckChoice(it.id, it.title, it.origin) }
-            val estimate = estimateGeneration(size)
             return GenerateUiState
                 .Setup(
                     document = DocumentInfo(doc.name, (doc as? SourceDocument.Pdf)?.pageCount, (doc as? SourceDocument.Text)?.text?.length),
@@ -216,11 +215,11 @@ class GenerateViewModel
                     category = DeckCategory.SONSTIGES,
                     target = GenerateTarget.NewDeck,
                     model = model,
-                    cost = ModelPricing.euroRange(estimate, model),
-                    chunks = estimate.chunks,
+                    cost = ModelPricing.generationRange(size, AiSelection(provider, model)),
+                    chunks = estimateGeneration(size).chunks,
                     hasKey = hasKey,
                     decks = choices,
-                    anthropicActive = provider == AiProvider.ANTHROPIC,
+                    provider = provider,
                 ).also { setup = it }
         }
 
@@ -236,7 +235,7 @@ class GenerateViewModel
         override fun setModel(model: AiModelChoice) =
             updateSetup {
                 val size = it.document.pages?.let(SourceSize::Pdf) ?: SourceSize.Text(it.document.chars ?: 0, it.chunks)
-                it.copy(model = model, cost = ModelPricing.euroRange(estimateGeneration(size), model))
+                it.copy(model = model, cost = ModelPricing.generationRange(size, AiSelection(it.provider, model)))
             }
 
         override fun setCardMix(mix: CardMix) = updateSetup { it.copy(cardMix = mix) }
@@ -276,7 +275,7 @@ class GenerateViewModel
                 GenerationRequest(
                     source,
                     id,
-                    AiSelection(AiProvider.ANTHROPIC, settings.model),
+                    AiSelection(settings.provider, settings.model),
                     cards.toList(),
                     firstChunk,
                     settings.cardMix,
@@ -329,12 +328,14 @@ class GenerateViewModel
         private fun failure(
             error: AiError,
             chunk: Int,
-        ): GenerateUiState =
-            if (error.retryable && retries.getOrDefault(chunk, 0) < MAX_RETRIES) {
-                GenerateUiState.Paused(error, chunk, cards.size, reupload = document is SourceDocument.Pdf)
+        ): GenerateUiState {
+            val provider = setup?.provider ?: AiProvider.DEFAULT
+            return if (error.retryable && retries.getOrDefault(chunk, 0) < MAX_RETRIES) {
+                GenerateUiState.Paused(error, chunk, cards.size, reupload = document is SourceDocument.Pdf, provider = provider)
             } else {
-                GenerateUiState.Failed(error, cards.size)
+                GenerateUiState.Failed(error, cards.size, provider)
             }
+        }
 
         private fun review() =
             GenerateUiState.Review(
