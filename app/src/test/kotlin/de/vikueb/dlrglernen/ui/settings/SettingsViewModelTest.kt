@@ -7,7 +7,9 @@ import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.settings.ThemeMode
 import de.vikueb.dlrglernen.testing.FakeAiSettings
+import de.vikueb.dlrglernen.testing.FakeAppearanceSettings
 import de.vikueb.dlrglernen.testing.FakeChatRepository
 import de.vikueb.dlrglernen.testing.FakeSecretStore
 import de.vikueb.dlrglernen.testing.MainDispatcherRule
@@ -25,8 +27,9 @@ class SettingsViewModelTest {
     private val secrets = FakeSecretStore()
     private val settings = FakeAiSettings()
     private val chats = FakeChatRepository()
+    private val appearance = FakeAppearanceSettings()
 
-    private fun viewModel() = SettingsViewModel(secrets, settings, chats)
+    private fun viewModel() = SettingsViewModel(secrets, settings, chats, appearance)
 
     private fun message() = ChatMessage(ChatMessage.Role.USER, "Frage", Instant.EPOCH)
 
@@ -42,6 +45,18 @@ class SettingsViewModelTest {
                 secrets.key.value = TEST_KEY
                 assertThat(awaitItem().keySuffix).isEqualTo("AB12")
             }
+        }
+
+    @Test
+    fun selectingADesignStoresAndShowsIt() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.state.test {
+                assertThat(expectMostRecentItem().themeMode).isEqualTo(ThemeMode.SYSTEM)
+                viewModel.selectThemeMode(ThemeMode.DARK)
+                assertThat(expectMostRecentItem().themeMode).isEqualTo(ThemeMode.DARK)
+            }
+            assertThat(appearance.themeMode.value).isEqualTo(ThemeMode.DARK)
         }
 
     @Test

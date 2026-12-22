@@ -5,14 +5,19 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import dagger.hilt.android.AndroidEntryPoint
+import de.vikueb.dlrglernen.domain.settings.AppearanceSettings
 import de.vikueb.dlrglernen.ui.DlrgLernenRoot
-import de.vikueb.dlrglernen.ui.theme.DlrgTheme
+import de.vikueb.dlrglernen.ui.theme.AppTheme
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject
+    lateinit var appearance: AppearanceSettings
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { DlrgTheme { DlrgLernenRoot() } }
+        setContent { AppTheme(appearance) { DlrgLernenRoot() } }
     }
 }

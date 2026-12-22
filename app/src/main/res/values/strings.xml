@@ -363,7 +363,10 @@
     <string name="settings_section_ai">AI-Assistent</string>
     <string name="settings_section_appearance">Darstellung</string>
     <string name="settings_theme">Design</string>
-    <string name="settings_theme_system">Folgt der Systemeinstellung (hell/dunkel).</string>
+    <string name="settings_theme_system">Wie im System</string>
+    <string name="settings_theme_system_body">Folgt der Einstellung deines Geräts.</string>
+    <string name="settings_theme_light">Hell</string>
+    <string name="settings_theme_dark">Dunkel</string>
     <string name="settings_section_about">Über die App</string>
     <string name="settings_version">Version</string>
 
