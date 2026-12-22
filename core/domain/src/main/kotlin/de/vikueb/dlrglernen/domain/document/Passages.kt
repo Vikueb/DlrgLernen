@@ -26,6 +26,8 @@ fun splitPassages(
     }
 }
 
+/** "fi"/"fl" ligatures that PDF text extraction returns with a space after them ("Schutzrefl exe"). */
+private val SPLIT_LIGATURE = Regex("(?<=\\p{L})(f[il]) (?=\\p{Ll})")
 private val SPLIT_WORD = Regex("(\\p{Ll})-\\n[ \\t]*(\\p{Ll})")
 private val HYPHEN_AT_LINE_END = Regex("-\\n[ \\t]*")
 private val SPACES = Regex("[ \\t]+")
@@ -36,21 +38,28 @@ private fun clean(text: String): String =
     UntrustedText
         .sanitize(text.replace('\u000C', '\n').replace('\r', '\n'))
         .replace(SPLIT_WORD, "$1$2")
+        .replace(SPLIT_LIGATURE, "$1")
         .replace(HYPHEN_AT_LINE_END, "-")
         .replace(SPACES, " ")
         .replace(SPACE_AROUND_LINE_BREAK, "\n")
         .replace(BLANK_LINES, "\n\n")
         .trim()
 
-private val LONE_NUMBER = Regex("[1-9]\\d{0,3}")
+/** A number (1–9999) alone on a line or before or after the running head ("22 Sanitätsausbildung A"). */
+private val PAGE_NUMBER = Regex("([1-9]\\d{0,3})|([1-9]\\d{0,3})\\s+\\D.*|.*\\D\\s+([1-9]\\d{0,3})")
 private const val EDGE_LINES = 3
 
-/** The first lone number (1–9999) in the first or last [EDGE_LINES] lines of [page]: likely its printed page number. */
-fun printedPageLabel(page: String): String? = pageNumberCandidates(page).firstOrNull()?.toString()
-
+/** The page number candidates in the first and last [EDGE_LINES] lines of [page]. */
 private fun pageNumberCandidates(page: String): List<Int> {
     val lines = page.lines().map(String::trim).filter(String::isNotEmpty)
-    return (lines.take(EDGE_LINES) + lines.takeLast(EDGE_LINES)).filter(LONE_NUMBER::matches).map(String::toInt)
+    return (lines.take(EDGE_LINES) + lines.takeLast(EDGE_LINES)).mapNotNull { line ->
+        PAGE_NUMBER
+            .matchEntire(line)
+            ?.groupValues
+            ?.drop(1)
+            ?.firstOrNull(String::isNotEmpty)
+            ?.toInt()
+    }
 }
 
 /**

@@ -44,13 +44,19 @@ interface DeckMenu {
 
     /** Exports the deck as a file (any deck). */
     fun export(deck: DeckItem)
+
+    /** Picks a document to keep for the deck's chat (any deck). */
+    fun addDocument(deck: DeckItem)
+
+    /** Lists the deck's documents to remove one (any deck). */
+    fun openDocuments(deck: DeckItem)
 }
 
 /**
  * A deck with today's counts and progress; only its buttons are clickable: „Lernen“ ([onStudy]), or „Trotzdem üben“
  * ([onPractice]) once nothing is left for today, and „Lernoptionen“ ([onOptions]: filter, practice, exam) for a deck
  * with cards. The buttons wrap with large fonts. [onBrowse] null hides "Karten". The
- * overflow menu ([menu]) offers the export for every deck; renaming, the category and deleting only for the user's own
+ * overflow menu ([menu]) offers the export and the documents („Unterlagen“) for every deck; renaming, the category and deleting only for the user's own
  * decks (bundled decks come from the app).
  */
 @Composable
@@ -140,6 +146,21 @@ private fun OverflowMenu(
                 menu.export(deck)
             },
             leadingIcon = { Icon(painterResource(R.drawable.ic_download), contentDescription = null) },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.deck_add_document)) },
+            onClick = {
+                expanded = false
+                menu.addDocument(deck)
+            },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_upload_file), contentDescription = null) },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.deck_remove_document)) },
+            onClick = {
+                expanded = false
+                menu.openDocuments(deck)
+            },
         )
         if (deck.origin == Deck.Origin.USER) {
             DropdownMenuItem(text = { Text(stringResource(R.string.deck_rename)) }, onClick = { item(DeckDialog.Rename(deck)) })

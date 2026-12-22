@@ -1,5 +1,6 @@
 package de.vikueb.dlrglernen.ui.generate
 
+import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.ai.EuroRange
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
@@ -12,9 +13,34 @@ import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.TextField
 import de.vikueb.dlrglernen.ui.importing.SaveState
+import de.vikueb.dlrglernen.ui.importing.SourceReadResult
 
 /** Why a picked document cannot be used (shown in place of the setup, no request is made). */
 enum class SourceProblem { TOO_LARGE, TOO_MANY_PAGES, ENCRYPTED, NOT_SUPPORTED, NOT_UTF8, UNREADABLE, TOO_LONG }
+
+/** The explanation of the problem. */
+val SourceProblem.text: Int
+    get() =
+        when (this) {
+            SourceProblem.TOO_LARGE -> R.string.generate_too_large
+            SourceProblem.TOO_MANY_PAGES -> R.string.generate_too_many_pages
+            SourceProblem.ENCRYPTED -> R.string.generate_encrypted
+            SourceProblem.NOT_SUPPORTED -> R.string.generate_not_supported
+            SourceProblem.NOT_UTF8 -> R.string.generate_not_utf8
+            SourceProblem.UNREADABLE -> R.string.file_unreadable_body
+            SourceProblem.TOO_LONG -> R.string.generate_too_long
+        }
+
+/** Why a read document cannot be used. */
+fun SourceReadResult.problem(): SourceProblem =
+    when (this) {
+        SourceReadResult.TooLarge -> SourceProblem.TOO_LARGE
+        SourceReadResult.TooManyPages -> SourceProblem.TOO_MANY_PAGES
+        SourceReadResult.Encrypted -> SourceProblem.ENCRYPTED
+        SourceReadResult.NotSupported -> SourceProblem.NOT_SUPPORTED
+        SourceReadResult.NotUtf8 -> SourceProblem.NOT_UTF8
+        SourceReadResult.Unreadable, is SourceReadResult.Read -> SourceProblem.UNREADABLE
+    }
 
 /** The picked document as shown: a PDF with [pages] or text with [chars]. */
 data class DocumentInfo(

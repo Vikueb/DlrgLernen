@@ -17,17 +17,25 @@ import de.vikueb.dlrglernen.security.KeyLoss
 import de.vikueb.dlrglernen.testing.FakeDeckRepository
 import de.vikueb.dlrglernen.testing.FakeKeyLossSignal
 import de.vikueb.dlrglernen.testing.FakeReviewRepository
+import de.vikueb.dlrglernen.testing.FakeSourceDocumentRepository
 import de.vikueb.dlrglernen.testing.MainDispatcherRule
 import de.vikueb.dlrglernen.testing.MutableClock
 import de.vikueb.dlrglernen.testing.card
 import de.vikueb.dlrglernen.time.Ticker
 import de.vikueb.dlrglernen.ui.format.NextDue
+import de.vikueb.dlrglernen.ui.generate.SourceProblem
+import de.vikueb.dlrglernen.ui.importing.AttachResult
+import de.vikueb.dlrglernen.ui.importing.SourceDocument
+import de.vikueb.dlrglernen.ui.importing.SourceReadResult
+import de.vikueb.dlrglernen.ui.importing.StoringSourceAttacher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import java.io.File
 import java.time.Instant
 
 class DecksViewModelTest {
@@ -43,6 +51,10 @@ class DecksViewModelTest {
     private val exports = mutableListOf<Pair<DeckId, String>>()
     private var exportResult = ExportResult.Exported
     private val exporter = DeckExporter { id, uri -> exportResult.also { exports += id to uri } }
+    private val sourceDocuments = FakeSourceDocumentRepository()
+    private var read: SourceReadResult = SourceReadResult.Read(SourceDocument.Text("Skript.md", "Die stabile Seitenlage."))
+    private val documents =
+        DeckDocuments({ read }, StoringSourceAttacher(sourceDocuments, { null }, Dispatchers.Unconfined), sourceDocuments)
 
     private fun userDeck() = Deck(own, "Eigenes", "", 1, Deck.Origin.USER, listOf(card("e1")), DeckCategory.EINSATZ)
 
@@ -63,6 +75,7 @@ class DecksViewModelTest {
             reviews,
             messages,
             exporter,
+            documents,
         )
 
     @Test
@@ -205,6 +218,74 @@ class DecksViewModelTest {
         }
 
     @Test
+    fun aDocumentAddedFromTheMenuIsKeptForTheChat() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.addDocument(own, "content://docs/1")
+
+            assertThat(
+                sourceDocuments.documents.value
+                    .getValue(own)
+                    .single()
+                    .first.name,
+            ).isEqualTo("Skript.md")
+            assertThat((messages.message.value as DeckMessage.DocumentAdded).result).isEqualTo(AttachResult.ATTACHED)
+        }
+
+    @Test
+    fun aDocumentThatCannotBeReadOrKeptIsReported() =
+        runTest {
+            val viewModel = viewModel()
+            read = SourceReadResult.Encrypted
+            viewModel.addDocument(own, "content://docs/1")
+            assertThat((messages.message.value as DeckMessage.DocumentUnusable).problem).isEqualTo(SourceProblem.ENCRYPTED)
+
+            val copy = File.createTempFile("san-a", ".pdf")
+            read = SourceReadResult.Read(SourceDocument.Pdf("San A.pdf", copy, 82))
+            viewModel.addDocument(own, "content://docs/2")
+            assertThat((messages.message.value as DeckMessage.DocumentAdded).result).isEqualTo(AttachResult.NEEDS_ANDROID_15)
+            assertThat(copy.exists()).isFalse()
+            assertThat(sourceDocuments.documents.value).isEmpty()
+        }
+
+    @Test
+    fun theDocumentsOfADeckCanBeListedAndRemoved() =
+        runTest {
+            sourceDocuments.put(own, "Teilnehmerunterlage", "Seite eins mit genug Text.")
+            sourceDocuments.put(own, "Notizen", "Eigene Notizen mit genug Text.")
+            val viewModel = viewModel()
+
+            viewModel.documents.test {
+                assertThat(awaitItem()).isNull()
+                viewModel.openDocuments(item())
+                val opened = checkNotNull(awaitItem())
+                assertThat(opened.deck).isEqualTo(item())
+                assertThat(opened.documents.map { it.name }).containsExactly("Teilnehmerunterlage", "Notizen").inOrder()
+
+                viewModel.removeDocument(opened.documents.first().id)
+                assertThat(awaitItem()?.documents?.map { it.name }).containsExactly("Notizen")
+                assertThat(messages.message.value).isInstanceOf(DeckMessage.DocumentRemoved::class.java)
+
+                viewModel.closeDocuments()
+                assertThat(awaitItem()).isNull()
+            }
+        }
+
+    @Test
+    fun aFailedRemovalIsReported() =
+        runTest {
+            sourceDocuments.put(own, "Notizen", "Eigene Notizen mit genug Text.")
+            val viewModel = viewModel()
+            viewModel.openDocuments(item())
+            sourceDocuments.failing = true
+
+            viewModel.removeDocument(1)
+
+            assertThat(messages.message.value).isInstanceOf(DeckMessage.DocumentRemoveFailed::class.java)
+        }
+
+    @Test
     fun acknowledgingHidesTheKeyLoss() =
         runTest {
             decks.summaries.value = listOf(summary())
@@ -265,6 +346,7 @@ class DecksViewModelTest {
                     reviews,
                     messages,
                     exporter,
+                    documents,
                 )
             viewModel.state.test {
                 assertThat((awaitItem() as DecksUiState.Content).keyLosses).isEmpty()

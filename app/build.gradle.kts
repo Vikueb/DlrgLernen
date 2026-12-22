@@ -20,6 +20,8 @@ android {
         }
     }
     buildFeatures.buildConfig = true
+    // The device test of the PDF text reader uses the real San A handbook; it is only in the test APK, never in the app.
+    sourceSets.named("androidTest") { assets.directories.add(rootProject.file("material/sanitaetswesen/san-a").path) }
 }
 
 // Screenshot tests (src/testDebug/.../screenshots) render on the JVM; the references double as README images.

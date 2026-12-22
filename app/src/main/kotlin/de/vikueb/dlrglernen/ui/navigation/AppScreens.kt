@@ -18,6 +18,7 @@ import de.vikueb.dlrglernen.ui.decks.DeckStart
 import de.vikueb.dlrglernen.ui.decks.DecksScreen
 import de.vikueb.dlrglernen.ui.decks.DecksViewModel
 import de.vikueb.dlrglernen.ui.decks.rememberDeckExportPicker
+import de.vikueb.dlrglernen.ui.decks.rememberDocumentAttachPicker
 import de.vikueb.dlrglernen.ui.exam.ExamScreen
 import de.vikueb.dlrglernen.ui.exam.ExamViewModel
 import de.vikueb.dlrglernen.ui.generate.GenerateNavigation
@@ -138,6 +139,7 @@ object HiltAppScreens : AppScreens {
         val state by viewModel.state.collectAsStateWithLifecycle()
         val message by viewModel.message.collectAsStateWithLifecycle()
         val options by viewModel.options.collectAsStateWithLifecycle()
+        val documents by viewModel.documents.collectAsStateWithLifecycle()
         LifecycleResumeEffect(viewModel) {
             viewModel.refresh()
             onPauseOrDispose {}
@@ -157,6 +159,9 @@ object HiltAppScreens : AppScreens {
             management = viewModel,
             options = options,
             optionsActions = viewModel,
+            documents = documents,
+            documentActions = viewModel,
+            onAddDocument = rememberDocumentAttachPicker(viewModel::addDocument),
         )
     }
 

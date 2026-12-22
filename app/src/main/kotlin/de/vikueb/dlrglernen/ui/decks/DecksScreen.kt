@@ -60,6 +60,8 @@ import de.vikueb.dlrglernen.ui.components.StateAction
 import de.vikueb.dlrglernen.ui.components.TopLevelScaffold
 import de.vikueb.dlrglernen.ui.components.contentPadding
 import de.vikueb.dlrglernen.ui.format.label
+import de.vikueb.dlrglernen.ui.generate.text
+import de.vikueb.dlrglernen.ui.importing.AttachResult
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
 /**
@@ -82,6 +84,9 @@ fun DecksScreen(
     management: DeckManagement,
     options: DeckOptionsState?,
     optionsActions: DeckOptionsActions,
+    documents: DeckDocumentsState? = null,
+    documentActions: DeckDocumentActions? = null,
+    onAddDocument: (DeckId) -> Unit = {},
 ) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<DeckDialog?>(null) }
@@ -118,6 +123,12 @@ fun DecksScreen(
                         }
 
                         override fun export(deck: DeckItem) = onExport(deck.id)
+
+                        override fun addDocument(deck: DeckItem) = onAddDocument(deck.id)
+
+                        override fun openDocuments(deck: DeckItem) {
+                            documentActions?.openDocuments(deck)
+                        }
                     },
             ),
             KeyLossActions(onAcknowledgeKeyLoss, onOpenApiKey),
@@ -128,6 +139,9 @@ fun DecksScreen(
         )
     }
     dialog?.let { DeckDialogHost(it, management, onDismiss = { dialog = null }) }
+    if (documents != null && documentActions != null) {
+        DeckDocumentsDialog(documents, documentActions::removeDocument, documentActions::closeDocuments)
+    }
     options?.let { opened ->
         DeckOptionsSheet(
             opened,
@@ -208,16 +222,62 @@ private fun MessageSnackbar(
 ) {
     val text =
         when (message) {
-            null -> return
-            is DeckMessage.Imported -> stringResource(R.string.import_done, message.title)
-            is DeckMessage.Updated -> stringResource(R.string.import_updated, message.title)
-            is DeckMessage.Deleted -> stringResource(R.string.deck_deleted)
-            is DeckMessage.Generated -> pluralStringResource(R.plurals.review_saved, message.count, message.count)
-            is DeckMessage.ChangeFailed -> stringResource(R.string.deck_change_failed)
-            is DeckMessage.DeleteFailed -> stringResource(R.string.deck_delete_failed)
-            is DeckMessage.Exported -> stringResource(R.string.deck_exported)
-            is DeckMessage.ExportTooLarge -> stringResource(R.string.deck_export_too_large)
-            is DeckMessage.ExportFailed -> stringResource(R.string.deck_export_failed)
+            null -> {
+                return
+            }
+
+            is DeckMessage.Imported -> {
+                stringResource(R.string.import_done, message.title)
+            }
+
+            is DeckMessage.Updated -> {
+                stringResource(R.string.import_updated, message.title)
+            }
+
+            is DeckMessage.Deleted -> {
+                stringResource(R.string.deck_deleted)
+            }
+
+            is DeckMessage.Generated -> {
+                val saved = pluralStringResource(R.plurals.review_saved, message.count, message.count)
+                message.document?.let { stringResource(R.string.generated_with_document, saved, stringResource(it.text)) } ?: saved
+            }
+
+            is DeckMessage.DocumentAdded -> {
+                stringResource(if (message.result == AttachResult.ATTACHED) R.string.document_added else message.result.text)
+            }
+
+            is DeckMessage.DocumentUnusable -> {
+                stringResource(message.problem.text)
+            }
+
+            is DeckMessage.DocumentRemoved -> {
+                stringResource(R.string.document_removed)
+            }
+
+            is DeckMessage.DocumentRemoveFailed -> {
+                stringResource(R.string.document_remove_failed)
+            }
+
+            is DeckMessage.ChangeFailed -> {
+                stringResource(R.string.deck_change_failed)
+            }
+
+            is DeckMessage.DeleteFailed -> {
+                stringResource(R.string.deck_delete_failed)
+            }
+
+            is DeckMessage.Exported -> {
+                stringResource(R.string.deck_exported)
+            }
+
+            is DeckMessage.ExportTooLarge -> {
+                stringResource(R.string.deck_export_too_large)
+            }
+
+            is DeckMessage.ExportFailed -> {
+                stringResource(R.string.deck_export_failed)
+            }
         }
     LaunchedEffect(message) {
         snackbar.showSnackbar(text)

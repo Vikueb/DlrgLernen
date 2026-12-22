@@ -28,6 +28,8 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.document.SourceDocumentInfo
+import de.vikueb.dlrglernen.domain.document.SourceKind
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
@@ -35,12 +37,15 @@ import de.vikueb.dlrglernen.domain.session.StudyCounts
 import de.vikueb.dlrglernen.domain.session.StudyOptions
 import de.vikueb.dlrglernen.security.KeyLoss
 import de.vikueb.dlrglernen.ui.format.NextDue
+import de.vikueb.dlrglernen.ui.generate.SourceProblem
+import de.vikueb.dlrglernen.ui.importing.AttachResult
 import de.vikueb.dlrglernen.ui.setThemed
 import de.vikueb.dlrglernen.ui.theme.DlrgTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 class DecksScreenTest {
@@ -82,6 +87,33 @@ class DecksScreenTest {
             }
         }
 
+    private var documents by mutableStateOf<DeckDocumentsState?>(null)
+    private val addedDocuments = mutableListOf<DeckId>()
+    private val removedDocuments = mutableListOf<Long>()
+    private val documentActions =
+        object : DeckDocumentActions {
+            override fun addDocument(
+                id: DeckId,
+                uri: String,
+            ) = error("the screen adds through the document picker")
+
+            override fun openDocuments(deck: DeckItem) {
+                documents =
+                    DeckDocumentsState(
+                        deck,
+                        listOf(SourceDocumentInfo(4, "Teilnehmerunterlage", SourceKind.PDF, 82, 169_000, Instant.EPOCH)),
+                    )
+            }
+
+            override fun removeDocument(documentId: Long) {
+                removedDocuments += documentId
+            }
+
+            override fun closeDocuments() {
+                documents = null
+            }
+        }
+
     private fun show(
         state: DecksUiState,
         fontScale: Float = 1f,
@@ -108,6 +140,9 @@ class DecksScreenTest {
             management = management,
             options = options,
             optionsActions = optionsActions,
+            documents = documents,
+            documentActions = documentActions,
+            onAddDocument = { addedDocuments += it },
         )
     }
 
@@ -266,6 +301,48 @@ class DecksScreenTest {
 
         assertThat(generatedFiles).isEqualTo(1)
         compose.onNodeWithText("Aus Dokument erstellen").assertDoesNotExist()
+    }
+
+    @Test
+    fun everyDeckCanGetAndLoseDocumentsFromItsMenu() {
+        show(DecksUiState.Content(listOf(sanA)))
+        compose.onNodeWithContentDescription("Weitere Optionen für San A").performClick()
+        compose.onNodeWithText("Unterlage hinzufügen").performClick()
+        assertThat(addedDocuments).containsExactly(sanA.id)
+
+        compose.onNodeWithContentDescription("Weitere Optionen für San A").performClick()
+        compose.onNodeWithText("Unterlage entfernen").performClick()
+        compose.onNodeWithText("Teilnehmerunterlage").assertIsDisplayed()
+        compose.onNodeWithText("82 Seiten").assertIsDisplayed()
+        compose.onNodeWithContentDescription("„Teilnehmerunterlage“ entfernen").performClick()
+        assertThat(removedDocuments).containsExactly(4L)
+        compose.onNodeWithText("Schließen").performClick()
+        compose.onNodeWithText("Teilnehmerunterlage").assertDoesNotExist()
+    }
+
+    @Test
+    fun aDeckWithoutDocumentsSaysHowToAddOne() {
+        documents = DeckDocumentsState(sanA, emptyList())
+        show(DecksUiState.Content(listOf(sanA)))
+        compose.onNodeWithText("Dieser Stapel hat keine Unterlage", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun savedGeneratedCardsSayWhetherTheDocumentWasKept() {
+        show(DecksUiState.Content(listOf(sanA)), message = DeckMessage.Generated(12, AttachResult.NEEDS_ANDROID_15))
+        compose.onNodeWithText("12 Karten gespeichert. Unterlagen-Suche für PDFs braucht Android 15").assertIsDisplayed()
+    }
+
+    @Test
+    fun addingADocumentIsConfirmed() {
+        show(DecksUiState.Content(listOf(sanA)), message = DeckMessage.DocumentAdded(AttachResult.ATTACHED))
+        compose.onNodeWithText("Unterlage hinzugefügt", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun anUnusableDocumentIsExplained() {
+        show(DecksUiState.Content(listOf(sanA)), message = DeckMessage.DocumentUnusable(SourceProblem.ENCRYPTED))
+        compose.onNodeWithText("Die PDF ist passwortgeschützt.").assertIsDisplayed()
     }
 
     @Test
