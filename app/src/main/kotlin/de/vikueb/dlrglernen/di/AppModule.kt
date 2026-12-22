@@ -53,9 +53,9 @@ object AppModule {
     @Provides
     fun scheduler() = FsrsScheduler()
 
-    /** For drawing exam questions; tests pass a seeded one. */
     @Provides
-    fun random(): Random = Random.Default
+    @ExamRandom
+    fun examRandom(): Random = Random.Default
 
     @Provides
     fun deckFormat() = DeckFormat()

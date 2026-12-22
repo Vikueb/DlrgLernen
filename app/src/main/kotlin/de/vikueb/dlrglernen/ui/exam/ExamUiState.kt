@@ -1,5 +1,6 @@
 package de.vikueb.dlrglernen.ui.exam
 
+import de.vikueb.dlrglernen.domain.exam.ExamAnswer
 import de.vikueb.dlrglernen.domain.exam.ExamResult
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
@@ -14,16 +15,22 @@ sealed interface ExamUiState {
     /** The deck has no active multiple-choice cards. */
     data object NoQuestions : ExamUiState
 
-    /** Question [index] (0-based) of [total], with what is [selected] so far; [unanswered] counts the whole exam. */
+    /** A restored exam whose cards were all deleted meanwhile. */
+    data object Gone : ExamUiState
+
+    /** [question] [index] (0-based) of [total] with what is selected so far; [unanswered] counts the whole exam. */
     data class Answering(
         val deckTitle: String,
-        val card: Card,
+        val question: ExamAnswer,
         val index: Int,
         val total: Int,
-        val selected: Set<Int>,
         val unanswered: Int,
     ) : ExamUiState {
-        val content: MultipleChoice get() = card.content as MultipleChoice
+        val card: Card get() = question.card
+
+        val content: MultipleChoice get() = question.content
+
+        val selected: Set<Int> get() = question.selected
 
         val isLast: Boolean get() = index == total - 1
     }

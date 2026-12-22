@@ -81,7 +81,12 @@ fun ExamScreen(
                     stringResource(R.string.exam_top_title),
                     onBack = { if (answering != null) confirmDiscard = true else onBack() },
                     subtitle = state.deckTitle,
-                )
+                ) {
+                    // On the last question the bottom bar offers it already.
+                    if (answering != null && !answering.isLast) {
+                        TextButton(onClick = { confirmSubmit = true }) { Text(stringResource(R.string.exam_submit)) }
+                    }
+                }
                 answering?.let { ExamProgress(it) }
             }
         },
@@ -94,6 +99,7 @@ fun ExamScreen(
             ExamUiState.NotFound -> ErrorState(stringResource(R.string.study_not_found), modifier, action = back)
             ExamUiState.LoadFailed -> ErrorState(stringResource(R.string.study_load_failed), modifier, action = back)
             ExamUiState.NoQuestions -> ErrorState(stringResource(R.string.exam_no_questions), modifier, action = back)
+            ExamUiState.Gone -> ErrorState(stringResource(R.string.exam_gone), modifier, action = back)
             is Answering -> key(state.index) { Question(state, actions, modifier) }
             is ExamUiState.Result -> Result(state, onBack, onPracticeWrong, modifier)
         }
@@ -127,7 +133,7 @@ private fun ExamProgress(state: Answering) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
-        ProgressBar((state.index + 1).toFloat() / state.total, Modifier.weight(1f), description = progress)
+        ProgressBar(state.index.toFloat() / state.total, Modifier.weight(1f), description = progress)
         Text(progress, style = MaterialTheme.typography.labelMedium)
     }
 }
@@ -153,14 +159,8 @@ private fun Question(
         StudyPhase.Choosing(state.selected),
         actions::toggle,
         questionModifier = Modifier.focusRequester(focus).focusable().semantics { heading() },
+        severalAnswersNote = stringResource(R.string.exam_mc_multiple),
     )
-    if (state.content.hasSeveralAnswers) {
-        Text(
-            stringResource(R.string.exam_exact_rule),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
 }
 
 @Composable
@@ -223,11 +223,14 @@ private fun Result(
             verticalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
             item {
+                // Keyboard and TalkBack users land on the score once the exam is submitted.
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(Unit) { focus.requestFocus() }
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     Text(
                         stringResource(R.string.exam_score, result.correct, result.total, result.percent),
                         style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.semantics { heading() },
+                        modifier = Modifier.focusRequester(focus).focusable().semantics { heading() },
                     )
                     Text(
                         stringResource(R.string.exam_not_counted),
@@ -270,7 +273,13 @@ private fun WrongAnswer(answer: ExamAnswer) =
                     color = MaterialTheme.colorScheme.error,
                 )
             }
-            MultipleChoiceQuestion(answer.content, StudyPhase.Checked(answer.selected), onToggle = {}, announced = false)
+            MultipleChoiceQuestion(
+                answer.content,
+                StudyPhase.Checked(answer.selected),
+                onToggle = {},
+                questionModifier = Modifier.semantics { heading() },
+                showVerdict = false,
+            )
             ContentFlagBanners(answer.card.contentFlags)
             answer.card.sourceReference?.let { SourceReference(it) }
         }

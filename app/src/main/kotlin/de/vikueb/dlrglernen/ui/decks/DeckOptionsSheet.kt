@@ -2,24 +2,24 @@ package de.vikueb.dlrglernen.ui.decks
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -160,16 +160,18 @@ private fun ExamOptions(
         return@Column
     }
     Supporting(stringResource(R.string.exam_body))
-    Text(stringResource(R.string.exam_size_label), style = MaterialTheme.typography.labelLarge)
+    Text(stringResource(R.string.exam_size_label, available), style = MaterialTheme.typography.labelLarge)
     val sizes = examSizes(available)
     var chosen by rememberSaveable { mutableIntStateOf(defaultExamSize(available)) }
     val size = chosen.takeIf { it in sizes } ?: defaultExamSize(available)
-    FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        sizes.forEach {
-            FilterChip(
+    // Single choice: segmented buttons are radio buttons for accessibility services (filter chips would be checkboxes).
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        sizes.forEachIndexed { index, it ->
+            SegmentedButton(
                 selected = it == size,
                 onClick = { chosen = it },
-                label = { Text(if (it == available) stringResource(R.string.exam_size_all, available) else it.toString()) },
+                shape = SegmentedButtonDefaults.itemShape(index, sizes.size),
+                label = { Text(if (it == available) stringResource(R.string.exam_size_all) else it.toString()) },
             )
         }
     }

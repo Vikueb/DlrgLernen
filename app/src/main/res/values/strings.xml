@@ -292,13 +292,14 @@
     <string name="exam_no_questions">Dieses Deck hat keine Multiple-Choice-Fragen.</string>
     <string name="exam_title">Prüfungssimulation</string>
     <string name="exam_body">Zufällige Multiple-Choice-Fragen ohne Rückmeldung, Auswertung am Ende. Zählt nicht für den Lernplan.</string>
-    <string name="exam_size_label">Anzahl Fragen</string>
-    <string name="exam_size_all">Alle (%d)</string>
+    <string name="exam_size_label">Anzahl Fragen (verfügbar: %d)</string>
+    <string name="exam_size_all">Alle</string>
     <string name="exam_start">Prüfung starten</string>
     <string name="exam_top_title">Prüfung</string>
     <string name="exam_progress" tools:ignore="PluralsCandidate">Frage %1$d von %2$d</string>
-    <string name="exam_exact_rule">Zählt nur, wenn genau die richtigen Antworten gewählt sind.</string>
-    <string name="exam_previous">Zurück</string>
+    <string name="exam_mc_multiple">Mehrere Antworten sind richtig. Es zählt nur, wenn genau die richtigen gewählt sind.</string>
+    <string name="exam_gone">Die Fragen dieser Prüfung gibt es nicht mehr.</string>
+    <string name="exam_previous">Vorherige Frage</string>
     <string name="exam_next">Weiter</string>
     <string name="exam_submit">Abgeben</string>
     <string name="exam_submit_title">Prüfung abgeben?</string>
@@ -309,7 +310,7 @@
     </plurals>
     <string name="exam_discard_title">Prüfung abbrechen?</string>
     <string name="exam_discard_body">Deine Antworten gehen verloren.</string>
-    <string name="exam_discard_confirm">Abbrechen</string>
+    <string name="exam_discard_confirm">Prüfung beenden</string>
     <string name="exam_discard_keep">Weiter prüfen</string>
     <string name="exam_score" tools:ignore="PluralsCandidate">%1$d von %2$d richtig (%3$d %%)</string>
     <string name="exam_not_counted">Zählt nicht für den Lernplan.</string>

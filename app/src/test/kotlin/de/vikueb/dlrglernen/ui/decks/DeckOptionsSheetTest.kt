@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -73,9 +74,14 @@ class DeckOptionsSheetTest {
     fun theExamDefaultsToThirtyQuestionsAndOffersAll() {
         show(DeckOptionsState.Loaded(deck, mixed))
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Prüfung starten"))
-        compose.onNodeWithText("30").assertIsSelected()
+        compose
+            .onNodeWithText("30")
+            .assertIsSelected()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+        compose.onNodeWithText("10").assertIsNotSelected()
         compose.onNodeWithText("Prüfung starten").performClick()
-        compose.onNodeWithText("Alle (125)").performClick()
+        compose.onNodeWithText("Anzahl Fragen (verfügbar: 125)").assertIsDisplayed()
+        compose.onNodeWithText("Alle").performClick()
         compose.onNodeWithText("Prüfung starten").performClick()
         assertThat(started).containsExactly(DeckStart.Exam(30), DeckStart.Exam(125)).inOrder()
     }
@@ -84,7 +90,7 @@ class DeckOptionsSheetTest {
     fun aSmallDeckDefaultsToAllQuestions() {
         show(DeckOptionsState.Loaded(deck, mixed.copy(multipleChoiceCards = 12)), fontScale = 2f)
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Prüfung starten"))
-        compose.onNodeWithText("Alle (12)").assertIsSelected()
+        compose.onNodeWithText("Alle").assertIsSelected()
         compose.onNodeWithText("20").assertDoesNotExist()
         compose.onNodeWithText("Prüfung starten").performClick()
         assertThat(started).containsExactly(DeckStart.Exam(12))

@@ -7,6 +7,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.vikueb.dlrglernen.di.ExamRandom
 import de.vikueb.dlrglernen.domain.exam.ExamAnswer
 import de.vikueb.dlrglernen.domain.exam.sampleExam
 import de.vikueb.dlrglernen.domain.exam.scoreExam
@@ -53,7 +54,7 @@ class ExamViewModel
         private val savedState: SavedStateHandle,
         private val decks: DeckRepository,
         private val reviews: ReviewRepository,
-        private val random: Random,
+        @param:ExamRandom private val random: Random,
     ) : ViewModel(),
         ExamActions {
         @AssistedFactory
@@ -70,8 +71,7 @@ class ExamViewModel
         val state: StateFlow<ExamUiState> = mutableState.asStateFlow()
 
         private var deckTitle = ""
-        private var cards: List<Card> = emptyList()
-        private var answers: List<Set<Int>> = emptyList()
+        private var answers: List<ExamAnswer> = emptyList()
         private var position = 0
 
         init {
@@ -80,7 +80,9 @@ class ExamViewModel
 
         override fun toggle(option: Int) {
             val answering = mutableState.value as? Answering ?: return
-            answers = answers.toMutableList().also { it[position] = answering.content.toggle(answering.selected, option) }
+            val question = answering.question
+            answers =
+                answers.toMutableList().also { it[position] = question.copy(selected = question.content.toggle(question.selected, option)) }
             save()
             show()
         }
@@ -96,7 +98,7 @@ class ExamViewModel
         }
 
         private fun moveTo(index: Int) {
-            if (mutableState.value !is Answering || index !in cards.indices) return
+            if (mutableState.value !is Answering || index !in answers.indices) return
             position = index
             save()
             show()
@@ -116,64 +118,76 @@ class ExamViewModel
                         .filterNot { it.card.archived }
                         .multipleChoiceOnly()
                         .map { it.card }
-                restoreOrDraw(available)
-                show()
+                val restored = savedState.get<ArrayList<String>>(CARDS) != null
+                if (restored) restore(available) else draw(available)
+                mutableState.value =
+                    when {
+                        answers.isNotEmpty() -> state()
+                        restored -> ExamUiState.Gone
+                        else -> ExamUiState.NoQuestions
+                    }
             }.onFailure {
                 Timber.e(it, "Cannot load the exam")
                 mutableState.value = ExamUiState.LoadFailed
             }
         }
 
-        /** The saved exam (without cards deleted meanwhile), or a new draw that is saved right away. */
-        private fun restoreOrDraw(available: List<Card>) {
-            val savedIds = savedState.get<ArrayList<String>>(CARDS)
-            if (savedIds == null) {
-                cards = sampleExam(available, questions.coerceAtLeast(1), random)
-                answers = cards.map { emptySet() }
-                position = 0
-            } else {
-                val byId = available.associateBy { it.id }
-                val savedAnswers = savedState.get<ArrayList<String>>(ANSWERS).orEmpty()
-                val restored =
-                    savedIds.mapIndexedNotNull { index, id ->
-                        CardId.parseOrNull(id)?.let(byId::get)?.let { it to decode(savedAnswers.getOrNull(index), it) }
-                    }
-                cards = restored.map { it.first }
-                answers = restored.map { it.second }
-                position = savedState.get<Int>(POSITION)?.coerceIn(0, (cards.size - 1).coerceAtLeast(0)) ?: 0
-            }
+        private fun draw(available: List<Card>) {
+            if (available.isEmpty()) return
+            answers = sampleExam(available, questions.coerceAtLeast(1), random).map { ExamAnswer(it, emptySet()) }
+            position = 0
+            save()
+        }
+
+        /**
+         * The saved exam without cards deleted meanwhile, each selection limited to options that still exist; it
+         * stays on the saved current card, or near its old position if that card is gone.
+         */
+        private fun restore(available: List<Card>) {
+            val byId = available.associateBy { it.id }
+            val savedIds = savedState.get<ArrayList<String>>(CARDS).orEmpty()
+            val savedAnswers = savedState.get<ArrayList<String>>(ANSWERS).orEmpty()
+            answers =
+                savedIds.mapIndexedNotNull { index, id ->
+                    CardId.parseOrNull(id)?.let(byId::get)?.let { ExamAnswer(it, decode(savedAnswers.getOrNull(index), it)) }
+                }
+            val current = savedState.get<String>(CURRENT)
+            val savedPosition = savedState.get<Int>(POSITION) ?: 0
+            position =
+                answers.indexOfFirst { it.card.id.value == current }.takeIf { it >= 0 }
+                    ?: savedPosition.coerceIn(0, (answers.size - 1).coerceAtLeast(0))
             save()
         }
 
         private fun save() {
-            savedState[CARDS] = ArrayList(cards.map { it.id.value })
-            savedState[ANSWERS] = ArrayList(answers.map { it.sorted().joinToString(",") })
+            savedState[CARDS] = ArrayList(answers.map { it.card.id.value })
+            savedState[ANSWERS] = ArrayList(answers.map { it.selected.sorted().joinToString(",") })
+            savedState[CURRENT] =
+                answers
+                    .getOrNull(position)
+                    ?.card
+                    ?.id
+                    ?.value
             savedState[POSITION] = position
         }
 
         private fun show() {
-            mutableState.value =
-                when {
-                    cards.isEmpty() -> {
-                        ExamUiState.NoQuestions
-                    }
-
-                    savedState.get<Boolean>(SUBMITTED) == true -> {
-                        ExamUiState.Result(deckTitle, scoreExam(cards.zip(answers) { card, selected -> ExamAnswer(card, selected) }))
-                    }
-
-                    else -> {
-                        Answering(deckTitle, cards[position], position, cards.size, answers[position], answers.count { it.isEmpty() })
-                    }
-                }
+            mutableState.value = state()
         }
+
+        private fun state(): ExamUiState =
+            if (savedState.get<Boolean>(SUBMITTED) == true) {
+                ExamUiState.Result(deckTitle, scoreExam(answers))
+            } else {
+                Answering(deckTitle, answers[position], position, answers.size, answers.count { !it.answered })
+            }
 
         /** The saved selection, limited to the card's options (it may have changed with a deck update). */
         private fun decode(
             answer: String?,
             card: Card,
         ): Set<Int> {
-            val options = (card.content as MultipleChoice).options.indices
+            val options = (card.content as? MultipleChoice)?.options?.indices ?: return emptySet()
             return answer
                 ?.split(',')
                 ?.mapNotNull { it.toIntOrNull() }
@@ -186,6 +200,7 @@ class ExamViewModel
             const val CARDS = "exam.cards"
             const val ANSWERS = "exam.answers"
             const val POSITION = "exam.position"
+            const val CURRENT = "exam.current"
             const val SUBMITTED = "exam.submitted"
         }
     }

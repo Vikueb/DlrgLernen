@@ -151,7 +151,7 @@ class ScreenshotTest {
     fun examQuestion() =
         capture("exam") {
             ExamScreen(
-                ExamUiState.Answering("Sanitätsausbildung A", recovery, index = 6, total = 30, selected = setOf(0), unanswered = 24),
+                ExamUiState.Answering("Sanitätsausbildung A", ExamAnswer(recovery, setOf(0)), index = 6, total = 30, unanswered = 24),
                 mockk(relaxed = true),
                 onBack = {},
                 onPracticeWrong = {},

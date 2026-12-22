@@ -21,6 +21,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
@@ -387,6 +388,24 @@ class DecksScreenTest {
         show(DecksUiState.Content(listOf(sanA)), fontScale = 2f)
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Lernen"))
         compose.onNodeWithText("Lernen").assertIsDisplayed()
+    }
+
+    @Test
+    fun allDeckButtonsFitWithDoubleFontSize() {
+        show(DecksUiState.Content(listOf(sanA.copy(due = 0, new = 0))), fontScale = 2f)
+        listOf("Karten", "Lernoptionen", "Trotzdem üben").forEach {
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(it))
+            compose.onNodeWithText(it).assertIsDisplayed()
+        }
+        val card = compose.onNodeWithText("San A").fetchSemanticsNode().boundsInRoot
+        val practice = compose.onNodeWithText("Trotzdem üben").fetchSemanticsNode().boundsInRoot
+        assertThat(practice.right).isAtMost(
+            card.left +
+                compose
+                    .onRoot()
+                    .fetchSemanticsNode()
+                    .boundsInRoot.width,
+        )
     }
 
     @Test
