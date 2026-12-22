@@ -31,9 +31,14 @@ object GermanTerms {
      * The query of weighted [parts] (text to weight): each term with the highest weight it has, the
      * [MAX_QUERY_TERMS] strongest kept (on equal weight the earlier ones).
      */
-    fun weighted(parts: List<Pair<String, Double>>): Map<String, Double> {
+    fun weighted(
+        parts: List<Pair<String, Double>>,
+    ): Map<String, Double> = weightedTerms(parts.map { (text, weight) -> terms(text) to weight })
+
+    /** [weighted] for parts already split into [terms]. */
+    fun weightedTerms(parts: List<Pair<List<String>, Double>>): Map<String, Double> {
         val weights = LinkedHashMap<String, Double>()
-        parts.forEach { (text, weight) -> terms(text).forEach { term -> weights[term] = maxOf(weights[term] ?: 0.0, weight) } }
+        parts.forEach { (terms, weight) -> terms.forEach { term -> weights[term] = maxOf(weights[term] ?: 0.0, weight) } }
         return weights.entries
             .sortedByDescending { it.value }
             .take(MAX_QUERY_TERMS)

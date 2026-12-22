@@ -28,6 +28,17 @@ class SanAGoldenSetTest {
         assertThat(hitRate(index, HELD_OUT, "held-out set")).isAtLeast(0.5)
     }
 
+    /**
+     * Questions in words the handbook does not use (written before the synonym list was built, never tuned on): they
+     * need [SearchSynonyms] to find their page.
+     */
+    @Test
+    fun questionsInOtherWordsAreFoundThroughSynonyms() {
+        val index = Bm25Index(handbookPassages())
+
+        assertThat(hitRate(index, SYNONYM_HELD_OUT, "synonym held-out set")).isAtLeast(0.7)
+    }
+
     private fun hitRate(
         index: Bm25Index,
         questions: List<Pair<String, Set<String>>>,
@@ -129,6 +140,22 @@ class SanAGoldenSetTest {
                 "Wie kühle ich bei einem Hitzschlag?" to setOf("66", "67"),
                 "Darf ich eine Verätzung mit Wasser spülen?" to setOf("57"),
                 "Was sind Ursachen von Atemnot?" to setOf("27"),
+            )
+
+        /** Written 2026-12-23 before 8.6, pages checked against the handbook; the handbook uses other words. */
+        val SYNONYM_HELD_OUT: List<Pair<String, Set<String>>> =
+            listOf(
+                "Wie führe ich eine Reanimation durch?" to setOf("35", "36"),
+                "Wann wird ein Oropharyngealtubus eingesetzt?" to setOf("22"),
+                "Welche Symptome hat ein Stroke?" to setOf("50"),
+                "Wie messe ich den RR?" to setOf("20", "21"),
+                "Was tue ich bei einer Hypoglykämie?" to setOf("52"),
+                "Was mache ich bei Epilepsie?" to setOf("51"),
+                "Was sind die Maßnahmen bei Hypothermie?" to setOf("73"),
+                "Was tue ich bei einem Wespenstich im Hals?" to setOf("55"),
+                "Wann lege ich eine Halskrause an?" to setOf("48", "49"),
+                "Was sind Ursachen von Dyspnoe?" to setOf("27"),
+                "Wie benutze ich einen Defi?" to setOf("34", "35"),
             )
     }
 }

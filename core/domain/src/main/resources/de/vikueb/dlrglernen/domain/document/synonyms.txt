@@ -1,0 +1,63 @@
+# Synonyme und Abkürzungen für die Stellensuche („Passende Stellen“), nur bei der Suchanfrage angewendet.
+#
+# Format: eine Gruppe je Zeile, Wörter durch Komma getrennt. Ein Wort einer Frage bringt die anderen Wörter seiner
+# Gruppe mit, schwächer gewichtet (SearchSynonyms.EXPANSION_WEIGHT) und höchstens vier davon: das Wort, das die
+# Unterlage verwendet, daher zuerst. Wörter werden wie der Index normalisiert (Kleinschreibung, Umlaute, Stamm):
+# „Reanimationen“ trifft „Reanimation“. Mehrwortbegriffe („stabile Seitenlage“) treffen nur zusammenhängend. Jedes
+# Wort steht in höchstens einer Gruppe. Zeilen mit # sind Kommentare. Neue Gruppen am Golden Set prüfen
+# (SanAGoldenSetTest), keine Wörter mit mehreren Bedeutungen.
+
+# Wiederbelebung und AED
+Herz-Lungen-Wiederbelebung, HLW, Wiederbelebung, Reanimation, CPR
+Herzdruckmassage, Thoraxkompression, Brustkorbkompression
+Defibrillator, AED, Defi, Defibrillation
+Kreislaufstillstand, Herzstillstand, Herz-Kreislauf-Stillstand
+
+# Atemwege und Atmung
+Guedeltubus, Oropharyngealtubus, Rachentubus
+Atemwegsverlegung, Bolusgeschehen, Bolus, Erstickungsanfall
+Atemnot, Dyspnoe, Luftnot, Kurzatmigkeit
+Atemfrequenz, AF
+Beatmungsbeutel, Ambubeutel, Ambu-Beutel
+Sauerstoffgabe, Sauerstoffinhalation, O2-Gabe
+Atemspende, Mund-zu-Mund-Beatmung, Mund-zu-Nase-Beatmung
+
+# ABCDE
+Atemwege, Airway
+Atmung, Breathing
+Kreislauf, Circulation
+Bewusstsein, Disability
+
+# Kreislauf und Messwerte
+Blutdruck, RR
+Puls, Herzfrequenz, HF
+Sauerstoffsättigung, SpO2, Pulsoxymetrie
+Herzinfarkt, Myokardinfarkt, Infarkt, Herzanfall
+Schlaganfall, Apoplex, Apoplexie, Stroke, Hirninfarkt, Insult
+Bewusstlosigkeit, Ohnmacht, ohnmächtig
+
+# Stoffwechsel und Anfälle
+Unterzuckerung, Unterzucker, Hypoglykämie, Hypo
+Blutzucker, BZ, Glukose
+Krampfanfall, Epilepsie, epileptischer Anfall
+
+# Verletzungen
+Knochenbruch, Fraktur
+Halswirbelsäule, HWS
+HWS-Stützkragen, Stützkragen, Halskrause, Halskragen, Zervikalstütze
+Schädel-Hirn-Trauma, SHT, Gehirnerschütterung, Kopfverletzung
+Tourniquet, Abbinden, Abbindung, Aderpresse
+Verbrennung, Verbrühung, Brandwunde
+Rautek-Rettungsgriff, Rautekgriff, Rettungsgriff
+
+# Umwelt und Tiere
+Unterkühlung, Hypothermie
+Erfrierung, Frostbeule
+Insektenstich, Wespenstich, Bienenstich, Mückenstich, Hornissenstich
+Zecke, Zeckenbiss, Zeckenstich
+Ertrinken, Ertrinkungsunfall, Badeunfall
+
+# Organisation und Hygiene
+Rettungsdienst, RTW, Rettungswagen, Notarzt
+Händedesinfektion, Handdesinfektion
+stabile Seitenlage, NTP-Lage
