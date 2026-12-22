@@ -82,7 +82,8 @@ fun StudyScreen(
     Scaffold(
         topBar = {
             Column {
-                BackTopAppBar(state.title.orEmpty(), onBack) {
+                val filter = stringResource(R.string.study_multiple_choice_only).takeIf { state.multipleChoiceOnly }
+                BackTopAppBar(state.title.orEmpty(), onBack, subtitle = filter) {
                     if (state is Studying && state.phase.revealed) ChatAction(state.hasChat) { onOpenChat(state.card.id) }
                 }
                 if (state is Studying) SessionProgress(state)
@@ -107,6 +108,9 @@ fun StudyScreen(
         }
     }
 }
+
+private val StudyUiState.multipleChoiceOnly: Boolean
+    get() = (this as? Studying)?.multipleChoiceOnly ?: (this as? StudyUiState.Finished)?.multipleChoiceOnly ?: false
 
 private val StudyUiState.title: String?
     get() =
@@ -178,5 +182,8 @@ private fun Finished(
         textAlign = TextAlign.Center,
     )
     Text(state.nextDue.text(), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+    if (state.othersDue) {
+        Text(stringResource(R.string.study_finished_others_due), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+    }
     Button(onClick = onBack) { Text(stringResource(R.string.study_back_to_overview)) }
 }

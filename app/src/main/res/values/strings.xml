@@ -270,6 +270,8 @@
         <item quantity="other">Du hast %d Karten wiederholt.</item>
     </plurals>
     <string name="study_finished_nothing">Hier gibt es gerade nichts zu lernen.</string>
+    <string name="study_multiple_choice_only">Nur Multiple Choice</string>
+    <string name="study_finished_others_due">Andere Karten sind noch fällig.</string>
     <string name="study_back_to_overview">Zurück zur Übersicht</string>
 
     <!-- Study options, practice and exam -->

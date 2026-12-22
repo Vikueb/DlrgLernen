@@ -9,6 +9,8 @@ import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.DeckSummary
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.Rating
+import de.vikueb.dlrglernen.domain.model.ReviewState
+import de.vikueb.dlrglernen.domain.session.DailyCounts
 import de.vikueb.dlrglernen.domain.session.StudyItem
 import de.vikueb.dlrglernen.testing.FakeChatRepository
 import de.vikueb.dlrglernen.testing.FakeDeckRepository
@@ -222,6 +224,36 @@ class StudyViewModelTest {
 
         assertThat(reviews.saved).hasSize(1)
         assertThat(viewModel.state.value).isInstanceOf(StudyUiState.Finished::class.java)
+    }
+
+    @Test
+    fun theFilterKeepsTheDailyLimitsAndTellsWhenOtherCardsAreStillDue() {
+        val mc = (1..2).map { card("mc$it", MultipleChoice("Welche $it?", listOf("x", "y"), setOf(0))) }
+        val dueReview = ReviewState(ReviewState.Phase.REVIEW, 3.0, 5.0, clock.now - Duration.ofHours(1), Instant.EPOCH, 2, 0, 0)
+        reviews.items.value = listOf(StudyItem(card("qa"), dueReview)) + mc.map { StudyItem(it, null) }
+        reviews.studied = DailyCounts(newCards = 19)
+        val viewModel = viewModel(DECK_ID.value, multipleChoiceOnly = true)
+
+        assertThat(viewModel.studying.multipleChoiceOnly).isTrue()
+        assertThat(viewModel.studying.remaining).isEqualTo(1)
+        reviews.studied = DailyCounts(newCards = 20)
+        viewModel.toggle(0)
+        viewModel.reveal()
+        viewModel.rate(Rating.EASY)
+
+        val finished = viewModel.state.value as StudyUiState.Finished
+        assertThat(finished.multipleChoiceOnly).isTrue()
+        assertThat(finished.othersDue).isTrue()
+    }
+
+    @Test
+    fun withoutOtherDueCardsTheFilteredFinishSaysNothingMore() {
+        reviews.items.value = listOf(StudyItem(card("mc", MultipleChoice("Welche?", listOf("x", "y"), setOf(0))), null))
+        val viewModel = viewModel(DECK_ID.value, multipleChoiceOnly = true)
+        viewModel.toggle(0)
+        viewModel.reveal()
+        viewModel.rate(Rating.EASY)
+        assertThat((viewModel.state.value as StudyUiState.Finished).othersDue).isFalse()
     }
 
     @Test

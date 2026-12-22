@@ -280,6 +280,19 @@ class StudyScreenTest {
     }
 
     @Test
+    fun theMultipleChoiceFilterIsShownWhileStudying() {
+        show(studying.copy(multipleChoiceOnly = true))
+        compose.onNodeWithText("Nur Multiple Choice").assertIsDisplayed()
+    }
+
+    @Test
+    fun aFilteredFinishSaysThatOtherCardsAreStillDue() {
+        show(StudyUiState.Finished("San A", 5, NextDue.Tomorrow, multipleChoiceOnly = true, othersDue = true))
+        compose.onNodeWithText("Nur Multiple Choice").assertIsDisplayed()
+        compose.onNodeWithText("Andere Karten sind noch fällig.").assertIsDisplayed()
+    }
+
+    @Test
     fun finishedWithoutReviewsSaysThereWasNothingToStudy() {
         show(StudyUiState.Finished("San A", 0, NextDue.None))
         compose.onNodeWithText("Hier gibt es gerade nichts zu lernen.").assertIsDisplayed()
