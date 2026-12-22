@@ -2,24 +2,18 @@ package de.vikueb.dlrglernen.ui.chat
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -31,7 +25,7 @@ import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.ui.settings.text
@@ -90,47 +84,26 @@ internal fun DocumentScopeSelector(
 }
 
 /**
- * What the chosen scope changes about the answer, and (one tap on the info button) what goes to which provider. None
- * of the scopes searches the internet; the passage search runs on the device.
+ * What the chosen scope changes about the answer, then (smaller, always visible for transparency) what goes to which
+ * provider. None of the scopes searches the internet; the passage search runs on the device.
  */
 @Composable
 internal fun ScopeNote(state: CardChatUiState.Content) {
-    var open by rememberSaveable { mutableStateOf(false) }
     val provider = stringResource(state.provider.text.organization)
-    val stateText = stringResource(if (open) R.string.chat_passages_expanded else R.string.chat_passages_collapsed)
+    val sent =
+        when (state.scope) {
+            DocumentScope.CARD -> R.string.chat_sent_card
+            DocumentScope.PASSAGES -> R.string.chat_sent_passages
+            DocumentScope.WHOLE -> R.string.chat_sent_whole
+        }
     Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                effectText(state),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            val toggle = stringResource(R.string.chat_sent_toggle, provider)
-            IconButton(
-                onClick = { open = !open },
-                modifier =
-                    Modifier.semantics {
-                        contentDescription = toggle
-                        stateDescription = stateText
-                    },
-            ) {
-                Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        if (open) {
-            val sent =
-                when (state.scope) {
-                    DocumentScope.CARD -> R.string.chat_sent_card
-                    DocumentScope.PASSAGES -> R.string.chat_sent_passages
-                    DocumentScope.WHOLE -> R.string.chat_sent_whole
-                }
-            Text(
-                stringResource(sent, provider),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Text(effectText(state), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Secondary: smaller, regular weight (labelSmall alone is medium and would stand out more than the effect).
+        Text(
+            stringResource(sent, provider),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

@@ -51,7 +51,7 @@ Text- oder Markdown-Datei; beim Erstellen aus einem Dokument wird es automatisch
 du dann über dem Eingabefeld, was mitgeht: „Nur Karte“ (Voreinstellung), „Passende Stellen“ (die App sucht sie auf dem
 Gerät, und unter der Antwort steht, welche verwendet wurden: „Verwendete Stellen: S. 22, S. 23“) oder „Ganze
 Unterlage“ (die ganze Unterlage geht mit jeder Frage mit; vorher zeigt die App die geschätzten Kosten). Eine Zeile
-darunter sagt, was die Wahl an der Antwort ändert; der Info-Knopf daneben zeigt, was an welchen Anbieter geht. Keine
+darunter sagt, was die Wahl an der Antwort ändert; eine zweite, kleinere Zeile sagt, was an welchen Anbieter geht. Keine
 der Optionen sucht im Internet. Die
 Teilnehmerunterlage San A liegt der App nicht bei: Hänge deine eigene PDF an.
 
