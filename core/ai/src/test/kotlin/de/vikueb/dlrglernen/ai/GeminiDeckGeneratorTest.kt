@@ -73,7 +73,7 @@ class GeminiDeckGeneratorTest {
 
     private fun List<RecordedRequest>.lines() = map { it.method + " " + it.requestUrl!!.encodedPath }
 
-    private fun uploadStarted(url: String = server.url("/upload-session?upload_id=u1").toString()) =
+    private fun uploadStarted(url: String = server.url("/upload/v1beta/files?upload_id=u1&upload_protocol=resumable").toString()) =
         MockResponse().setHeader("x-goog-upload-url", url).setHeader("x-goog-upload-status", "active")
 
     @Test
@@ -98,7 +98,7 @@ class GeminiDeckGeneratorTest {
         assertThat(sent.lines())
             .containsExactly(
                 "POST /upload/v1beta/files",
-                "POST /upload-session",
+                "POST /upload/v1beta/files",
                 "POST /v1beta/models/gemini-helium:streamGenerateContent",
                 "POST /v1beta/models/gemini-helium:streamGenerateContent",
                 "DELETE /v1beta/files/abc-123",
@@ -184,7 +184,7 @@ class GeminiDeckGeneratorTest {
     @Test
     fun anUploadUrlOnAnotherHostIsRefusedSoTheDocumentGoesNowhereElse() {
         withElsewhere { elsewhere ->
-            server.enqueue(uploadStarted(elsewhere.url("/upload-session").toString()))
+            server.enqueue(uploadStarted(elsewhere.url("/upload/v1beta/files?upload_id=u1").toString()))
 
             assertThat(
                 generate(request(pdf())),
@@ -207,6 +207,11 @@ class GeminiDeckGeneratorTest {
             "https://example.com/upload",
             "https://generativelanguage.googleapis.com:8443/upload",
             "https://storage.googleapis.com/upload",
+            // The API host, but not the upload of a file session.
+            "https://generativelanguage.googleapis.com/v1beta/files?upload_id=x",
+            "https://generativelanguage.googleapis.com/upload/v1beta/files/../models?upload_id=x",
+            "https://generativelanguage.googleapis.com/upload/v1beta/files",
+            "https://generativelanguage.googleapis.com/upload/v1beta/files?upload_id=",
         ).forEach { assertThat(http.uploadUrl(it)).isNull() }
     }
 
@@ -350,12 +355,12 @@ class GeminiDeckGeneratorTest {
         server.dispatcher =
             object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse =
-                    when (request.requestUrl!!.encodedPath) {
-                        "/upload/v1beta/files" -> {
+                    when (request.getHeader("X-Goog-Upload-Command")) {
+                        "start" -> {
                             uploadStarted()
                         }
 
-                        "/upload-session" -> {
+                        "upload, finalize" -> {
                             // The user cancels while the upload is still on its way back.
                             run.cancel()
                             fileUploaded("files/abc-123")
@@ -373,8 +378,29 @@ class GeminiDeckGeneratorTest {
         }
 
         assertThat(requests().lines())
-            .containsExactly("POST /upload/v1beta/files", "POST /upload-session", "DELETE /v1beta/files/abc-123")
+            .containsExactly("POST /upload/v1beta/files", "POST /upload/v1beta/files", "DELETE /v1beta/files/abc-123")
             .inOrder()
+        assertThat(pending.geminiTimes).isEmpty()
+    }
+
+    @Test
+    fun cancellingWhileTheUploadSessionStartsSendsNoDocument() {
+        lateinit var run: Job
+        server.dispatcher =
+            object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    // Starting the session creates no file yet: it may be cancelled.
+                    run.cancel()
+                    return uploadStarted()
+                }
+            }
+
+        runIo {
+            run = launch { generator.generate(request(pdf())).collect() }
+            run.join()
+        }
+
+        assertThat(requests().map { it.getHeader("X-Goog-Upload-Command") }).containsExactly("start")
         assertThat(pending.geminiTimes).isEmpty()
     }
 

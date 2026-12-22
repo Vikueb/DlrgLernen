@@ -75,7 +75,7 @@ internal class GeminiHttp(
             key,
             Request
                 .Builder()
-                .url(baseUrl.newBuilder().addPathSegments("upload/v1beta/files").build())
+                .url(uploadPath)
                 .header("X-Goog-Upload-Protocol", "resumable")
                 .header("X-Goog-Upload-Command", "start")
                 .header("X-Goog-Upload-Header-Content-Length", size.toString())
@@ -84,14 +84,21 @@ internal class GeminiHttp(
         )
 
     /**
-     * The upload URL of a [startUpload] answer, only if it points at the API itself (scheme, host and port of
-     * [baseUrl]: `https://generativelanguage.googleapis.com` in production); anything else is refused, so the document
-     * never goes to another host.
+     * The upload URL of a [startUpload] answer, only if it is an upload session of the API itself: scheme, host and
+     * port of [baseUrl] (`https://generativelanguage.googleapis.com` in production), the path `/upload/v1beta/files`
+     * and an `upload_id`. Anything else is refused, so the document never goes elsewhere.
      */
     fun uploadUrl(header: String?): HttpUrl? =
         header?.toHttpUrlOrNull()?.takeIf {
-            it.scheme == baseUrl.scheme && it.host == baseUrl.host && it.port == baseUrl.port
+            it.scheme == baseUrl.scheme &&
+                it.host == baseUrl.host &&
+                it.port == baseUrl.port &&
+                it.encodedPath == uploadPath.encodedPath &&
+                !it.queryParameter("upload_id").isNullOrEmpty()
         }
+
+    /** Where uploads start, and the only path an upload session may continue at. */
+    private val uploadPath: HttpUrl = baseUrl.newBuilder().addPathSegments("upload/v1beta/files").build()
 
     /**
      * Sends [file] to [uploadUrl] and finalizes the upload; the answer holds the new `file`. Without the key, as in
