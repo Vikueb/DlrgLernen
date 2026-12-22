@@ -31,6 +31,8 @@ Gerätetests: Emulator `dlrg37` (`~/Android/Sdk/emulator/emulator -avd dlrg37 -n
 `./gradlew --stop`, dann Emulator starten und per `adb install -r app/build/outputs/apk/debug/app-debug.apk`
 installieren. Vor dem nächsten Build den Emulator beenden. Einzige Ausnahme: `connectedDebugAndroidTest`, kurz und
 ohne weitere Builds.
+Für interaktive Tests mit Fenster und `-gpu host` starten: `-gpu swiftshader_indirect` zeigt die App auf API 37
+schwarz, das Standard-`auto` ist einmal abgestürzt.
 
 Speicher: Immer nur ein Gradle-Build gleichzeitig (auch kein zweites Terminal, keine IDE-Synchronisierung parallel).
 Gradle-Daemon max. 3 GB, nach 10 min Leerlauf beendet, Kotlin läuft im Daemon (kein eigener Kotlin-Daemon), Test-JVMs max. 1 GB.
