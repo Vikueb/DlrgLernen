@@ -135,7 +135,7 @@ Seiten (Regeln, nur geprüfte Stellen anzeigen); Speicher bis 3 MiB je Deck; Mig
 ## 8. Umsetzung (2026-12-22)
 
 - **8.1:** `GermanTerms` (CISTEM, Umlautfaltung, Stoppwörter, Bindestrich-Komposita), `splitPassages`, `Bm25Index`,
-  `selectPassages`. Golden Set mit 37 echten San-A-Fragen: **97 % (36/37)** richtige Seite unter den ersten 4 (einziger
+  `selectPassages`. Golden Set mit 37 echten San-A-Fragen: **97 % (36/37)** (beim Tuning benutzt) richtige Seite unter den ersten 4 (einziger
   Fehlgriff: „Wie viel Händedesinfektionsmittel nehme ich?“, S. 65). Suche ≈ 1 ms, Indexaufbau 1 MiB ≈ 200 ms (JVM).
 - **8.2:** Room v4 (`source_documents`, `source_passages`, `chat_messages.passageRefs`), `MIGRATION_3_4` mit Test,
   CASCADE am Deck; mitgelieferte Decks behalten beim Update ihre Unterlagen. Export unverändert.
@@ -148,8 +148,25 @@ Seiten (Regeln, nur geprüfte Stellen anzeigen); Speicher bis 3 MiB je Deck; Mig
   Treffer, Datenschutztexte.
 - **8.7:** „Ganze Unterlage fragen …“ im Chat-Menü: Dialog mit Umfang, Anbieter und Euro-Spanne (Anthropic: erste Frage
   schreibt den Cache mit 1 h TTL, weitere lesen ihn; Gemini: jede Frage voll, eigene Preise). Über ≈ 978 800 Tokens
-  (1 M Kontext − Antwort, Verlauf, Prompt; 3 Zeichen/Token) lehnt der Dialog ab und verweist auf „Unterlage“. Danach
-  Chip „Ganze Unterlage“ mit ✕ zum Beenden.
+  (1 M Kontext − Antwort, Verlauf, Prompt; 2,5 Zeichen/Token) lehnt der Dialog ab und verweist auf „Unterlage“. Danach
+  Chip „Ganze Unterlage“ mit ✕ zum Beenden. Die Zustimmung gilt nur für Anbieter, Modell und Umfang, die der Dialog
+  nannte; ändert sich eins davon, geht die Frage zurück ins Eingabefeld und der Dialog kommt erneut.
+
+**Review-Runde 2026-12-22:**
+
+- Cache: Die ganze Unterlage hat einen eigenen 1-h-Breakpoint direkt hinter sich (der Verlauf dahinter gleitet, das
+  Präfix bleibt); mit „Unterlage“ liegt ein 5-min-Breakpoint auf der letzten Verlaufsnachricht bzw. der Karte, vor den
+  Stellen. Zusammen mit dem automatischen höchstens 2 von 4 Breakpoints, TTLs absteigend. Ohne Stellen unverändert.
+- PDF-Lesen bricht ab, sobald Seiten (150), Zeichen (1 MiB) oder Zeit (60 s) überschritten sind.
+- Dieselbe Unterlage (Name und Länge) ersetzt die gespeicherte statt sie zu verdoppeln.
+- Anker-Seite nur, wenn sie einen Begriff mit Frage oder Karte teilt.
+- `chunkText` sucht Trennstellen nur im Fenster (linear statt quadratisch).
+- Eine Konstante `CHARS_PER_TOKEN = 2,5` für Erstellung und ganze Unterlage.
+- Hinzufügen zeigt einen Fortschritt und ignoriert weitere Taps; Entfernen fragt nach und sagt, dass Auszüge in Chats
+  bleiben, bis diese gelöscht werden.
+- Ligaturen nur bei PDFs, Bindestrich vor „und/oder/bis/sowie“ bleibt, lange Zeilen sind keine Seitenzahlen.
+- Golden Set: zusätzlich 7 zurückgehaltene Fragen (nach dem Tuning geschrieben, nie zum Tuning benutzt): **71 % (5/7)**;
+  Fehlgriffe „Insektenstich im Mund“ (S. 55) und „Rautekgriff“ (Kompositum, S. 75/76).
 
 **Abweichungen vom Konzept:**
 
@@ -159,9 +176,11 @@ Seiten (Regeln, nur geprüfte Stellen anzeigen); Speicher bis 3 MiB je Deck; Mig
 - Limits zählen Zeichen, nicht Bytes. Kartentext hilft nur beim Ranking längerer Fragen, nicht beim Filtern.
 - `PassageRef` speichert zusätzlich Dokumentname und einen Auszug (≤ 160 Zeichen), damit „Verwendete Stellen“ ohne
   Nachladen aufklappt. Antworten mit ganzer Unterlage speichern je Dokument eine Referenz „ganze Unterlage“.
-- Golden-Set-Test liest die San-A-PDF zur Testzeit mit `pdftotext` (CI installiert poppler-utils; ohne pdftotext wird
-  der Test übersprungen), kein Text im Repo oder in der App.
-- Beim Import „Ersetzen“ bleiben die Unterlagen des Decks erhalten; kein Fortschrittsanzeiger beim Hinzufügen.
+- Golden-Set-Test liest die San-A-PDF zur Testzeit mit `pdftotext` (CI installiert poppler-utils und schlägt ohne fehl;
+  lokal wird der Test ohne pdftotext übersprungen), kein Text im Repo oder in der App.
+- Beim Import „Ersetzen“ bleiben die Unterlagen des Decks erhalten.
+- Der Suchindex bleibt im Speicher (ein Deck), bis ein anderes Deck gesucht wird; er wird beim Schließen des Chats nicht
+  freigegeben.
 - Kein Screenshot des Unterlagen-Dialogs und des Kosten-Dialogs (eigene Fenster, Roborazzi erfasst sie nicht);
   abgedeckt durch Compose-Tests.
 

@@ -247,7 +247,9 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       unterschiedliche Längen). Spezifikation: `docs/design/phase5-import-ui.md` §3.2, §3.4, §3.6
 - [~] F.10 Dokument-Suche im Chat: Unterlage je Deck (bei Erstellung oder Deck-Menü; PDF ab Android 15), lokale
       BM25-Suche (Golden Set San A 97 %), Chip „Unterlage“ (aus per Voreinstellung), „Verwendete Stellen“,
-      „Ganze Unterlage fragen“ mit Kostenanzeige; Room v4. Offen: 8.6 Synonyme, Live-Test mit beiden Anbietern.
+      „Ganze Unterlage fragen“ mit Kostenanzeige und Zustimmung je Anbieter/Modell/Umfang; Room v4; Review-Runde
+      12/2026 umgesetzt (Cache-Breakpoints, PDF-Limits beim Lesen, Duplikate, Anker, 2,5 Zeichen/Token, Fortschritt,
+      Nachfrage beim Entfernen). Offen: 8.6 Synonyme, Live-Test mit beiden Anbietern, Index beim Schließen freigeben.
       Details: `docs/design/phase8-document-search.md` Abschnitt 8.
 - [x] F.11 Prüfungssimulation in den Lernoptionen: 10 / 20 / 30 / Alle MC-Fragen (Vorauswahl 30), zufällig, ohne
       Rückmeldung, Zurück/Weiter, Abgeben mit Rückfrage; Ergebnis „24 von 30 richtig (80 %)“ mit den falschen Antworten
