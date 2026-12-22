@@ -140,6 +140,7 @@ object HiltAppScreens : AppScreens {
         val message by viewModel.message.collectAsStateWithLifecycle()
         val options by viewModel.options.collectAsStateWithLifecycle()
         val documents by viewModel.documents.collectAsStateWithLifecycle()
+        val addingDocument by viewModel.addingDocument.collectAsStateWithLifecycle()
         LifecycleResumeEffect(viewModel) {
             viewModel.refresh()
             onPauseOrDispose {}
@@ -162,6 +163,7 @@ object HiltAppScreens : AppScreens {
             documents = documents,
             documentActions = viewModel,
             onAddDocument = rememberDocumentAttachPicker(viewModel::addDocument),
+            addingDocument = addingDocument,
         )
     }
 

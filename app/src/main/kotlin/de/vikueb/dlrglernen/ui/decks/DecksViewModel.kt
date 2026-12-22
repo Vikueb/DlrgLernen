@@ -184,11 +184,23 @@ class DecksViewModel
                     } ?: flowOf(null)
                 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
+        private val mutableAddingDocument = MutableStateFlow(false)
+
+        /** Whether a document is being read and stored; another one is not started meanwhile. */
+        val addingDocument: StateFlow<Boolean> = mutableAddingDocument.asStateFlow()
+
         override fun addDocument(
             id: DeckId,
             uri: String,
         ) {
-            viewModelScope.launch { messages.post(deckDocuments.add(id, uri)) }
+            if (!mutableAddingDocument.compareAndSet(expect = false, update = true)) return
+            viewModelScope.launch {
+                try {
+                    messages.post(deckDocuments.add(id, uri))
+                } finally {
+                    mutableAddingDocument.value = false
+                }
+            }
         }
 
         override fun openDocuments(deck: DeckItem) {

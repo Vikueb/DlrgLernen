@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -27,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,11 +45,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
@@ -87,6 +93,7 @@ fun DecksScreen(
     documents: DeckDocumentsState? = null,
     documentActions: DeckDocumentActions? = null,
     onAddDocument: (DeckId) -> Unit = {},
+    addingDocument: Boolean = false,
 ) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<DeckDialog?>(null) }
@@ -110,6 +117,7 @@ fun DecksScreen(
             }
         },
     ) { padding ->
+        if (addingDocument) AddingDocumentNote(Modifier.padding(padding))
         DecksContent(
             state,
             DeckActions(
@@ -124,7 +132,11 @@ fun DecksScreen(
 
                         override fun export(deck: DeckItem) = onExport(deck.id)
 
-                        override fun addDocument(deck: DeckItem) = onAddDocument(deck.id)
+                        override val addingDocument = addingDocument
+
+                        override fun addDocument(deck: DeckItem) {
+                            if (!addingDocument) onAddDocument(deck.id)
+                        }
 
                         override fun openDocuments(deck: DeckItem) {
                             documentActions?.openDocuments(deck)
@@ -442,3 +454,26 @@ private class KeyLossActions(
     val acknowledge: () -> Unit,
     val openApiKey: () -> Unit,
 )
+
+/** Shown while a picked document is read and stored (a big PDF takes a moment); announced politely. */
+@Composable
+private fun AddingDocumentNote(modifier: Modifier) =
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.l)
+                .zIndex(1f)
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Row(
+            Modifier.padding(Spacing.m),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
+            Text(stringResource(R.string.document_adding), style = MaterialTheme.typography.bodyMedium)
+        }
+    }

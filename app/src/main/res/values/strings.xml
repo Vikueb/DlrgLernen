@@ -742,6 +742,9 @@
     </plurals>
     <string name="documents_chars">%s Zeichen</string>
     <string name="documents_remove">Entfernen</string>
+    <string name="documents_remove_title">„%1$s“ entfernen?</string>
+    <string name="documents_remove_body">Die Unterlage wird von diesem Gerät gelöscht. Kurze Auszüge, die schon in Chats stehen, bleiben dort, bis du diese Chats löschst.</string>
+    <string name="document_adding">Unterlage wird hinzugefügt …</string>
     <string name="documents_remove_description">„%1$s“ entfernen</string>
     <string name="documents_close">Schließen</string>
     <string name="document_added">Unterlage hinzugefügt. Im Chat kannst du sie über „Unterlage“ einbeziehen.</string>

@@ -29,6 +29,7 @@ import de.vikueb.dlrglernen.ui.importing.PdfText
 import de.vikueb.dlrglernen.ui.importing.SourceDocument
 import de.vikueb.dlrglernen.ui.importing.SourceReadResult
 import de.vikueb.dlrglernen.ui.importing.StoringSourceAttacher
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -54,9 +55,15 @@ class DecksViewModelTest {
     private val exporter = DeckExporter { id, uri -> exportResult.also { exports += id to uri } }
     private val sourceDocuments = FakeSourceDocumentRepository()
     private var read: SourceReadResult = SourceReadResult.Read(SourceDocument.Text("Skript.md", "Die stabile Seitenlage."))
+    private var readGate: CompletableDeferred<Unit>? = null
+    private var reads = 0
     private val documents =
         DeckDocuments(
-            { read },
+            {
+                reads++
+                readGate?.await()
+                read
+            },
             StoringSourceAttacher(sourceDocuments, { _, _ -> PdfText.Unsupported }, Dispatchers.Unconfined),
             sourceDocuments,
         )
@@ -236,6 +243,22 @@ class DecksViewModelTest {
                     .first.name,
             ).isEqualTo("Skript.md")
             assertThat((messages.message.value as DeckMessage.DocumentAdded).result).isEqualTo(AttachResult.ATTACHED)
+        }
+
+    @Test
+    fun addingADocumentShowsProgressAndIgnoresAnotherTapMeanwhile() =
+        runTest {
+            val viewModel = viewModel()
+            readGate = CompletableDeferred()
+
+            viewModel.addDocument(own, "content://docs/1")
+            assertThat(viewModel.addingDocument.value).isTrue()
+            viewModel.addDocument(own, "content://docs/2")
+            readGate?.complete(Unit)
+
+            assertThat(reads).isEqualTo(1)
+            assertThat(viewModel.addingDocument.value).isFalse()
+            assertThat(sourceDocuments.documents.value.getValue(own)).hasSize(1)
         }
 
     @Test

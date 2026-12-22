@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.document.SourceDocumentInfo
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.ui.components.ConfirmDeleteDialog
 import de.vikueb.dlrglernen.ui.importing.AttachResult
 import de.vikueb.dlrglernen.ui.theme.Spacing
 import timber.log.Timber
@@ -38,6 +39,25 @@ import java.util.Locale
 /** „Unterlage entfernen“: the deck's documents, each with its own remove button. */
 @Composable
 fun DeckDocumentsDialog(
+    state: DeckDocumentsState,
+    onRemove: (Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var confirming by rememberSaveable { mutableStateOf<Long?>(null) }
+    DocumentsList(state, onRemove = { confirming = it }, onDismiss)
+    state.documents.find { it.id == confirming }?.let { document ->
+        ConfirmDeleteDialog(
+            title = stringResource(R.string.documents_remove_title, document.name),
+            body = stringResource(R.string.documents_remove_body),
+            onConfirm = { onRemove(document.id) },
+            onDismiss = { confirming = null },
+            confirm = stringResource(R.string.documents_remove),
+        )
+    }
+}
+
+@Composable
+private fun DocumentsList(
     state: DeckDocumentsState,
     onRemove: (Long) -> Unit,
     onDismiss: () -> Unit,
