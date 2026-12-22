@@ -223,6 +223,8 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       Smoke-Test auf dem Emulator ohne Befund), Version zentral in `build-logic` (`AppVersion`), Signierung aus
       `DLRG_KEYSTORE_*`-Umgebungsvariablen, sonst unsigniert. Workflow fertig; offen: Keystore + Secrets (Maintainer)
 - [~] 7.2 GitHub Release mit signierter APK – Workflow fertig; offen: Keystore + Secrets (Maintainer).
+      Voraussetzung: GitHub Pro oder öffentliches Repo (Environment, Tag-Ruleset `v*`; Repo ist derzeit Free:
+      Rulesets/Branch Protection antworten 403).
       `.github/workflows/release.yml`: Tag `v*` muss `AppVersion` entsprechen, Commit auf `main` mit grüner CI
       (kein zweites `build`), signierter Build im Environment `release` (Secrets nur dort, Keystore in `$RUNNER_TEMP`
       mit umask 077, immer gelöscht, ohne Configuration-/Build-Cache), `apksigner`-Prüfung gegen die Variable
