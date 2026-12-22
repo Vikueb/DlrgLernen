@@ -11,21 +11,33 @@ const val MAX_QUERY_TERMS = 32
 object GermanTerms {
     private val WORD = Regex("[\\p{L}\\p{N}]+(?:-[\\p{L}\\p{N}]+)*")
 
-    /** The terms of [text] in order (repetitions kept, they count for the term frequency). */
-    fun terms(text: String): List<String> =
+    /**
+     * The terms of [text] in order (repetitions kept, they count for the term frequency). A hyphenated compound counts
+     * as a whole and, with [compoundParts], also as its parts.
+     */
+    fun terms(
+        text: String,
+        compoundParts: Boolean = true,
+    ): List<String> =
         WORD
             .findAll(fold(text))
             .flatMap { match ->
                 val word = match.value
-                if ('-' in word) {
+                if ('-' in word && compoundParts) {
                     val parts = word.split('-')
                     sequenceOf(parts.joinToString("")) + parts.asSequence()
                 } else {
-                    sequenceOf(word)
+                    sequenceOf(word.replace("-", ""))
                 }
             }.filter { (it.length > 1 || it[0].isDigit()) && it !in STOPWORDS }
             .map(::stem)
             .toList()
+
+    /**
+     * The words of [text] as stemmed parts, one list per word (a hyphenated compound has several parts), stopwords
+     * kept: for matching phrases whether written with hyphens or apart.
+     */
+    fun words(text: String): List<List<String>> = WORD.findAll(fold(text)).map { match -> match.value.split('-').map(::stem) }.toList()
 
     /**
      * The query of weighted [parts] (text to weight): each term with the highest weight it has, the
