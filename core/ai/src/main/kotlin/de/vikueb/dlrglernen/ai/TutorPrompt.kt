@@ -15,10 +15,14 @@ import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 /** Caps the cost of one chat answer (thinking included) for every provider; a longer answer ends as truncated. */
 internal const val TUTOR_MAX_OUTPUT_TOKENS = 8_192
 
-/** One message of the conversation sent to the model; each block becomes a separate text block. */
+/**
+ * One message of the conversation sent to the model; each block becomes a separate text block. [breakpoint] is the
+ * index of a block that ends a prefix worth caching on its own (providers with explicit cache breakpoints use it).
+ */
 internal data class PromptTurn(
     val role: Role,
     val blocks: List<String>,
+    val breakpoint: Int? = null,
 )
 
 /**
@@ -79,7 +83,26 @@ internal object TutorPrompt {
         val turns = history + PromptTurn(Role.USER, (if (request.wholeDocument) emptyList() else document) + question)
         val first = turns.first()
         val front = listOf(cardBlock(request.card, request.deckTitle)) + if (request.wholeDocument) document else emptyList()
-        return listOf(first.copy(blocks = front + first.blocks)) + turns.drop(1)
+        return cacheBreakpoint(listOf(first.copy(blocks = front + first.blocks)) + turns.drop(1), request)
+    }
+
+    /**
+     * Marks the end of the prefix that stays the same from question to question, before what changes: after a whole
+     * document (the history window slides behind it), or before selected passages (they go with one question only),
+     * i.e. after the last history message or else after the card. Without passages nothing is marked.
+     */
+    private fun cacheBreakpoint(
+        turns: List<PromptTurn>,
+        request: TutorRequest,
+    ): List<PromptTurn> {
+        if (request.passages.isEmpty()) return turns
+        val (turn, block) =
+            when {
+                request.wholeDocument -> 0 to 1
+                turns.size > 1 -> turns.size - 2 to turns[turns.size - 2].blocks.lastIndex
+                else -> 0 to 0
+            }
+        return turns.mapIndexed { index, it -> if (index == turn) it.copy(breakpoint = block) else it }
     }
 
     /** One `<unterlage>` element per document, its passages as `<stelle seite="…">` in the given order. */

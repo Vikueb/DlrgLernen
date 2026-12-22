@@ -93,20 +93,22 @@ internal class AnthropicCardTutor(
             .maxTokens(TUTOR_MAX_OUTPUT_TOKENS.toLong())
             .system(TutorPrompt.system(request))
             // Automatic caching: follow-up questions reuse the cached system prompt, card and history. A whole
-            // document is cached for an hour (like the generation), so further questions about it cost a tenth.
-            .cacheControl(
-                BetaCacheControlEphemeral
-                    .builder()
-                    .apply { if (request.wholeDocument) ttl(BetaCacheControlEphemeral.Ttl.TTL_1H) }
-                    .build(),
-            ).outputConfig(BetaOutputConfig.builder().effort(request.selection.model.effort).build())
+            // document is cached for an hour (like the generation), so further questions about it cost a tenth. The
+            // turns' breakpoint keeps the stable prefix cached when the end changes (passages, sliding history).
+            .cacheControl(cacheControl(request))
+            .outputConfig(BetaOutputConfig.builder().effort(request.selection.model.effort).build())
             .apply {
                 if (request.selection.model.hasServerFallback) {
                     addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
                     fallbacksDefault()
                 }
                 TutorPrompt.turns(request).forEach { turn ->
-                    val blocks = turn.blocks.map { BetaContentBlockParam.ofText(BetaTextBlockParam.builder().text(it).build()) }
+                    val blocks =
+                        turn.blocks.mapIndexed { index, text ->
+                            val block = BetaTextBlockParam.builder().text(text)
+                            if (index == turn.breakpoint) block.cacheControl(cacheControl(request))
+                            BetaContentBlockParam.ofText(block.build())
+                        }
                     if (turn.role ==
                         Role.USER
                     ) {
@@ -116,6 +118,13 @@ internal class AnthropicCardTutor(
                     }
                 }
             }.build()
+
+    /** One TTL for all breakpoints (a longer one may not follow a shorter one): 1 h with a whole document. */
+    private fun cacheControl(request: TutorRequest) =
+        BetaCacheControlEphemeral
+            .builder()
+            .apply { if (request.wholeDocument) ttl(BetaCacheControlEphemeral.Ttl.TTL_1H) }
+            .build()
 }
 
 /**
