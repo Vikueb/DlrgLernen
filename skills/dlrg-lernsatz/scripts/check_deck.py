@@ -23,11 +23,12 @@ from __future__ import annotations
 import hashlib
 import ipaddress
 import json
+import math
 import re
 import sys
 import unicodedata
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 SCHEMA_PATH = Path(__file__).resolve().parent.parent / "references" / "deck-format.schema.json"
 
@@ -562,44 +563,84 @@ def _pre_scan(text: str, max_values: int) -> Optional[Error]:
 
 
 class Literal:
-    """A number literal with a fraction or exponent, or NaN/Infinity: kotlinx keeps it as unquoted text."""
+    """A number literal or NaN/Infinity as written in the file: kotlinx keeps such tokens as unquoted text."""
 
     def __init__(self, text: str) -> None:
         self.text = text
 
 
-_NUMERIC_LITERAL = re.compile(r"(-?)(\d+)(?:[eE]([+-]?)(\d+))?")
+_LONG_BITS = 64
+_LONG_MIN = -(1 << 63)
+_LONG_MAX_AS_DOUBLE = float(1 << 63)  # Long.MAX_VALUE as a Double, as Kotlin compares it
+
+
+def _long(value: int) -> int:
+    """Two's complement wrap-around of a Kotlin Long."""
+    value &= (1 << _LONG_BITS) - 1
+    return value - (1 << _LONG_BITS) if value >= 1 << (_LONG_BITS - 1) else value
+
+
+def _kotlin_long(text: str) -> Optional[int]:
+    """kotlinx' consumeNumericLiteral on an unquoted token, step by step (wrap-around and doubles included)."""
+    accumulator = exponent = 0
+    negative = has_exponent = exponent_positive = False
+    for i, char in enumerate(text):
+        if char in "eE" and not has_exponent:
+            if i == 0:
+                return None
+            exponent_positive = has_exponent = True
+        elif char in "-+" and has_exponent:
+            if i == 0:
+                return None
+            exponent_positive = char == "+"
+        elif char == "-":
+            if i != 0:
+                return None
+            negative = True
+        elif "0" <= char <= "9":
+            digit = ord(char) - ord("0")
+            if has_exponent:
+                exponent = _long(exponent * 10 + digit)
+            else:
+                accumulator = _long(accumulator * 10 - digit)
+                if accumulator > 0:
+                    return None  # "Numeric value overflow"
+        else:
+            return None
+    if not text or (negative and len(text) == 1):
+        return None
+    if has_exponent:
+        try:
+            scale = math.pow(10.0, float(exponent if exponent_positive else -exponent))
+        except OverflowError:
+            scale = math.inf
+        scaled = float(accumulator) * scale
+        if math.isnan(scaled) or not -_LONG_MAX_AS_DOUBLE <= scaled <= _LONG_MAX_AS_DOUBLE or math.floor(scaled) != scaled:
+            return None
+        accumulator = max(_LONG_MIN, min(int(scaled), -_LONG_MIN - 1))  # Double.toLong() saturates
+    if negative:
+        return accumulator
+    return None if accumulator == _LONG_MIN else -accumulator
 
 
 def _int_or_none(value: Any) -> Optional[int]:
-    """kotlinx' JsonPrimitive.intOrNull for a non-string value: integers within Int, also in exponent notation."""
-    if isinstance(value, bool):
+    """kotlinx' JsonPrimitive.intOrNull for a non-string value: a Long literal within the range of Int."""
+    if not isinstance(value, Literal):
         return None
-    if isinstance(value, int):
-        number = value
-    elif isinstance(value, Literal):
-        match = _NUMERIC_LITERAL.fullmatch(value.text)
-        if not match:
-            return None
-        sign, digits, exponent_sign, exponent = match.groups()
-        number = int(digits)
-        if exponent is not None:
-            # Computed in doubles like kotlinx; only an integral result is a number.
-            try:
-                scaled = float(number) * (10.0 ** (-int(exponent) if exponent_sign == "-" else int(exponent)))
-            except OverflowError:
-                return None
-            if scaled != scaled or scaled in (float("inf"), float("-inf")) or scaled != int(scaled):
-                return None
-            number = int(scaled)
-        number = -number if sign else number
-    else:
-        return None
-    return number if -_MAX_INT - 1 <= number <= _MAX_INT else None
+    number = _kotlin_long(value.text)
+    return number if number is not None and -_MAX_INT - 1 <= number <= _MAX_INT else None
 
 
-def decode(data: bytes, rules: Rules) -> Tuple[List[Error], Optional[Tuple[str, List[Tuple[str, Dict[str, Any]]]]]]:
-    """The errors of a deck file (at most 100) and, if there are none, its deck id and cards."""
+class Decoded(NamedTuple):
+    """A file the app accepts: its deck id, its cards as (id, card object) and the parsed file."""
+
+    deck_id: str
+    cards: List[Tuple[str, Dict[str, Any]]]
+    root: Dict[str, Any]
+
+
+def decode(data: bytes, rules: Rules) -> Tuple[List[Error], Optional[Decoded]]:
+    """The errors of a deck file (at most 100) and, if there are none, the decoded file."""
     if len(data) > MAX_INPUT_BYTES:
         return [("$", "TOO_LARGE", "must be at most %d bytes (UTF-8)" % MAX_INPUT_BYTES)], None
     try:
@@ -612,12 +653,12 @@ def decode(data: bytes, rules: Rules) -> Tuple[List[Error], Optional[Tuple[str, 
         return [scan_error], None
     try:
         # strict=False: like the app's parser, raw control characters in strings reach the text rules.
-        root = json.loads(text, strict=False, parse_float=Literal, parse_constant=Literal)
+        root = json.loads(text, strict=False, parse_int=Literal, parse_float=Literal, parse_constant=Literal)
     except ValueError:
         return [("$", "NOT_JSON", "is not valid JSON")], None
     reader = DeckReader(rules)
     result = reader.read(root)
-    return reader.errors[:MAX_ERRORS], result
+    return reader.errors[:MAX_ERRORS], None if result is None else Decoded(result[0], result[1], root)
 
 
 # --- Skill rules (not checked by the app) ----------------------------------------------------------------------
@@ -669,10 +710,8 @@ def check(data: bytes, rules: Rules) -> Dict[str, Any]:
     errors, result = decode(data, rules)
     report: Dict[str, Any] = {"errors": errors, "skillErrors": [], "hints": [], "cards": 0}
     if result is not None:
-        deck_id, cards = result
-        root = json.loads(data.decode("utf-8"), strict=False, parse_float=Literal, parse_constant=Literal)
-        report["skillErrors"], report["hints"] = skill_notes(deck_id, cards, root)
-        report["cards"] = len(cards)
+        report["skillErrors"], report["hints"] = skill_notes(result.deck_id, result.cards, result.root)
+        report["cards"] = len(result.cards)
     return report
 
 
