@@ -38,6 +38,10 @@
       "errors": []
     },
     {
+      "file": "valid-negative-exponent-int.json",
+      "errors": []
+    },
+    {
       "file": "invalid-not-json.json",
       "errors": [
         [
@@ -120,6 +124,24 @@
     },
     {
       "file": "invalid-format-version-decimal.json",
+      "errors": [
+        [
+          "$.formatVersion",
+          "WRONG_TYPE"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-format-version-huge-exponent.json",
+      "errors": [
+        [
+          "$.formatVersion",
+          "WRONG_TYPE"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-format-version-huge-integer.json",
       "errors": [
         [
           "$.formatVersion",
@@ -219,6 +241,15 @@
     },
     {
       "file": "invalid-version-too-big.json",
+      "errors": [
+        [
+          "$.deck.version",
+          "WRONG_TYPE"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-version-long-overflow-exponent.json",
       "errors": [
         [
           "$.deck.version",
