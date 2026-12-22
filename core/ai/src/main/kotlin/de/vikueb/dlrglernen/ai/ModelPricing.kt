@@ -3,7 +3,10 @@ package de.vikueb.dlrglernen.ai
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSelection
+import de.vikueb.dlrglernen.domain.generation.SourceSize
+import de.vikueb.dlrglernen.domain.generation.TOKENS_PER_PDF_PAGE
 import de.vikueb.dlrglernen.domain.generation.TokenEstimate
+import de.vikueb.dlrglernen.domain.generation.estimateGeneration
 import java.time.YearMonth
 import kotlin.math.ceil
 
@@ -71,15 +74,34 @@ object ModelPricing {
         }
 
     /**
-     * Gemini's paid-tier USD per MTok as of [PRICES_AS_OF] (ai.google.dev/gemini-api/docs/pricing): input, cache
-     * read, output. Its caching is implicit, so a cache write costs the input price.
+     * Gemini's paid-tier USD per MTok as of [PRICES_AS_OF] (aistudio.google.com/docs/pricing): input, cache write,
+     * cache read, output. Its caching is implicit; from 12 January 2027 a cache write on Gemini 4 models (Helium, Neon)
+     * costs 1.25× the input price (docs/caching), which the estimate already assumes. Flash-Lite has no surcharge.
      */
     internal fun geminiPrice(model: AiModelChoice): ModelPrice =
         when (model) {
             AiModelChoice.FAST -> ModelPrice(input = 0.30, cacheWrite = 0.30, cacheRead = 0.03, output = 2.50)
-            AiModelChoice.BALANCED -> ModelPrice(input = 1.50, cacheWrite = 1.50, cacheRead = 0.075, output = 7.50)
-            AiModelChoice.THOROUGH -> ModelPrice(input = 3.00, cacheWrite = 3.00, cacheRead = 0.15, output = 15.00)
+            AiModelChoice.BALANCED -> ModelPrice(input = 1.50, cacheWrite = 1.875, cacheRead = 0.075, output = 7.50)
+            AiModelChoice.THOROUGH -> ModelPrice(input = 3.00, cacheWrite = 3.75, cacheRead = 0.15, output = 15.00)
         }
+
+    /**
+     * Tokens of one PDF page in a request: Claude's upper end (text plus page image), or Gemini 3/4 at the default
+     * `medium` resolution, "about … 560" (aistudio.google.com/docs/document-processing).
+     */
+    fun pdfPageTokens(provider: AiProvider): Long =
+        when (provider) {
+            AiProvider.ANTHROPIC -> TOKENS_PER_PDF_PAGE
+            AiProvider.GEMINI -> GEMINI_TOKENS_PER_PDF_PAGE
+        }
+
+    private const val GEMINI_TOKENS_PER_PDF_PAGE = 560L
+
+    /** The range for generating cards from a document of [size] with [selection]. */
+    fun generationRange(
+        size: SourceSize,
+        selection: AiSelection,
+    ): EuroRange = euroRange(estimateGeneration(size, pdfPageTokens(selection.provider)), selection)
 
     /** The expected cost of [estimate] with Anthropic's [model] in US dollars. */
     fun usd(

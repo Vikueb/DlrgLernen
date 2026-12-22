@@ -4,6 +4,11 @@ import de.vikueb.dlrglernen.domain.ai.AiEvent
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.CardTutor
 import de.vikueb.dlrglernen.domain.ai.TutorRequest
+import de.vikueb.dlrglernen.domain.generation.DeckGenerator
+import de.vikueb.dlrglernen.domain.generation.GenerationEvent
+import de.vikueb.dlrglernen.domain.generation.GenerationRequest
+import de.vikueb.dlrglernen.domain.generation.UploadCleaner
+import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.ApiKey
 import kotlinx.coroutines.flow.Flow
 
@@ -17,6 +22,25 @@ internal class ProviderCardTutor(
             AiProvider.ANTHROPIC -> anthropic.ask(request)
             AiProvider.GEMINI -> gemini.ask(request)
         }
+}
+
+/** Hands each generation run to the generator of its [GenerationRequest.selection] provider. */
+internal class ProviderDeckGenerator(
+    private val anthropic: DeckGenerator,
+    private val gemini: DeckGenerator,
+) : DeckGenerator {
+    override fun generate(request: GenerationRequest): Flow<GenerationEvent> =
+        when (request.selection.provider) {
+            AiProvider.ANTHROPIC -> anthropic.generate(request)
+            AiProvider.GEMINI -> gemini.generate(request)
+        }
+}
+
+/** Cleans up every provider's leftover uploads, each on its own: one failing does not keep the others from it. */
+internal class ProviderUploadCleaner(
+    private val cleaners: List<UploadCleaner>,
+) : UploadCleaner {
+    override suspend fun clean() = cleaners.forEach { suspendRunCatching { it.clean() } }
 }
 
 /** Checks each key with its own provider. */

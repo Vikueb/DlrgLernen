@@ -50,15 +50,16 @@ class ModelPricingTest {
     }
 
     @Test
-    fun geminiHasItsOwnPricesWithoutACacheWriteSurcharge() {
+    fun geminiHasItsOwnPricesWithTheCacheWriteSurchargeOfGemini4() {
         val million = TokenEstimate(1, 1_000_000, 1_000_000, 1_000_000, 1_000_000, 0)
 
         fun gemini(model: AiModelChoice) = ModelPricing.usd(million, AiSelection(AiProvider.GEMINI, model))
 
-        // ai.google.dev/gemini-api/docs/pricing, paid tier: input, (no write surcharge), cache read, output.
+        // aistudio.google.com/docs/pricing, paid tier: input, cache write (1.25× on Gemini 4 from 2027-01-12, none on
+        // Flash-Lite), cache read, output.
         assertThat(gemini(AiModelChoice.FAST)).isWithin(1e-9).of(0.30 + 0.30 + 0.03 + 2.50)
-        assertThat(gemini(AiModelChoice.BALANCED)).isWithin(1e-9).of(1.50 + 1.50 + 0.075 + 7.50)
-        assertThat(gemini(AiModelChoice.THOROUGH)).isWithin(1e-9).of(3.00 + 3.00 + 0.15 + 15.00)
+        assertThat(gemini(AiModelChoice.BALANCED)).isWithin(1e-9).of(1.50 + 1.875 + 0.075 + 7.50)
+        assertThat(gemini(AiModelChoice.THOROUGH)).isWithin(1e-9).of(3.00 + 3.75 + 0.15 + 15.00)
         assertThat(ModelPricing.usd(million, AiSelection(AiProvider.ANTHROPIC, AiModelChoice.BALANCED)))
             .isWithin(1e-9)
             .of(ModelPricing.usd(million, AiModelChoice.BALANCED))
@@ -72,5 +73,23 @@ class ModelPricingTest {
 
         assertThat(first).isEqualTo(EuroRange(20, 50))
         assertThat(next).isEqualTo(EuroRange(10, 10))
+    }
+
+    @Test
+    fun generatingFromAPdfWithGeminiCountsItsOwnPageTokensAndPrices() {
+        val helium = AiSelection(AiProvider.GEMINI, AiModelChoice.BALANCED)
+        val pages = SourceSize.Pdf(pages = 82)
+        val estimate = estimateGeneration(pages, pdfPageTokens = 560)
+
+        assertThat(ModelPricing.pdfPageTokens(AiProvider.GEMINI)).isEqualTo(560L)
+        assertThat(ModelPricing.pdfPageTokens(AiProvider.ANTHROPIC)).isEqualTo(4_500L)
+        assertThat(ModelPricing.generationRange(pages, helium)).isEqualTo(ModelPricing.euroRange(estimate, helium))
+        // Mostly the cards (output): below one dollar for the San A handbook.
+        assertThat(ModelPricing.usd(estimate, helium)).isIn(
+            com.google.common.collect.Range
+                .closed(0.5, 1.0),
+        )
+        val sonnet = AiSelection(AiProvider.ANTHROPIC, AiModelChoice.BALANCED)
+        assertThat(ModelPricing.generationRange(pages, sonnet)).isEqualTo(ModelPricing.euroRange(sanA, sonnet))
     }
 }
