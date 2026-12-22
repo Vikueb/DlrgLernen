@@ -27,6 +27,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Install Android platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null
+      - name: Install pdftotext
+        # SanAGoldenSetTest extracts the San A handbook's text at test time (it is skipped without pdftotext).
+        run: sudo apt-get install -y --no-install-recommends poppler-utils > /dev/null
       - name: Build, lint, test, coverage, screenshots
         # roborazzi.test.verify compares the screenshot tests with docs/screenshots/ and fails on differences.
         run: ./gradlew build -Proborazzi.test.verify=true --console=plain
