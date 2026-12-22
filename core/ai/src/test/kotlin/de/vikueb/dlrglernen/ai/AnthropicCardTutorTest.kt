@@ -35,6 +35,17 @@ class AnthropicCardTutorTest {
         }
 
     @Test
+    fun aRedirectIsNotFollowed() {
+        val events =
+            withElsewhere { elsewhere ->
+                server.enqueue(redirectTo(elsewhere))
+                ask()
+            }
+
+        assertThat(events).containsExactly(AiEvent.Failed(AiError.Unknown))
+    }
+
+    @Test
     fun streamsTheAnswer() {
         server.enqueue(answer("Weil ", "Sauerstoff ", "fehlt."))
 

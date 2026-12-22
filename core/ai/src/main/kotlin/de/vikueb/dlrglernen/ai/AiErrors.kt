@@ -17,6 +17,7 @@ private const val UNAUTHORIZED = 401
 private const val PAYMENT_REQUIRED = 402
 private const val FORBIDDEN = 403
 private const val NOT_FOUND = 404
+private const val REQUEST_TIMEOUT = 408
 private const val PAYLOAD_TOO_LARGE = 413
 private const val TOO_MANY_REQUESTS = 429
 private const val SERVER_ERRORS = 500
@@ -63,7 +64,7 @@ internal fun httpStatusError(
         status == NOT_FOUND -> AiError.ModelUnavailable
         status == TOO_MANY_REQUESTS -> AiError.RateLimited(retryAfter())
         status == PAYLOAD_TOO_LARGE -> AiError.RequestTooLarge
-        status >= SERVER_ERRORS -> AiError.Overloaded
+        status >= SERVER_ERRORS || status == REQUEST_TIMEOUT -> AiError.Overloaded
         status == BAD_REQUEST -> AiError.InvalidRequest
         else -> AiError.Unknown
     }

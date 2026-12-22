@@ -60,3 +60,18 @@ internal fun geminiError(
                 """"details":[${details.joinToString(",")}]}}""",
         )
 }
+
+/** A redirect to [target]: a client that followed it would send the key and the content to another host. */
+internal fun redirectTo(target: MockWebServer): MockResponse =
+    MockResponse().setResponseCode(302).setHeader("Location", target.url("/elsewhere"))
+
+/** Runs [block] with a second server that must stay untouched, and asserts that it did. */
+internal fun <T> withElsewhere(block: (MockWebServer) -> T): T {
+    val elsewhere = MockWebServer().apply { start() }
+    try {
+        repeat(3) { elsewhere.enqueue(MockResponse().setBody("{}")) }
+        return block(elsewhere).also { check(elsewhere.requestCount == 0) { "a redirect was followed" } }
+    } finally {
+        elsewhere.shutdown()
+    }
+}

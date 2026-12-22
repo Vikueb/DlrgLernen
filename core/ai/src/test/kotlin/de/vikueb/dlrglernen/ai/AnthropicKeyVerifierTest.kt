@@ -33,6 +33,17 @@ class AnthropicKeyVerifierTest {
     }
 
     @Test
+    fun aRedirectIsNotFollowed() {
+        val result =
+            withElsewhere { elsewhere ->
+                server.enqueue(redirectTo(elsewhere))
+                runIo { verifier.verify(TEST_KEY) }
+            }
+
+        assertThat(result).isEqualTo(AiError.Unknown)
+    }
+
+    @Test
     fun rejectedKeyIsUnauthorized() {
         server.enqueue(errorResponse(401, "authentication_error"))
 

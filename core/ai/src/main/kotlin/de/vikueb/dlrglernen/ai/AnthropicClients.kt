@@ -3,16 +3,23 @@ package de.vikueb.dlrglernen.ai
 import com.anthropic.client.AnthropicClient
 import com.anthropic.client.okhttp.AnthropicOkHttpClient
 import com.anthropic.core.LogLevel
+import com.anthropic.core.RequestOptions
 import com.anthropic.core.Timeout
+import com.anthropic.core.http.HttpClient
+import com.anthropic.core.http.HttpRequest
+import com.anthropic.core.http.HttpResponse
+import com.anthropic.core.http.Interceptor
 import de.vikueb.dlrglernen.security.ApiKey
 import java.time.Duration
+import java.util.concurrent.CompletableFuture
 
 /**
  * Creates an Anthropic client per request, so the key is read fresh from the secret store each time (a replaced or
  * deleted key takes effect immediately, without cache invalidation) and no client holds it longer than one request.
  * Chat questions are rare enough that the extra connection set-up does not matter. The SDK's own logging and telemetry are off: request and response bodies contain
  * learning content and questions. Only HTTPS is used in production ([PRODUCTION_URL]; the app's network security
- * config forbids cleartext); tests point [baseUrl] at a local server.
+ * config forbids cleartext); tests point [baseUrl] at a local server. Redirects are never followed ([NoRedirects]):
+ * they would carry the key and the content to another host.
  */
 internal class AnthropicClients(
     private val baseUrl: String = PRODUCTION_URL,
@@ -28,6 +35,7 @@ internal class AnthropicClients(
             .timeout(timeout)
             .logLevel(LogLevel.OFF)
             .openTelemetry(false)
+            .addInterceptor(NoRedirects)
             .build()
 
     companion object {
@@ -65,4 +73,25 @@ internal class AnthropicClients(
                 .request(Duration.ofMinutes(5))
                 .build()
     }
+}
+
+/**
+ * The SDK's OkHttp client follows redirects unless a request says otherwise, and has no client-wide switch; this
+ * interceptor says so for every request. All other options of the request are kept.
+ */
+private object NoRedirects : Interceptor {
+    private val NO_REDIRECTS = RequestOptions.builder().followRedirects(false).build()
+
+    override fun intercept(httpClient: HttpClient): HttpClient =
+        object : HttpClient by httpClient {
+            override fun execute(
+                request: HttpRequest,
+                requestOptions: RequestOptions,
+            ): HttpResponse = httpClient.execute(request, NO_REDIRECTS.applyDefaults(requestOptions))
+
+            override fun executeAsync(
+                request: HttpRequest,
+                requestOptions: RequestOptions,
+            ): CompletableFuture<HttpResponse> = httpClient.executeAsync(request, NO_REDIRECTS.applyDefaults(requestOptions))
+        }
 }
