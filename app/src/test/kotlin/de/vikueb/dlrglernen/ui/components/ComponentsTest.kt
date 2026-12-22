@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -163,17 +164,18 @@ class ComponentsTest {
     }
 
     @Test
-    fun contentFlagsShowTitleByProvenanceAndSeverityWarningsFirst() {
+    fun contentFlagsShowTitleBySeverityWarningsFirst() {
         compose.setThemed {
             ContentFlagBanners(
                 listOf(
                     ContentFlag(Severity.INFO, "KI-Notiz", Provenance.AI),
-                    ContentFlag(Severity.WARNING, "Leitlinie geändert", Provenance.AUTHOR, reference = "ERC 2025"),
+                    ContentFlag(Severity.WARNING, "Leitlinie geändert", Provenance.AI, reference = "ERC 2025"),
                 ),
             )
         }
-        compose.onNodeWithText("AI-Hinweis").assertIsDisplayed()
-        compose.onNodeWithText("Automatisch erstellt – bitte mit aktuellen Leitlinien prüfen.").assertIsDisplayed()
+        compose.onNodeWithText("Hinweis").assertIsDisplayed()
+        compose.onNodeWithText("AI-Hinweis", substring = true).assertDoesNotExist()
+        compose.onAllNodesWithText("Automatisch erstellt – bitte mit aktuellen Leitlinien prüfen.").assertCountEquals(2)
         compose.onNodeWithText("Wichtiger Hinweis").assertIsDisplayed()
         compose.onNodeWithText("Quelle: ERC 2025").assertIsDisplayed()
         val titles = compose.onAllNodesWithText("Hinweis", substring = true).fetchSemanticsNodes()
@@ -211,6 +213,17 @@ class ComponentsTest {
         compose.onNodeWithContentDescription("Quelle auf doi.org im Browser öffnen").performClick()
 
         assertThat(ShadowToast.getTextOfLatestToast()).isEqualTo("Kein Browser zum Öffnen des Links gefunden.")
+    }
+
+    @Test
+    fun aiFlagWithVerifiedLinksIsNotMarkedAsUnchecked() {
+        compose.setThemed {
+            ContentFlagBanners(
+                listOf(ContentFlag(Severity.WARNING, "Neu", Provenance.AI, links = listOf(SourceLink("https://www.erc.edu/")))),
+            )
+        }
+        compose.onNodeWithText("Wichtiger Hinweis").assertIsDisplayed()
+        compose.onNodeWithText("Automatisch erstellt", substring = true).assertDoesNotExist()
     }
 
     private fun setFlagWithLinks(uriHandler: UriHandler) {

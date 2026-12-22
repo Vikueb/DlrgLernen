@@ -14,6 +14,9 @@ import de.vikueb.dlrglernen.domain.model.ContentFlag.Severity
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
+/** An AI-written flag without source links has nothing that backs it, so it asks the reader to check it. */
+private val ContentFlag.isUnchecked get() = provenance == Provenance.AI && links.isEmpty()
+
 /** One banner per flag, warnings first. Notes and references are untrusted plain text; links show only their host. */
 @Composable
 fun ContentFlagBanners(
@@ -26,23 +29,15 @@ fun ContentFlagBanners(
 @Composable
 private fun ContentFlagBanner(flag: ContentFlag) {
     val warning = flag.severity == Severity.WARNING
-    val ai = flag.provenance == Provenance.AI
-    val title =
-        when {
-            warning && ai -> R.string.flag_warning_ai
-            warning -> R.string.flag_warning
-            ai -> R.string.flag_info_ai
-            else -> R.string.flag_info
-        }
     Banner(
         icon = if (warning) R.drawable.ic_warning else R.drawable.ic_info,
         containerColor = if (warning) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer,
-        title = stringResource(title),
+        title = stringResource(if (warning) R.string.flag_warning else R.string.flag_info),
         modifier = Modifier.semantics(mergeDescendants = true) {},
     ) {
         Text(flag.note, style = MaterialTheme.typography.bodyMedium)
         flag.reference?.let { Text(stringResource(R.string.source_reference, it), style = MaterialTheme.typography.bodySmall) }
-        if (ai) Text(stringResource(R.string.flag_ai_generated), style = MaterialTheme.typography.bodySmall)
+        if (flag.isUnchecked) Text(stringResource(R.string.flag_ai_generated), style = MaterialTheme.typography.bodySmall)
         flag.links.forEach { SourceLinkButton(it) }
     }
 }

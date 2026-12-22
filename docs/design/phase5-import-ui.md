@@ -260,7 +260,7 @@ Scrollende Column (max. 600 dp):
   verworfen; Gesamtlimit 5 000 Karten (danach Lauf beenden, Hinweis).
 - **Links**: AI-Hinweise bekommen **keine** Links (nicht prüfbar, Phishing-Risiko); `reference` bleibt Text. Geprüfte
   Links gibt es nur in kuratierten Decks (6.3) und im Skill (5b.5, mit Prüfung). Anzeige wie Phase 3:
-  „AI-Hinweis“/„Wichtiger AI-Hinweis“ + `flag_ai_generated`.
+  „Hinweis“/„Wichtiger Hinweis“ + `flag_ai_generated` (AI-Hinweis ohne Links).
 
 ### 3.5 Fortschritt, Abbruch, Fehler (`GenerateUiState`)
 

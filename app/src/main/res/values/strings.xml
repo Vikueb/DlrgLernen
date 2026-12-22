@@ -232,9 +232,7 @@
 
     <!-- Content flags and sources -->
     <string name="flag_info">Hinweis</string>
-    <string name="flag_info_ai">AI-Hinweis</string>
     <string name="flag_warning">Wichtiger Hinweis</string>
-    <string name="flag_warning_ai">Wichtiger AI-Hinweis</string>
     <string name="flag_ai_generated">Automatisch erstellt – bitte mit aktuellen Leitlinien prüfen.</string>
     <string name="source_reference">Quelle: %s</string>
     <string name="source_link">Quelle öffnen · %s</string>

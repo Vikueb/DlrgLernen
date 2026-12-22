@@ -37,7 +37,8 @@ Lernstand bleibt dabei erhalten.
 **Hinweise auf veraltete Inhalte.** Wo die Unterlage nicht mehr dem aktuellen Stand entspricht (z. B. nach den
 ERC-Leitlinien 2025), bleibt die Karte unverändert, bekommt aber einen gelben Hinweis mit Begründung und Quelle. Über
 „Quelle öffnen“ öffnest du die Leitlinie oder Studie im Browser. In San A sind 29 Karten so markiert. Diese Hinweise
-wurden mit AI-Hilfe erstellt und sind deshalb als „AI-Hinweis“ gekennzeichnet; die Links wurden geprüft. In
+wurden mit AI-Hilfe erstellt; ihre Quellen-Links wurden geprüft. Hinweise ohne Quellen-Link (z. B. aus „Aus Dokument
+erstellen“) tragen den Zusatz „Automatisch erstellt – bitte mit aktuellen Leitlinien prüfen.“ In
 der Kartenliste („Karten“) findest du sie über den Filter „Mit Hinweis“.
 
 **Eigene Decks importieren und exportieren.** Über „Deck hinzufügen“ → „Deck-Datei importieren“ lädst du eine
@@ -201,7 +202,7 @@ App hat keinen allgemeinen Zugriff auf deinen Speicher.
   musst du in der Ausbildung praktisch lernen und üben.
 - **Maßgeblich sind die Lehrgangsunterlagen, die aktuellen Leitlinien und deine Ausbilder.** Bei Widersprüchen gilt,
   was in deinem Lehrgang vermittelt wird.
-- **AI kann sich irren.** Antworten im Chat, mit AI erstellte Karten und die AI-Hinweise können falsch oder
+- **AI kann sich irren.** Antworten im Chat, mit AI erstellte Karten und die Hinweise können falsch oder
   unvollständig sein. Prüfe sie mit deinem Lehrgangsmaterial.
 - Die App ist keine offizielle Veröffentlichung der DLRG.
 - Im Notfall: **112**.
