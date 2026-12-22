@@ -7,17 +7,23 @@ import de.vikueb.dlrglernen.domain.ai.AiEvent
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
+import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.security.SecretStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.toList
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Test
 import java.time.Duration
+import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 private const val PERIOD_BYTES = 32_768
@@ -60,6 +66,88 @@ class AnthropicCardTutorTest {
         val whole = server.takeRequest().body.readUtf8()
         assertThat(whole).contains("umfang=\\\"vollständig\\\"")
         assertThat(whole).contains("\"cache_control\":{\"type\":\"ephemeral\",\"ttl\":\"1h\"}")
+    }
+
+    private fun sentJson(request: de.vikueb.dlrglernen.domain.ai.TutorRequest): JsonObject {
+        server.enqueue(answer("ok"))
+        runIo { tutor.ask(request).toList() }
+        return Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+    }
+
+    private fun JsonObject.blocks(message: Int) =
+        getValue("messages")
+            .jsonArray[message]
+            .jsonObject
+            .getValue("content")
+            .jsonArray
+            .map { it.jsonObject }
+
+    private fun JsonObject.blockBreakpoints() =
+        getValue("messages").jsonArray.flatMap { message ->
+            message.jsonObject
+                .getValue("content")
+                .jsonArray
+                .mapNotNull { it.jsonObject["cache_control"]?.toString() }
+        }
+
+    private fun pairs(from: Int, count: Int) =
+        (from until from + count).flatMap {
+            listOf(
+                ChatMessage(ChatMessage.Role.USER, "Frage $it?", Instant.EPOCH),
+                ChatMessage(ChatMessage.Role.ASSISTANT, "Antwort $it.", Instant.EPOCH),
+            )
+        }
+
+    @Test
+    fun theWholeDocumentIsCachedForAnHourAtItsOwnBlockSoTheSlidingHistoryKeepsTheCache() {
+        val document = listOf(sourcePassage("Ganze Unterlage"))
+        val full = ChatLimits.MAX_PROMPT_MESSAGES / 2
+
+        val before = sentJson(request(history = pairs(0, full), passages = document, wholeDocument = true))
+        val after = sentJson(request(history = pairs(1, full), passages = document, wholeDocument = true))
+
+        listOf(before, after).forEach { body ->
+            val documentBlock = body.blocks(0)[1]
+            assertThat(documentBlock.getValue("text").toString()).contains("umfang")
+            assertThat(documentBlock["cache_control"].toString()).isEqualTo("{\"type\":\"ephemeral\",\"ttl\":\"1h\"}")
+            assertThat(body["cache_control"].toString()).isEqualTo("{\"type\":\"ephemeral\",\"ttl\":\"1h\"}")
+            assertThat(body.blockBreakpoints()).hasSize(1)
+        }
+        // The window slid by one pair: the first question changed, card and document (the cached prefix) did not.
+        assertThat(before.blocks(0)[2]).isNotEqualTo(after.blocks(0)[2])
+        assertThat(before.blocks(0).take(2)).isEqualTo(after.blocks(0).take(2))
+        assertThat(before["system"]).isEqualTo(after["system"])
+    }
+
+    @Test
+    fun withPassagesTheHistoryBeforeThemIsCachedSoFollowUpsHitTheCache() {
+        val passages = listOf(sourcePassage("Die stabile Seitenlage"))
+
+        val body = sentJson(request(history = pairs(0, 2), passages = passages))
+
+        val lastAnswer = body.blocks(3).last()
+        assertThat(lastAnswer.getValue("text").toString()).contains("Antwort 1.")
+        assertThat(lastAnswer["cache_control"].toString()).isEqualTo("{\"type\":\"ephemeral\"}")
+        assertThat(body.blockBreakpoints()).hasSize(1)
+        assertThat(body["cache_control"].toString()).isEqualTo("{\"type\":\"ephemeral\"}")
+    }
+
+    @Test
+    fun withPassagesAndNoHistoryTheCardIsCached() {
+        val body = sentJson(request(passages = listOf(sourcePassage("Die stabile Seitenlage"))))
+
+        val blocks = body.blocks(0)
+        assertThat(blocks.first().getValue("text").toString()).contains("<karte>")
+        assertThat(blocks.first()["cache_control"].toString()).isEqualTo("{\"type\":\"ephemeral\"}")
+        assertThat(body.blockBreakpoints()).hasSize(1)
+    }
+
+    @Test
+    fun withoutPassagesOnlyTheAutomaticBreakpointIsSet() {
+        val body = sentJson(request(history = pairs(0, 2)))
+
+        assertThat(body.blockBreakpoints()).isEmpty()
+        assertThat(body["cache_control"].toString()).isEqualTo("{\"type\":\"ephemeral\"}")
     }
 
     @Test
