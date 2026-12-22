@@ -194,6 +194,22 @@ class CardChatScreenTest {
     }
 
     @Test
+    fun aStoppedAnswerIsConfirmedAtTheInputAsALiveRegion() {
+        show(empty.copy(status = ChatStatus.STOPPED, stopNote = StopNote.QUESTION_RETURNED))
+        val live = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        compose.onNodeWithText("Antwort abgebrochen", substring = true).assertIsDisplayed()
+        compose.onNode(live and hasText("Deine Frage steht wieder im Eingabefeld.", substring = true)).assertExists()
+        // Announced once: the hidden status line stays quiet.
+        compose.onNode(live and hasContentDescription("Antwort abgebrochen")).assertDoesNotExist()
+    }
+
+    @Test
+    fun aStoppedAnswerWithTextSaysItWasKept() {
+        show(empty.copy(status = ChatStatus.STOPPED, stopNote = StopNote.ANSWER_KEPT))
+        compose.onNodeWithText("Der Text bis hierhin bleibt erhalten.", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun aiAnswersRenderMarkdownWithLinksOnlyAsSourceButtons() {
         val answer = "Das ist **wichtig**. Siehe [x](https://dlrg.de/p), [y](http://a.de) und [z](javascript:alert(1)). <b>a</b>"
         show(empty.copy(messages = listOf(ChatMessage(Role.USER, "Q", Instant.EPOCH), ChatMessage(Role.ASSISTANT, answer, Instant.EPOCH))))

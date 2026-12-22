@@ -249,7 +249,8 @@ private fun LazyListScope.chatItems(
 private fun StatusAnnouncement(state: Content) {
     val text =
         when (state.status) {
-            ChatStatus.IDLE -> {
+            // A stop is announced by the note at the input.
+            ChatStatus.IDLE, ChatStatus.STOPPED -> {
                 ""
             }
 
@@ -259,10 +260,6 @@ private fun StatusAnnouncement(state: Content) {
 
             ChatStatus.DONE -> {
                 stringResource(R.string.chat_done)
-            }
-
-            ChatStatus.STOPPED -> {
-                stringResource(R.string.chat_stopped)
             }
 
             ChatStatus.FAILED -> {

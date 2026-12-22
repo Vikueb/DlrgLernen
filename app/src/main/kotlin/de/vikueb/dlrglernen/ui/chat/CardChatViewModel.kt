@@ -129,6 +129,7 @@ class CardChatViewModel
         private var answerJob: Job? = null
         private var publishJob: Job? = null
         private var retryTimer: Job? = null
+        private var stopNoteTimer: Job? = null
         private var streamed = StringBuilder()
 
         val state: StateFlow<CardChatUiState> =
@@ -154,12 +155,23 @@ class CardChatViewModel
             cancelAnswer()
             val text = streamed.toString()
             if (UntrustedText.isBlank(text)) {
-                session.value = Session(status = ChatStatus.STOPPED)
+                session.value = Session(status = ChatStatus.STOPPED, stopNote = StopNote.QUESTION_RETURNED)
                 if (input.isBlank()) input = pending.question
             } else {
-                session.value = Session(pending.copy(answer = text, state = AnswerState.STOPPED), status = ChatStatus.STOPPED)
+                session.value =
+                    Session(
+                        pending.copy(answer = text, state = AnswerState.STOPPED),
+                        status = ChatStatus.STOPPED,
+                        stopNote = StopNote.ANSWER_KEPT,
+                    )
                 store(pending.question, text, ChatMessage.Status.STOPPED)
             }
+            stopNoteTimer?.cancel()
+            stopNoteTimer =
+                viewModelScope.launch {
+                    delay(STOP_NOTE_MILLIS)
+                    session.update { it.copy(stopNote = null) }
+                }
         }
 
         override fun retry() {
@@ -198,7 +210,17 @@ class CardChatViewModel
 
         private fun content(loaded: Loaded): Flow<CardChatUiState> =
             combine(chats.observe(loaded.deck, loaded.card.id), access, session) { messages, (provider, hasKey), session ->
-                Content(loaded.card, messages, hasKey, session.pending, session.error, session.status, session.notice, provider)
+                Content(
+                    loaded.card,
+                    messages,
+                    hasKey,
+                    session.pending,
+                    session.error,
+                    session.status,
+                    session.notice,
+                    provider,
+                    session.stopNote,
+                )
             }
 
         /** Starts answering [text]; false if it was not sent (blank, no key, or an answer is running). */
@@ -216,6 +238,7 @@ class CardChatViewModel
             val history = history()
             cancelAnswer()
             retryTimer?.cancel()
+            stopNoteTimer?.cancel()
             streamed = StringBuilder()
             session.value = Session(PendingExchange(question), status = ChatStatus.TYPING)
             answerJob =
@@ -365,6 +388,7 @@ class CardChatViewModel
             val error: ChatError? = null,
             val status: ChatStatus = ChatStatus.IDLE,
             val notice: ChatNotice? = null,
+            val stopNote: StopNote? = null,
         )
 
         private companion object {

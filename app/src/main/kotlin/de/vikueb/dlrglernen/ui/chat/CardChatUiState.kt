@@ -16,8 +16,8 @@ sealed interface CardChatUiState {
     /**
      * The card with its stored [messages] (oldest first). [pending] is the question being answered, or one whose
      * answer failed or is not stored yet; [error] explains the last failure. [status] is announced to TalkBack;
-     * [notice] is a one-off message for the snackbar. [provider] answers the next question; [hasKey] says whether a
-     * key is stored for it.
+     * [notice] is a one-off message for the snackbar; [stopNote] briefly confirms a stopped answer at the input.
+     * [provider] answers the next question; [hasKey] says whether a key is stored for it.
      */
     data class Content(
         val card: Card,
@@ -28,6 +28,7 @@ sealed interface CardChatUiState {
         val status: ChatStatus = ChatStatus.IDLE,
         val notice: ChatNotice? = null,
         val provider: AiProvider = AiProvider.DEFAULT,
+        val stopNote: StopNote? = null,
     ) : CardChatUiState {
         val streaming: Boolean get() = pending?.state == AnswerState.STREAMING
     }
@@ -74,3 +75,9 @@ enum class ChatStatus { IDLE, TYPING, DONE, STOPPED, FAILED }
 
 /** One-off messages, shown once as a snackbar. */
 enum class ChatNotice { HISTORY_CLEARED, CLEAR_FAILED }
+
+/** What the confirmation of a stopped answer adds: where its text or question went. */
+enum class StopNote { ANSWER_KEPT, QUESTION_RETURNED }
+
+/** How long the confirmation of a stopped answer stays at the input. */
+internal const val STOP_NOTE_MILLIS = 4_000L
