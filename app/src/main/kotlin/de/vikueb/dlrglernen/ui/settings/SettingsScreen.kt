@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.settings.ThemeMode
 import de.vikueb.dlrglernen.ui.components.Banner
 import de.vikueb.dlrglernen.ui.components.ConfirmDeleteDialog
 import de.vikueb.dlrglernen.ui.components.TopLevelScaffold
@@ -94,7 +95,7 @@ fun SettingsScreen(
             ModelChoice(state.provider, state.model, actions::selectModel)
             DeleteAllChatsItem(state.chatCount, actions::deleteAllChats)
             Section(R.string.settings_section_appearance)
-            Item(stringResource(R.string.settings_theme), stringResource(R.string.settings_theme_system))
+            ThemeChoice(state.themeMode, actions::selectThemeMode)
             Section(R.string.settings_section_about)
             Item(stringResource(R.string.settings_version), versionName)
             Text(
@@ -161,9 +162,26 @@ private fun ModelChoice(
     },
 )
 
+@Composable
+private fun ThemeChoice(
+    selected: ThemeMode,
+    onSelect: (ThemeMode) -> Unit,
+) = RadioGroup(
+    R.string.settings_theme,
+    ThemeMode.entries.map { mode ->
+        val (title, description) =
+            when (mode) {
+                ThemeMode.SYSTEM -> R.string.settings_theme_system to R.string.settings_theme_system_body
+                ThemeMode.LIGHT -> R.string.settings_theme_light to null
+                ThemeMode.DARK -> R.string.settings_theme_dark to null
+            }
+        RadioOption(stringResource(title), description?.let { stringResource(it) }, mode == selected) { onSelect(mode) }
+    },
+)
+
 private class RadioOption(
     val title: String,
-    val description: String,
+    val description: String?,
     val selected: Boolean,
     val onSelect: () -> Unit,
 )
@@ -193,11 +211,9 @@ private fun RadioGroup(
                 RadioButton(selected = option.selected, onClick = null)
                 Column(Modifier.weight(1f)) {
                     Text(option.title, style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        option.description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    option.description?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }

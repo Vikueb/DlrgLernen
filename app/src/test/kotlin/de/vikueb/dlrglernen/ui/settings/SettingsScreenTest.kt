@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performScrollTo
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.settings.ThemeMode
 import de.vikueb.dlrglernen.ui.setThemed
 import org.junit.Rule
 import org.junit.Test
@@ -42,6 +43,10 @@ class SettingsScreenTest {
                 calls += "delete all"
             }
 
+            override fun selectThemeMode(mode: ThemeMode) {
+                calls += "theme $mode"
+            }
+
             override fun noticeShown() {
                 calls += "notice shown"
             }
@@ -60,6 +65,20 @@ class SettingsScreenTest {
         }
         compose.onNodeWithText("1.2.3", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("DLRG Lernen ist eine Lernhilfe", substring = true).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theDesignIsARadioGroupThatSwitchesTheMode() {
+        show(SettingsUiState(themeMode = ThemeMode.DARK))
+        val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        compose.onNodeWithText("Design").performScrollTo().assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        compose.onNode(radio and hasText("Wie im System")).performScrollTo().assertIsNotSelected()
+        compose.onNodeWithText("Folgt der Einstellung deines Geräts.").assertExists()
+        compose.onNode(radio and hasText("Hell")).performScrollTo().assertIsNotSelected()
+        compose.onNode(radio and hasText("Dunkel")).performScrollTo().assertIsSelected()
+
+        compose.onNode(radio and hasText("Hell")).performClick()
+        assertThat(calls).containsExactly("theme LIGHT")
     }
 
     @Test

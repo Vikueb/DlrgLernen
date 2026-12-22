@@ -7,7 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 
-/** Material 3 with the DLRG colours, the default type scale and shapes; light/dark follows the system. */
+/** Material 3 with the DLRG colours, the default type scale and shapes; light/dark follows the system unless set. */
 @Composable
 fun DlrgTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

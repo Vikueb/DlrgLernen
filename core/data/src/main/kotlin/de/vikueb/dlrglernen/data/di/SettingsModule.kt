@@ -10,9 +10,11 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import de.vikueb.dlrglernen.data.settings.DataStoreAiSettings
+import de.vikueb.dlrglernen.data.settings.DataStoreAppearanceSettings
 import de.vikueb.dlrglernen.data.settings.DataStorePendingUploads
 import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.generation.PendingUploads
+import de.vikueb.dlrglernen.domain.settings.AppearanceSettings
 import kotlinx.coroutines.CoroutineScope
 import javax.inject.Qualifier
 import javax.inject.Singleton
@@ -34,6 +36,20 @@ internal object SettingsModule {
         @AiPreferences preferences: DataStore<Preferences>,
     ): AiSettings = DataStoreAiSettings(preferences)
 
+    /** The app's own settings (e.g. the design), apart from the AI ones. */
+    @Provides
+    @Singleton
+    @AppPreferences
+    fun appPreferences(
+        @ApplicationContext context: Context,
+        @ApplicationScope scope: CoroutineScope,
+    ): DataStore<Preferences> = DataStoreAiSettings.preferences(scope) { context.preferencesDataStoreFile("app_settings") }
+
+    @Provides
+    fun appearanceSettings(
+        @AppPreferences preferences: DataStore<Preferences>,
+    ): AppearanceSettings = DataStoreAppearanceSettings(preferences)
+
     @Provides
     fun pendingUploads(
         @AiPreferences preferences: DataStore<Preferences>,
@@ -43,3 +59,7 @@ internal object SettingsModule {
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 internal annotation class AiPreferences
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+internal annotation class AppPreferences

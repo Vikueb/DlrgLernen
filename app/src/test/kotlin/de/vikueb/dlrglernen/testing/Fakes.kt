@@ -28,6 +28,8 @@ import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import de.vikueb.dlrglernen.domain.session.DailyCounts
 import de.vikueb.dlrglernen.domain.session.StudyItem
+import de.vikueb.dlrglernen.domain.settings.AppearanceSettings
+import de.vikueb.dlrglernen.domain.settings.ThemeMode
 import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.security.KeyLoss
 import de.vikueb.dlrglernen.security.KeyLossSignal
@@ -353,6 +355,17 @@ class FakeAiSettings(
         choice: AiModelChoice,
     ) {
         models.value += provider to choice
+    }
+}
+
+/** Holds the design in memory. */
+class FakeAppearanceSettings(
+    mode: ThemeMode = ThemeMode.DEFAULT,
+) : AppearanceSettings {
+    override val themeMode = MutableStateFlow(mode)
+
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        themeMode.value = mode
     }
 }
 

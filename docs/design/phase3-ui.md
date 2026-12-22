@@ -441,7 +441,7 @@ deinen Verlauf.“ / Button „Zu den Decks“.
 
 TopAppBar „Einstellungen“. Inhalt:
 - Abschnitt „AI-Assistent“: `ListItem` (nicht klickbar) „API-Schlüssel“ / „Kommt in einer der nächsten Versionen.“
-- Abschnitt „Darstellung“: `ListItem` „Design“ / „Folgt der Systemeinstellung (hell/dunkel).“
+- Abschnitt „Darstellung“: Radiogruppe „Design“ mit „Wie im System“ (Standard, „Folgt der Einstellung deines Geräts.“), „Hell“, „Dunkel“; gespeichert in DataStore (`app_settings`), wirkt sofort app-weit (auch Symbole der Systemleisten).
 - Abschnitt „Über die App“: „Version“ / `BuildConfig.VERSION_NAME`; Disclaimer-Text vollständig
   (`disclaimer_long`, s. u.).
 

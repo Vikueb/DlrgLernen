@@ -8,6 +8,8 @@ import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.ai.selection
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
+import de.vikueb.dlrglernen.domain.settings.AppearanceSettings
+import de.vikueb.dlrglernen.domain.settings.ThemeMode
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.SecretStore
 import kotlinx.coroutines.flow.Flow
@@ -24,7 +26,7 @@ import javax.inject.Inject
 
 /**
  * What the settings overview shows: the active [provider] with its [model] tier and, per provider, only the suffix of
- * the stored key ([keySuffixes], absent without a key), never a key. [notice] is shown once.
+ * the stored key ([keySuffixes], absent without a key), never a key; the design ([themeMode]). [notice] is shown once.
  */
 data class SettingsUiState(
     val provider: AiProvider = AiProvider.DEFAULT,
@@ -32,6 +34,7 @@ data class SettingsUiState(
     val model: AiModelChoice = AiModelChoice.DEFAULT,
     val chatCount: Int = 0,
     val notice: SettingsNotice? = null,
+    val themeMode: ThemeMode = ThemeMode.DEFAULT,
 ) {
     /** The suffix of the active provider's key. */
     val keySuffix: String? get() = keySuffixes[provider]
@@ -49,6 +52,8 @@ interface SettingsActions {
 
     fun deleteAllChats()
 
+    fun selectThemeMode(mode: ThemeMode)
+
     /** The [SettingsUiState.notice] was shown. */
     fun noticeShown()
 }
@@ -60,6 +65,7 @@ class SettingsViewModel
         secretStore: SecretStore,
         private val aiSettings: AiSettings,
         private val chats: ChatRepository,
+        private val appearance: AppearanceSettings,
     ) : ViewModel(),
         SettingsActions {
         private val chatCount =
@@ -79,8 +85,14 @@ class SettingsViewModel
         private val notice = MutableStateFlow<SettingsNotice?>(null)
 
         val state: StateFlow<SettingsUiState> =
-            combine(aiSettings.selection(), keySuffixes, chatCount, notice) { selection, suffixes, chatCount, notice ->
-                SettingsUiState(selection.provider, suffixes, selection.model, chatCount, notice)
+            combine(
+                aiSettings.selection(),
+                keySuffixes,
+                chatCount,
+                notice,
+                appearance.themeMode.catch { emit(ThemeMode.DEFAULT) },
+            ) { selection, suffixes, chatCount, notice, themeMode ->
+                SettingsUiState(selection.provider, suffixes, selection.model, chatCount, notice, themeMode)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SettingsUiState())
 
         override fun selectProvider(provider: AiProvider) {
@@ -105,6 +117,12 @@ class SettingsViewModel
 
         override fun noticeShown() {
             notice.value = null
+        }
+
+        override fun selectThemeMode(mode: ThemeMode) {
+            viewModelScope.launch {
+                suspendRunCatching { appearance.setThemeMode(mode) }.onFailure { Timber.e(it, "Cannot store the design") }
+            }
         }
 
         private companion object {
