@@ -4,6 +4,7 @@ import de.vikueb.dlrglernen.ai.ApiKeyVerifier
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiEvent
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.ai.CardTutor
 import de.vikueb.dlrglernen.domain.ai.TutorRequest
@@ -323,13 +324,25 @@ class FakeSecretStore(
     }
 }
 
+/** Starts with [choice] for every provider and [provider] active. */
 class FakeAiSettings(
     choice: AiModelChoice = AiModelChoice.DEFAULT,
+    provider: AiProvider = AiProvider.DEFAULT,
 ) : AiSettings {
-    override val model = MutableStateFlow(choice)
+    val models = MutableStateFlow(AiProvider.entries.associateWith { choice })
+    override val provider = MutableStateFlow(provider)
 
-    override suspend fun setModel(choice: AiModelChoice) {
-        model.value = choice
+    override fun model(provider: AiProvider): Flow<AiModelChoice> = models.map { it.getValue(provider) }
+
+    override suspend fun setProvider(provider: AiProvider) {
+        this.provider.value = provider
+    }
+
+    override suspend fun setModel(
+        provider: AiProvider,
+        choice: AiModelChoice,
+    ) {
+        models.value += provider to choice
     }
 }
 

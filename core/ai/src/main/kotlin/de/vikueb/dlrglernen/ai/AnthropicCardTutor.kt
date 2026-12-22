@@ -90,14 +90,14 @@ internal class AnthropicCardTutor(
     private fun params(request: TutorRequest): MessageCreateParams =
         MessageCreateParams
             .builder()
-            .model(request.model.modelId)
+            .model(request.selection.model.modelId)
             .maxTokens(MAX_OUTPUT_TOKENS)
             .system(TutorPrompt.SYSTEM)
             // Automatic caching: follow-up questions reuse the cached system prompt, card and history.
             .cacheControl(BetaCacheControlEphemeral.builder().build())
-            .outputConfig(BetaOutputConfig.builder().effort(request.model.effort).build())
+            .outputConfig(BetaOutputConfig.builder().effort(request.selection.model.effort).build())
             .apply {
-                if (request.model.hasServerFallback) {
+                if (request.selection.model.hasServerFallback) {
                     addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
                     fallbacksDefault()
                 }

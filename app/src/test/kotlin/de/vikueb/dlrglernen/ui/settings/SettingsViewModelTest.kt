@@ -3,6 +3,7 @@ package de.vikueb.dlrglernen.ui.settings
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.DeckId
@@ -59,7 +60,7 @@ class SettingsViewModelTest {
                 viewModel.selectModel(AiModelChoice.FAST)
                 assertThat(expectMostRecentItem().model).isEqualTo(AiModelChoice.FAST)
             }
-            assertThat(settings.model.value).isEqualTo(AiModelChoice.FAST)
+            assertThat(settings.models.value[AiProvider.ANTHROPIC]).isEqualTo(AiModelChoice.FAST)
         }
 
     @Test

@@ -13,11 +13,14 @@ import de.vikueb.dlrglernen.data.di.ApplicationScope
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiEvent
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.ai.CardTutor
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.domain.ai.TutorRequest
 import de.vikueb.dlrglernen.domain.ai.UntrustedText
+import de.vikueb.dlrglernen.domain.ai.selection
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
@@ -212,8 +215,10 @@ class CardChatViewModel
             session.value = Session(PendingExchange(question), status = ChatStatus.TYPING)
             answerJob =
                 viewModelScope.launch {
-                    val model = suspendRunCatching { aiSettings.model.first() }.getOrDefault(AiModelChoice.DEFAULT)
-                    tutor.ask(TutorRequest(loaded.card, loaded.deckTitle, history, question, model)).collect { event ->
+                    val selection =
+                        suspendRunCatching { aiSettings.selection().first() }
+                            .getOrDefault(AiSelection(AiProvider.DEFAULT, AiModelChoice.DEFAULT))
+                    tutor.ask(TutorRequest(loaded.card, loaded.deckTitle, history, question, selection)).collect { event ->
                         when (event) {
                             is AiEvent.Delta -> {
                                 streamed.append(event.text)

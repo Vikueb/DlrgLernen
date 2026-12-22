@@ -8,6 +8,8 @@ import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiEvent
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
@@ -147,10 +149,22 @@ class CardChatViewModelTest {
             assertThat(request.card).isEqualTo(cardA)
             assertThat(request.deckTitle).isEqualTo("San A")
             assertThat(request.history.map { it.text }).containsExactly("Alt?", "Alt.").inOrder()
-            assertThat(request.model).isEqualTo(AiModelChoice.FAST)
+            assertThat(request.selection).isEqualTo(AiSelection(AiProvider.ANTHROPIC, AiModelChoice.FAST))
             assertThat(viewModel.input).isEmpty()
             assertThat(viewModel.content.pending).isEqualTo(PendingExchange("Warum ist das so?"))
             assertThat(viewModel.content.status).isEqualTo(ChatStatus.TYPING)
+        }
+
+    @Test
+    fun theNextQuestionGoesToTheActiveProviderWithItsModel() =
+        runTest {
+            val viewModel = viewModel()
+            settings.setModel(AiProvider.GEMINI, AiModelChoice.THOROUGH)
+            settings.setProvider(AiProvider.GEMINI)
+
+            viewModel.send("Warum?")
+
+            assertThat(tutor.requests.single().selection).isEqualTo(AiSelection(AiProvider.GEMINI, AiModelChoice.THOROUGH))
         }
 
     @Test

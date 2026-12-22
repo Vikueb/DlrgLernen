@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -17,22 +18,41 @@ import kotlinx.coroutines.flow.map
 import java.io.File
 import java.io.IOException
 
-/** [AiSettings] in a plain (unencrypted) DataStore: the model choice is no secret. */
+/**
+ * [AiSettings] in a plain (unencrypted) DataStore: provider and model choice are no secret. Anthropic's tier keeps
+ * the entry name from before the provider choice, and a missing provider means Anthropic, so older settings are read
+ * unchanged without a migration.
+ */
 internal class DataStoreAiSettings(
     private val dataStore: DataStore<Preferences>,
 ) : AiSettings {
-    override val model: Flow<AiModelChoice> =
-        dataStore.data
-            .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-            .map { AiModelChoice.fromStored(it[MODEL]) }
-            .distinctUntilChanged()
+    private val preferences = dataStore.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }
 
-    override suspend fun setModel(choice: AiModelChoice) {
-        dataStore.edit { it[MODEL] = choice.name }
+    override val provider: Flow<AiProvider> = preferences.map { AiProvider.fromStored(it[PROVIDER]) }.distinctUntilChanged()
+
+    override fun model(provider: AiProvider): Flow<AiModelChoice> =
+        preferences.map { AiModelChoice.fromStored(it[provider.modelKey]) }.distinctUntilChanged()
+
+    override suspend fun setProvider(provider: AiProvider) {
+        dataStore.edit { it[PROVIDER] = provider.name }
+    }
+
+    override suspend fun setModel(
+        provider: AiProvider,
+        choice: AiModelChoice,
+    ) {
+        dataStore.edit { it[provider.modelKey] = choice.name }
     }
 
     companion object {
-        private val MODEL = stringPreferencesKey("model")
+        private val PROVIDER = stringPreferencesKey("provider")
+
+        private val AiProvider.modelKey
+            get() =
+                when (this) {
+                    AiProvider.ANTHROPIC -> stringPreferencesKey("model")
+                    AiProvider.GEMINI -> stringPreferencesKey("model_gemini")
+                }
 
         /** A corrupt file is replaced by an empty one: the settings fall back to their defaults. */
         fun preferences(
