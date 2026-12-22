@@ -98,7 +98,7 @@ class StoringSourceAttacher(
             is SourceDocument.Pdf -> {
                 val pages = pdfText.pages(document.file) ?: return null
                 val labels = printedPageLabels(pages)
-                val passages = splitPassages(pages.mapIndexed { index, text -> SourcePage(index, labels[index], text) })
+                val passages = splitPassages(pages.mapIndexed { index, text -> SourcePage(index, labels[index], text) }, pdf = true)
                 NewSourceDocument(document.name, SourceKind.PDF, pages.size, passages)
             }
         }

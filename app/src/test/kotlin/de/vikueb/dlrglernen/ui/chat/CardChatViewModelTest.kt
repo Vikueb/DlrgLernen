@@ -294,7 +294,7 @@ class CardChatViewModelTest {
             viewModel.offerWholeDocument()
 
             val offer = viewModel.content.wholeDocumentOffer as WholeDocumentOffer.TooLarge
-            assertThat(offer.tokens).isEqualTo(1_000_000)
+            assertThat(offer.tokens).isEqualTo(1_200_000)
             assertThat(offer.maxTokens).isEqualTo(WholeDocument.MAX_TOKENS)
             viewModel.acceptWholeDocument()
             assertThat(viewModel.content.wholeDocument).isFalse()

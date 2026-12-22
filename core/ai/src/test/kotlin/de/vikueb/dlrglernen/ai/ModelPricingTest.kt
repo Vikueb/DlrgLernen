@@ -70,7 +70,7 @@ class ModelPricingTest {
         val first = ModelPricing.euroRange(WholeDocument.estimate(166_030, cached = true, followUp = false), sonnet)
         val next = ModelPricing.euroRange(WholeDocument.estimate(166_030, cached = true, followUp = true), sonnet)
 
-        assertThat(first).isEqualTo(EuroRange(20, 40))
+        assertThat(first).isEqualTo(EuroRange(20, 50))
         assertThat(next).isEqualTo(EuroRange(10, 10))
     }
 }

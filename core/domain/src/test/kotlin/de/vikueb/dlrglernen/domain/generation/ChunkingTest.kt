@@ -59,4 +59,18 @@ class ChunkingTest {
         assertThat(chunkText("a".repeat(3_000), maxChars = 100)).hasSize(30)
         assertThat(chunkText("a".repeat(3_001), maxChars = 100)).isNull()
     }
+
+    @Test
+    fun megabytesOfTextAreSplitInLinearTime() {
+        val text = "Wort ".repeat(1 shl 20) // 5 MiB, only whitespace to split at
+        chunkText(text, 1_200, Int.MAX_VALUE) // warm-up
+
+        val started = System.nanoTime()
+        val chunks = checkNotNull(chunkText(text, 1_200, Int.MAX_VALUE))
+        val millis = (System.nanoTime() - started) / 1_000_000
+
+        assertThat(chunks.joinToString("")).isEqualTo(text)
+        assertThat(chunks.all { it.length <= 1_200 }).isTrue()
+        assertThat(millis).isLessThan(500)
+    }
 }

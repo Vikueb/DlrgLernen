@@ -1,5 +1,7 @@
 package de.vikueb.dlrglernen.domain.generation
 
+import kotlin.math.ceil
+
 /** The size of a document, all the estimate needs (it is made before anything leaves the device). */
 sealed interface SourceSize {
     data class Pdf(
@@ -36,8 +38,16 @@ private const val TOKENS_PER_PDF_PAGE = 4_500L
 /** Cards and thinking per page (or page equivalent of text). */
 private const val OUTPUT_TOKENS_PER_PAGE = 1_200L
 
-/** Characters of text per token (German prose) and per page equivalent. */
-private const val CHARS_PER_TOKEN = 3
+/**
+ * Characters of German text per token, on the safe side for current Claude tokenizers (which produce more tokens for
+ * the same text than older ones); shared by every local token estimate.
+ */
+const val CHARS_PER_TOKEN = 2.5
+
+/** Rough tokens of [chars] characters of text, rounded up. */
+fun textTokens(chars: Long): Long = ceil(chars / CHARS_PER_TOKEN).toLong()
+
+/** Characters of text per page equivalent. */
 private const val CHARS_PER_PAGE = 3_000
 
 /**
@@ -64,12 +74,12 @@ fun estimateGeneration(size: SourceSize): TokenEstimate =
             val chunks = size.chunks
             TokenEstimate(
                 chunks = chunks,
-                inputTokens = size.chars / CHARS_PER_TOKEN + chunks * PROMPT_TOKENS,
+                inputTokens = textTokens(size.chars.toLong()) + chunks * PROMPT_TOKENS,
                 cacheWriteTokens = 0,
                 cacheReadTokens = 0,
                 // Rounded up: even a short note yields some cards.
                 outputTokens = (size.chars + CHARS_PER_PAGE - 1L) / CHARS_PER_PAGE * OUTPUT_TOKENS_PER_PAGE,
-                largestPromptTokens = minOf(size.chars, TEXT_CHUNK_CHARS) / CHARS_PER_TOKEN.toLong() + PROMPT_TOKENS,
+                largestPromptTokens = textTokens(minOf(size.chars, TEXT_CHUNK_CHARS).toLong()) + PROMPT_TOKENS,
             )
         }
     }

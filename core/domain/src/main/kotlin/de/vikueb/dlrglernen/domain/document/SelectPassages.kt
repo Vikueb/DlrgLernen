@@ -53,7 +53,8 @@ private const val MIN_SCORE = 0.5
  * The passages to send with a question: the best [PassageBudget.maxPassages] matches above a minimum score plus the
  * best passage on the anchor page (the page of the card's source), all within [PassageBudget.maxChars], in document
  * order. For a longer question only its own terms (and the previous question's) decide whether a passage matches;
- * the card's terms only help to rank. Empty if nothing matches and there is no anchor page.
+ * the card's terms only help to rank. The anchor passage must share a term with question or card. Empty if nothing
+ * matches.
  */
 fun selectPassages(
     index: Bm25Index,
@@ -83,7 +84,8 @@ fun selectPassages(
     val anchorPassage =
         index.passages
             .withIndex()
-            .filter { onAnchor(it.value) }
+            // Only a page that shares a term with question or card: never an unrelated page of another document.
+            .filter { onAnchor(it.value) && (total[it.index] ?: 0.0) > 0.0 }
             .maxByOrNull { total[it.index] ?: 0.0 }
             ?.value
 

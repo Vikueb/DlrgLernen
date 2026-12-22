@@ -15,16 +15,32 @@ class SanAGoldenSetTest {
     @Test
     fun theRightPageIsAmongTheFirstFourForMostQuestions() {
         val index = Bm25Index(handbookPassages())
-        val misses =
-            GOLDEN_SET.filterNot { (question, pages) ->
-                selectPassages(index, PassageQuery(question)).any { it.pageLabel in pages }
-            }
-        val hitRate = 1.0 - misses.size.toDouble() / GOLDEN_SET.size
-        println("San A golden set: hit rate ${"%.0f".format(hitRate * 100)} % (${GOLDEN_SET.size - misses.size}/${GOLDEN_SET.size})")
-        misses.forEach { println("  miss: ${it.first} (expected S. ${it.second.joinToString()})") }
 
         assertThat(GOLDEN_SET.size).isAtLeast(25)
-        assertThat(hitRate).isAtLeast(0.8)
+        assertThat(hitRate(index, GOLDEN_SET, "golden set")).isAtLeast(0.8)
+    }
+
+    /** Questions written after the search was tuned and never used for tuning: an honest view of the hit rate. */
+    @Test
+    fun heldOutQuestionsAreFoundToo() {
+        val index = Bm25Index(handbookPassages())
+
+        assertThat(hitRate(index, HELD_OUT, "held-out set")).isAtLeast(0.5)
+    }
+
+    private fun hitRate(
+        index: Bm25Index,
+        questions: List<Pair<String, Set<String>>>,
+        name: String,
+    ): Double {
+        val misses =
+            questions.filterNot { (question, pages) ->
+                selectPassages(index, PassageQuery(question)).any { it.pageLabel in pages }
+            }
+        val hitRate = 1.0 - misses.size.toDouble() / questions.size
+        println("San A $name: hit rate ${"%.0f".format(hitRate * 100)} % (${questions.size - misses.size}/${questions.size})")
+        misses.forEach { println("  miss: ${it.first} (expected S. ${it.second.joinToString()})") }
+        return hitRate
     }
 
     @Test
@@ -38,6 +54,8 @@ class SanAGoldenSetTest {
     private fun handbookPassages(): List<SourcePassage> {
         val pdf = File(checkNotNull(System.getProperty("sanAPdf")) { "the build passes the handbook's path" })
         val text = extract(pdf)
+        // CI installs pdftotext: there a missing one is a broken build, not a reason to skip.
+        check(text != null || System.getenv("CI") != "true") { "pdftotext is missing on CI" }
         assumeTrue("pdftotext is not installed", text != null)
         val texts = checkNotNull(text).split('\u000C')
         val pages = texts.zip(printedPageLabels(texts)).mapIndexed { index, (page, label) -> SourcePage(index, label, page) }
@@ -47,7 +65,10 @@ class SanAGoldenSetTest {
     /** The PDF's text with pages separated by form feeds, or null without pdftotext. */
     private fun extract(pdf: File): String? =
         try {
-            val process = ProcessBuilder("pdftotext", "-enc", "UTF-8", pdf.absolutePath, "-").redirectErrorStream(false).start()
+            val process =
+                ProcessBuilder("pdftotext", "-enc", "UTF-8", pdf.absolutePath, "-")
+                    .redirectError(ProcessBuilder.Redirect.DISCARD)
+                    .start()
             val text = process.inputStream.bufferedReader().readText()
             check(process.waitFor(1, TimeUnit.MINUTES) && process.exitValue() == 0) { "pdftotext failed" }
             text
@@ -96,6 +117,18 @@ class SanAGoldenSetTest {
                 "Ab welcher Temperatur treten Erfrierungen auf?" to setOf("74"),
                 "Wie transportiere ich einen Patienten mit dem Rettungstuch?" to setOf("77", "78"),
                 "Wie lagere ich einen Patienten auf der Krankentrage?" to setOf("80"),
+            )
+
+        /** Written after tuning (2026-12-22 review), pages checked against the handbook; never tune on these. */
+        val HELD_OUT: List<Pair<String, Set<String>>> =
+            listOf(
+                "Wie hoch ist die normale Atemfrequenz eines Kleinkindes?" to setOf("16"),
+                "Was mache ich bei einem Insektenstich im Mund?" to setOf("55"),
+                "Wie versorge ich ein Amputat?" to setOf("61"),
+                "Wofür nutzt man den Rautekgriff?" to setOf("75", "76"),
+                "Wie kühle ich bei einem Hitzschlag?" to setOf("66", "67"),
+                "Darf ich eine Verätzung mit Wasser spülen?" to setOf("57"),
+                "Was sind Ursachen von Atemnot?" to setOf("27"),
             )
     }
 }

@@ -56,10 +56,29 @@ class SelectPassagesTest {
     }
 
     @Test
-    fun theAnchorPageIsAddedEvenWithoutAMatch() {
-        val selected = selectPassages(index, PassageQuery("Was steht dazu noch in der Unterlage?", anchor = "Kapitel 3, S. 14"))
+    fun theAnchorPageIsAddedForAVagueQuestionAboutTheCard() {
+        val selected =
+            selectPassages(
+                index,
+                PassageQuery("Was steht dazu noch in der Unterlage?", card = "Wie entfernst du Zecken?", anchor = "Kapitel 3, S. 14"),
+            )
 
         assertThat(selected.map { it.pageLabel }).containsExactly("14")
+    }
+
+    @Test
+    fun anAnchorPageWithoutAnyTermOfQuestionOrCardIsNotPulledIn() {
+        val notes = passage(id = 99, documentId = 2, pageIndex = 0, pageLabel = "14", ordinal = 0, text = "Einkaufsliste: Brot, Milch.")
+        val twoDocuments = Bm25Index(pages + notes)
+
+        val selected =
+            selectPassages(
+                twoDocuments,
+                PassageQuery("Was steht dazu noch in der Unterlage?", card = "Wie entfernst du Zecken?", anchor = "S. 14"),
+            )
+
+        assertThat(selected.map { it.id }).containsExactly(5L)
+        assertThat(selectPassages(index, PassageQuery("Was steht dazu noch?", anchor = "S. 14"))).isEmpty()
     }
 
     @Test
@@ -67,7 +86,11 @@ class SelectPassagesTest {
         val selected =
             selectPassages(
                 index,
-                PassageQuery("Tourniquet, Zecken, Guedeltubus, Hyperventilation, Unterkühlung und Seitenlage?", anchor = "S. 16"),
+                PassageQuery(
+                    "Tourniquet, Zecken, Guedeltubus, Hyperventilation, Unterkühlung und Seitenlage?",
+                    card = "Wie läuft die Wiederbelebung?",
+                    anchor = "S. 16",
+                ),
             )
 
         assertThat(selected).hasSize(PassageBudget().maxPassages + 1)
