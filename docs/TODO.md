@@ -27,8 +27,9 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
   nie geloggt, nie in Crash-Reports, nie im UI-State-Log. Eingabefeld maskiert, `FLAG_SECURE` auf Key-Screen.
 - Datenbank: **SQLCipher**, Passphrase zufällig generiert und Keystore-gewrappt.
 - `allowBackup=false` + `dataExtractionRules` (keine Cloud-/Device-Transfer-Backups von Key/DB).
-- Netzwerk: nur HTTPS (`networkSecurityConfig`, `cleartextTrafficPermitted=false`), einzige Gegenstelle
-  `api.anthropic.com`; nur `INTERNET`-Permission, keine weiteren.
+- Netzwerk: nur HTTPS (`networkSecurityConfig`, `cleartextTrafficPermitted=false`), einzige Gegenstellen
+  `api.anthropic.com` und (nur wenn Gemini gewählt ist) `generativelanguage.googleapis.com`; Gemini-Key nur im Header
+  `x-goog-api-key`, nie in der URL; kein HTTP-Logging; nur `INTERNET`-Permission, keine weiteren.
 - Uploads über Storage Access Framework (keine Storage-Permission), Größen-/MIME-Limits, Inhalte werden
   als **untrusted data** behandelt (Prompt-Injection-Schutz: klare Trennung Systemprompt ↔ Dokument,
   Structured Output + Schema-Validierung jeder AI-Antwort vor Persistierung, Längenlimits).
@@ -147,10 +148,21 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 
 ## Phase 5b – Weitere AI-Anbieter (optional)
 
-- [ ] 5b.1 Anbieter-Auswahl (Anthropic, OpenAI, Google Gemini): je Anbieter eigener API-Key im SecretStore
-      inkl. Formatprüfung und Verifikation, Auswahl Anbieter → Modell, Kosten-/Datenschutzhinweis je Anbieter
-- [ ] 5b.2 Adapter je Anbieter hinter dem `CardTutor`-Port (Streaming, Fehler-Mapping, Key-Prüfung, MockWebServer-Tests)
-- [ ] 5b.3 Strukturierte Ausgaben für die Kartenerzeugung (Phase 5) je Anbieter
+Spezifikation Gemini: `docs/design/phase5b-providers.md`.
+
+- [~] 5b.1 Anbieter-Auswahl: **Anthropic und Google Gemini erledigt** – `AiProvider` + Modell-Stufe je Anbieter in
+      DataStore (ohne Migration, Anthropic behält `model`/`api_key`), je Anbieter eigener API-Key im SecretStore
+      (Eintragsname = AAD), Formatprüfung (`sk-ant-…`; `AIza…`/`AQ.…`) und Verifikation je Anbieter, Einstellungen
+      „Anbieter“ → Schlüssel → Modell, Key-Screen-Texte/Link/Kosten/Datenschutz je Anbieter, Gemini-Hinweis zur
+      Datennutzung (kostenlose vs. bezahlte Stufe, EWR/CH/UK), Fehlertexte mit Anbietername, Doppelgänger-Hosts
+      für Gemini/AI Studio verworfen. Offen: OpenAI; Live-Test mit echtem Gemini-Key im Emulator;
+      rechtliche Klärung der Gemini-Klausel „nur Paid Services für Nutzer im EWR“ (siehe Spezifikation).
+- [~] 5b.2 Adapter hinter dem `CardTutor`-Port: **Gemini erledigt** – `GeminiCardTutor` (REST
+      `streamGenerateContent?alt=sse` über OkHttp, geteilter Tutor-Prompt, `store: false`, Abbruch schließt den
+      Stream, Safety-Block → `Refused`, leere Antwort → `EmptyAnswer`, Fehler-Mapping geteilt mit Anthropic),
+      `GeminiKeyVerifier` (`models?pageSize=1`), MockWebServer-Tests. Offen: OpenAI; Live-Test.
+- [ ] 5b.3 Strukturierte Ausgaben für die Kartenerzeugung (Phase 5) je Anbieter (bis dahin sperrt
+      „Aus Dokument erstellen“ bei aktivem Gemini mit Hinweis und Weg in die Einstellungen)
 - [ ] 5b.4 Qualitätsabgleich (medizinische Antworten, Abweichungs-Marker) je Anbieter
 - [ ] 5b.5 (optional) Claude-Skill „DLRG-Lernsatz erstellen“ für claude.ai/Claude Code (ohne API-Key, über das
       eigene Abo): SKILL.md (Kartenstil, Abweichungs-Hinweise mit geprüften Quellen-Links), Deck-Format + Schema,
@@ -186,7 +198,7 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
       noExcludeDescendants am Decor-View); Key-Feld mit `IME_FLAG_NO_PERSONALIZED_LEARNING` (per
       `InterceptPlatformTextInput`, Compose hat keine KeyboardOptions dafür); Zwischenablage wird nach dem Speichern
       geleert, wenn sie genau den Schlüssel enthält (Snackbar); KI-Links im Chat als „Von der KI vorgeschlagen –
-      ungeprüft“ markiert, Anthropic/Claude-Doppelgänger-Hosts verworfen; Deck-Texte lehnen unsichtbare Formatzeichen
+      ungeprüft“ markiert, Anthropic/Claude-Doppelgänger-Hosts verworfen (seit 5b.1 auch Gemini/AI Studio); Deck-Texte lehnen unsichtbare Formatzeichen
       (`\p{Cf}`) ab, außer weichem Trennstrich und ZWJ (`InvisibleCharacters`, geteilt mit `UntrustedText`);
       Key-Screen-Texte korrigiert (Dokument-Erstellung braucht den Schlüssel und sendet das Dokument, Claude Console
       unter platform.claude.com). Release-APK geprüft: keine `Log.d`/`Log.v`-Aufrufe, Timber entfernt.
