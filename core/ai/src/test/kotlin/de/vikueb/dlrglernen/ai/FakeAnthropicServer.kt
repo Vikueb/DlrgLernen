@@ -23,14 +23,16 @@ internal val IO_TIMEOUT = 30.seconds
 /** Runs [block] on a real thread with [IO_TIMEOUT]. */
 internal fun <T> runIo(block: suspend CoroutineScope.() -> T): T = runBlocking { withTimeout(IO_TIMEOUT, block) }
 
-/** Holds [key] for [provider] only. */
+/** Holds [keys], one per provider at most. */
 internal class FakeSecretStore(
-    private val key: ApiKey?,
-    private val provider: AiProvider = AiProvider.ANTHROPIC,
+    private val keys: Map<AiProvider, ApiKey>,
 ) : SecretStore {
-    override fun hasApiKey(provider: AiProvider): Flow<Boolean> = flowOf(key != null && provider == this.provider)
+    /** Holds [key] for [provider] only. */
+    constructor(key: ApiKey?, provider: AiProvider = AiProvider.ANTHROPIC) : this(listOfNotNull(key?.let { provider to it }).toMap())
 
-    override suspend fun apiKey(provider: AiProvider) = key?.takeIf { provider == this.provider }
+    override fun hasApiKey(provider: AiProvider): Flow<Boolean> = flowOf(provider in keys)
+
+    override suspend fun apiKey(provider: AiProvider) = keys[provider]
 
     override suspend fun saveApiKey(
         provider: AiProvider,

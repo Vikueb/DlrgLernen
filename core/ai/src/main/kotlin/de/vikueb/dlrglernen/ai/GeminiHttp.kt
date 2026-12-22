@@ -1,13 +1,19 @@
 package de.vikueb.dlrglernen.ai
 
 import de.vikueb.dlrglernen.security.ApiKey
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import okhttp3.Call
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 import java.time.Duration
 
 /**
@@ -56,6 +62,76 @@ internal class GeminiHttp(
             ),
         )
 
+    /**
+     * Starts a resumable upload of a PDF of [size] bytes named [displayName] (`POST /upload/v1beta/files`); the
+     * upload URL comes back in the `x-goog-upload-url` header (check it with [uploadUrl]).
+     */
+    fun startUpload(
+        key: ApiKey,
+        size: Long,
+        displayName: String,
+    ): Call =
+        call(
+            key,
+            Request
+                .Builder()
+                .url(baseUrl.newBuilder().addPathSegments("upload/v1beta/files").build())
+                .header("X-Goog-Upload-Protocol", "resumable")
+                .header("X-Goog-Upload-Command", "start")
+                .header("X-Goog-Upload-Header-Content-Length", size.toString())
+                .header("X-Goog-Upload-Header-Content-Type", PDF.toString())
+                .post(buildJsonObject { putJsonObject("file") { put("display_name", displayName) } }.toString().toRequestBody(JSON)),
+        )
+
+    /**
+     * The upload URL of a [startUpload] answer, only if it points at the API itself (scheme, host and port of
+     * [baseUrl]: `https://generativelanguage.googleapis.com` in production); anything else is refused, so the document
+     * never goes to another host.
+     */
+    fun uploadUrl(header: String?): HttpUrl? =
+        header?.toHttpUrlOrNull()?.takeIf {
+            it.scheme == baseUrl.scheme && it.host == baseUrl.host && it.port == baseUrl.port
+        }
+
+    /**
+     * Sends [file] to [uploadUrl] and finalizes the upload; the answer holds the new `file`. Without the key, as in
+     * Google's example: the upload URL itself identifies the session.
+     */
+    fun upload(
+        uploadUrl: HttpUrl,
+        file: File,
+    ): Call =
+        client.newCall(
+            Request
+                .Builder()
+                .url(uploadUrl)
+                .header("X-Goog-Upload-Offset", "0")
+                .header("X-Goog-Upload-Command", "upload, finalize")
+                .post(file.asRequestBody(PDF))
+                .build(),
+        )
+
+    /** `GET /v1beta/{name}`: the file's metadata (e.g. its processing state). */
+    fun getFile(
+        key: ApiKey,
+        name: String,
+    ): Call = call(key, Request.Builder().url(fileUrl(name)))
+
+    /** `DELETE /v1beta/{name}`. */
+    fun deleteFile(
+        key: ApiKey,
+        name: String,
+    ): Call = call(key, Request.Builder().url(fileUrl(name)).delete())
+
+    private fun fileUrl(name: String): HttpUrl {
+        require(isFileName(name)) { "not a file name" }
+        return baseUrl
+            .newBuilder()
+            .addPathSegment("v1beta")
+            .addPathSegments(name)
+            .build()
+    }
+
     private fun call(
         key: ApiKey,
         request: Request.Builder,
@@ -65,6 +141,18 @@ internal class GeminiHttp(
         const val PRODUCTION_URL = "https://generativelanguage.googleapis.com"
         private const val API_KEY_HEADER = "x-goog-api-key"
         private val JSON = "application/json; charset=utf-8".toMediaType()
+        private val PDF = "application/pdf".toMediaType()
+
+        /** A file's resource name: "files/" and up to 40 lowercase letters, digits or dashes (Files API reference). */
+        private val FILE_NAME = Regex("files/[a-z0-9-]{1,40}")
+
+        fun isFileName(name: String): Boolean = FILE_NAME.matches(name)
+
+        /** The URI a request refers to file [name] by; built here, never taken from an answer. */
+        fun fileUri(name: String): String {
+            require(isFileName(name)) { "not a file name" }
+            return "$PRODUCTION_URL/v1beta/$name"
+        }
 
         /** Reads may pause while the model thinks; a whole answer may take a few minutes (like the Anthropic chat). */
         private val chatClient: OkHttpClient by lazy {
@@ -81,5 +169,20 @@ internal class GeminiHttp(
 
         /** For the key check in the settings: the user waits for it, so it fails fast. */
         fun forVerification() = GeminiHttp(client = chatClient.newBuilder().callTimeout(Duration.ofSeconds(20)).build())
+
+        /**
+         * For the card generation: uploads of up to 32 MiB on mobile data, and answers of up to 32 000 tokens that
+         * take minutes (like the Anthropic generation client).
+         */
+        fun forGeneration() =
+            GeminiHttp(
+                client =
+                    chatClient
+                        .newBuilder()
+                        .writeTimeout(Duration.ofSeconds(60))
+                        .readTimeout(Duration.ofSeconds(120))
+                        .callTimeout(Duration.ofMinutes(20))
+                        .build(),
+            )
     }
 }

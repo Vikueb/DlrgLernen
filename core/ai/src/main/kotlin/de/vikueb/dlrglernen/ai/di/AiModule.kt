@@ -11,10 +11,14 @@ import de.vikueb.dlrglernen.ai.AnthropicKeyVerifier
 import de.vikueb.dlrglernen.ai.AnthropicUploads
 import de.vikueb.dlrglernen.ai.ApiKeyVerifier
 import de.vikueb.dlrglernen.ai.GeminiCardTutor
+import de.vikueb.dlrglernen.ai.GeminiDeckGenerator
 import de.vikueb.dlrglernen.ai.GeminiHttp
 import de.vikueb.dlrglernen.ai.GeminiKeyVerifier
+import de.vikueb.dlrglernen.ai.GeminiUploads
 import de.vikueb.dlrglernen.ai.ProviderCardTutor
+import de.vikueb.dlrglernen.ai.ProviderDeckGenerator
 import de.vikueb.dlrglernen.ai.ProviderKeyVerifier
+import de.vikueb.dlrglernen.ai.ProviderUploadCleaner
 import de.vikueb.dlrglernen.domain.ai.CardTutor
 import de.vikueb.dlrglernen.domain.generation.DeckGenerator
 import de.vikueb.dlrglernen.domain.generation.PendingUploads
@@ -34,20 +38,35 @@ internal object AiModule {
         )
 
     @Provides
-    fun uploads(
+    fun anthropicUploads(
         secretStore: SecretStore,
         pendingUploads: PendingUploads,
         clock: Clock,
     ): AnthropicUploads = AnthropicUploads(secretStore, AnthropicClients(), pendingUploads, Dispatchers.IO, clock)
 
     @Provides
-    fun uploadCleaner(uploads: AnthropicUploads): UploadCleaner = uploads
+    fun geminiUploads(
+        secretStore: SecretStore,
+        pendingUploads: PendingUploads,
+        clock: Clock,
+    ): GeminiUploads = GeminiUploads(secretStore, GeminiHttp.forGeneration(), pendingUploads, Dispatchers.IO, clock)
+
+    @Provides
+    fun uploadCleaner(
+        anthropic: AnthropicUploads,
+        gemini: GeminiUploads,
+    ): UploadCleaner = ProviderUploadCleaner(listOf(anthropic, gemini))
 
     @Provides
     fun deckGenerator(
         secretStore: SecretStore,
-        uploads: AnthropicUploads,
-    ): DeckGenerator = AnthropicDeckGenerator(secretStore, AnthropicClients.forGeneration(), uploads, Dispatchers.IO)
+        anthropicUploads: AnthropicUploads,
+        geminiUploads: GeminiUploads,
+    ): DeckGenerator =
+        ProviderDeckGenerator(
+            anthropic = AnthropicDeckGenerator(secretStore, AnthropicClients.forGeneration(), anthropicUploads, Dispatchers.IO),
+            gemini = GeminiDeckGenerator(secretStore, GeminiHttp.forGeneration(), geminiUploads, Dispatchers.IO),
+        )
 
     @Provides
     fun apiKeyVerifier(): ApiKeyVerifier =
