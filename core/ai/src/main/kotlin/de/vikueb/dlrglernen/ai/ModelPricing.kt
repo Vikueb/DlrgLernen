@@ -10,7 +10,10 @@ import de.vikueb.dlrglernen.domain.generation.estimateGeneration
 import java.time.YearMonth
 import kotlin.math.ceil
 
-/** Prices in US dollars per million tokens; [cacheWrite] is the 1-hour write (2× input) the generation uses. */
+/**
+ * Prices in US dollars per million tokens. [cacheWrite] is what writing the cache costs: for Anthropic the 1-hour
+ * write (2× input) the generation uses, for Gemini the write of its implicit cache.
+ */
 internal data class ModelPrice(
     val input: Double,
     val cacheWrite: Double,
@@ -133,14 +136,30 @@ object ModelPricing {
         model: AiModelChoice,
     ): EuroRange = euroRange(estimate, AiSelection(AiProvider.ANTHROPIC, model))
 
-    /** [euroRange] with the prices of [selection]'s provider. */
+    /**
+     * [euroRange] with the prices of [selection]'s provider. Gemini's implicit cache is best effort ("no guaranteed
+     * retention window or cost savings", aistudio.google.com/docs/caching): its upper end assumes that every request
+     * misses it and writes the document again.
+     */
     fun euroRange(
         estimate: TokenEstimate,
         selection: AiSelection,
     ): EuroRange {
-        val cents = usd(estimate, selection) * USD_TO_EUR * 100
-        return EuroRange(roundUp(cents * LOW), roundUp(cents * HIGH))
+        val worst =
+            when (selection.provider) {
+                AiProvider.ANTHROPIC -> estimate
+                AiProvider.GEMINI -> estimate.withoutCacheHits()
+            }
+        return EuroRange(roundUp(cents(estimate, selection) * LOW), roundUp(cents(worst, selection) * HIGH))
     }
+
+    private fun cents(
+        estimate: TokenEstimate,
+        selection: AiSelection,
+    ) = usd(estimate, selection) * USD_TO_EUR * 100
+
+    /** Every cache read missed: the tokens are written to the cache again instead. */
+    private fun TokenEstimate.withoutCacheHits() = copy(cacheWriteTokens = cacheWriteTokens + cacheReadTokens, cacheReadTokens = 0)
 
     private fun roundUp(cents: Double): Long = (ceil(cents / CENTS_STEP - 1e-9) * CENTS_STEP).toLong().coerceAtLeast(CENTS_STEP.toLong())
 }

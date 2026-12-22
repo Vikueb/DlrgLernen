@@ -92,4 +92,19 @@ class ModelPricingTest {
         val sonnet = AiSelection(AiProvider.ANTHROPIC, AiModelChoice.BALANCED)
         assertThat(ModelPricing.generationRange(pages, sonnet)).isEqualTo(ModelPricing.euroRange(sanA, sonnet))
     }
+
+    @Test
+    fun withGeminiTheUpperEndAssumesThatEveryChunkMissesTheImplicitCache() {
+        val helium = AiSelection(AiProvider.GEMINI, AiModelChoice.BALANCED)
+        // 150 pages, 8 chunks: expected 1.59 $ with cache hits; every chunk missing (writing the document again at
+        // 1.25× input) 2.65 $, and the upper end keeps its 1.5× margin on that: 3.97 $ = 3.69 €.
+        assertThat(ModelPricing.generationRange(SourceSize.Pdf(150), helium)).isEqualTo(EuroRange(80, 370))
+        assertThat(ModelPricing.generationRange(SourceSize.Pdf(80), helium)).isEqualTo(EuroRange(40, 150))
+        // One chunk reads nothing from the cache: nothing changes.
+        assertThat(ModelPricing.generationRange(SourceSize.Pdf(20), helium)).isEqualTo(EuroRange(10, 30))
+        // Anthropic's cache is guaranteed for its TTL: the upper end stays 1.5× the expected cost.
+        val sonnet = AiSelection(AiProvider.ANTHROPIC, AiModelChoice.BALANCED)
+        val cents = ModelPricing.usd(sanA, sonnet) * ModelPricing.USD_TO_EUR * 100
+        assertThat(ModelPricing.euroRange(sanA, sonnet).maxCents).isEqualTo((kotlin.math.ceil(cents * 1.5 / 10 - 1e-9) * 10).toLong())
+    }
 }

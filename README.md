@@ -168,10 +168,11 @@ den vollen Preis. Die App rechnet mit 2,5 Zeichen je Token.
 Bei Google Gemini ist die kostenlose Stufe gratis, aber begrenzt. Mit Abrechnung kostet eine Million Token laut
 [Preisliste](https://aistudio.google.com/docs/pricing) (Stand Dezember 2026) Eingabe/Ausgabe 0,30/2,50 US-Dollar
 (Flash-Lite), 1,50/7,50 (Helium) und 3,00/15,00 (4 Neon). Eine Chat-Frage kostet damit meist Bruchteile eines Cents bis
-wenige Cent. Beim Erstellen aus einem Dokument rechnet die App mit etwa 560 Token je PDF-Seite und mit Googles
-[automatischem Cache](https://aistudio.google.com/docs/caching) für die weiteren Abschnitte (ab 12. Januar 2027 kostet das Schreiben in den Cache bei Helium und
-4 Neon das 1,25-Fache; die Schätzung rechnet schon damit): eine PDF mit 20 Seiten etwa 0,10–0,30 €, mit 80 Seiten etwa
-0,40–1,20 € mit Helium – fast nur für die erstellten Karten (Ausgabe). In der kostenlosen Stufe kostet es nichts.
+wenige Cent. Beim Erstellen aus einem Dokument rechnet die App mit etwa 560 Token je PDF-Seite. Googles
+[automatischer Cache](https://aistudio.google.com/docs/caching) kann die weiteren Abschnitte verbilligen, garantiert
+das aber nicht; die Obergrenze der Schätzung rechnet deshalb damit, dass er nie greift (ab 12. Januar 2027 kostet das
+Schreiben in den Cache bei Helium und 4 Neon das 1,25-Fache; die Schätzung rechnet schon damit). Mit Helium: eine PDF
+mit 20 Seiten etwa 0,10–0,30 €, mit 80 Seiten etwa 0,40–1,50 €. In der kostenlosen Stufe kostet es nichts.
 
 **Tipp:** Lade nur ein kleines Guthaben auf und lege in den Einstellungen der Claude Console ein Ausgabenlimit fest.
 Dann kann auch ein Fehler oder ein verlorener Schlüssel nicht mehr kosten als dieses Limit. Einen Schlüssel, der in
