@@ -15,18 +15,16 @@ import de.vikueb.dlrglernen.domain.practice.practiceOrder
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
+import de.vikueb.dlrglernen.domain.repository.summary
 import de.vikueb.dlrglernen.domain.session.StudyItem
 import de.vikueb.dlrglernen.domain.session.multipleChoiceOnly
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.ui.practice.PracticeUiState.Practicing
 import de.vikueb.dlrglernen.ui.study.StudyPhase
+import de.vikueb.dlrglernen.ui.study.observeCardsWithChat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -84,14 +82,9 @@ class PracticeViewModel
 
         init {
             viewModelScope.launch { load() }
-            requestedDeck?.let { deck ->
-                chats
-                    .observeCardsWithChat(deck)
-                    .onEach { ids ->
-                        cardsWithChat = ids
-                        updatePracticing { it.copy(hasChat = it.card.id in ids) }
-                    }.catch { Timber.e(it, "Cannot read which cards have a chat") }
-                    .launchIn(viewModelScope)
+            observeCardsWithChat(chats, requestedDeck) { cards ->
+                cardsWithChat = cards
+                updatePracticing { it.copy(hasChat = it.card.id in cards) }
             }
         }
 
@@ -125,7 +118,7 @@ class PracticeViewModel
 
         private suspend fun load() {
             suspendRunCatching {
-                val summary = decks.observeSummaries().first().find { it.id == requestedDeck }
+                val summary = decks.summary(requestedDeck)
                 if (summary == null) {
                     mutableState.value = PracticeUiState.NotFound
                     return@suspendRunCatching

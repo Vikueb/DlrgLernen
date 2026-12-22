@@ -27,6 +27,7 @@ import de.vikueb.dlrglernen.ui.navigation.ExamRoute
 import de.vikueb.dlrglernen.ui.navigation.GenerateRoute
 import de.vikueb.dlrglernen.ui.navigation.HiltAppScreens
 import de.vikueb.dlrglernen.ui.navigation.ImportRoute
+import de.vikueb.dlrglernen.ui.navigation.PracticeCardsRoute
 import de.vikueb.dlrglernen.ui.navigation.PracticeRoute
 import de.vikueb.dlrglernen.ui.navigation.SettingsRoute
 import de.vikueb.dlrglernen.ui.navigation.StatsRoute
@@ -93,7 +94,19 @@ fun DlrgLernenRoot(
             composable<PracticeRoute> { entry ->
                 val route = entry.toRoute<PracticeRoute>()
                 screens.Practice(
-                    route,
+                    route.deckId,
+                    route.multipleChoiceOnly,
+                    cardIds = emptyList(),
+                    onBack = { entry.whenResumed { navController.navigateUp() } },
+                    onOpenChat = { entry.whenResumed { navController.navigate(CardChatRoute(route.deckId, it.value)) } },
+                )
+            }
+            composable<PracticeCardsRoute> { entry ->
+                val route = entry.toRoute<PracticeCardsRoute>()
+                screens.Practice(
+                    route.deckId,
+                    multipleChoiceOnly = false,
+                    route.cards,
                     onBack = { entry.whenResumed { navController.navigateUp() } },
                     onOpenChat = { entry.whenResumed { navController.navigate(CardChatRoute(route.deckId, it.value)) } },
                 )
@@ -103,7 +116,7 @@ fun DlrgLernenRoot(
                 screens.Exam(
                     route,
                     onBack = { entry.whenResumed { navController.navigateUp() } },
-                    onPracticeWrong = { entry.whenResumed { navController.navigate(PracticeRoute(route.deckId, it)) } },
+                    onPracticeWrong = { entry.whenResumed { navController.navigate(PracticeCardsRoute(route.deckId, it)) } },
                 )
             }
             composable<CardBrowserRoute> { entry ->

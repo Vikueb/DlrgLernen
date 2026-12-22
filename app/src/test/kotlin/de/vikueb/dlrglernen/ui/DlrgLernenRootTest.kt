@@ -17,7 +17,6 @@ import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.ui.decks.DeckStart
 import de.vikueb.dlrglernen.ui.navigation.AppScreens
 import de.vikueb.dlrglernen.ui.navigation.ExamRoute
-import de.vikueb.dlrglernen.ui.navigation.PracticeRoute
 import de.vikueb.dlrglernen.ui.theme.DlrgTheme
 import org.junit.Rule
 import org.junit.Test
@@ -303,11 +302,13 @@ class DlrgLernenRootTest {
 
         @Composable
         override fun Practice(
-            route: PracticeRoute,
+            deckId: String,
+            multipleChoiceOnly: Boolean,
+            cardIds: List<CardId>,
             onBack: () -> Unit,
             onOpenChat: (CardId) -> Unit,
         ) = Column {
-            Text("practising ${route.deckId} ${route.multipleChoiceOnly} ${route.cards.joinToString { it.value }}")
+            Text("practising $deckId $multipleChoiceOnly ${cardIds.joinToString { it.value }}")
             Button(onClick = onBack) { Text("back") }
             Button(onClick = { onOpenChat(CardId("c1")) }) { Text("chat c1") }
         }

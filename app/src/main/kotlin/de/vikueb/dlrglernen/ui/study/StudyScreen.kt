@@ -49,9 +49,11 @@ import de.vikueb.dlrglernen.ui.components.ContentFlagBanners
 import de.vikueb.dlrglernen.ui.components.ErrorState
 import de.vikueb.dlrglernen.ui.components.FlipCard
 import de.vikueb.dlrglernen.ui.components.IconNote
-import de.vikueb.dlrglernen.ui.components.LoadingState
+import de.vikueb.dlrglernen.ui.components.LabeledProgress
 import de.vikueb.dlrglernen.ui.components.ProgressBar
 import de.vikueb.dlrglernen.ui.components.RatingBar
+import de.vikueb.dlrglernen.ui.components.SessionStatus
+import de.vikueb.dlrglernen.ui.components.SessionStatusView
 import de.vikueb.dlrglernen.ui.components.SourceReference
 import de.vikueb.dlrglernen.ui.components.StateAction
 import de.vikueb.dlrglernen.ui.components.contentWidth
@@ -93,13 +95,12 @@ fun StudyScreen(
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         val modifier = Modifier.padding(padding)
-        val back = StateAction(stringResource(R.string.navigate_back), onBack)
         when (state) {
-            StudyUiState.Loading -> LoadingState(stringResource(R.string.study_loading), modifier)
+            StudyUiState.Loading -> SessionStatusView(SessionStatus.LOADING, onBack, modifier)
 
-            StudyUiState.NotFound -> ErrorState(stringResource(R.string.study_not_found), modifier, action = back)
+            StudyUiState.NotFound -> SessionStatusView(SessionStatus.NOT_FOUND, onBack, modifier)
 
-            StudyUiState.LoadFailed -> ErrorState(stringResource(R.string.study_load_failed), modifier, action = back)
+            StudyUiState.LoadFailed -> SessionStatusView(SessionStatus.LOAD_FAILED, onBack, modifier)
 
             // A new card starts unturned at the top, with fresh scroll and animation state.
             is Studying -> key(state.card.id) { StudyCardContent(state.card, state.phase, actions::reveal, actions::toggle, modifier) }
@@ -137,15 +138,12 @@ private fun SaveErrorSnackbar(
 
 @Composable
 private fun SessionProgress(state: Studying) {
-    val progress = pluralStringResource(R.plurals.study_progress, state.total, state.reviewed, state.total)
-    Row(
-        Modifier.padding(horizontal = Spacing.l, vertical = Spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-    ) {
-        ProgressBar(state.reviewed.toFloat() / state.total, Modifier.weight(1f), description = progress)
-        Text(stringResource(R.string.study_remaining, state.remaining), style = MaterialTheme.typography.labelMedium)
-    }
+    LabeledProgress(
+        state.reviewed,
+        state.total,
+        label = stringResource(R.string.study_remaining, state.remaining),
+        description = pluralStringResource(R.plurals.study_progress, state.total, state.reviewed, state.total),
+    )
 }
 
 @Composable

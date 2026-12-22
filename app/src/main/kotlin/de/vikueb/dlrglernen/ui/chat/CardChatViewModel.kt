@@ -28,6 +28,7 @@ import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
+import de.vikueb.dlrglernen.domain.repository.summary
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.SecretStore
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
@@ -203,7 +204,7 @@ class CardChatViewModel
         override fun onCleared() = stop()
 
         private suspend fun load(): Loaded? {
-            val summary = decks.observeSummaries().first().find { it.id == deckId } ?: return null
+            val summary = decks.summary(deckId) ?: return null
             val card = reviews.studyItems(summary.id).find { it.card.id == cardId }?.card ?: return null
             return Loaded(summary.id, card, summary.title).also { loaded = it }
         }

@@ -13,6 +13,7 @@ import de.vikueb.dlrglernen.domain.model.Rating
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
+import de.vikueb.dlrglernen.domain.repository.summary
 import de.vikueb.dlrglernen.domain.session.DailyLimits
 import de.vikueb.dlrglernen.domain.session.StudyItem
 import de.vikueb.dlrglernen.domain.session.multipleChoiceOnly
@@ -26,10 +27,6 @@ import de.vikueb.dlrglernen.ui.study.StudyUiState.Studying
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -85,14 +82,9 @@ class StudyViewModel
 
         init {
             viewModelScope.launch { load() }
-            requestedDeck?.let { deck ->
-                chats
-                    .observeCardsWithChat(deck)
-                    .onEach { cards ->
-                        cardsWithChat = cards
-                        updateStudying { it.copy(hasChat = it.card.id in cards) }
-                    }.catch { Timber.e(it, "Cannot read which cards have a chat") }
-                    .launchIn(viewModelScope)
+            observeCardsWithChat(chats, requestedDeck) { cards ->
+                cardsWithChat = cards
+                updateStudying { it.copy(hasChat = it.card.id in cards) }
             }
         }
 
@@ -124,7 +116,7 @@ class StudyViewModel
 
         private suspend fun load() =
             guarded {
-                val summary = decks.observeSummaries().first().find { it.id == requestedDeck }
+                val summary = decks.summary(requestedDeck)
                 if (summary == null) {
                     mutableState.value = StudyUiState.NotFound
                 } else {
