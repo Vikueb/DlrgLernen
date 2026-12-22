@@ -88,7 +88,18 @@ fun ApiKeyScreen(
     val text = state.provider.text
     Messages(state.message, stringResource(text.organization), snackbar, rememberCoroutineScope(), actions)
     Scaffold(
-        topBar = { BackTopAppBar(stringResource(R.string.api_key_title, stringResource(text.name)), onBack) },
+        topBar = {
+            // The provider is not known yet while loading; naming the default one would flash a wrong title.
+            val title =
+                if (state.loading) {
+                    stringResource(
+                        R.string.api_key_title_loading,
+                    )
+                } else {
+                    stringResource(R.string.api_key_title, stringResource(text.name))
+                }
+            BackTopAppBar(title, onBack)
+        },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         // While loading (a moment) nothing is shown, so the entry does not flash up before a stored key.
@@ -118,6 +129,7 @@ fun ApiKeyScreen(
                     title = stringResource(R.string.api_key_privacy_title),
                 ) {
                     Text(stringResource(text.privacy), style = MaterialTheme.typography.bodyMedium)
+                    text.terms?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) }
                 }
             }
         }

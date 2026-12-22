@@ -381,6 +381,9 @@
     <string name="settings_provider_key_none">Kein Schlüssel hinterlegt</string>
     <string name="settings_provider_key_stored">Schlüssel hinterlegt · %1$s</string>
     <string name="settings_api_key_for">API-Schlüssel für %1$s</string>
+    <string name="gemini_terms">Nur für Volljährige mit eigenem Google-Konto (Bedingungen von Google). Gib deinen Schlüssel nicht an andere weiter (z. B. Kursteilnehmende).</string>
+    <string name="settings_gemini_paid_for_others">Für die Weitergabe an andere verlangt Google die bezahlte Stufe.</string>
+    <string name="api_key_title_loading">API-Schlüssel</string>
     <string name="settings_gemini_title">Datennutzung bei Google</string>
     <string name="settings_gemini_body">In der kostenlosen Stufe darf Google deine Fragen und die Antworten zur Verbesserung seiner Produkte nutzen; auch Menschen können sie lesen. Im EWR, in der Schweiz und im Vereinigten Königreich gilt das laut Google nicht. Mit aktivierter Abrechnung nutzt Google sie nicht dafür. Karten aus Dokumenten erstellen geht derzeit nur mit Anthropic.</string>
     <string name="provider_anthropic">Anthropic (Claude)</string>
