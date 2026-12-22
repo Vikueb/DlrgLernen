@@ -656,7 +656,7 @@
         <item quantity="other">Geschätzt unter %1$s € über dein %3$s-Konto · ca. %2$d Abschnitte, einige Minuten</item>
     </plurals>
     <string name="generate_cost_note">Grobe Schätzung, Preise Stand %1$s. Anthropic rechnet in US-Dollar ab; die tatsächlichen Kosten können abweichen.</string>
-    <string name="generate_cost_note_gemini">Grobe Schätzung mit den Preisen der bezahlten Stufe, Stand %1$s, aus US-Dollar umgerechnet; die tatsächlichen Kosten können abweichen. In der kostenlosen Stufe kostet es nichts, ihre Limits können die Erstellung aber unterbrechen.</string>
+    <string name="generate_cost_note_gemini">Grobe Schätzung mit den Preisen der bezahlten Stufe, Stand %1$s, aus US-Dollar umgerechnet. Googles Cache greift nicht immer; die Obergrenze rechnet damit, dass er nie greift. Die tatsächlichen Kosten können abweichen. In der kostenlosen Stufe kostet es nichts, ihre Limits können die Erstellung aber unterbrechen.</string>
     <string name="generate_privacy">Das Dokument wird zur Erstellung an Anthropic gesendet; hochgeladene PDFs werden danach wieder gelöscht. Lade nur Material hoch, das du weitergeben darfst, und keine personenbezogenen Daten.</string>
     <string name="generate_privacy_gemini">Das Dokument wird zur Erstellung an Google gesendet; hochgeladene PDFs werden danach wieder gelöscht, spätestens nach 48 Stunden automatisch. In der kostenlosen Stufe darf Google Dokument und Karten zur Verbesserung seiner Produkte nutzen und von Menschen lesen lassen – außer im EWR, in der Schweiz und im Vereinigten Königreich. Lade nur Material hoch, das du weitergeben darfst, und keine personenbezogenen Daten.</string>
     <string name="generate_no_key_body">Hinterlege deinen API-Schlüssel für %1$s, um Karten zu erstellen.</string>
