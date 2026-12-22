@@ -235,7 +235,11 @@ private fun LazyListScope.chatItems(
     }
     items(state.messages.size) { index ->
         val message = state.messages[index]
-        if (message.role == ChatMessage.Role.USER) UserMessage(message.text, item) else AiMessage(message.text, message.status.note, item)
+        if (message.role == ChatMessage.Role.USER) {
+            UserMessage(message.text, item)
+        } else {
+            AiMessage(message.text, message.status.note, item, passages = message.passages)
+        }
     }
     state.pending?.let { pending ->
         item(key = "pending question") { UserMessage(pending.question, item) }

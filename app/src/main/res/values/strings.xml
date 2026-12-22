@@ -505,8 +505,8 @@
     <string name="api_key_cost_body_gemini">Ohne Abrechnung nutzt du die kostenlose Stufe von Google mit niedrigen Limits; das Modell „Gründlich“ gibt es dort nicht. Mit aktivierter Abrechnung wird jede Frage über dein Google-Cloud-Konto abgerechnet, meist Bruchteile eines Cents bis wenige Cent. Die App selbst kostet nichts und verdient daran nichts.</string>
     <string name="api_key_cost_body">Du nutzt deinen eigenen Schlüssel: Jede Frage wird über dein Anthropic-Konto abgerechnet, meist nur wenige Cent. Die App selbst kostet nichts und verdient daran nichts.</string>
     <string name="api_key_privacy_title">Datenschutz</string>
-    <string name="api_key_privacy_body_gemini">Beim Chat werden die Karte (Frage, Antwort, Quelle) und deine Fragen an Google gesendet, keine Kontodaten, Namen oder Lernstände. In der kostenlosen Stufe darf Google sie zur Verbesserung seiner Produkte nutzen und von Menschen lesen lassen – außer im EWR, in der Schweiz und im Vereinigten Königreich. Mit aktivierter Abrechnung nutzt Google sie nicht dafür und speichert sie nur befristet zur Missbrauchserkennung. Gib keine personenbezogenen Daten ein.</string>
-    <string name="api_key_privacy_body">Beim Chat werden die Karte (Frage, Antwort, Quelle) und deine Fragen an Anthropic gesendet, bei „Aus Dokument erstellen“ das gewählte Dokument – erst wenn du die Erstellung startest. Es werden keine Kontodaten, Namen oder Lernstände übertragen.</string>
+    <string name="api_key_privacy_body_gemini">Beim Chat werden die Karte (Frage, Antwort, Quelle) und deine Fragen an Google gesendet, mit eingeschalteter „Unterlage“ auch passende Stellen deiner Unterlage, bei „Ganze Unterlage fragen“ die ganze Unterlage; keine Kontodaten, Namen oder Lernstände. In der kostenlosen Stufe darf Google sie zur Verbesserung seiner Produkte nutzen und von Menschen lesen lassen – außer im EWR, in der Schweiz und im Vereinigten Königreich. Mit aktivierter Abrechnung nutzt Google sie nicht dafür und speichert sie nur befristet zur Missbrauchserkennung. Gib keine personenbezogenen Daten ein.</string>
+    <string name="api_key_privacy_body">Beim Chat werden die Karte (Frage, Antwort, Quelle) und deine Fragen an Anthropic gesendet, mit eingeschalteter „Unterlage“ auch passende Stellen deiner Unterlage, bei „Ganze Unterlage fragen“ die ganze Unterlage, bei „Aus Dokument erstellen“ das gewählte Dokument – erst wenn du die Erstellung startest. Es werden keine Kontodaten, Namen oder Lernstände übertragen.</string>
 
     <!-- Card chat -->
     <string name="chat_title">Frage zur Karte</string>
@@ -535,6 +535,18 @@
     <string name="chat_stop">Antwort stoppen</string>
     <string name="chat_scroll_to_end">Zum Ende</string>
     <string name="chat_privacy_note">Karte und Frage werden an %1$s gesendet.</string>
+    <string name="chat_privacy_note_document">Karte, Frage und passende Stellen der Unterlage werden an %1$s gesendet.</string>
+    <string name="chat_document_chip">Unterlage</string>
+    <string name="chat_document_none">Keine Unterlage – im Deck-Menü hinzufügen</string>
+    <string name="chat_document_on">An</string>
+    <string name="chat_document_off">Aus</string>
+    <string name="chat_passages">Verwendete Stellen: %1$s</string>
+    <string name="chat_passages_expanded">Ausgeklappt</string>
+    <string name="chat_passages_collapsed">Eingeklappt</string>
+    <string name="chat_passages_expand">Stellen zeigen</string>
+    <string name="chat_passages_collapse">Stellen ausblenden</string>
+    <string name="chat_passage_source">%1$s · %2$s</string>
+    <string name="chat_passages_none">Keine passende Stelle in der Unterlage gefunden.</string>
     <string name="chat_typing">AI schreibt …</string>
     <string name="chat_done">Antwort fertig</string>
     <string name="chat_stopped">Antwort abgebrochen</string>

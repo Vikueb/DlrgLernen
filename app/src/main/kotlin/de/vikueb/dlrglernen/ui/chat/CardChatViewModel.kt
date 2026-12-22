@@ -21,6 +21,10 @@ import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.domain.ai.TutorRequest
 import de.vikueb.dlrglernen.domain.ai.UntrustedText
 import de.vikueb.dlrglernen.domain.ai.selection
+import de.vikueb.dlrglernen.domain.document.DocumentSearch
+import de.vikueb.dlrglernen.domain.document.PassageRef
+import de.vikueb.dlrglernen.domain.document.SourcePassage
+import de.vikueb.dlrglernen.domain.document.passageQuery
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
@@ -28,6 +32,7 @@ import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
+import de.vikueb.dlrglernen.domain.repository.SourceDocumentRepository
 import de.vikueb.dlrglernen.domain.repository.summary
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.SecretStore
@@ -78,6 +83,9 @@ interface CardChatActions {
 
     /** The [CardChatUiState.Content.notice] was shown. */
     fun noticeShown()
+
+    /** Whether the next questions take matching passages of the deck's documents along (off by default). */
+    fun setUseDocument(use: Boolean)
 }
 
 /**
@@ -101,6 +109,8 @@ class CardChatViewModel
         private val aiSettings: AiSettings,
         secretStore: SecretStore,
         @param:ApplicationScope private val appScope: CoroutineScope,
+        sourceDocuments: SourceDocumentRepository,
+        private val documentSearch: DocumentSearch,
     ) : ViewModel(),
         CardChatActions {
         /** Takes the route's raw ids; validated here. */
@@ -126,6 +136,11 @@ class CardChatViewModel
         /** The active provider and whether a key is stored for it. */
         private val access =
             provider.flatMapLatest { provider -> secretStore.hasApiKey(provider).catch { emit(false) }.map { provider to it } }
+        private val useDocument = MutableStateFlow(false)
+        private val hasDocument =
+            flowOf(this.deckId).flatMapLatest { deck ->
+                deck?.let { sourceDocuments.observeDocuments(it).map(List<*>::isNotEmpty).catch { emit(false) } } ?: flowOf(false)
+            }
         private var loaded: Loaded? = null
         private var answerJob: Job? = null
         private var publishJob: Job? = null
@@ -165,7 +180,7 @@ class CardChatViewModel
                         status = ChatStatus.STOPPED,
                         stopNote = StopNote.ANSWER_KEPT,
                     )
-                store(pending.question, text, ChatMessage.Status.STOPPED)
+                store(pending.question, text, ChatMessage.Status.STOPPED, pending.passages)
             }
             stopNoteTimer?.cancel()
             stopNoteTimer =
@@ -196,6 +211,10 @@ class CardChatViewModel
 
         override fun noticeShown() = session.update { it.copy(notice = null) }
 
+        override fun setUseDocument(use: Boolean) {
+            useDocument.value = use
+        }
+
         override fun retryLoading() {
             retries.tryEmit(Unit)
         }
@@ -210,7 +229,12 @@ class CardChatViewModel
         }
 
         private fun content(loaded: Loaded): Flow<CardChatUiState> =
-            combine(chats.observe(loaded.deck, loaded.card.id), access, session) { messages, (provider, hasKey), session ->
+            combine(
+                chats.observe(loaded.deck, loaded.card.id),
+                access,
+                session,
+                combine(hasDocument, useDocument) { has, use -> has to (has && use) },
+            ) { messages, (provider, hasKey), session, (hasDocument, useDocument) ->
                 Content(
                     loaded.card,
                     messages,
@@ -221,6 +245,8 @@ class CardChatViewModel
                     session.notice,
                     provider,
                     session.stopNote,
+                    hasDocument,
+                    useDocument,
                 )
             }
 
@@ -237,6 +263,7 @@ class CardChatViewModel
         private fun start(question: String) {
             val loaded = loaded ?: return
             val history = history()
+            val searchDocument = (state.value as? Content)?.useDocument == true
             cancelAnswer()
             retryTimer?.cancel()
             stopNoteTimer?.cancel()
@@ -247,7 +274,11 @@ class CardChatViewModel
                     val selection =
                         suspendRunCatching { aiSettings.selection().first() }
                             .getOrDefault(AiSelection(AiProvider.DEFAULT, AiModelChoice.DEFAULT))
-                    tutor.ask(TutorRequest(loaded.card, loaded.deckTitle, history, question, selection)).collect { event ->
+                    val passages = if (searchDocument) search(loaded, question, history) else null
+                    val refs = passages?.map(PassageRef::of)
+                    session.update { it.copy(pending = it.pending?.copy(passages = refs)) }
+                    val request = TutorRequest(loaded.card, loaded.deckTitle, history, question, selection, passages.orEmpty())
+                    tutor.ask(request).collect { event ->
                         when (event) {
                             is AiEvent.Delta -> {
                                 streamed.append(event.text)
@@ -255,7 +286,7 @@ class CardChatViewModel
                             }
 
                             is AiEvent.Completed -> {
-                                complete(question, event)
+                                complete(question, event, refs)
                             }
 
                             is AiEvent.Failed -> {
@@ -264,6 +295,18 @@ class CardChatViewModel
                         }
                     }
                 }
+        }
+
+        /** Passages for [question], or null (sent without) if the search fails. */
+        private suspend fun search(
+            loaded: Loaded,
+            question: String,
+            history: List<ChatMessage>,
+        ): List<SourcePassage>? {
+            val previous = history.lastOrNull { it.role == ChatMessage.Role.USER }?.text
+            return suspendRunCatching { documentSearch.search(loaded.deck, passageQuery(loaded.card, question, previous)) }
+                .onFailure { Timber.e(it, "Cannot search the documents") }
+                .getOrNull()
         }
 
         private fun schedulePublish() {
@@ -282,13 +325,14 @@ class CardChatViewModel
         private fun complete(
             question: String,
             event: AiEvent.Completed,
+            passages: List<PassageRef>?,
         ) {
             publishJob?.cancel()
             if (UntrustedText.isBlank(event.text)) return fail(question, AiError.EmptyAnswer)
             val state = if (event.truncated) AnswerState.TRUNCATED else AnswerState.DONE
-            session.value = Session(PendingExchange(question, event.text, state), status = ChatStatus.DONE)
+            session.value = Session(PendingExchange(question, event.text, state, passages), status = ChatStatus.DONE)
             val status = if (event.truncated) ChatMessage.Status.TRUNCATED else ChatMessage.Status.COMPLETE
-            store(question, event.text, status)
+            store(question, event.text, status, passages)
         }
 
         private fun fail(
@@ -304,7 +348,7 @@ class CardChatViewModel
 
                     UntrustedText.isBlank(text) -> PendingExchange(question, "", AnswerState.FAILED)
 
-                    else -> PendingExchange(question, text, AnswerState.INCOMPLETE)
+                    else -> PendingExchange(question, text, AnswerState.INCOMPLETE, session.value.pending?.passages)
                 }
             if (pending == null && input.isBlank()) input = question
             val wait = error.retryWaitSeconds
@@ -329,11 +373,12 @@ class CardChatViewModel
             question: String,
             answer: String,
             status: ChatMessage.Status,
+            passages: List<PassageRef>?,
         ) {
             val (deck, card) = loaded ?: return
             val write =
                 appScope.async {
-                    suspendRunCatching { chats.appendExchange(deck, card.id, question, answer, status) }
+                    suspendRunCatching { chats.appendExchange(deck, card.id, question, answer, status, passages) }
                         .onFailure { Timber.e(it, "Cannot store the chat") }
                         .isSuccess
                 }

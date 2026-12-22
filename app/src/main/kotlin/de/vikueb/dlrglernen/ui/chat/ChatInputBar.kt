@@ -14,6 +14,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -26,9 +28,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
@@ -60,12 +66,53 @@ internal fun BottomBar(
         if (!state.hasKey && !state.streaming) {
             NoKeyBanner(state.provider, onOpenSettings)
         } else {
-            if (state.messages.isEmpty()) {
-                IconNote(R.drawable.ic_info, stringResource(R.string.chat_privacy_note, stringResource(state.provider.text.organization)))
+            if (state.messages.isEmpty() || state.useDocument) {
+                val note = if (state.useDocument) R.string.chat_privacy_note_document else R.string.chat_privacy_note
+                IconNote(R.drawable.ic_info, stringResource(note, stringResource(state.provider.text.organization)))
             }
             state.stopNote?.let { StopNoteBanner(it) }
+            DocumentChip(state, actions::setUseDocument)
             InputRow(input, state.streaming, actions)
         }
+    }
+}
+
+/**
+ * Turns the deck's document on for the next questions (off by default). Without a document it is disabled and says
+ * where to add one.
+ */
+@Composable
+private fun DocumentChip(
+    state: Content,
+    onUse: (Boolean) -> Unit,
+) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    val description = stringResource(if (state.useDocument) R.string.chat_document_on else R.string.chat_document_off)
+    FilterChip(
+        selected = state.useDocument,
+        onClick = { onUse(!state.useDocument) },
+        enabled = state.hasDocument,
+        label = { Text(stringResource(R.string.chat_document_chip)) },
+        leadingIcon = {
+            Icon(
+                painterResource(if (state.useDocument) R.drawable.ic_check else R.drawable.ic_description),
+                contentDescription = null,
+                modifier = Modifier.size(FilterChipDefaults.IconSize),
+            )
+        },
+        // A toggle button, as the concept asks: TalkBack reads "Unterlage, Schaltfläche, An/Aus".
+        modifier =
+            Modifier.semantics {
+                role = Role.Button
+                selected = state.useDocument
+                stateDescription = description
+            },
+    )
+    if (!state.hasDocument) {
+        Text(
+            stringResource(R.string.chat_document_none),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

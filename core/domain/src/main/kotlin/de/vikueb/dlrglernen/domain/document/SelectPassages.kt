@@ -1,5 +1,9 @@
 package de.vikueb.dlrglernen.domain.document
 
+import de.vikueb.dlrglernen.domain.model.Card
+import de.vikueb.dlrglernen.domain.model.MultipleChoice
+import de.vikueb.dlrglernen.domain.model.QuestionAnswer
+
 /**
  * What to search for: the user's [question], the [card] text (question and answer), the [previousQuestion] of the
  * chat (used for short follow-ups) and the card's source reference as [anchor] ("S. 5").
@@ -10,6 +14,20 @@ data class PassageQuery(
     val previousQuestion: String? = null,
     val anchor: String? = null,
 )
+
+/** The query for [question] about [card], [previousQuestion] being the user's last question in its chat. */
+fun passageQuery(
+    card: Card,
+    question: String,
+    previousQuestion: String?,
+): PassageQuery {
+    val text =
+        when (val content = card.content) {
+            is QuestionAnswer -> listOf(content.question, content.answer)
+            is MultipleChoice -> listOf(content.question) + content.options + listOfNotNull(content.explanation)
+        }
+    return PassageQuery(question, text.joinToString("\n"), previousQuestion, card.sourceReference)
+}
 
 /** How much document text goes with one question: ≈ 1 600 tokens. */
 data class PassageBudget(

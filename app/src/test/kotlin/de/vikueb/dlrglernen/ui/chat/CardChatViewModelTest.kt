@@ -11,6 +11,9 @@ import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
+import de.vikueb.dlrglernen.domain.document.Bm25Index
+import de.vikueb.dlrglernen.domain.document.DocumentSearch
+import de.vikueb.dlrglernen.domain.document.selectPassages
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
@@ -24,6 +27,7 @@ import de.vikueb.dlrglernen.testing.FakeChatRepository
 import de.vikueb.dlrglernen.testing.FakeDeckRepository
 import de.vikueb.dlrglernen.testing.FakeReviewRepository
 import de.vikueb.dlrglernen.testing.FakeSecretStore
+import de.vikueb.dlrglernen.testing.FakeSourceDocumentRepository
 import de.vikueb.dlrglernen.testing.MainDispatcherRule
 import de.vikueb.dlrglernen.testing.TEST_GEMINI_KEY
 import de.vikueb.dlrglernen.testing.TEST_KEY
@@ -58,6 +62,8 @@ class CardChatViewModelTest {
     private val settings = FakeAiSettings(AiModelChoice.FAST)
     private val secrets = FakeSecretStore(TEST_KEY)
     private val appJob = Job()
+    private val sourceDocuments = FakeSourceDocumentRepository()
+    private val search = DocumentSearch { deckId, query -> selectPassages(Bm25Index(sourceDocuments.passages(deckId)), query) }
 
     private val owner = ViewModelStore()
 
@@ -78,6 +84,8 @@ class CardChatViewModelTest {
                             settings,
                             secrets,
                             CoroutineScope(appJob + main.dispatcher),
+                            sourceDocuments,
+                            search,
                         )
                     }
                 },
@@ -105,6 +113,105 @@ class CardChatViewModelTest {
             assertThat(content.messages.map { it.text }).containsExactly("Frage?", "Antwort").inOrder()
             assertThat(content.hasKey).isTrue()
             assertThat(content.pending).isNull()
+        }
+
+    @Test
+    fun withoutADocumentTheDocumentChipIsOffAndCannotBeTurnedOn() =
+        runTest {
+            val viewModel = viewModel()
+            assertThat(viewModel.content.hasDocument).isFalse()
+
+            viewModel.setUseDocument(true)
+            viewModel.send("Wie groß ist der Guedeltubus?")
+
+            assertThat(viewModel.content.useDocument).isFalse()
+            assertThat(tutor.requests.single().passages).isEmpty()
+        }
+
+    @Test
+    fun theDocumentIsOnlyUsedOnRequest() =
+        runTest {
+            sourceDocuments.put(deck, "San A", "Die stabile Seitenlage bei Bewusstlosigkeit.", "Der Guedeltubus hält die Atemwege frei.")
+            val viewModel = viewModel()
+            assertThat(viewModel.content.hasDocument).isTrue()
+            assertThat(viewModel.content.useDocument).isFalse()
+
+            viewModel.send("Wofür ist der Guedeltubus?")
+            tutor.send(AiEvent.Completed("Für freie Atemwege.", truncated = false))
+
+            assertThat(tutor.requests.single().passages).isEmpty()
+            assertThat(stored().last().passages).isNull()
+        }
+
+    @Test
+    fun withTheChipOnMatchingPassagesGoWithTheQuestionAndStayWithTheAnswer() =
+        runTest {
+            sourceDocuments.put(deck, "San A", "Die stabile Seitenlage bei Bewusstlosigkeit.", "Der Guedeltubus hält die Atemwege frei.")
+            val viewModel = viewModel()
+            viewModel.setUseDocument(true)
+
+            viewModel.send("Wofür ist der Guedeltubus?")
+
+            val sent = tutor.requests.single().passages
+            assertThat(sent.map { it.text }).containsExactly("Der Guedeltubus hält die Atemwege frei.")
+            assertThat(
+                viewModel.content.pending
+                    ?.passages
+                    ?.map { it.citation },
+            ).containsExactly("S. 2")
+            tutor.send(AiEvent.Completed("Für freie Atemwege (S. 2).", truncated = false))
+            assertThat(stored().last().passages?.map { it.citation }).containsExactly("S. 2")
+            assertThat(stored().first().passages).isNull()
+
+            viewModel.send("Und die Seitenlage?")
+            assertThat(viewModel.content.useDocument).isTrue()
+            assertThat(
+                tutor.requests
+                    .last()
+                    .passages
+                    .map { it.pageLabel },
+            ).containsExactly("1")
+        }
+
+    @Test
+    fun aQuestionWithoutMatchingPassageIsAnsweredWithoutAndSaysSo() =
+        runTest {
+            sourceDocuments.put(deck, "San A", "Die stabile Seitenlage bei Bewusstlosigkeit.")
+            val viewModel = viewModel()
+            viewModel.setUseDocument(true)
+
+            viewModel.send("Wie funktioniert ein Vergaser?")
+            tutor.send(AiEvent.Completed("Das steht nicht in der Unterlage.", truncated = false))
+
+            assertThat(tutor.requests.single().passages).isEmpty()
+            assertThat(stored().last().passages).isEmpty()
+        }
+
+    @Test
+    fun aFailingSearchSendsTheQuestionWithoutPassages() =
+        runTest {
+            sourceDocuments.put(deck, "San A", "Die stabile Seitenlage bei Bewusstlosigkeit.")
+            val viewModel = viewModel()
+            viewModel.setUseDocument(true)
+            sourceDocuments.failing = true
+
+            viewModel.send("Seitenlage?")
+
+            assertThat(tutor.requests.single().passages).isEmpty()
+            assertThat(viewModel.content.pending?.passages).isNull()
+        }
+
+    @Test
+    fun theChipCanBeTurnedOffAgain() =
+        runTest {
+            sourceDocuments.put(deck, "San A", "Die stabile Seitenlage bei Bewusstlosigkeit.")
+            val viewModel = viewModel()
+            viewModel.setUseDocument(true)
+            viewModel.setUseDocument(false)
+
+            viewModel.send("Seitenlage?")
+
+            assertThat(tutor.requests.single().passages).isEmpty()
         }
 
     @Test
