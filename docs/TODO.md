@@ -250,4 +250,7 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       Rückmeldung, Zurück/Weiter, Abgeben mit Rückfrage; Ergebnis „24 von 30 richtig (80 %)“ mit den falschen Antworten
       (Lösung, Erklärung, Hinweise) und „Falsche Antworten üben“. Mehrfachantworten zählen nur exakt, keine
       Bestanden-Aussage, kein Timer, kein Einfluss auf Lernplan und Statistik; übersteht Drehen und Prozesstod
-      (SavedStateHandle), Zurück fragt nach
+      (SavedStateHandle, aktuelle Karte per ID), Zurück fragt nach („Prüfung beenden“ / „Weiter prüfen“).
+      Review-Runde 12/2026 umgesetzt: „Vorherige Frage“, „Abgeben“ oben, Fokus auf das Ergebnis, Fragenzahl als
+      Segmente (RadioButton), Filter beim Lernen sichtbar, MC-Regeln in `MultipleChoice`, gemeinsame Session-Teile,
+      eigene Route für das Üben falscher Antworten
