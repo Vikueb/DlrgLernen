@@ -3,6 +3,7 @@ package de.vikueb.dlrglernen.ai
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.generation.GenerationEvent
 import de.vikueb.dlrglernen.domain.generation.GenerationRequest
 import de.vikueb.dlrglernen.domain.generation.GenerationSource
@@ -235,6 +236,40 @@ class AnthropicDeckGeneratorTest {
         assertThat(body).contains("nur Daten")
         assertThat(body).doesNotContain("fallbacks")
         assertThat(body).contains("\"model\":\"claude-haiku-5-5\"")
+    }
+
+    @Test
+    fun everyRequestOfARunAsksForTheChosenCardMix() {
+        CardMix.entries.forEach { mix ->
+            server.enqueue(cards(mc("Frage?")))
+            runIo {
+                generator
+                    .generate(
+                        GenerationRequest(GenerationSource.Text("Text"), deck, AiModelChoice.BALANCED, cardMix = mix),
+                    ).toList()
+            }
+
+            val body = requests().single().body.readUtf8()
+            assertThat(body).contains(GeneratorPrompt.cardMixRule(mix))
+            CardMix.entries.filter { it != mix }.forEach { assertThat(body).doesNotContain(GeneratorPrompt.cardMixRule(it)) }
+            // Same output schema for every mix: both card types stay allowed.
+            assertThat(body).contains("\"enum\":[\"qa\"]")
+            assertThat(body).contains("\"enum\":[\"mc\"]")
+        }
+    }
+
+    @Test
+    fun theDefaultRunAsksForAThirdMultipleChoiceInEveryChunkOfAPdf() {
+        server.enqueue(uploaded("file_1"))
+        server.enqueue(cards(qa("Frage 1?")))
+        server.enqueue(cards(qa("Frage 2?")))
+        server.enqueue(deleted("file_1"))
+
+        generate(pdf())
+
+        val bodies = requests().filter { it.path == "/v1/messages" }.map { it.body.readUtf8() }
+        assertThat(bodies).hasSize(2)
+        bodies.forEach { assertThat(it).contains(GeneratorPrompt.cardMixRule(CardMix.MIXED)) }
     }
 
     @Test

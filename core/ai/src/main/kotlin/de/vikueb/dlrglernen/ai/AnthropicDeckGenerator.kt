@@ -252,7 +252,7 @@ internal class AnthropicDeckGenerator(
             .builder()
             .model(request.model.modelId)
             .maxTokens(MAX_OUTPUT_TOKENS)
-            .system(GeneratorPrompt.SYSTEM)
+            .system(GeneratorPrompt.system(request.cardMix))
             .outputConfig(
                 BetaOutputConfig
                     .builder()

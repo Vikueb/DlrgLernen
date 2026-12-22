@@ -15,10 +15,11 @@ Diese Regeln gelten für die Kartenerstellung in der App und für den Claude-Ski
 ## Form
 
 - Sprache Deutsch, knapp und eindeutig; die Frage ist ohne das Dokument verständlich.
-- Etwa ein Drittel der Karten Multiple Choice (`mc`) mit 3 bis 5 Optionen, davon mindestens eine richtig; falsche
-  Optionen sind plausibel, aber eindeutig falsch. `correct` enthält die Positionen der richtigen Optionen, beginnend
-  bei 0. `explanation` begründet kurz die richtige Antwort.
-- Die übrigen Karten Frage/Antwort (`qa`); die Antwort hat meist ein bis drei Sätze oder eine kurze Liste.
+- {{kartenart}}
+- Multiple Choice (`mc`) mit 3 bis 5 Optionen, davon mindestens eine richtig; falsche Optionen sind plausibel, aber
+  eindeutig falsch. `correct` enthält die Positionen der richtigen Optionen, beginnend bei 0. `explanation` begründet
+  kurz die richtige Antwort.
+- Frage/Antwort (`qa`): Die Antwort hat meist ein bis drei Sätze oder eine kurze Liste.
 - `source`: die im Dokument gedruckte Seitenzahl oder das Kapitel, z. B. „S. 32“ oder „Kapitel 4.2“.
 - `tags`: höchstens drei kurze Schlagwörter.
 - Längen: Frage höchstens 1 000 Zeichen, Antwort und Erklärung höchstens 4 000, Option höchstens 300, Quelle
