@@ -364,7 +364,9 @@ class CardChatViewModelTest {
 
             viewModel.retry()
             assertThat(tutor.requests).hasSize(1)
-            advanceTimeBy(3_001)
+            advanceTimeBy(1_001)
+            assertThat(viewModel.content.error?.retryInSeconds).isEqualTo(2)
+            advanceTimeBy(2_000)
             assertThat(viewModel.content.error?.retryEnabled).isTrue()
         }
 
@@ -520,7 +522,7 @@ class CardChatViewModelTest {
             viewModel.send("Warum?")
             tutor.send(AiEvent.Failed(AiError.RateLimited(Duration.ofHours(5))))
             runCurrent()
-            assertThat(viewModel.content.error?.retryEnabled).isFalse()
+            assertThat(viewModel.content.error?.retryInSeconds).isEqualTo(60)
 
             advanceTimeBy(MAX_RETRY_WAIT.toMillis() + 1)
             assertThat(viewModel.content.error?.retryEnabled).isTrue()

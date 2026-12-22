@@ -49,6 +49,8 @@ import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.ui.chat.ErrorAction
 import de.vikueb.dlrglernen.ui.chat.action
 import de.vikueb.dlrglernen.ui.chat.body
+import de.vikueb.dlrglernen.ui.chat.retryLabel
+import de.vikueb.dlrglernen.ui.chat.retryWaitSeconds
 import de.vikueb.dlrglernen.ui.chat.title
 import de.vikueb.dlrglernen.ui.components.BackTopAppBar
 import de.vikueb.dlrglernen.ui.components.Banner
@@ -363,7 +365,7 @@ private fun ColumnScope.PauseActions(
     state: GenerateUiState.Paused,
     actions: GenerateActions,
 ) {
-    var waiting by rememberSaveable(state) { mutableLongStateOf((state.error as? AiError.RateLimited)?.retryAfter?.seconds ?: 0L) }
+    var waiting by rememberSaveable(state) { mutableLongStateOf(state.error.retryWaitSeconds) }
     LaunchedEffect(state) {
         while (waiting > 0) {
             delay(SECOND_MILLIS)
@@ -371,7 +373,7 @@ private fun ColumnScope.PauseActions(
         }
     }
     Column(Modifier.align(Alignment.End), horizontalAlignment = Alignment.End) {
-        TextButton(onClick = actions::retry, enabled = waiting <= 0) { Text(stringResource(R.string.retry)) }
+        TextButton(onClick = actions::retry, enabled = waiting <= 0) { Text(retryLabel(waiting)) }
         if (state.cards > 0) TextButton(onClick = actions::reviewSoFar) { Text(stringResource(R.string.generate_continue_with_cards)) }
         TextButton(onClick = actions::discard) { Text(stringResource(R.string.generate_discard)) }
     }

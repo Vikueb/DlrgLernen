@@ -306,14 +306,16 @@ class CardChatViewModel
                     else -> PendingExchange(question, text, AnswerState.INCOMPLETE)
                 }
             if (pending == null && input.isBlank()) input = question
-            val wait = (error as? AiError.RateLimited)?.retryAfter?.takeIf { !it.isNegative && !it.isZero }
-            session.value = Session(pending, ChatError(error, retryEnabled = wait == null), ChatStatus.FAILED)
+            val wait = error.retryWaitSeconds
+            session.value = Session(pending, ChatError(error, wait), ChatStatus.FAILED)
             retryTimer?.cancel()
-            if (wait != null) {
+            if (wait > 0) {
                 retryTimer =
                     viewModelScope.launch {
-                        delay(minOf(wait, MAX_RETRY_WAIT).toMillis())
-                        session.update { if (it.error?.error == error) it.copy(error = it.error.copy(retryEnabled = true)) else it }
+                        for (left in wait - 1 downTo 0) {
+                            delay(SECOND_MILLIS)
+                            session.update { if (it.error?.error == error) it.copy(error = it.error.copy(retryInSeconds = left)) else it }
+                        }
                     }
             }
         }
@@ -395,5 +397,6 @@ class CardChatViewModel
             const val STOP_TIMEOUT_MILLIS = 5_000L
             const val PUBLISH_INTERVAL_MILLIS = 50L
             const val STORE_WAIT_MILLIS = 2_000L
+            const val SECOND_MILLIS = 1_000L
         }
     }

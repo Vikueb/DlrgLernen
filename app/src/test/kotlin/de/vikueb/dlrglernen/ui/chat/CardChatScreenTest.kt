@@ -349,11 +349,11 @@ class CardChatScreenTest {
         show(
             empty.copy(
                 pending = PendingExchange("Q", "", AnswerState.FAILED),
-                error = ChatError(AiError.RateLimited(Duration.ofSeconds(30)), false),
+                error = ChatError(AiError.RateLimited(Duration.ofSeconds(30)), retryInSeconds = 12),
             ),
         )
         scrollTo("Bitte warte 30 Sekunden")
-        compose.onNodeWithText("Erneut versuchen").assertIsNotEnabled()
+        compose.onNodeWithText("Erneut versuchen (12 s)").assertIsNotEnabled()
     }
 
     @Test
@@ -406,15 +406,16 @@ class CardChatScreenTest {
     }
 
     @Test
-    fun anAbsurdRateLimitWaitIsNotSpelledOut() {
+    fun anAbsurdRateLimitWaitIsCappedAtAMinute() {
         show(
             empty.copy(
                 pending = PendingExchange("Q", "", AnswerState.FAILED),
-                error = ChatError(AiError.RateLimited(Duration.ofHours(5)), false),
+                error = ChatError(AiError.RateLimited(Duration.ofHours(5)), retryInSeconds = 60),
             ),
         )
-        scrollTo("Bitte warte einen Moment")
+        scrollTo("Bitte warte 60 Sekunden")
         compose.onNodeWithText("18000", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Erneut versuchen (60 s)").assertIsNotEnabled()
     }
 
     @Test
