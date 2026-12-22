@@ -172,9 +172,14 @@ Seiten (Regeln, nur geprüfte Stellen anzeigen); Speicher bis 3 MiB je Deck; Mig
 „Ganze Unterlage fragen …“ waren schwer auseinanderzuhalten (es sah so aus, als ginge keine Frage ohne Unterlage mehr).
 Ersetzt durch eine Einfachauswahl direkt über dem Eingabefeld, nur wenn das Deck eine Unterlage hat
 (`SingleChoiceSegmentedButtonRow`): „Nur Karte“ (Karten-Symbol, Voreinstellung in jedem Chat), „Passende Stellen“
-(Lupe), „Ganze Unterlage“ (Dokument). Darunter eine Zeile, was gesendet wird, mit Anbieter: „Gesendet an Anthropic:
-Karte und Frage“ / „… Karte, Frage und bis zu 5 passende Stellen“ / „… Karte, Frage und die ganze Unterlage (≈ N
-Tokens)“; sie ersetzt bei Decks mit Unterlage den bisherigen Datenschutzhinweis und steht dauerhaft da. „Ganze
+(Lupe), „Ganze Unterlage“ (Dokument). Darunter eine Zeile, was die Wahl an der Antwort ändert (zweiter Live-Test:
+was gesendet wird, interessierte weniger): „Die AI antwortet aus ihrem eigenen Wissen, ohne deine Unterlage.“ / „Die AI
+stützt sich auf passende Abschnitte deiner Unterlage und nennt die Seiten.“ / „Die AI liest die ganze Unterlage:
+gründlicher, aber teurer (≈ N Tokens je Frage).“ Keine der drei Optionen sucht im Internet. Was an welchen Anbieter
+geht, zeigt ein Info-Knopf daneben mit einem Tipp (aufklappend, „Was an Anthropic gesendet wird“): „An Anthropic
+gesendet: Karte und Frage.“ / „… Karte, Frage und bis zu 5 passende Stellen. Gesucht wird auf dem Gerät.“ / „… Karte,
+Frage und die ganze Unterlage, mit jeder Frage.“ Bei Decks mit Unterlage ersetzt das den bisherigen
+Datenschutzhinweis. „Ganze
 Unterlage“ öffnet den Kosten-Dialog; Abbrechen lässt das vorige Segment gewählt, Zustimmungsregeln unverändert; fällt
 die Zustimmung weg (Anbieter, Modell, Umfang), springt die Auswahl auf das vorige Segment zurück und der Dialog kommt
 vor dem Senden erneut. Symbol über dem Namen, damit drei Namen in eine Zeile passen; ab Schriftgröße 1,5 nur Symbole
@@ -183,6 +188,22 @@ ausgewählt, 2 von 3“). Ohne Unterlage keine Auswahl: Der Hinweis „Keine Unt
 im leeren Chat unter dem Datenschutzhinweis (einmal sichtbar, belegt im laufenden Chat keinen Platz). Das Chat-Menü
 enthält nur noch „Verlauf löschen“. Screenshots: `chat_document`, `chat_whole_document`,
 `chat_document_scope_large_font` (Schriftgröße 2).
+
+**Letzte Frage bearbeiten:** Nur die letzte gespeicherte Frage hat einen Stift-Knopf vor ihrer Blase („Letzte Frage
+bearbeiten“, 48 dp; kein langes Drücken, damit TalkBack ihn direkt findet), solange keine Antwort läuft oder
+aussteht. Er legt die Frage ins Eingabefeld; über dem Feld steht „Frage bearbeiten – Die alte Antwort wird beim
+Senden ersetzt.“ mit „Abbrechen“ (stellt den vorherigen Inhalt des Felds wieder her, löscht nichts). Beim Senden
+gelten die gewählte Auswahl und die Zustimmungsregeln; erst unmittelbar vor der Anfrage entfernt
+`ChatRepository.removeLastExchange` Frage und Antwort (mit `passageRefs`) in einer Transaktion, nur wenn der Chat noch
+genau mit dieser Frage und einer Antwort endet. Muss erst die Zustimmung zur ganzen Unterlage erneuert werden oder
+schlägt das Entfernen fehl, wird nichts gesendet und nichts gelöscht; die Frage bleibt im Feld, das Bearbeiten läuft
+weiter (bei einem Fehler mit Hinweis „Die alte Frage konnte nicht ersetzt werden.“). Keine Rückfrage: Bearbeiten ist
+ausdrücklich, und die alte Antwort verschwindet erst beim Senden. Schlägt danach die neue Antwort fehl, ist die alte
+weg (wie bei jeder fehlgeschlagenen Frage bleiben Frage und Fehler sichtbar, „Erneut versuchen“ geht). Screenshot:
+`chat_edit`.
+
+**Mögliche vierte Option (offen, TODO F.12):** „Internetsuche“ über die serverseitige Websuche des Anbieters, nur nach
+ausdrücklicher Wahl und mit Kostenhinweis; bisher sucht keine Option im Internet.
 
 **Abweichungen vom Konzept:**
 

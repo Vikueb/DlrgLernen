@@ -248,7 +248,8 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
 - [~] F.10 Dokument-Suche im Chat: Unterlage je Deck (bei Erstellung oder Deck-Menü; PDF ab Android 15), lokale
       BM25-Suche (Golden Set San A 97 %), Auswahl „Nur Karte“ (Voreinstellung) / „Passende Stellen“ /
       „Ganze Unterlage“ über dem Eingabefeld (nach Live-Test statt Chips und Menüeintrag), „Verwendete Stellen“,
-      Kostenanzeige und Zustimmung je Anbieter/Modell/Umfang; Room v4; Review-Runde
+      Kostenanzeige und Zustimmung je Anbieter/Modell/Umfang; letzte Frage bearbeiten (ersetzt das letzte Paar);
+      Room v4; Review-Runde
       12/2026 umgesetzt (Cache-Breakpoints, PDF-Limits beim Lesen, Duplikate, Anker, 2,5 Zeichen/Token, Fortschritt,
       Nachfrage beim Entfernen). Offen: 8.6 Synonyme, Live-Test mit beiden Anbietern, Index beim Schließen freigeben.
       Details: `docs/design/phase8-document-search.md` Abschnitt 8.
@@ -260,3 +261,8 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       Review-Runde 12/2026 umgesetzt: „Vorherige Frage“, „Abgeben“ oben, Fokus auf das Ergebnis, Fragenzahl als
       Segmente (RadioButton), Filter beim Lernen sichtbar, MC-Regeln in `MultipleChoice`, gemeinsame Session-Teile,
       eigene Route für das Üben falscher Antworten
+- [ ] F.12 (optional) Vierte Option „Internetsuche“ im Chat: serverseitige Websuche des Anbieters (Anthropic Web
+      Search Tool, Gemini Grounding mit Google Search), nur nach ausdrücklicher Wahl; Zusatzkosten je Suche vor dem
+      Senden anzeigen; zitierte Webquellen als von der AI vorgeschlagene, ungeprüfte Links (bestehende
+      Link-Filterregeln); Datenschutzhinweis, dass Suchanfragen an das Such-Backend des Anbieters gehen. Vorher aktuelle
+      Doku und Preise prüfen.
