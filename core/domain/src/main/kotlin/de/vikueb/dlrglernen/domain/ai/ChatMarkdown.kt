@@ -59,12 +59,16 @@ private val PROVIDER_HOSTS =
         "gemini.google.com",
     )
 
-/** Words a host posing as an AI provider would contain. */
-private val PROVIDER_WORDS = listOf("anthropic", "claude", "gemini", "aistudio")
+/**
+ * Words a host posing as an AI provider would contain. "google" covers every other Google host on purpose: some, like
+ * `sites.google.com`, serve pages anyone can publish.
+ */
+private val PROVIDER_WORDS =
+    listOf("anthropic", "claude", "gemini", "aistudio", "ai-studio", "google", "makersuite", "generativelanguage")
 
 /**
- * A host naming Anthropic, Claude, Gemini or AI Studio that is not one of [PROVIDER_HOSTS]: a manipulated answer
- * could use it to phish for the API key ("enter your key at console-anthropic.com").
+ * A host naming an AI provider ([PROVIDER_WORDS]) that is not exactly one of [PROVIDER_HOSTS] (no subdomains): a
+ * manipulated answer could use it to phish for the API key ("enter your key at console-anthropic.com").
  */
 private fun SourceLink.mimicsProvider() = host !in PROVIDER_HOSTS && PROVIDER_WORDS.any { it in host }
 
