@@ -2,8 +2,13 @@ package de.vikueb.dlrglernen.security
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.byteArrayPreferencesKey
+import androidx.datastore.preferences.core.edit
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.ai.AiProvider.ANTHROPIC
+import de.vikueb.dlrglernen.domain.ai.AiProvider.GEMINI
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -16,7 +21,8 @@ class DataStoreSecretStoreTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val key = checkNotNull(ApiKey.parse("sk-ant-api03-secret"))
+    private val key = checkNotNull(ApiKey.parse("sk-ant-api03-secret", ANTHROPIC))
+    private val geminiKey = checkNotNull(ApiKey.parse("AIzaTEST000secret", GEMINI))
     private val file get() = File(folder.root, "secrets.preferences_pb")
 
     private fun TestScope.dataStore(): DataStore<Preferences> = DataStoreSecretStore.preferences(backgroundScope) { file }
@@ -26,8 +32,8 @@ class DataStoreSecretStoreTest {
         runTest {
             val store = DataStoreSecretStore(dataStore(), testEncryptor(), StandardTestDispatcher(testScheduler))
 
-            assertThat(store.apiKey()).isNull()
-            store.hasApiKey.test { assertThat(awaitItem()).isFalse() }
+            assertThat(store.apiKey(ANTHROPIC)).isNull()
+            store.hasApiKey(ANTHROPIC).test { assertThat(awaitItem()).isFalse() }
         }
 
     @Test
@@ -35,21 +41,21 @@ class DataStoreSecretStoreTest {
         runTest {
             val store = DataStoreSecretStore(dataStore(), testEncryptor(), StandardTestDispatcher(testScheduler))
 
-            store.hasApiKey.test {
+            store.hasApiKey(ANTHROPIC).test {
                 assertThat(awaitItem()).isFalse()
-                store.saveApiKey(key)
+                store.saveApiKey(ANTHROPIC, key)
                 assertThat(awaitItem()).isTrue()
-                assertThat(store.apiKey()).isEqualTo(key)
-                store.clearApiKey()
+                assertThat(store.apiKey(ANTHROPIC)).isEqualTo(key)
+                store.clearApiKey(ANTHROPIC)
                 assertThat(awaitItem()).isFalse()
             }
-            assertThat(store.apiKey()).isNull()
+            assertThat(store.apiKey(ANTHROPIC)).isNull()
         }
 
     @Test
     fun storesOnlyCiphertext() =
         runTest {
-            DataStoreSecretStore(dataStore(), testEncryptor(), StandardTestDispatcher(testScheduler)).saveApiKey(key)
+            DataStoreSecretStore(dataStore(), testEncryptor(), StandardTestDispatcher(testScheduler)).saveApiKey(ANTHROPIC, key)
 
             assertThat(String(file.readBytes(), Charsets.ISO_8859_1)).doesNotContain("secret")
         }
@@ -59,17 +65,55 @@ class DataStoreSecretStoreTest {
         runTest {
             file.writeBytes(byteArrayOf(1, 2, 3, 4))
 
-            assertThat(DataStoreSecretStore(dataStore(), testEncryptor(), StandardTestDispatcher(testScheduler)).apiKey()).isNull()
+            assertThat(DataStoreSecretStore(dataStore(), testEncryptor(), StandardTestDispatcher(testScheduler)).apiKey(ANTHROPIC)).isNull()
         }
 
     @Test
     fun treatsAnUndecryptableKeyAsAbsentAndRemovesIt() =
         runTest {
             val dataStore = dataStore()
-            DataStoreSecretStore(dataStore, testEncryptor(), StandardTestDispatcher(testScheduler)).saveApiKey(key)
+            DataStoreSecretStore(dataStore, testEncryptor(), StandardTestDispatcher(testScheduler)).saveApiKey(ANTHROPIC, key)
             val storeWithNewKeyset = DataStoreSecretStore(dataStore, testEncryptor(), StandardTestDispatcher(testScheduler))
 
-            assertThat(storeWithNewKeyset.apiKey()).isNull()
-            storeWithNewKeyset.hasApiKey.test { assertThat(awaitItem()).isFalse() }
+            assertThat(storeWithNewKeyset.apiKey(ANTHROPIC)).isNull()
+            storeWithNewKeyset.hasApiKey(ANTHROPIC).test { assertThat(awaitItem()).isFalse() }
+        }
+
+    @Test
+    fun keepsOneKeyPerProvider() =
+        runTest {
+            val store = DataStoreSecretStore(dataStore(), testEncryptor(), StandardTestDispatcher(testScheduler))
+            store.saveApiKey(ANTHROPIC, key)
+            store.saveApiKey(GEMINI, geminiKey)
+
+            assertThat(store.apiKey(ANTHROPIC)).isEqualTo(key)
+            assertThat(store.apiKey(GEMINI)).isEqualTo(geminiKey)
+            store.clearApiKey(GEMINI)
+            assertThat(store.hasApiKey(GEMINI).first()).isFalse()
+            assertThat(store.apiKey(ANTHROPIC)).isEqualTo(key)
+        }
+
+    @Test
+    fun aKeyThatDoesNotFitItsProviderCountsAsAbsentAndIsRemoved() =
+        runTest {
+            val store = DataStoreSecretStore(dataStore(), testEncryptor(), StandardTestDispatcher(testScheduler))
+            store.saveApiKey(GEMINI, key)
+
+            assertThat(store.apiKey(GEMINI)).isNull()
+            assertThat(store.hasApiKey(GEMINI).first()).isFalse()
+        }
+
+    @Test
+    fun aCiphertextCopiedToTheOtherProviderCannotBeDecrypted() =
+        runTest {
+            val dataStore = dataStore()
+            val store = DataStoreSecretStore(dataStore, testEncryptor(), StandardTestDispatcher(testScheduler))
+            store.saveApiKey(ANTHROPIC, key)
+            dataStore.edit {
+                it[byteArrayPreferencesKey("api_key_gemini")] = checkNotNull(it[byteArrayPreferencesKey("api_key")])
+            }
+
+            assertThat(store.apiKey(GEMINI)).isNull()
+            assertThat(store.apiKey(ANTHROPIC)).isEqualTo(key)
         }
 }

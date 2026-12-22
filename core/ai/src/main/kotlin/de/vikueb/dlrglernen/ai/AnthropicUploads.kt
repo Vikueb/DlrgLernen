@@ -2,6 +2,7 @@ package de.vikueb.dlrglernen.ai
 
 import com.anthropic.client.AnthropicClient
 import com.anthropic.errors.NotFoundException
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.generation.PendingUploads
 import de.vikueb.dlrglernen.domain.generation.UploadCleaner
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
@@ -26,7 +27,7 @@ internal class AnthropicUploads(
 ) : UploadCleaner {
     override suspend fun clean() {
         if (leftovers().isEmpty()) return
-        val key = suspendRunCatching { secretStore.apiKey() }.getOrNull() ?: return
+        val key = suspendRunCatching { secretStore.apiKey(AiProvider.ANTHROPIC) }.getOrNull() ?: return
         val client = clients.create(key)
         try {
             deleteLeftovers(client)

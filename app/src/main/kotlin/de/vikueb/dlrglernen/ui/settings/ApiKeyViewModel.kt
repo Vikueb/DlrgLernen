@@ -5,14 +5,20 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.vikueb.dlrglernen.ai.ApiKeyVerifier
 import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.security.SecretStore
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -43,24 +49,32 @@ interface ApiKeyActions {
 }
 
 /**
- * The stored key (only its suffix) and the entry of a new one. The stored key's check result is only known for this
- * screen's lifetime.
+ * The active provider's stored key (only its suffix) and the entry of a new one. The stored key's check result is
+ * only known for this screen's lifetime. The provider cannot change while the screen is shown (it is chosen in the
+ * settings overview), so each action reads it once.
  */
+@OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest
 @HiltViewModel
 class ApiKeyViewModel
     @Inject
     constructor(
         private val secretStore: SecretStore,
+        private val aiSettings: AiSettings,
         private val verifier: ApiKeyVerifier,
         private val clipboard: ClipboardScrubber,
     ) : ViewModel(),
         ApiKeyActions {
         private val reloads = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        private val providers = aiSettings.provider.catch { emit(AiProvider.DEFAULT) }
         private val local = MutableStateFlow(ApiKeyUiState())
 
         val state: StateFlow<ApiKeyUiState> =
-            combine(secretStore.keySuffix(reloads), local) { suffix, local -> local.copy(keySuffix = suffix, loading = false) }
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ApiKeyUiState())
+            providers
+                .flatMapLatest { provider ->
+                    combine(secretStore.keySuffix(provider, reloads), local) { suffix, local ->
+                        local.copy(provider = provider, keySuffix = suffix, loading = false)
+                    }
+                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ApiKeyUiState())
 
         override fun verifyAndSave(key: ApiKey) {
             if (local.value.entry == KeyEntry.Verifying) return
@@ -83,7 +97,7 @@ class ApiKeyViewModel
             if (local.value.check == StoredKeyCheck.VERIFYING) return
             local.update { it.copy(check = StoredKeyCheck.VERIFYING) }
             viewModelScope.launch {
-                val key = suspendRunCatching { secretStore.apiKey() }.getOrNull()
+                val key = suspendRunCatching { secretStore.apiKey(provider()) }.getOrNull()
                 val error = key?.let { check(it) }
                 local.update {
                     when {
@@ -105,7 +119,7 @@ class ApiKeyViewModel
 
         override fun delete() {
             viewModelScope.launch {
-                suspendRunCatching { secretStore.clearApiKey() }
+                suspendRunCatching { secretStore.clearApiKey(provider()) }
                     .onSuccess {
                         local.value = ApiKeyUiState(message = ApiKeyMessage.DELETED)
                         reloads.emit(Unit)
@@ -115,13 +129,15 @@ class ApiKeyViewModel
 
         override fun messageShown() = local.update { it.copy(message = null) }
 
+        private suspend fun provider(): AiProvider = providers.first()
+
         private suspend fun check(key: ApiKey): AiError? = suspendRunCatching { verifier.verify(key) }.getOrElse { AiError.Unknown }
 
         private suspend fun save(
             key: ApiKey,
             check: StoredKeyCheck,
         ) {
-            suspendRunCatching { secretStore.saveApiKey(key) }
+            suspendRunCatching { secretStore.saveApiKey(provider(), key) }
                 .onSuccess {
                     val message = if (clearClipboard(key)) ApiKeyMessage.CLIPBOARD_CLEARED else null
                     local.update { it.copy(check = check, entry = KeyEntry.Idle, replacing = false, message = message ?: it.message) }

@@ -12,6 +12,7 @@ import com.anthropic.models.beta.messages.BetaTextBlockParam
 import com.anthropic.models.beta.messages.MessageCreateParams
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiEvent
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.CardTutor
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.domain.ai.TutorRequest
@@ -39,7 +40,7 @@ internal class AnthropicCardTutor(
             var client: AnthropicClient? = null
             var stream: AsyncStreamResponse<BetaRawMessageStreamEvent>? = null
             try {
-                val key = secretStore.apiKey()
+                val key = secretStore.apiKey(AiProvider.ANTHROPIC)
                 if (key == null) {
                     send(AiEvent.Failed(AiError.MissingKey))
                 } else {

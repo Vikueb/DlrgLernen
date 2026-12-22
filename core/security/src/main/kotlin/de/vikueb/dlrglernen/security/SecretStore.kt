@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.byteArrayPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -16,55 +17,76 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Stores the user's API key encrypted at rest. */
+/** Stores the user's API keys, one per provider, encrypted at rest. */
 interface SecretStore {
-    val hasApiKey: Flow<Boolean>
+    fun hasApiKey(provider: AiProvider): Flow<Boolean>
 
-    /** The stored key, or null if there is none or it can no longer be decrypted (it is removed then). */
-    suspend fun apiKey(): ApiKey?
+    /**
+     * The key stored for [provider], or null if there is none, it can no longer be decrypted or it does not fit the
+     * provider's format (it is removed then).
+     */
+    suspend fun apiKey(provider: AiProvider): ApiKey?
 
-    suspend fun saveApiKey(key: ApiKey)
+    suspend fun saveApiKey(
+        provider: AiProvider,
+        key: ApiKey,
+    )
 
-    suspend fun clearApiKey()
+    suspend fun clearApiKey(provider: AiProvider)
 }
 
 /**
- * [SecretStore] keeping only [encryptor] ciphertext in [dataStore]; the entry name is the associated data.
- * Encryption (which may first load the Keystore key) runs on [ioDispatcher].
+ * [SecretStore] keeping only [encryptor] ciphertext in [dataStore], one entry per provider; the entry name is the
+ * associated data, so a ciphertext copied to another entry does not decrypt. Anthropic keeps the entry name from
+ * before there were providers. Encryption (which may first load the Keystore key) runs on [ioDispatcher].
  */
 class DataStoreSecretStore(
     private val dataStore: DataStore<Preferences>,
     private val encryptor: Encryptor,
     private val ioDispatcher: CoroutineDispatcher,
 ) : SecretStore {
-    override val hasApiKey: Flow<Boolean> = dataStore.data.map { API_KEY in it }.distinctUntilChanged()
+    override fun hasApiKey(provider: AiProvider): Flow<Boolean> = dataStore.data.map { provider.entry in it }.distinctUntilChanged()
 
-    override suspend fun apiKey(): ApiKey? {
-        val ciphertext = dataStore.data.first()[API_KEY] ?: return null
-        val key = withContext(ioDispatcher) { decrypt(ciphertext) }?.let(ApiKey::parse)
-        if (key == null) dataStore.edit { if (it[API_KEY].contentEquals(ciphertext)) it.remove(API_KEY) }
+    override suspend fun apiKey(provider: AiProvider): ApiKey? {
+        val entry = provider.entry
+        val ciphertext = dataStore.data.first()[entry] ?: return null
+        val key = withContext(ioDispatcher) { decrypt(ciphertext, entry) }?.let { ApiKey.parse(it, provider) }
+        if (key == null) dataStore.edit { if (it[entry].contentEquals(ciphertext)) it.remove(entry) }
         return key
     }
 
-    override suspend fun saveApiKey(key: ApiKey) {
-        val ciphertext = withContext(ioDispatcher) { encryptor.encrypt(key.value.encodeToByteArray(), ASSOCIATED_DATA) }
-        dataStore.edit { it[API_KEY] = ciphertext }
+    override suspend fun saveApiKey(
+        provider: AiProvider,
+        key: ApiKey,
+    ) {
+        val entry = provider.entry
+        val ciphertext = withContext(ioDispatcher) { encryptor.encrypt(key.value.encodeToByteArray(), entry.associatedData) }
+        dataStore.edit { it[entry] = ciphertext }
     }
 
-    override suspend fun clearApiKey() {
-        dataStore.edit { it.remove(API_KEY) }
+    override suspend fun clearApiKey(provider: AiProvider) {
+        dataStore.edit { it.remove(provider.entry) }
     }
 
-    private fun decrypt(ciphertext: ByteArray): String? =
+    private fun decrypt(
+        ciphertext: ByteArray,
+        entry: Preferences.Key<ByteArray>,
+    ): String? =
         try {
-            encryptor.decrypt(ciphertext, ASSOCIATED_DATA).decodeToString()
+            encryptor.decrypt(ciphertext, entry.associatedData).decodeToString()
         } catch (_: UndecryptableException) {
             null
         }
 
     companion object {
-        private val API_KEY = byteArrayPreferencesKey("api_key")
-        private val ASSOCIATED_DATA = API_KEY.name.encodeToByteArray()
+        private val AiProvider.entry
+            get() =
+                when (this) {
+                    AiProvider.ANTHROPIC -> byteArrayPreferencesKey("api_key")
+                    AiProvider.GEMINI -> byteArrayPreferencesKey("api_key_gemini")
+                }
+
+        private val Preferences.Key<ByteArray>.associatedData get() = name.encodeToByteArray()
 
         /** The DataStore for secrets; a corrupt file is replaced by an empty one (the secret is then absent). */
         fun preferences(

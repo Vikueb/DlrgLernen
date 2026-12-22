@@ -1,6 +1,7 @@
 package de.vikueb.dlrglernen.ui.chat
 
 import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import java.time.Duration
@@ -15,7 +16,8 @@ sealed interface CardChatUiState {
     /**
      * The card with its stored [messages] (oldest first). [pending] is the question being answered, or one whose
      * answer failed or is not stored yet; [error] explains the last failure. [status] is announced to TalkBack;
-     * [notice] is a one-off message for the snackbar.
+     * [notice] is a one-off message for the snackbar. [provider] answers the next question; [hasKey] says whether a
+     * key is stored for it.
      */
     data class Content(
         val card: Card,
@@ -25,6 +27,7 @@ sealed interface CardChatUiState {
         val error: ChatError? = null,
         val status: ChatStatus = ChatStatus.IDLE,
         val notice: ChatNotice? = null,
+        val provider: AiProvider = AiProvider.DEFAULT,
     ) : CardChatUiState {
         val streaming: Boolean get() = pending?.state == AnswerState.STREAMING
     }

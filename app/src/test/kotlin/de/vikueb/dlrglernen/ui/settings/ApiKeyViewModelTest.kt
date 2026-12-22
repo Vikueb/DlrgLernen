@@ -3,11 +3,14 @@ package de.vikueb.dlrglernen.ui.settings
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.security.ApiKey
+import de.vikueb.dlrglernen.testing.FakeAiSettings
 import de.vikueb.dlrglernen.testing.FakeClipboardScrubber
 import de.vikueb.dlrglernen.testing.FakeKeyVerifier
 import de.vikueb.dlrglernen.testing.FakeSecretStore
 import de.vikueb.dlrglernen.testing.MainDispatcherRule
+import de.vikueb.dlrglernen.testing.TEST_GEMINI_KEY
 import de.vikueb.dlrglernen.testing.TEST_KEY
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
@@ -20,11 +23,13 @@ class ApiKeyViewModelTest {
 
     private val secrets = FakeSecretStore()
     private val verifier = FakeKeyVerifier()
-    private val otherKey = checkNotNull(ApiKey.parse("sk-ant-api03-othersecretZZ99"))
+    private val otherKey = checkNotNull(ApiKey.parse("sk-ant-api03-othersecretZZ99", AiProvider.ANTHROPIC))
 
     private val clipboard = FakeClipboardScrubber()
 
-    private fun viewModel() = ApiKeyViewModel(secrets, verifier, clipboard)
+    private val settings = FakeAiSettings()
+
+    private fun viewModel() = ApiKeyViewModel(secrets, settings, verifier, clipboard)
 
     @Test
     fun withoutAKeyTheEntryIsShown() =
@@ -231,5 +236,24 @@ class ApiKeyViewModelTest {
                 viewModel.verifyAndSave(TEST_KEY)
                 assertThat(expectMostRecentItem().toString()).doesNotContain("testsecret")
             }
+        }
+
+    @Test
+    fun managesTheActiveProvidersKeyOnly() =
+        runTest {
+            settings.provider.value = AiProvider.GEMINI
+            secrets.key.value = TEST_KEY
+            val viewModel = viewModel()
+            viewModel.state.test {
+                assertThat(expectMostRecentItem()).isEqualTo(ApiKeyUiState(provider = AiProvider.GEMINI, loading = false))
+
+                viewModel.verifyAndSave(TEST_GEMINI_KEY)
+                assertThat(expectMostRecentItem().keySuffix).isEqualTo("GE34")
+
+                viewModel.delete()
+                assertThat(expectMostRecentItem().keySuffix).isNull()
+            }
+            assertThat(secrets.key(AiProvider.GEMINI).value).isNull()
+            assertThat(secrets.key.value).isEqualTo(TEST_KEY)
         }
 }

@@ -1,12 +1,14 @@
 package de.vikueb.dlrglernen.ui.settings
 
 import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 
 /**
- * The API key screen. Holds only the last characters of the stored key ([keySuffix], null without one), never a key.
- * The entry is shown without a stored key or while [replacing] it.
+ * The API key screen for [provider]. Holds only the last characters of the stored key ([keySuffix], null without
+ * one), never a key. The entry is shown without a stored key or while [replacing] it.
  */
 data class ApiKeyUiState(
+    val provider: AiProvider = AiProvider.DEFAULT,
     val keySuffix: String? = null,
     val check: StoredKeyCheck = StoredKeyCheck.UNCHECKED,
     val entry: KeyEntry = KeyEntry.Idle,

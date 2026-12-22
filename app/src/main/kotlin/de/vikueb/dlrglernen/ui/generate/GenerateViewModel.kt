@@ -191,7 +191,7 @@ class GenerateViewModel
                     }
                 }
             val model = suspendRunCatching { aiSettings.model(AiProvider.ANTHROPIC).first() }.getOrDefault(AiModelChoice.DEFAULT)
-            val hasKey = suspendRunCatching { secretStore.hasApiKey.first() }.getOrDefault(false)
+            val hasKey = suspendRunCatching { secretStore.hasApiKey(AiProvider.ANTHROPIC).first() }.getOrDefault(false)
             val choices =
                 suspendRunCatching { decks.observeSummaries().first() }
                     .getOrDefault(emptyList())

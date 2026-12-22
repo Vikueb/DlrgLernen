@@ -224,7 +224,10 @@ class FakeKeyLossSignal(
 }
 
 /** A test API key; only fakes ever see it. */
-val TEST_KEY = checkNotNull(ApiKey.parse("sk-ant-api03-testsecretAB12"))
+val TEST_KEY = checkNotNull(ApiKey.parse("sk-ant-api03-testsecretAB12", AiProvider.ANTHROPIC))
+
+/** A fake Gemini key in the classic format; never a real one. */
+val TEST_GEMINI_KEY = checkNotNull(ApiKey.parseInput("AIzaTEST000testsecret" + "0".repeat(14) + "GE34", AiProvider.GEMINI))
 
 /** Chats in memory, keyed by card; [failing] makes reads and writes fail. */
 class FakeChatRepository(
@@ -301,26 +304,33 @@ class FakeChatRepository(
     }
 }
 
+/** One key per provider; [key] is Anthropic's, [anthropicKey] its initial value. */
 class FakeSecretStore(
-    key: ApiKey? = null,
+    anthropicKey: ApiKey? = null,
 ) : SecretStore {
-    val key = MutableStateFlow(key)
+    private val keys = AiProvider.entries.associateWith { MutableStateFlow<ApiKey?>(null) }
+    val key: MutableStateFlow<ApiKey?> = key(AiProvider.ANTHROPIC).also { it.value = anthropicKey }
     var failing = false
 
-    override val hasApiKey: Flow<Boolean> = this.key.map { it != null }
+    fun key(provider: AiProvider): MutableStateFlow<ApiKey?> = keys.getValue(provider)
 
-    override suspend fun apiKey(): ApiKey? {
+    override fun hasApiKey(provider: AiProvider): Flow<Boolean> = key(provider).map { it != null }
+
+    override suspend fun apiKey(provider: AiProvider): ApiKey? {
         check(!failing) { "keystore unavailable" }
-        return key.value
+        return key(provider).value
     }
 
-    override suspend fun saveApiKey(key: ApiKey) {
+    override suspend fun saveApiKey(
+        provider: AiProvider,
+        key: ApiKey,
+    ) {
         check(!failing) { "keystore unavailable" }
-        this.key.value = key
+        key(provider).value = key
     }
 
-    override suspend fun clearApiKey() {
-        key.value = null
+    override suspend fun clearApiKey(provider: AiProvider) {
+        key(provider).value = null
     }
 }
 

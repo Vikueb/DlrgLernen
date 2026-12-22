@@ -11,6 +11,7 @@ import de.vikueb.dlrglernen.testing.FakeAiSettings
 import de.vikueb.dlrglernen.testing.FakeChatRepository
 import de.vikueb.dlrglernen.testing.FakeSecretStore
 import de.vikueb.dlrglernen.testing.MainDispatcherRule
+import de.vikueb.dlrglernen.testing.TEST_GEMINI_KEY
 import de.vikueb.dlrglernen.testing.TEST_KEY
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -37,7 +38,7 @@ class SettingsViewModelTest {
             viewModel().state.test {
                 assertThat(
                     expectMostRecentItem(),
-                ).isEqualTo(SettingsUiState(keySuffix = null, model = AiModelChoice.BALANCED, chatCount = 2))
+                ).isEqualTo(SettingsUiState(model = AiModelChoice.BALANCED, chatCount = 2))
                 secrets.key.value = TEST_KEY
                 assertThat(awaitItem().keySuffix).isEqualTo("AB12")
             }
@@ -61,6 +62,32 @@ class SettingsViewModelTest {
                 assertThat(expectMostRecentItem().model).isEqualTo(AiModelChoice.FAST)
             }
             assertThat(settings.models.value[AiProvider.ANTHROPIC]).isEqualTo(AiModelChoice.FAST)
+        }
+
+    @Test
+    fun showsTheKeyOfEachProviderAndSwitchesTheActiveOne() =
+        runTest {
+            secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
+            settings.setModel(AiProvider.GEMINI, AiModelChoice.FAST)
+            val viewModel = viewModel()
+            viewModel.state.test {
+                val anthropic = expectMostRecentItem()
+                assertThat(anthropic.provider).isEqualTo(AiProvider.ANTHROPIC)
+                assertThat(anthropic.keySuffixes).containsExactly(AiProvider.GEMINI, "GE34")
+                assertThat(anthropic.keySuffix).isNull()
+
+                viewModel.selectProvider(AiProvider.GEMINI)
+                val gemini = expectMostRecentItem()
+                assertThat(gemini.provider).isEqualTo(AiProvider.GEMINI)
+                assertThat(gemini.keySuffix).isEqualTo("GE34")
+                assertThat(gemini.model).isEqualTo(AiModelChoice.FAST)
+
+                viewModel.selectModel(AiModelChoice.THOROUGH)
+                assertThat(expectMostRecentItem().model).isEqualTo(AiModelChoice.THOROUGH)
+            }
+            assertThat(settings.provider.value).isEqualTo(AiProvider.GEMINI)
+            assertThat(settings.models.value)
+                .containsExactly(AiProvider.ANTHROPIC, AiModelChoice.BALANCED, AiProvider.GEMINI, AiModelChoice.THOROUGH)
         }
 
     @Test
@@ -104,7 +131,7 @@ class SettingsViewModelTest {
             viewModel().state.test {
                 assertThat(
                     expectMostRecentItem(),
-                ).isEqualTo(SettingsUiState(keySuffix = null, model = AiModelChoice.BALANCED, chatCount = 0))
+                ).isEqualTo(SettingsUiState(model = AiModelChoice.BALANCED, chatCount = 0))
             }
         }
 }
