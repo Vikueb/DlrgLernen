@@ -12,6 +12,7 @@ import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.ai.ModelPricing
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.generation.DeckGenerator
 import de.vikueb.dlrglernen.domain.generation.GenerationEvent
@@ -189,7 +190,7 @@ class GenerateViewModel
                         SourceSize.Text(doc.text.length, chunks.size)
                     }
                 }
-            val model = suspendRunCatching { aiSettings.model.first() }.getOrDefault(AiModelChoice.DEFAULT)
+            val model = suspendRunCatching { aiSettings.model(AiProvider.ANTHROPIC).first() }.getOrDefault(AiModelChoice.DEFAULT)
             val hasKey = suspendRunCatching { secretStore.hasApiKey.first() }.getOrDefault(false)
             val choices =
                 suspendRunCatching { decks.observeSummaries().first() }

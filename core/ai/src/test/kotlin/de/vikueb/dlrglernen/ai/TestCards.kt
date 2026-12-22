@@ -1,6 +1,8 @@
 package de.vikueb.dlrglernen.ai
 
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.ai.TutorRequest
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
@@ -22,4 +24,4 @@ internal fun request(
     history: List<ChatMessage> = emptyList(),
     question: String = "Warum?",
     model: AiModelChoice = AiModelChoice.THOROUGH,
-) = TutorRequest(card, "San A", history, question, model)
+) = TutorRequest(card, "San A", history, question, AiSelection(AiProvider.ANTHROPIC, model))

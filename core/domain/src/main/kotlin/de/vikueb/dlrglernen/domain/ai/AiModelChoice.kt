@@ -1,22 +1,22 @@
 package de.vikueb.dlrglernen.domain.ai
 
 /**
- * The model tier the user picked for the AI chat. Stored by [name]; the mapping to concrete model ids lives only in
- * `:core:ai`, so a model update needs no settings migration.
+ * The model tier the user picked for a provider. Stored by [name]; the mapping to concrete model ids per [AiProvider]
+ * lives only in `:core:ai`, so a model update needs no settings migration.
  */
 enum class AiModelChoice {
-    /** Sonnet: good explanations, fast, medium cost. */
+    /** Good explanations, fast, medium cost (Sonnet, Gemini Helium). */
     BALANCED,
 
-    /** Opus: the most capable model, highest cost. */
+    /** The most capable chat model, highest cost (Opus, Gemini 4 Neon). */
     THOROUGH,
 
-    /** Haiku: short answers, very fast, lowest cost. */
+    /** Short answers, very fast, lowest cost (Haiku, Gemini 3.5 Flash-Lite). */
     FAST,
     ;
 
     companion object {
-        /** Sonnet, decided by the user: good answers at moderate cost; Opus and Haiku stay selectable. */
+        /** Decided by the user: good answers at moderate cost; the other tiers stay selectable. */
         val DEFAULT = BALANCED
 
         /** The choice stored as [stored], or [DEFAULT] if there is none or it is unknown. */

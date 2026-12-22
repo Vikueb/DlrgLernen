@@ -10,7 +10,14 @@ import org.junit.Test
 class TutorRequestTest {
     private val card = Card(CardId("c"), QuestionAnswer("F?", "A"), Provenance.AUTHOR)
 
-    private fun request(question: String) = TutorRequest(card, "San A", emptyList(), question, AiModelChoice.FAST)
+    private fun request(question: String) =
+        TutorRequest(
+            card,
+            "San A",
+            emptyList(),
+            question,
+            AiSelection(AiProvider.GEMINI, AiModelChoice.FAST),
+        )
 
     @Test
     fun rejectsABlankOrInvisibleQuestion() {

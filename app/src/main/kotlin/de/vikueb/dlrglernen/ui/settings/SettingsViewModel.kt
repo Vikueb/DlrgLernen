@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiSettings
+import de.vikueb.dlrglernen.domain.ai.selection
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.SecretStore
@@ -13,6 +14,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -57,12 +60,17 @@ class SettingsViewModel
         private val notice = MutableStateFlow<SettingsNotice?>(null)
 
         val state: StateFlow<SettingsUiState> =
-            combine(secretStore.keySuffix(), aiSettings.model, chatCount, notice, ::SettingsUiState)
+            combine(secretStore.keySuffix(), aiSettings.selection().map { it.model }, chatCount, notice, ::SettingsUiState)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SettingsUiState())
 
         override fun selectModel(choice: AiModelChoice) {
             viewModelScope.launch {
-                suspendRunCatching { aiSettings.setModel(choice) }.onFailure { Timber.e(it, "Cannot store the model") }
+                suspendRunCatching {
+                    aiSettings.setModel(
+                        aiSettings.provider.first(),
+                        choice,
+                    )
+                }.onFailure { Timber.e(it, "Cannot store the model") }
             }
         }
 

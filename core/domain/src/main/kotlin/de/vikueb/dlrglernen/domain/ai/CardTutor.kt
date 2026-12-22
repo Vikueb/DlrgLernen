@@ -15,14 +15,15 @@ fun interface CardTutor {
 
 /**
  * A question about [card] from the deck titled [deckTitle]. [history] is the stored chat (oldest first); only a
- * [promptHistory] window of it is sent. [question] must contain visible text.
+ * [promptHistory] window of it is sent. [question] must contain visible text. [selection] says which provider and
+ * model answer.
  */
 data class TutorRequest(
     val card: Card,
     val deckTitle: String,
     val history: List<ChatMessage>,
     val question: String,
-    val model: AiModelChoice,
+    val selection: AiSelection,
 ) {
     init {
         require(!UntrustedText.isBlank(question)) { "the question must not be blank" }
