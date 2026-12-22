@@ -18,6 +18,7 @@ class AiErrorTest {
                 AiError.InvalidRequest,
                 AiError.Unknown,
                 AiError.Billing,
+                AiError.PaidTierRequired,
                 AiError.Refused,
                 AiError.RequestTooLarge,
             )

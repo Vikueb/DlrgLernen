@@ -70,6 +70,10 @@ private fun AiError.texts(): ErrorTexts =
             ErrorTexts(R.string.chat_error_billing_title, R.string.chat_error_billing_body, ErrorAction.NONE)
         }
 
+        AiError.PaidTierRequired -> {
+            ErrorTexts(R.string.chat_error_paid_tier_title, R.string.chat_error_paid_tier_body, ErrorAction.MODEL_CHOICE)
+        }
+
         AiError.Refused -> {
             ErrorTexts(R.string.chat_error_refusal_title, R.string.chat_error_refusal_body, ErrorAction.NONE)
         }

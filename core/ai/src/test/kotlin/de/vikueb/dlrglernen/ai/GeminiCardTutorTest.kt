@@ -233,6 +233,25 @@ class GeminiCardTutorTest {
     }
 
     @Test
+    fun aModelWithoutFreeTierQuotaNeedsThePaidTier() {
+        // Gründlich is paid-only: on the free tier, its quota is 0 and every request fails, waiting does not help.
+        server.enqueue(freeTierQuotaError("gemini-4-neon"))
+        server.enqueue(freeTierQuotaError("gemini-helium", quotaValue = "0"))
+
+        assertThat(ask()).containsExactly(AiEvent.Failed(AiError.PaidTierRequired))
+        assertThat(ask()).containsExactly(AiEvent.Failed(AiError.PaidTierRequired))
+    }
+
+    @Test
+    fun anExhaustedFreeTierQuotaIsARateLimit() {
+        server.enqueue(freeTierQuotaError("gemini-helium", quotaValue = "250", retryDelay = "41s"))
+        server.enqueue(freeTierQuotaError("gemini-helium"))
+
+        assertThat(ask()).containsExactly(AiEvent.Failed(AiError.RateLimited(Duration.ofSeconds(41))))
+        assertThat(ask()).containsExactly(AiEvent.Failed(AiError.RateLimited(Duration.ofSeconds(41))))
+    }
+
+    @Test
     fun aHugeErrorBodyIsNotRead() {
         server.enqueue(oversized(geminiError(400, "INVALID_ARGUMENT", reason = "API_KEY_INVALID")))
 
