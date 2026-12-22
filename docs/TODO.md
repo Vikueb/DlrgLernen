@@ -245,7 +245,10 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       `{{kartenart}}` in `generation-rules.md`, Schema unverändert; die Prüfung zeigt den echten Anteil („38 Karten
       erstellt · 31 Multiple Choice“), Karten der anderen Art bleiben. Kostenschätzung unverändert (kein Messwert für
       unterschiedliche Längen). Spezifikation: `docs/design/phase5-import-ui.md` §3.2, §3.4, §3.6
-- [ ] F.10 Dokument-Suche im Chat (lokaler Volltextindex über das hochgeladene Dokument, Konzept offen)  Konzept + Entscheidungen: `docs/design/phase8-document-search.md`.
+- [~] F.10 Dokument-Suche im Chat: Unterlage je Deck (bei Erstellung oder Deck-Menü; PDF ab Android 15), lokale
+      BM25-Suche (Golden Set San A 97 %), Chip „Unterlage“ (aus per Voreinstellung), „Verwendete Stellen“,
+      „Ganze Unterlage fragen“ mit Kostenanzeige; Room v4. Offen: 8.6 Synonyme, Live-Test mit beiden Anbietern.
+      Details: `docs/design/phase8-document-search.md` Abschnitt 8.
 - [x] F.11 Prüfungssimulation in den Lernoptionen: 10 / 20 / 30 / Alle MC-Fragen (Vorauswahl 30), zufällig, ohne
       Rückmeldung, Zurück/Weiter, Abgeben mit Rückfrage; Ergebnis „24 von 30 richtig (80 %)“ mit den falschen Antworten
       (Lösung, Erklärung, Hinweise) und „Falsche Antworten üben“. Mehrfachantworten zählen nur exakt, keine

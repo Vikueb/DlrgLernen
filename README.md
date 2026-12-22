@@ -46,6 +46,13 @@ Teilnehmerunterlage „Sanitätsausbildung A“ (3. Auflage, Oktober 2021), mit 
 Karte. Weitere Lehrgänge können später dazukommen; mitgelieferte Decks werden mit App-Updates aktualisiert, dein
 Lernstand bleibt dabei erhalten.
 
+**Fragen zur Unterlage.** Hänge an ein Deck deine Unterlage an (Deck-Menü „Unterlage hinzufügen“: PDF ab Android 15,
+Text- oder Markdown-Datei; beim Erstellen aus einem Dokument wird es automatisch behalten). Im Chat zur Karte schaltest
+du mit „Unterlage“ ein, dass passende Stellen mitgeschickt werden; die App sucht sie auf dem Gerät, und unter der
+Antwort steht, welche Stellen verwendet wurden („Verwendete Stellen: S. 22, S. 23“). Mit „Ganze Unterlage fragen …“ im
+Chat-Menü geht stattdessen die ganze Unterlage mit jeder Frage mit; vorher zeigt die App die geschätzten Kosten. Die
+Teilnehmerunterlage San A liegt der App nicht bei: Hänge deine eigene PDF an.
+
 **Hinweise auf veraltete Inhalte.** Wo die Unterlage nicht mehr dem aktuellen Stand entspricht (z. B. nach den
 ERC-Leitlinien 2025), bleibt die Karte unverändert, bekommt aber einen gelben Hinweis mit Begründung und Quelle. Über
 „Quelle öffnen“ öffnest du die Leitlinie oder Studie im Browser. In San A sind 29 Karten so markiert. Diese Hinweise
@@ -146,7 +153,11 @@ Textmenge ab. Beim Chat wird mit jeder Frage auch der bisherige Verlauf der Kart
 lange Chats kosten pro Frage also mehr. Vor dem Erstellen aus einem Dokument zeigt die App eine grobe Schätzung als
 Euro-Spanne. Zur Größenordnung, nach dieser Schätzung (Preise Stand Dezember 2026): eine PDF mit 20 Seiten etwa
 0,30–0,90 € mit Sonnet, eine PDF mit 80 Seiten etwa 1,30–3,70 € mit Sonnet und etwa das Doppelte mit Opus. Die
-tatsächlichen Kosten können abweichen.
+tatsächlichen Kosten können abweichen. Mit eingeschalteter „Unterlage“ kostet eine Frage nur wenig mehr (bis
+zu ≈ 2 000 Tokens zusätzlich). „Ganze Unterlage fragen“ mit der San-A-Unterlage (≈ 166 000 Zeichen) kostet nach der
+Schätzung der App mit Sonnet etwa 0,20–0,40 € für die erste Frage und höchstens etwa 0,10 € für jede weitere, solange
+du innerhalb einer Stunde weiterfragst (Anthropic hält die Unterlage so lange im Cache); bei Google kostet jede Frage
+den vollen Preis.
 
 Bei Google Gemini ist die kostenlose Stufe gratis, aber begrenzt. Mit Abrechnung kostet eine Million Token laut
 [Preisliste](https://aistudio.google.com/docs/pricing) (Stand Dezember 2026) Eingabe/Ausgabe 0,30/2,50 US-Dollar
@@ -174,6 +185,7 @@ der Schlüssel steht dabei nur im Header, nie in der Adresse):
 |---|---|---|
 | **Frage zur Karte:** die Karte (Frage, Antwort bzw. Antwortmöglichkeiten, Erklärung, Quelle, Hinweise), deine Frage und bis zu 20 frühere Nachrichten des Chats zu dieser Karte. Keine Namen, keine Kontodaten, kein Lernstand. | Nur wenn du eine Frage absendest. | Anthropic (`api.anthropic.com`) |
 | **Aus Dokument erstellen:** das ganze gewählte Dokument. Eine PDF wird über die Dateischnittstelle von Anthropic unter einem zufälligen Dateinamen (nicht deinem) hochgeladen und nach dem Durchlauf gelöscht; als Sicherheitsnetz läuft sie nach 24 Stunden ab. Text wird abschnittsweise direkt in den Anfragen gesendet. | Nur nachdem du auf dem Bildschirm mit dem Datenschutzhinweis „Karten erstellen“ tippst. | Anthropic (`api.anthropic.com`) |
+| **Unterlage im Chat:** mit eingeschaltetem „Unterlage“ bis zu 5 passende Stellen deiner Unterlage (zusammen höchstens 6 000 Zeichen) zur jeweiligen Frage, mit Seitenangabe und Dokumentname. Bei „Ganze Unterlage fragen“ der ganze gespeicherte Text aller Unterlagen des Decks mit jeder Frage. Die Suche selbst läuft auf dem Gerät. | Nur wenn „Unterlage“ eingeschaltet ist bzw. nachdem du „Ganze Unterlage senden“ bestätigt hast, und du eine Frage absendest. | Der gewählte Anbieter (Anthropic oder Google) |
 | **Schlüssel prüfen:** nur dein API-Schlüssel zur Anmeldung, keine Inhalte. | Wenn du „Prüfen und speichern“ oder „Prüfen“ tippst. | Anthropic (`api.anthropic.com`) |
 | **Frage zur Karte mit Google Gemini:** dieselben Inhalte wie bei Anthropic. Die App bittet Google per Anfrage, sie nicht in den Protokollen deines Projekts zu speichern (`store: false`). | Nur wenn Google Gemini als Anbieter gewählt ist und du eine Frage absendest. | Google (`generativelanguage.googleapis.com`) |
 | **Schlüssel prüfen bei Google:** nur dein API-Schlüssel, keine Inhalte (die App fragt die Liste der Modelle ab). | Wenn Google Gemini gewählt ist und du „Prüfen und speichern“ oder „Prüfen“ tippst. | Google (`generativelanguage.googleapis.com`) |
