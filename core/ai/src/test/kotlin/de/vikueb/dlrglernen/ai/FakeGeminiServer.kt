@@ -75,3 +75,9 @@ internal fun <T> withElsewhere(block: (MockWebServer) -> T): T {
         elsewhere.shutdown()
     }
 }
+
+/** [response]'s error body grown past the 64 KiB that are read of an error; only its HTTP status counts then. */
+internal fun oversized(response: MockResponse): MockResponse {
+    val body = response.getBody()!!.readUtf8()
+    return response.setBody(body.dropLast(2) + ""","padding":"${"x".repeat(64 * 1024)}"}}""")
+}

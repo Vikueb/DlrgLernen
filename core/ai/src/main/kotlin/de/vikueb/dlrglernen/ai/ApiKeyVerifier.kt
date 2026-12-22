@@ -60,7 +60,7 @@ internal class GeminiKeyVerifier(
                     if (response.isSuccessful) {
                         null
                     } else {
-                        geminiError(response.code, errorObject(response.body?.string()), response.header("Retry-After"))
+                        response.geminiError()
                     }
                 }
             } catch (_: IOException) {

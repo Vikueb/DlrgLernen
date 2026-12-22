@@ -6,6 +6,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.Response
 import java.time.Duration
 
 /** `RetryInfo.retryDelay`, e.g. "30s" or "1.5s" (protobuf Duration in JSON). */
@@ -30,8 +31,16 @@ internal fun geminiError(
     }
 }
 
-/** The `error` object of a Google error body, or null if [body] is no such JSON. */
-internal fun errorObject(body: String?): JsonObject? = body?.let(::parseJsonObject)?.obj("error")
+/**
+ * The [AiError] for this unsuccessful response. Its body is read only if smaller than [MAX_ERROR_BYTES]; a larger one
+ * is not Google's error format, and the HTTP status is enough.
+ */
+internal fun Response.geminiError(): AiError {
+    val body = body?.source()?.let { if (it.request(MAX_ERROR_BYTES)) null else it.readUtf8() }
+    return geminiError(code, body?.let(::parseJsonObject)?.obj("error"), header("Retry-After"))
+}
+
+private const val MAX_ERROR_BYTES = 64L * 1024
 
 private fun List<JsonObject>.retryDelay(): Duration? =
     firstNotNullOfOrNull { detail ->
