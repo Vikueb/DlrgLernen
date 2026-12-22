@@ -218,3 +218,23 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       – Screenshots erledigt: Roborazzi, 8 Bildschirme × hell/dunkel in `docs/screenshots/`, CI verifiziert;
       README-Nutzerteil (Funktionen, Installation, API-Key, Kosten, Datenschutz, Haftung) vor „Für Entwickler“;
       Download-Link nachtragen, sobald 7.2 veröffentlicht ist
+
+## Feedback aus dem Live-Test (12/2026)
+
+- [x] F.1 Chat: Abbrechen wird direkt am Eingabefeld farbig bestätigt („Antwort abgebrochen“ + wohin Frage/Text
+      gingen), 4 s sichtbar, als Live-Region angesagt; die Frage kommt weiter ins Eingabefeld zurück
+- [x] F.2 Hinweise heißen „Hinweis“/„Wichtiger Hinweis“ statt „AI-Hinweis“; „Automatisch erstellt – bitte mit
+      aktuellen Leitlinien prüfen.“ nur noch bei AI-Hinweisen ohne Quellen-Link
+- [x] F.3 Einstellungen → Darstellung → Design: Wie im System / Hell / Dunkel (DataStore `app_settings`, wirkt sofort,
+      auch auf die Symbole der Systemleisten)
+- [x] F.4 Deck-Liste: „Deck hinzufügen“ verdeckte den „Lernen“-Knopf; der Knopf erscheint nur noch am Listenende (dort
+      hält der Abstand die letzte Karte frei) oder wenn die Liste nicht scrollt
+- [x] F.5 Gemini „Gründlich“ (Gemini 4 Neon) ohne Abrechnung: 429 mit Free-Tier-Kontingent 0 → „Nicht im kostenlosen
+      Zugang“ (nicht wiederholbar, führt zur Modellwahl); Wartezeiten bei „Zu viele Anfragen“ auf 60 s begrenzt, der
+      Knopf zählt herunter („Erneut versuchen (12 s)“) und wird danach immer aktiv
+- [x] F.6 CLAUDE.md: Emulator für interaktive Tests mit Fenster und `-gpu host`
+- [ ] F.7 Prüfungsmodus (nur Multiple Choice) – Entscheidung des Nutzers offen
+- [ ] F.8 Trotzdem üben (freies Üben ohne Einfluss auf die Planung), auch wenn ein Deck für heute erledigt ist –
+      Entscheidung des Nutzers offen
+- [ ] F.9 MC-Anteil beim Erstellen aus Dokumenten einstellbar
+- [ ] F.10 Dokument-Suche im Chat (lokaler Volltextindex über das hochgeladene Dokument, Konzept offen)
