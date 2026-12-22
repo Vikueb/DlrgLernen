@@ -19,6 +19,7 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -114,6 +115,8 @@ class DecksScreenTest {
             }
         }
 
+    private var addingDocument = false
+
     private fun show(
         state: DecksUiState,
         fontScale: Float = 1f,
@@ -143,6 +146,7 @@ class DecksScreenTest {
             documents = documents,
             documentActions = documentActions,
             onAddDocument = { addedDocuments += it },
+            addingDocument = addingDocument,
         )
     }
 
@@ -315,9 +319,37 @@ class DecksScreenTest {
         compose.onNodeWithText("Teilnehmerunterlage").assertIsDisplayed()
         compose.onNodeWithText("82 Seiten").assertIsDisplayed()
         compose.onNodeWithContentDescription("„Teilnehmerunterlage“ entfernen").performClick()
+        assertThat(removedDocuments).isEmpty()
+        compose.onNodeWithText("„Teilnehmerunterlage“ entfernen?").assertIsDisplayed()
+        compose.onNodeWithText("Auszüge, die schon in Chats stehen, bleiben dort", substring = true).assertIsDisplayed()
+        compose.onAllNodesWithText("Entfernen").onLast().performClick()
         assertThat(removedDocuments).containsExactly(4L)
         compose.onNodeWithText("Schließen").performClick()
         compose.onNodeWithText("Teilnehmerunterlage").assertDoesNotExist()
+    }
+
+    @Test
+    fun cancellingTheRemovalKeepsTheDocument() {
+        show(DecksUiState.Content(listOf(sanA)))
+        compose.onNodeWithContentDescription("Weitere Optionen für San A").performClick()
+        compose.onNodeWithText("Unterlage entfernen").performClick()
+        compose.onNodeWithContentDescription("„Teilnehmerunterlage“ entfernen").performClick()
+
+        compose.onNodeWithText("Abbrechen").performClick()
+
+        assertThat(removedDocuments).isEmpty()
+        compose.onNodeWithText("Teilnehmerunterlage").assertIsDisplayed()
+    }
+
+    @Test
+    fun whileADocumentIsAddedItShowsAndNoSecondOneStarts() {
+        addingDocument = true
+        show(DecksUiState.Content(listOf(sanA)))
+
+        compose.onNodeWithText("Unterlage wird hinzugefügt …").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Weitere Optionen für San A").performClick()
+        compose.onNodeWithText("Unterlage hinzufügen").assertIsNotEnabled()
+        assertThat(addedDocuments).isEmpty()
     }
 
     @Test

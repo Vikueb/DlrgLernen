@@ -45,6 +45,9 @@ interface DeckMenu {
     /** Exports the deck as a file (any deck). */
     fun export(deck: DeckItem)
 
+    /** Whether a document is being added just now; no second one starts meanwhile. */
+    val addingDocument: Boolean get() = false
+
     /** Picks a document to keep for the deck's chat (any deck). */
     fun addDocument(deck: DeckItem)
 
@@ -149,6 +152,7 @@ private fun OverflowMenu(
         )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.deck_add_document)) },
+            enabled = !menu.addingDocument,
             onClick = {
                 expanded = false
                 menu.addDocument(deck)
