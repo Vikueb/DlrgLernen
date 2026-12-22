@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,15 +85,21 @@ fun DecksScreen(
     var dialog by remember { mutableStateOf<DeckDialog?>(null) }
     val snackbar = remember { SnackbarHostState() }
     MessageSnackbar(message, snackbar, onMessageShown)
+    val list = rememberLazyListState()
+    // Shown only where nothing lies below it: at the end of the list (or when it does not scroll), whose bottom
+    // padding keeps the last deck clear of it. Anywhere else it would cover the buttons of a deck.
+    val showAdd by remember { derivedStateOf { !list.canScrollForward } }
     TopLevelScaffold(
         stringResource(R.string.app_name),
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            // The content overload: the text/icon overload hides its label from accessibility services.
-            ExtendedFloatingActionButton(onClick = { adding = true }) {
-                Icon(painterResource(R.drawable.ic_add), contentDescription = null)
-                Spacer(Modifier.width(Spacing.m))
-                Text(stringResource(R.string.decks_add))
+            if (showAdd) {
+                // The content overload: the text/icon overload hides its label from accessibility services.
+                ExtendedFloatingActionButton(onClick = { adding = true }) {
+                    Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+                    Spacer(Modifier.width(Spacing.m))
+                    Text(stringResource(R.string.decks_add))
+                }
             }
         },
     ) { padding ->
@@ -111,6 +120,7 @@ fun DecksScreen(
             KeyLossActions(onAcknowledgeKeyLoss, onOpenApiKey),
             onRetry,
             onAdd = { adding = true },
+            list,
             Modifier.padding(padding),
         )
     }
@@ -137,6 +147,7 @@ private fun DecksContent(
     keyLoss: KeyLossActions,
     onRetry: () -> Unit,
     onAdd: () -> Unit,
+    list: LazyListState,
     modifier: Modifier,
 ) {
     when (state) {
@@ -171,7 +182,7 @@ private fun DecksContent(
         }
 
         is DecksUiState.Content -> {
-            DeckList(state, actions, keyLoss, modifier)
+            DeckList(state, actions, keyLoss, list, modifier)
         }
     }
 }
@@ -227,6 +238,7 @@ private fun DeckList(
     state: DecksUiState.Content,
     actions: DeckActions,
     keyLoss: KeyLossActions,
+    list: LazyListState,
     modifier: Modifier,
 ) = Column(modifier.fillMaxSize()) {
     if (state.syncing) {
@@ -250,6 +262,7 @@ private fun DeckList(
                 sections.filter { filter == null || it.category == filter },
                 actions,
                 keyLoss,
+                list,
                 PaddingValues(horizontal, Spacing.l, horizontal, FAB_CLEARANCE),
             )
         }
@@ -283,9 +296,11 @@ private fun DeckItems(
     sections: List<DeckSection>,
     actions: DeckActions,
     keyLoss: KeyLossActions,
+    list: LazyListState,
     padding: PaddingValues,
 ) = LazyColumn(
     modifier = Modifier.fillMaxSize(),
+    state = list,
     contentPadding = padding,
     verticalArrangement = Arrangement.spacedBy(Spacing.m),
 ) {

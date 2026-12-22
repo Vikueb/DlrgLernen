@@ -24,6 +24,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckCategory
@@ -354,6 +356,42 @@ class DecksScreenTest {
         compose.onNodeWithText("Lernen").assertIsDisplayed()
     }
 
+    @Test
+    fun theButtonsOfTheLastDeckClearTheAddButtonAtTheEnd() = assertLastDeckClearsTheAddButton(fontScale = 1f)
+
+    @Test
+    fun theButtonsOfTheLastDeckClearTheAddButtonWithDoubleFontSize() = assertLastDeckClearsTheAddButton(fontScale = 2f)
+
+    @Test
+    fun theAddButtonAppearsOnlyAtTheEndOfAListThatScrolls() {
+        val decks = (1..4).map { sanA.copy(id = DeckId("deck-$it"), title = "Deck $it") }
+        show(DecksUiState.Content(decks))
+        compose.onNodeWithText("Deck hinzufügen").assertDoesNotExist()
+
+        repeat(SWIPES_TO_END) { compose.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
+        compose.onNodeWithText("Deck hinzufügen").assertIsDisplayed()
+    }
+
+    @Test
+    fun aShortListShowsTheAddButton() {
+        show(DecksUiState.Content(listOf(sanA)))
+        compose.onNodeWithText("Deck hinzufügen").assertIsDisplayed()
+    }
+
+    private fun assertLastDeckClearsTheAddButton(fontScale: Float) {
+        val decks = (1..4).map { sanA.copy(id = DeckId("deck-$it"), title = "Deck $it") }
+        show(DecksUiState.Content(decks), fontScale = fontScale)
+        repeat(SWIPES_TO_END) { compose.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
+        val study =
+            compose
+                .onAllNodesWithText("Lernen")
+                .fetchSemanticsNodes()
+                .last()
+                .boundsInRoot
+        val add = compose.onNodeWithText("Deck hinzufügen", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertThat(study.bottom).isAtMost(add.top)
+    }
+
     private val swim = sanA.copy(id = DeckId("swim"), title = "Schwimmabzeichen", category = DeckCategory.SCHWIMMEN)
 
     private fun header(category: String) = compose.onNode(hasText(category) and isHeading())
@@ -428,5 +466,10 @@ class DecksScreenTest {
         state = DecksUiState.Content(listOf(sanA, swim))
 
         header("Schwimmen").assertIsDisplayed()
+    }
+
+    private companion object {
+        /** More than enough to reach the end of four decks, even with double font size. */
+        const val SWIPES_TO_END = 10
     }
 }
