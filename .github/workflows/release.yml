@@ -1,0 +1,247 @@
+# Signed release APK as a draft GitHub release (TODO 7.2). Maintainer guide: docs/release.md.
+#
+# - Tag push `v<AppVersion>`: verify → signed build (environment `release`) → draft release with APK, checksum and
+#   the Claude skill ZIP. The maintainer publishes the draft by hand.
+# - workflow_dispatch: dry run. Builds an unsigned APK as a workflow artifact, no secrets, no release.
+#
+# The full quality gate (`./gradlew build`: tests, lint, coverage, screenshots, Gitleaks) is not repeated here: the
+# verify job requires a green CI run (ci.yml) on exactly the tagged commit, and that commit must be on main.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # gh run list: CI result for the tagged commit
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read AppVersion and match it against the tag
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^ *const val NAME = "\([^"]*\)"$/\1/p' build-logic/convention/src/main/kotlin/AppRelease.kt)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::AppVersion.NAME not found or not MAJOR.MINOR.PATCH: '$version'"
+            exit 1
+          fi
+          if [[ "$EVENT" == "push" && "$REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $REF_NAME does not match AppVersion.NAME $version (expected v$version)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Require the tagged commit on main
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tagged commit $GITHUB_SHA is not on main"
+            exit 1
+          fi
+      - name: Require a green CI run on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          green=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --event push \
+            --status success --limit 1 --json databaseId --jq length)
+          if [[ "$green" -ge 1 ]]; then
+            echo "CI is green on $GITHUB_SHA"
+          elif [[ "$EVENT" == "push" ]]; then
+            echo "::error::No successful CI run (ci.yml, push) on $GITHUB_SHA. Wait for CI on main, then re-run this workflow."
+            exit 1
+          else
+            echo "::warning::No successful CI run on $GITHUB_SHA (dry run continues)"
+          fi
+
+  build:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Signing secrets live only in the `release` environment; the dry run uses no environment and gets no secrets.
+    environment: ${{ github.event_name == 'push' && 'release' || '' }}
+    permissions:
+      contents: read
+    outputs:
+      apk-sha256: ${{ steps.apk.outputs.apk-sha256 }}
+      cert-sha256: ${{ steps.signature.outputs.cert-sha256 }}
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # No Gradle cache in release builds: nothing restored that another workflow wrote, nothing saved after signing.
+          cache-disabled: true
+      - name: Install Android platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null
+      - name: Decode upload keystore
+        if: github.event_name == 'push'
+        env:
+          DLRG_KEYSTORE_BASE64: ${{ secrets.DLRG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$DLRG_KEYSTORE_BASE64" ]]; then
+            echo "::error::Secret DLRG_KEYSTORE_BASE64 is missing (environment 'release')"
+            exit 1
+          fi
+          umask 077
+          keystore="$RUNNER_TEMP/dlrg-upload.jks"
+          printf '%s' "$DLRG_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          if [[ ! -s "$keystore" ]]; then
+            echo "::error::DLRG_KEYSTORE_BASE64 decodes to an empty file"
+            exit 1
+          fi
+      - name: Build signed release APK
+        if: github.event_name == 'push'
+        # No configuration cache and no build cache: the passwords must not end up in any cache entry.
+        env:
+          DLRG_KEYSTORE_FILE: ${{ runner.temp }}/dlrg-upload.jks
+          DLRG_KEYSTORE_PASSWORD: ${{ secrets.DLRG_KEYSTORE_PASSWORD }}
+          DLRG_KEY_ALIAS: ${{ secrets.DLRG_KEY_ALIAS }}
+          DLRG_KEY_PASSWORD: ${{ secrets.DLRG_KEY_PASSWORD }}
+        run: ./gradlew :app:assembleRelease --no-configuration-cache --no-build-cache --no-daemon --console=plain
+      - name: Build unsigned release APK (dry run)
+        if: github.event_name != 'push'
+        run: ./gradlew :app:assembleRelease --no-configuration-cache --no-build-cache --no-daemon --console=plain
+      - name: Delete upload keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/dlrg-upload.jks"
+      - name: Name the APK and compute its SHA-256
+        id: apk
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          dir=app/build/outputs/apk/release
+          if [[ "$EVENT" == "push" ]]; then src="$dir/app-release.apk"; name="dlrg-lernen-$VERSION.apk"
+          else src="$dir/app-release-unsigned.apk"; name="dlrg-lernen-$VERSION-unsigned.apk"; fi
+          if [[ ! -f "$src" ]]; then
+            echo "::error::$src not found"; ls -l "$dir" || true; exit 1
+          fi
+          mkdir -p dist
+          cp "$src" "dist/$name"
+          (cd dist && sha256sum "$name" > "$name.sha256")
+          echo "apk-sha256=$(cut -d' ' -f1 "dist/$name.sha256")" >> "$GITHUB_OUTPUT"
+          cat "dist/$name.sha256"
+      - name: Verify signature and certificate
+        id: signature
+        if: github.event_name == 'push'
+        env:
+          EXPECTED_CERT_SHA256: ${{ vars.DLRG_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          out=$("$tools/apksigner" verify --print-certs --verbose "dist/dlrg-lernen-$VERSION.apk")
+          echo "$out"
+          if ! grep -Eq '^Verified using v(2|3|3\.1) scheme.*: true$' <<<"$out"; then
+            echo "::error::APK is not signed with APK Signature Scheme v2 or v3"; exit 1
+          fi
+          digests=$(sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: \([0-9a-f]*\)$/\1/p' <<<"$out" | sort -u)
+          if [[ $(grep -c . <<<"$digests") -ne 1 ]]; then
+            echo "::error::Expected exactly one signer certificate, got: $digests"; exit 1
+          fi
+          expected=$(tr -d ':[:space:]' <<<"$EXPECTED_CERT_SHA256" | tr 'A-F' 'a-f')
+          if [[ -z "$expected" ]]; then
+            echo "::error::Repository variable DLRG_CERT_SHA256 is not set (see docs/release.md)"; exit 1
+          fi
+          if [[ "$digests" != "$expected" ]]; then
+            echo "::error::Signing certificate $digests does not match DLRG_CERT_SHA256 $expected"; exit 1
+          fi
+          echo "cert-sha256=$digests" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-apk
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [verify, build]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # gh release create
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      APK_SHA256: ${{ needs.build.outputs.apk-sha256 }}
+      CERT_SHA256: ${{ needs.build.outputs.cert-sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-apk
+          path: dist/
+      - name: Check the APK checksum against the build job
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum --check --strict "dlrg-lernen-$VERSION.apk.sha256"
+          [[ "$(cut -d' ' -f1 "dlrg-lernen-$VERSION.apk.sha256")" == "$APK_SHA256" ]]
+          [[ "$CERT_SHA256" =~ ^[0-9a-f]{64}$ ]]
+      - name: Write release notes
+        run: |
+          set -euo pipefail
+          prev=$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_SHA^" 2>/dev/null || true)
+          range="${prev:+$prev..}$GITHUB_SHA"
+          section() { # $1 heading, $2 ERE for the commit subject
+            local lines
+            lines=$(git log --no-merges --format='%s' "$range" | grep -E "$2" | sed 's/^/- /' || true)
+            if [[ -n "$lines" ]]; then printf '### %s\n\n%s\n\n' "$1" "$lines"; fi
+          }
+          {
+            printf '## Änderungen%s\n\n' "${prev:+ seit $prev}"
+            section "Neu" '^feat(\(.+\))?!?: '
+            section "Behoben" '^fix(\(.+\))?!?: '
+            section "Weitere" '^(refactor|docs|build|ci|test)(\(.+\))?!?: '
+            printf '## Prüfen vor der Installation\n\n'
+            printf '| | SHA-256 |\n|---|---|\n'
+            printf '| `dlrg-lernen-%s.apk` | `%s` |\n' "$VERSION" "$APK_SHA256"
+            printf '| Signaturzertifikat | `%s` |\n\n' "$CERT_SHA256"
+            printf 'Prüfsumme: `sha256sum -c dlrg-lernen-%s.apk.sha256`. ' "$VERSION"
+            printf 'Zertifikat: `apksigner verify --print-certs dlrg-lernen-%s.apk`. ' "$VERSION"
+            printf 'Das Zertifikat ist bei jeder Version gleich; weicht es ab, die APK nicht installieren.\n\n'
+            printf '`dlrg-lernsatz.zip`: Skill, um mit Claude ohne API-Key Lernsätze zu erstellen (siehe README).\n'
+          } > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "DLRG Lernen $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+            "dist/dlrg-lernen-$VERSION.apk" "dist/dlrg-lernen-$VERSION.apk.sha256" skills/dlrg-lernsatz.zip
