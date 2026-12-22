@@ -1,14 +1,17 @@
 package de.vikueb.dlrglernen.ui.generate
 
 import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.ai.ModelPricing
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.generation.DeckGenerator
 import de.vikueb.dlrglernen.domain.generation.GenerationEvent
 import de.vikueb.dlrglernen.domain.generation.GenerationRequest
 import de.vikueb.dlrglernen.domain.generation.MAX_GENERATED_CARDS
+import de.vikueb.dlrglernen.domain.generation.SourceSize
 import de.vikueb.dlrglernen.domain.generation.chunkText
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
@@ -23,6 +26,7 @@ import de.vikueb.dlrglernen.testing.FakeDeckRepository
 import de.vikueb.dlrglernen.testing.FakeSecretStore
 import de.vikueb.dlrglernen.testing.MainDispatcherRule
 import de.vikueb.dlrglernen.testing.MutableClock
+import de.vikueb.dlrglernen.testing.TEST_GEMINI_KEY
 import de.vikueb.dlrglernen.testing.TEST_KEY
 import de.vikueb.dlrglernen.ui.decks.DeckMessage
 import de.vikueb.dlrglernen.ui.decks.DeckMessages
@@ -103,16 +107,30 @@ class GenerateViewModelTest {
     }
 
     @Test
-    fun withGeminiActiveNothingIsGeneratedButAnthropicsModelIsShown() {
+    fun withGeminiActiveGeminisKeyModelAndPricesAreUsed() {
         settings.provider.value = AiProvider.GEMINI
         settings.models.value = mapOf(AiProvider.ANTHROPIC to AiModelChoice.FAST, AiProvider.GEMINI to AiModelChoice.THOROUGH)
         val viewModel = viewModel()
 
-        assertThat(viewModel.setup.anthropicActive).isFalse()
-        assertThat(viewModel.setup.model).isEqualTo(AiModelChoice.FAST)
+        // Only an Anthropic key: Gemini's is missing.
+        assertThat(viewModel.setup.provider).isEqualTo(AiProvider.GEMINI)
+        assertThat(viewModel.setup.model).isEqualTo(AiModelChoice.THOROUGH)
+        assertThat(viewModel.setup.hasKey).isFalse()
         assertThat(viewModel.setup.canStart).isFalse()
-        viewModel.start()
-        assertThat(generator.requests).isEmpty()
+
+        secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
+        val withKey = viewModel()
+        val neon = AiSelection(AiProvider.GEMINI, AiModelChoice.THOROUGH)
+        assertThat(withKey.setup.cost).isEqualTo(ModelPricing.generationRange(SourceSize.Pdf(82), neon))
+        assertThat(withKey.setup.canStart).isTrue()
+        withKey.setModel(AiModelChoice.FAST)
+        assertThat(withKey.setup.cost)
+            .isEqualTo(ModelPricing.generationRange(SourceSize.Pdf(82), AiSelection(AiProvider.GEMINI, AiModelChoice.FAST)))
+        withKey.start()
+        assertThat(generator.requests.single().selection).isEqualTo(AiSelection(AiProvider.GEMINI, AiModelChoice.FAST))
+
+        generator.send(GenerationEvent.ChunkFailed(0, AiError.Overloaded))
+        assertThat((withKey.state.value as GenerateUiState.Paused).provider).isEqualTo(AiProvider.GEMINI)
     }
 
     @Test

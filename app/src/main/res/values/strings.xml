@@ -435,7 +435,7 @@
     <string name="settings_gemini_paid_for_others">Für die Weitergabe an andere verlangt Google die bezahlte Stufe.</string>
     <string name="api_key_title_loading">API-Schlüssel</string>
     <string name="settings_gemini_title">Datennutzung bei Google</string>
-    <string name="settings_gemini_body">In der kostenlosen Stufe darf Google deine Fragen und die Antworten zur Verbesserung seiner Produkte nutzen; auch Menschen können sie lesen. Im EWR, in der Schweiz und im Vereinigten Königreich gilt das laut Google nicht. Mit aktivierter Abrechnung nutzt Google sie nicht dafür. Karten aus Dokumenten erstellen geht derzeit nur mit Anthropic.</string>
+    <string name="settings_gemini_body">In der kostenlosen Stufe darf Google deine Fragen und die Antworten zur Verbesserung seiner Produkte nutzen; auch Menschen können sie lesen. Im EWR, in der Schweiz und im Vereinigten Königreich gilt das laut Google nicht. Mit aktivierter Abrechnung nutzt Google sie nicht dafür.</string>
     <string name="provider_anthropic">Anthropic (Claude)</string>
     <string name="provider_gemini">Google Gemini</string>
     <string name="provider_org_anthropic">Anthropic</string>
@@ -505,7 +505,7 @@
     <string name="api_key_cost_body_gemini">Ohne Abrechnung nutzt du die kostenlose Stufe von Google mit niedrigen Limits; das Modell „Gründlich“ gibt es dort nicht. Mit aktivierter Abrechnung wird jede Frage über dein Google-Cloud-Konto abgerechnet, meist Bruchteile eines Cents bis wenige Cent. Die App selbst kostet nichts und verdient daran nichts.</string>
     <string name="api_key_cost_body">Du nutzt deinen eigenen Schlüssel: Jede Frage wird über dein Anthropic-Konto abgerechnet, meist nur wenige Cent. Die App selbst kostet nichts und verdient daran nichts.</string>
     <string name="api_key_privacy_title">Datenschutz</string>
-    <string name="api_key_privacy_body_gemini">Beim Chat werden die Karte (Frage, Antwort, Quelle) und deine Fragen an Google gesendet, mit eingeschalteter „Unterlage“ auch passende Stellen deiner Unterlage, bei „Ganze Unterlage fragen“ die ganze Unterlage; keine Kontodaten, Namen oder Lernstände. In der kostenlosen Stufe darf Google sie zur Verbesserung seiner Produkte nutzen und von Menschen lesen lassen – außer im EWR, in der Schweiz und im Vereinigten Königreich. Mit aktivierter Abrechnung nutzt Google sie nicht dafür und speichert sie nur befristet zur Missbrauchserkennung. Gib keine personenbezogenen Daten ein.</string>
+    <string name="api_key_privacy_body_gemini">Beim Chat werden die Karte (Frage, Antwort, Quelle) und deine Fragen an Google gesendet, mit eingeschalteter „Unterlage“ auch passende Stellen deiner Unterlage, bei „Ganze Unterlage fragen“ die ganze Unterlage, bei „Aus Dokument erstellen“ das gewählte Dokument – erst wenn du die Erstellung startest; keine Kontodaten, Namen oder Lernstände. In der kostenlosen Stufe darf Google sie zur Verbesserung seiner Produkte nutzen und von Menschen lesen lassen – außer im EWR, in der Schweiz und im Vereinigten Königreich. Mit aktivierter Abrechnung nutzt Google sie nicht dafür und speichert sie nur befristet zur Missbrauchserkennung. Gib keine personenbezogenen Daten ein.</string>
     <string name="api_key_privacy_body">Beim Chat werden die Karte (Frage, Antwort, Quelle) und deine Fragen an Anthropic gesendet, mit eingeschalteter „Unterlage“ auch passende Stellen deiner Unterlage, bei „Ganze Unterlage fragen“ die ganze Unterlage, bei „Aus Dokument erstellen“ das gewählte Dokument – erst wenn du die Erstellung startest. Es werden keine Kontodaten, Namen oder Lernstände übertragen.</string>
 
     <!-- Card chat -->
@@ -648,18 +648,18 @@
     <string name="generate_card_mix_only_qa">Nur Frage/Antwort</string>
     <string name="generate_model">Modell</string>
     <plurals name="generate_cost">
-        <item quantity="one">Geschätzt ca. %1$s–%2$s € über dein Anthropic-Konto · %3$d Abschnitt, einige Minuten</item>
-        <item quantity="other">Geschätzt ca. %1$s–%2$s € über dein Anthropic-Konto · ca. %3$d Abschnitte, einige Minuten</item>
+        <item quantity="one">Geschätzt ca. %1$s–%2$s € über dein %4$s-Konto · %3$d Abschnitt, einige Minuten</item>
+        <item quantity="other">Geschätzt ca. %1$s–%2$s € über dein %4$s-Konto · ca. %3$d Abschnitte, einige Minuten</item>
     </plurals>
     <plurals name="generate_cost_tiny">
-        <item quantity="one">Geschätzt unter %1$s € über dein Anthropic-Konto · %2$d Abschnitt, einige Minuten</item>
-        <item quantity="other">Geschätzt unter %1$s € über dein Anthropic-Konto · ca. %2$d Abschnitte, einige Minuten</item>
+        <item quantity="one">Geschätzt unter %1$s € über dein %3$s-Konto · %2$d Abschnitt, einige Minuten</item>
+        <item quantity="other">Geschätzt unter %1$s € über dein %3$s-Konto · ca. %2$d Abschnitte, einige Minuten</item>
     </plurals>
     <string name="generate_cost_note">Grobe Schätzung, Preise Stand %1$s. Anthropic rechnet in US-Dollar ab; die tatsächlichen Kosten können abweichen.</string>
+    <string name="generate_cost_note_gemini">Grobe Schätzung mit den Preisen der bezahlten Stufe, Stand %1$s, aus US-Dollar umgerechnet; die tatsächlichen Kosten können abweichen. In der kostenlosen Stufe kostet es nichts, ihre Limits können die Erstellung aber unterbrechen.</string>
     <string name="generate_privacy">Das Dokument wird zur Erstellung an Anthropic gesendet; hochgeladene PDFs werden danach wieder gelöscht. Lade nur Material hoch, das du weitergeben darfst, und keine personenbezogenen Daten.</string>
-    <string name="generate_provider_title">Kartenerstellung derzeit nur mit Anthropic</string>
-    <string name="generate_provider_body">Wechsle in den Einstellungen zu Anthropic, um Karten aus Dokumenten zu erstellen. Der Chat zu Karten funktioniert auch mit Google Gemini.</string>
-    <string name="generate_no_key_body">Hinterlege deinen Anthropic-API-Schlüssel, um Karten zu erstellen.</string>
+    <string name="generate_privacy_gemini">Das Dokument wird zur Erstellung an Google gesendet; hochgeladene PDFs werden danach wieder gelöscht, spätestens nach 48 Stunden automatisch. In der kostenlosen Stufe darf Google Dokument und Karten zur Verbesserung seiner Produkte nutzen und von Menschen lesen lassen – außer im EWR, in der Schweiz und im Vereinigten Königreich. Lade nur Material hoch, das du weitergeben darfst, und keine personenbezogenen Daten.</string>
+    <string name="generate_no_key_body">Hinterlege deinen API-Schlüssel für %1$s, um Karten zu erstellen.</string>
     <string name="generate_start">Karten erstellen</string>
     <string name="generate_unusable_title">Dokument nicht verwendbar</string>
     <string name="generate_too_many_pages">Die PDF hat mehr als 150 Seiten. Teile sie bitte auf.</string>
@@ -668,7 +668,7 @@
     <string name="generate_too_long">Der Text ist zu lang. Teile ihn bitte auf.</string>
     <string name="generate_not_supported">Diese Datei ist weder PDF noch Text.</string>
     <string name="generate_error_document_title">Dokument nicht mehr verfügbar</string>
-    <string name="generate_error_document_body">Das hochgeladene Dokument ist bei Anthropic nicht mehr vorhanden. Beim nächsten Versuch wird es neu hochgeladen.</string>
+    <string name="generate_error_document_body">Das hochgeladene Dokument ist bei %1$s nicht mehr vorhanden. Beim nächsten Versuch wird es neu hochgeladen.</string>
     <string name="generate_not_utf8">Der Text ist nicht als UTF-8 gespeichert. Bitte als UTF-8 speichern (z. B. im Editor über „Speichern unter“) und erneut auswählen.</string>
     <string name="generate_uploading">Dokument wird hochgeladen …</string>
     <plurals name="generate_progress">

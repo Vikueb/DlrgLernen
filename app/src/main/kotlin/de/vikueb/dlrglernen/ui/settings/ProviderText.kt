@@ -21,6 +21,10 @@ data class ProviderText(
     val keysPage: SourceLink,
     @param:StringRes val cost: Int,
     @param:StringRes val privacy: Int,
+    /** What happens to a document cards are generated from. */
+    @param:StringRes val generatePrivacy: Int,
+    /** How the generation's cost estimate is meant (`%1$s`: month of the prices). */
+    @param:StringRes val generateCostNote: Int,
     /** The provider's own conditions for using a key, if any (shown with the privacy notes). */
     @param:StringRes val terms: Int? = null,
 )
@@ -44,6 +48,8 @@ private val ANTHROPIC_TEXT =
         keysPage = SourceLink("https://platform.claude.com/keys/api-keys"),
         cost = R.string.api_key_cost_body,
         privacy = R.string.api_key_privacy_body,
+        generatePrivacy = R.string.generate_privacy,
+        generateCostNote = R.string.generate_cost_note,
     )
 
 private val GEMINI_TEXT =
@@ -58,5 +64,7 @@ private val GEMINI_TEXT =
         keysPage = SourceLink("https://aistudio.google.com/apikey"),
         cost = R.string.api_key_cost_body_gemini,
         privacy = R.string.api_key_privacy_body_gemini,
+        generatePrivacy = R.string.generate_privacy_gemini,
+        generateCostNote = R.string.generate_cost_note_gemini,
         terms = R.string.gemini_terms,
     )

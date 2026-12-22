@@ -63,7 +63,9 @@ import de.vikueb.dlrglernen.ui.components.LoadingState
 import de.vikueb.dlrglernen.ui.components.StateAction
 import de.vikueb.dlrglernen.ui.components.ValueDropdown
 import de.vikueb.dlrglernen.ui.components.contentWidth
+import de.vikueb.dlrglernen.ui.settings.ProviderText
 import de.vikueb.dlrglernen.ui.settings.description
+import de.vikueb.dlrglernen.ui.settings.text
 import de.vikueb.dlrglernen.ui.settings.title
 import de.vikueb.dlrglernen.ui.theme.Spacing
 import kotlinx.coroutines.delay
@@ -150,17 +152,17 @@ private fun SetupContent(
         DocumentSection(state.document, navigation.onChooseOther)
         TargetSection(state, actions)
         CardMixSection(state.cardMix, actions::setCardMix)
-        ModelSection(state.model, actions::setModel)
-        if (!state.anthropicActive) {
-            ProviderBanner(navigation.onOpenModelChoice)
-        } else if (state.hasKey) {
-            CostBanner(state.cost, state.chunks)
-            IconNote(R.drawable.ic_info, stringResource(R.string.generate_privacy))
+        ModelSection(state.provider, state.model, actions::setModel)
+        if (state.hasKey) {
+            val text = state.provider.text
+            CostBanner(state.cost, state.chunks, text)
+            IconNote(R.drawable.ic_info, stringResource(text.generatePrivacy))
+            text.terms?.let { IconNote(R.drawable.ic_info, stringResource(it)) }
             Button(onClick = actions::start, enabled = state.canStart, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(R.string.generate_start))
             }
         } else {
-            NoKeyBanner(navigation.onOpenApiKey)
+            NoKeyBanner(state.provider, navigation.onOpenApiKey)
         }
     }
 }
@@ -245,15 +247,16 @@ private val CardMix.label: Int
 
 @Composable
 private fun ModelSection(
+    provider: AiProvider,
     model: AiModelChoice,
     onSelect: (AiModelChoice) -> Unit,
 ) = Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
     Text(stringResource(R.string.generate_model), style = MaterialTheme.typography.titleSmall)
     AiModelChoice.entries.forEach { choice ->
         RadioRow(
-            stringResource(choice.title(AiProvider.ANTHROPIC)),
+            stringResource(choice.title(provider)),
             choice == model,
-            stringResource(choice.description(AiProvider.ANTHROPIC)),
+            stringResource(choice.description(provider)),
         ) {
             onSelect(choice)
         }
@@ -285,36 +288,32 @@ private fun RadioRow(
 private fun CostBanner(
     cost: EuroRange,
     chunks: Int,
+    provider: ProviderText,
 ) = Banner(R.drawable.ic_info, MaterialTheme.colorScheme.secondaryContainer) {
+    val organization = stringResource(provider.organization)
     val text =
         if (cost.minCents == cost.maxCents) {
             // Both ends at the 10-cent floor: the run costs less than that.
-            pluralStringResource(R.plurals.generate_cost_tiny, chunks, euros(cost.maxCents), chunks)
+            pluralStringResource(R.plurals.generate_cost_tiny, chunks, euros(cost.maxCents), chunks, organization)
         } else {
-            pluralStringResource(R.plurals.generate_cost, chunks, euros(cost.minCents), euros(cost.maxCents), chunks)
+            pluralStringResource(R.plurals.generate_cost, chunks, euros(cost.minCents), euros(cost.maxCents), chunks, organization)
         }
     Text(text, style = MaterialTheme.typography.bodyMedium)
     val asOf = ModelPricing.PRICES_AS_OF.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.GERMAN))
-    Text(stringResource(R.string.generate_cost_note, asOf), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(provider.generateCostNote, asOf), style = MaterialTheme.typography.bodySmall)
 }
 
 /** Euros with two decimals and a comma, as "1,00". */
 internal fun euros(cents: Long): String = "%d,%02d".format(cents / 100, cents % 100)
 
-/** The card generation needs Anthropic (5b.3 brings Gemini); the way out is the provider choice in the settings. */
 @Composable
-private fun ProviderBanner(onOpenSettings: () -> Unit) =
-    Banner(R.drawable.ic_info, MaterialTheme.colorScheme.secondaryContainer, title = stringResource(R.string.generate_provider_title)) {
-        Text(stringResource(R.string.generate_provider_body), style = MaterialTheme.typography.bodyMedium)
-        TextButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.chat_to_settings)) }
-    }
-
-@Composable
-private fun NoKeyBanner(onOpenApiKey: () -> Unit) =
-    Banner(R.drawable.ic_key, MaterialTheme.colorScheme.secondaryContainer, title = stringResource(R.string.chat_no_key_title)) {
-        Text(stringResource(R.string.generate_no_key_body), style = MaterialTheme.typography.bodyMedium)
-        TextButton(onClick = onOpenApiKey, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.chat_to_settings)) }
-    }
+private fun NoKeyBanner(
+    provider: AiProvider,
+    onOpenApiKey: () -> Unit,
+) = Banner(R.drawable.ic_key, MaterialTheme.colorScheme.secondaryContainer, title = stringResource(R.string.chat_no_key_title)) {
+    Text(stringResource(R.string.generate_no_key_body, stringResource(provider.text.name)), style = MaterialTheme.typography.bodyMedium)
+    TextButton(onClick = onOpenApiKey, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.chat_to_settings)) }
+}
 
 @Composable
 private fun Progress(
@@ -366,7 +365,7 @@ private fun PausedContent(
         Modifier.contentWidth().semantics { liveRegion = LiveRegionMode.Polite },
         title = state.error.title(),
     ) {
-        Text(state.error.body(AiProvider.ANTHROPIC), style = MaterialTheme.typography.bodyMedium)
+        Text(state.error.body(state.provider), style = MaterialTheme.typography.bodyMedium)
         if (state.reupload) Text(stringResource(R.string.generate_retry_reupload), style = MaterialTheme.typography.bodySmall)
         PauseActions(state, actions)
     }
@@ -409,7 +408,7 @@ private fun FailedContent(
     ErrorState(
         state.error.title(),
         Modifier.weight(1f),
-        body = state.error.body(AiProvider.ANTHROPIC),
+        body = state.error.body(state.provider),
         action = toSettings?.let { StateAction(stringResource(R.string.chat_to_settings), it) },
     )
     if (state.cards > 0) {

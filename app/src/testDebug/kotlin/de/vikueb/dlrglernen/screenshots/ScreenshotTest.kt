@@ -347,6 +347,29 @@ class ScreenshotTest {
             )
         }
 
+    /** The whole setup with Gemini: Google's models, prices and privacy terms. */
+    @Test
+    @Config(qualifiers = "w360dp-h1450dp-xhdpi")
+    fun generationSetupWithGemini() =
+        capture("generate_gemini") {
+            GenerateScreen(
+                GenerateUiState.Setup(
+                    DocumentInfo("Skript Rettungsschwimmen.pdf", pages = 48),
+                    "Skript Rettungsschwimmen",
+                    DeckCategory.RETTUNGSSCHWIMMEN,
+                    GenerateTarget.Existing(DeckChoice(sanA.id, sanA.title, Deck.Origin.BUNDLED)),
+                    AiModelChoice.BALANCED,
+                    EuroRange(30, 80),
+                    3,
+                    true,
+                    listOf(DeckChoice(sanA.id, sanA.title, Deck.Origin.BUNDLED)),
+                    provider = AiProvider.GEMINI,
+                ),
+                mockk(relaxed = true),
+                GenerateNavigation(onBack = {}, onDone = {}, onOpenApiKey = {}, onOpenModelChoice = {}, onChooseOther = {}),
+            )
+        }
+
     /** Captures [content] as `<name>_light.png` and `<name>_dark.png`. */
     @Test
     fun chatDocumentScopeAtLargeFont() =
