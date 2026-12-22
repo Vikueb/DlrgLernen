@@ -86,7 +86,9 @@ Der Verlauf bleibt pro Karte gespeichert und lässt sich löschen.
 Unter „Kartenart“ wählst du, wie viele davon Multiple Choice werden: gemischt (etwa ein Drittel), überwiegend wie in
 der Prüfung, nur Multiple Choice oder nur Frage/Antwort.
 Bevor du speicherst, prüfst du jede Karte und kannst sie bearbeiten oder abwählen. Die Karten landen in einem neuen
-Deck oder werden einem vorhandenen hinzugefügt.
+Deck oder werden einem vorhandenen hinzugefügt. Es erstellt der in den Einstellungen gewählte Anbieter (Anthropic oder
+Google Gemini) mit dessen Modellen, Preisen und Datenschutzhinweisen; in der kostenlosen Stufe von Google können die
+Limits die Erstellung unterbrechen (die App wartet dann und setzt am selben Abschnitt fort).
 
 ## Installation
 
@@ -115,7 +117,7 @@ eigenen Schlüssel und ein eigenes Modell; beim Wechsel bleibt der andere Schlü
 | Anbieter | Frage zur Karte | Aus Dokument erstellen | Schlüssel von |
 |---|---|---|---|
 | Anthropic (Claude) – Voreinstellung | ja | ja | [platform.claude.com](https://platform.claude.com/) |
-| Google Gemini | ja | noch nicht (geplant) | [aistudio.google.com](https://aistudio.google.com/apikey) |
+| Google Gemini | ja | ja | [aistudio.google.com](https://aistudio.google.com/apikey) |
 
 **Schlüssel von Anthropic besorgen**
 
@@ -166,7 +168,10 @@ den vollen Preis. Die App rechnet mit 2,5 Zeichen je Token.
 Bei Google Gemini ist die kostenlose Stufe gratis, aber begrenzt. Mit Abrechnung kostet eine Million Token laut
 [Preisliste](https://aistudio.google.com/docs/pricing) (Stand Dezember 2026) Eingabe/Ausgabe 0,30/2,50 US-Dollar
 (Flash-Lite), 1,50/7,50 (Helium) und 3,00/15,00 (4 Neon). Eine Chat-Frage kostet damit meist Bruchteile eines Cents bis
-wenige Cent.
+wenige Cent. Beim Erstellen aus einem Dokument rechnet die App mit etwa 560 Token je PDF-Seite und mit Googles
+[automatischem Cache](https://aistudio.google.com/docs/caching) für die weiteren Abschnitte (ab 12. Januar 2027 kostet das Schreiben in den Cache bei Helium und
+4 Neon das 1,25-Fache; die Schätzung rechnet schon damit): eine PDF mit 20 Seiten etwa 0,10–0,30 €, mit 80 Seiten etwa
+0,40–1,20 € mit Helium – fast nur für die erstellten Karten (Ausgabe). In der kostenlosen Stufe kostet es nichts.
 
 **Tipp:** Lade nur ein kleines Guthaben auf und lege in den Einstellungen der Claude Console ein Ausgabenlimit fest.
 Dann kann auch ein Fehler oder ein verlorener Schlüssel nicht mehr kosten als dieses Limit. Einen Schlüssel, der in
@@ -193,7 +198,8 @@ der Schlüssel steht dabei nur im Header, nie in der Adresse):
 | **Schlüssel prüfen:** nur dein API-Schlüssel zur Anmeldung, keine Inhalte. | Wenn du „Prüfen und speichern“ oder „Prüfen“ tippst. | Anthropic (`api.anthropic.com`) |
 | **Frage zur Karte mit Google Gemini:** dieselben Inhalte wie bei Anthropic. Die App bittet Google per Anfrage, sie nicht in den Protokollen deines Projekts zu speichern (`store: false`). | Nur wenn Google Gemini als Anbieter gewählt ist und du eine Frage absendest. | Google (`generativelanguage.googleapis.com`) |
 | **Schlüssel prüfen bei Google:** nur dein API-Schlüssel, keine Inhalte (die App fragt die Liste der Modelle ab). | Wenn Google Gemini gewählt ist und du „Prüfen und speichern“ oder „Prüfen“ tippst. | Google (`generativelanguage.googleapis.com`) |
-| **Aufräumen:** eine Löschanfrage mit den Kennungen liegengebliebener PDFs, keine Inhalte. | Beim App-Start, nur falls eine frühere Erstellung eine PDF nicht löschen konnte (z. B. weil die App beendet wurde). | Anthropic (`api.anthropic.com`) |
+| **Aus Dokument erstellen mit Google Gemini:** das ganze gewählte Dokument. Eine PDF wird über die Dateischnittstelle von Google ([Files API](https://aistudio.google.com/docs/files)) unter einem zufälligen Dateinamen (nicht deinem) hochgeladen, nur an `generativelanguage.googleapis.com`, und nach dem Durchlauf gelöscht; als Sicherheitsnetz löscht Google sie nach 48 Stunden automatisch. Text wird abschnittsweise direkt in den Anfragen gesendet. Die Anfragen bitten Google, sie nicht zu protokollieren (`store: false`). In der kostenlosen Stufe gilt die Datennutzung unten. | Nur wenn Google Gemini gewählt ist und du auf dem Bildschirm mit dem Datenschutzhinweis „Karten erstellen“ tippst. | Google (`generativelanguage.googleapis.com`) |
+| **Aufräumen:** eine Löschanfrage mit den Kennungen liegengebliebener PDFs, keine Inhalte – bei jedem Anbieter nur mit dessen eigenem Schlüssel. | Beim App-Start, nur falls eine frühere Erstellung eine PDF nicht löschen konnte (z. B. weil die App beendet wurde). | Der Anbieter, bei dem die PDF liegt (Anthropic oder Google) |
 | **Quellen-Links:** der Aufruf der Webseite. Die Seite sieht dabei, wie bei jedem Link, deine IP-Adresse. | Nur wenn du „Quelle öffnen“ oder einen Link unter einer AI-Antwort tippst; der Link öffnet sich in deinem Browser. Links aus AI-Antworten sind als „Von der KI vorgeschlagen – ungeprüft“ gekennzeichnet; Links auf Seiten, die sich als Anthropic, Claude, Gemini oder AI Studio ausgeben, zeigt die App nicht an. | Die verlinkte Webseite (z. B. doi.org, erc.edu) |
 
 **Sonst nichts:** keine Analyse, keine Absturzberichte, kein Cloud-Backup. Ohne AI-Funktionen und Quellen-Links baut
@@ -250,8 +256,8 @@ Gerätetests, Dependency-Verification): [`CLAUDE.md`](CLAUDE.md).
 |---|---|
 | Deck-Übersicht mit Bereichen, Lernmodus (Karteikarte, Multiple Choice), Kartenbrowser, Statistik | fertig |
 | Deck Sanitätsausbildung A (434 Karten, 31 Hinweise mit Quellen-Links) | fertig |
-| AI-Chat zu Karten (BYOK, Claude) | fertig |
-| Import (JSON), Erweitern/Ersetzen/Updaten, Export, Erstellen aus PDF/TXT/MD | fertig |
+| AI-Chat zu Karten (BYOK, Claude oder Gemini) | fertig |
+| Import (JSON), Erweitern/Ersetzen/Updaten, Export, Erstellen aus PDF/TXT/MD (Claude oder Gemini) | fertig |
 | Release (R8, Versionierung, Signierung) | in Arbeit |
 
 ### Build
@@ -282,7 +288,7 @@ Major · 10 000 + Minor · 100 + Patch). Signiert wird nur, wenn die Umgebungsva
 | `:app` | Compose-UI (Material 3), Navigation, Hilt-Wiring |
 | `:core:domain` | reines Kotlin: Modelle, FSRS, Lernplanung, Merge-Strategien, Deck-Format, AI-Port |
 | `:core:data` | Room + SQLCipher, Repositories, mitgelieferte Decks |
-| `:core:ai` | Anbindung an die Anthropic-API (Streaming, Prompts, Structured Outputs, Fehler-Mapping) und an die Gemini-API (Chat über REST/SSE mit OkHttp) |
+| `:core:ai` | Anbindung an die Anthropic-API (Streaming, Prompts, Structured Outputs, Fehler-Mapping) und an die Gemini-API (Chat und Kartenerstellung über REST/SSE mit OkHttp, Files API) |
 | `:core:security` | Android Keystore, verschlüsselte Speicherung eines API-Keys pro Anbieter |
 
 Gemeinsame Build-Logik liegt in `build-logic/` (Convention Plugins).
