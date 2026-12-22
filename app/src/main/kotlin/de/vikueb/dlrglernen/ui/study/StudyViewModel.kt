@@ -74,6 +74,9 @@ class StudyViewModel
 
         private val limits = DailyLimits()
         private var items: List<StudyItem> = emptyList()
+
+        /** With the filter: the cards it leaves out; they are not studied, so their states do not change. */
+        private var otherItems: List<StudyItem> = emptyList()
         private var current: StudyItem? = null
         private var reviewed = 0
         private val reviewedCards = mutableSetOf<CardId>()
@@ -125,7 +128,9 @@ class StudyViewModel
                 if (summary == null) {
                     mutableState.value = StudyUiState.NotFound
                 } else {
-                    items = reviews.studyItems(deckId).let { if (multipleChoiceOnly) it.multipleChoiceOnly() else it }
+                    val all = reviews.studyItems(deckId)
+                    items = if (multipleChoiceOnly) all.multipleChoiceOnly() else all
+                    otherItems = if (multipleChoiceOnly) all - items.toSet() else emptyList()
                     showNext(summary.title)
                 }
             }
@@ -133,11 +138,19 @@ class StudyViewModel
         private suspend fun showNext(deckTitle: String) {
             val now = clock.instant()
             val studied = reviews.studiedSince(deckId, startOfDay(now, clock.zone))
-            val session = planStudySession(items, now, limits, studied, startOfNextDay = startOfNextDay(now, clock.zone))
+
+            fun plan(of: List<StudyItem>) = planStudySession(of, now, limits, studied, startOfNextDay = startOfNextDay(now, clock.zone))
+            val session = plan(items)
             val next = session.next(now).also { current = it }
             mutableState.value =
                 if (next == null) {
-                    StudyUiState.Finished(deckTitle, reviewedCards.size, NextDue.of(session.nextDue, now, clock.zone))
+                    StudyUiState.Finished(
+                        deckTitle,
+                        reviewedCards.size,
+                        NextDue.of(session.nextDue, now, clock.zone),
+                        multipleChoiceOnly,
+                        othersDue = plan(otherItems).items.isNotEmpty(),
+                    )
                 } else {
                     Studying(
                         deckTitle = deckTitle,
@@ -147,6 +160,7 @@ class StudyViewModel
                         reviewed = reviewed,
                         remaining = session.items.size,
                         hasChat = next.card.id in cardsWithChat,
+                        multipleChoiceOnly = multipleChoiceOnly,
                     )
                 }
         }
