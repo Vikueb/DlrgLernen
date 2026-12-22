@@ -15,8 +15,9 @@ import java.time.Duration
  * `x-goog-api-key` header, never into a URL (URLs end up in logs and proxies), and is passed per call, so a replaced
  * or deleted key takes effect at once. There is no logging interceptor: bodies contain learning content and
  * questions. Only HTTPS is used in production ([PRODUCTION_URL]; the app's network security config forbids
- * cleartext); tests point [baseUrl] at a local server. No retries of failed answers (the chat offers its own); only
- * OkHttp's own recovery from a stale pooled connection stays on.
+ * cleartext); tests point [baseUrl] at a local server. Redirects are never followed: they would carry the key header
+ * and the content to another host. No retries of failed answers (the chat offers its own); only OkHttp's own recovery
+ * from a stale pooled connection stays on.
  */
 internal class GeminiHttp(
     private val baseUrl: HttpUrl = PRODUCTION_URL.toHttpUrl(),
@@ -73,6 +74,8 @@ internal class GeminiHttp(
                 .writeTimeout(Duration.ofSeconds(30))
                 .readTimeout(Duration.ofSeconds(60))
                 .callTimeout(Duration.ofMinutes(5))
+                .followRedirects(false)
+                .followSslRedirects(false)
                 .build()
         }
 

@@ -233,6 +233,25 @@ class GeminiCardTutorTest {
     }
 
     @Test
+    fun aTimedOutRequestCanBeRetried() {
+        // OkHttp itself repeats a 408 once; only the second one reaches the tutor.
+        repeat(2) { server.enqueue(MockResponse().setResponseCode(408)) }
+
+        assertThat(ask()).containsExactly(AiEvent.Failed(AiError.Overloaded))
+    }
+
+    @Test
+    fun aRedirectIsNotFollowed() {
+        val events =
+            withElsewhere { elsewhere ->
+                server.enqueue(redirectTo(elsewhere))
+                ask()
+            }
+
+        assertThat(events).containsExactly(AiEvent.Failed(AiError.Unknown))
+    }
+
+    @Test
     fun anErrorInTheStreamFailsAfterTheTextSoFar() {
         server.enqueue(
             geminiSse(

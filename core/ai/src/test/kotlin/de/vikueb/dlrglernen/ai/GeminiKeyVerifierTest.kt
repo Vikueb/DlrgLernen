@@ -45,6 +45,17 @@ class GeminiKeyVerifierTest {
     }
 
     @Test
+    fun aRedirectIsNotFollowed() {
+        val result =
+            withElsewhere { elsewhere ->
+                server.enqueue(redirectTo(elsewhere))
+                runIo { verifier.verify(TEST_GEMINI_KEY) }
+            }
+
+        assertThat(result).isEqualTo(AiError.Unknown)
+    }
+
+    @Test
     fun aDroppedConnectionIsOffline() {
         // Only honoured on a new connection, so it must be this server's first response.
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
