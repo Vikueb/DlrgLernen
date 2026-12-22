@@ -8,16 +8,22 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -25,10 +31,12 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
+import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
@@ -41,6 +49,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.Duration
 import java.time.Instant
+import androidx.compose.ui.semantics.Role as SemanticsRole
 
 @RunWith(RobolectricTestRunner::class)
 class CardChatScreenTest {
@@ -293,6 +302,98 @@ class CardChatScreenTest {
     }
 
     @Test
+    fun withoutADocumentTheChipIsOffDisabledAndSaysWhereToAddOne() {
+        show(empty)
+
+        compose
+            .onNode(hasText("Unterlage") and hasClickAction())
+            .assertIsNotEnabled()
+            .assertIsNotSelected()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, SemanticsRole.Button))
+        compose.onNodeWithText("Keine Unterlage – im Deck-Menü hinzufügen").assertIsDisplayed()
+    }
+
+    @Test
+    fun theDocumentChipTurnsTheDocumentOnAndOff() {
+        show(empty.copy(hasDocument = true))
+        val chip = compose.onNode(hasText("Unterlage") and hasClickAction())
+        chip
+            .assertIsEnabled()
+            .assertIsNotSelected()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Aus"))
+            .assertTouchHeightIsEqualTo(48.dp)
+        compose.onNodeWithText("Keine Unterlage – im Deck-Menü hinzufügen").assertDoesNotExist()
+
+        chip.performClick()
+        assertThat(actions.calls).containsExactly("use document true")
+    }
+
+    @Test
+    fun anActiveDocumentChipSaysThatPassagesAreSent() {
+        show(empty.copy(hasDocument = true, useDocument = true, provider = AiProvider.GEMINI))
+
+        compose
+            .onNode(hasText("Unterlage") and hasClickAction())
+            .assertIsSelected()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "An"))
+            .performClick()
+        assertThat(actions.calls).containsExactly("use document false")
+        compose.onNodeWithText("Karte, Frage und passende Stellen der Unterlage werden an Google gesendet.").assertIsDisplayed()
+    }
+
+    @Test
+    fun usedPassagesAreListedUnderTheAnswerAndExpandToTheirExcerpts() {
+        val refs =
+            listOf(
+                PassageRef(1, "S. 32", "Teilnehmerunterlage San A", "Die stabile Seitenlage …"),
+                PassageRef(2, "S. 33", "Teilnehmerunterlage San A", "Der Guedeltubus …"),
+            )
+        show(
+            empty.copy(
+                messages =
+                    listOf(
+                        ChatMessage(Role.USER, "Seitenlage?", Instant.EPOCH),
+                        ChatMessage(Role.ASSISTANT, "So (S. 32).", Instant.EPOCH, passages = refs),
+                    ),
+            ),
+        )
+
+        val toggle = compose.onNode(hasText("Verwendete Stellen: S. 32, S. 33") and hasClickAction())
+        toggle.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Eingeklappt"))
+        compose.onNodeWithText("Die stabile Seitenlage …", substring = true).assertDoesNotExist()
+
+        toggle.performClick()
+        toggle.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Ausgeklappt"))
+        compose.onNodeWithText("Die stabile Seitenlage …", substring = true).assertIsDisplayed()
+        compose.onAllNodesWithText("Teilnehmerunterlage San A", substring = true).assertCountEquals(2)
+    }
+
+    @Test
+    fun aSearchWithoutMatchSaysSoAndAnswersWithoutPassagesShowNothing() {
+        show(
+            empty.copy(
+                messages =
+                    listOf(
+                        ChatMessage(Role.USER, "Vergaser?", Instant.EPOCH),
+                        ChatMessage(Role.ASSISTANT, "Weiß nicht.", Instant.EPOCH, passages = emptyList()),
+                        ChatMessage(Role.USER, "Und sonst?", Instant.EPOCH),
+                        ChatMessage(Role.ASSISTANT, "Nichts.", Instant.EPOCH),
+                    ),
+            ),
+        )
+
+        compose.onAllNodesWithText("Keine passende Stelle in der Unterlage gefunden.").assertCountEquals(1)
+        compose.onNodeWithText("Verwendete Stellen", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aPendingAnswerShowsItsPassagesToo() {
+        show(empty.copy(pending = PendingExchange("Seitenlage?", "So.", AnswerState.DONE, listOf(PassageRef(1, "PDF-S. 4")))))
+
+        compose.onNodeWithText("Verwendete Stellen: PDF-S. 4").assertIsDisplayed()
+    }
+
+    @Test
     fun textsNameTheActiveProvider() {
         show(empty.copy(provider = AiProvider.GEMINI))
         compose.onNodeWithText("Karte und Frage werden an Google gesendet.").assertIsDisplayed()
@@ -520,6 +621,10 @@ class CardChatScreenTest {
 
         override fun retryLoading() {
             calls += "retry loading"
+        }
+
+        override fun setUseDocument(use: Boolean) {
+            calls += "use document $use"
         }
 
         override fun noticeShown() {

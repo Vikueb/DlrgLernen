@@ -2,6 +2,7 @@ package de.vikueb.dlrglernen.ui.chat
 
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 
@@ -16,7 +17,8 @@ sealed interface CardChatUiState {
      * The card with its stored [messages] (oldest first). [pending] is the question being answered, or one whose
      * answer failed or is not stored yet; [error] explains the last failure. [status] is announced to TalkBack;
      * [notice] is a one-off message for the snackbar; [stopNote] briefly confirms a stopped answer at the input.
-     * [provider] answers the next question; [hasKey] says whether a key is stored for it.
+     * [provider] answers the next question; [hasKey] says whether a key is stored for it. [hasDocument] says whether
+     * the deck has a document; [useDocument] whether the next question takes its matching passages along.
      */
     data class Content(
         val card: Card,
@@ -28,16 +30,22 @@ sealed interface CardChatUiState {
         val notice: ChatNotice? = null,
         val provider: AiProvider = AiProvider.DEFAULT,
         val stopNote: StopNote? = null,
+        val hasDocument: Boolean = false,
+        val useDocument: Boolean = false,
     ) : CardChatUiState {
         val streaming: Boolean get() = pending?.state == AnswerState.STREAMING
     }
 }
 
-/** A question and the answer so far, not (yet) stored. */
+/**
+ * A question and the answer so far, not (yet) stored. [passages] went with the question: null if the document was not
+ * searched, empty if nothing matched.
+ */
 data class PendingExchange(
     val question: String,
     val answer: String = "",
     val state: AnswerState = AnswerState.STREAMING,
+    val passages: List<PassageRef>? = null,
 )
 
 enum class AnswerState {

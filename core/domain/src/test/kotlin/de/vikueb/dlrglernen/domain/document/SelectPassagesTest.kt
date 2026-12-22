@@ -1,6 +1,11 @@
 package de.vikueb.dlrglernen.domain.document
 
 import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.model.Card
+import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.MultipleChoice
+import de.vikueb.dlrglernen.domain.model.Provenance
+import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import org.junit.Test
 
 class SelectPassagesTest {
@@ -117,5 +122,16 @@ class SelectPassagesTest {
 
         assertThat(weighted).hasSize(MAX_QUERY_TERMS)
         assertThat(weighted).doesNotContainKey("seitenlag")
+    }
+
+    @Test
+    fun aQuestionAboutACardSearchesWithItsTextAndSourcePage() {
+        val qa = Card(CardId("qa"), QuestionAnswer("Wie groß?", "Mund bis Ohr"), Provenance.AUTHOR, sourceReference = "San A, S. 22")
+        val mc = Card(CardId("mc"), MultipleChoice("Was zuerst?", listOf("Notruf", "Essen"), setOf(0), "Weil."), Provenance.AUTHOR)
+
+        assertThat(
+            passageQuery(qa, "Und Kinder?", "Wie groß?"),
+        ).isEqualTo(PassageQuery("Und Kinder?", "Wie groß?\nMund bis Ohr", "Wie groß?", "San A, S. 22"))
+        assertThat(passageQuery(mc, "Warum?", null).card).isEqualTo("Was zuerst?\nNotruf\nEssen\nWeil.")
     }
 }

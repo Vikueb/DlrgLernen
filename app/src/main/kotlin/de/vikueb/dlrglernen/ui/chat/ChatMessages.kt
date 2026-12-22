@@ -5,31 +5,40 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.ui.components.Banner
 import de.vikueb.dlrglernen.ui.components.IconNote
@@ -58,10 +67,70 @@ internal fun AiMessage(
     note: Int?,
     modifier: Modifier,
     noteIcon: Int = R.drawable.ic_info,
-) = Column(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-    AiLabel()
-    ChatMarkdownText(text)
-    note?.let { IconNote(noteIcon, stringResource(it)) }
+    passages: List<PassageRef>? = null,
+) = Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        AiLabel()
+        ChatMarkdownText(text)
+        note?.let { IconNote(noteIcon, stringResource(it)) }
+    }
+    passages?.let { UsedPassages(it) }
+}
+
+/**
+ * The document passages that went with the question: a collapsed line of their citations that expands to document
+ * names and excerpts, or a note if the search found nothing.
+ */
+@Composable
+private fun UsedPassages(passages: List<PassageRef>) {
+    if (passages.isEmpty()) return IconNote(R.drawable.ic_info, stringResource(R.string.chat_passages_none))
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val state = stringResource(if (expanded) R.string.chat_passages_expanded else R.string.chat_passages_collapsed)
+    Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(
+                    onClickLabel = stringResource(if (expanded) R.string.chat_passages_collapse else R.string.chat_passages_expand),
+                ) {
+                    expanded = !expanded
+                }.semantics(mergeDescendants = true) { stateDescription = state },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        ) {
+            Icon(painterResource(R.drawable.ic_description), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text(
+                stringResource(R.string.chat_passages, passages.joinToString(", ") { it.citation }),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(painterResource(if (expanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more), contentDescription = null)
+        }
+        if (expanded) {
+            Column(Modifier.padding(start = Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                passages.forEach { passage ->
+                    Column(Modifier.semantics(mergeDescendants = true) {}) {
+                        val source =
+                            if (passage.documentName.isEmpty()) {
+                                passage.citation
+                            } else {
+                                stringResource(R.string.chat_passage_source, passage.citation, passage.documentName)
+                            }
+                        Text(source, style = MaterialTheme.typography.labelMedium)
+                        if (passage.excerpt.isNotEmpty()) {
+                            Text(
+                                passage.excerpt,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -97,19 +166,19 @@ internal fun PendingAnswer(
         }
 
         AnswerState.DONE -> {
-            AiMessage(pending.answer, null, modifier)
+            AiMessage(pending.answer, null, modifier, passages = pending.passages)
         }
 
         AnswerState.TRUNCATED -> {
-            AiMessage(pending.answer, R.string.chat_truncated, modifier)
+            AiMessage(pending.answer, R.string.chat_truncated, modifier, passages = pending.passages)
         }
 
         AnswerState.STOPPED -> {
-            AiMessage(pending.answer, R.string.chat_stopped, modifier)
+            AiMessage(pending.answer, R.string.chat_stopped, modifier, passages = pending.passages)
         }
 
         AnswerState.INCOMPLETE -> {
-            AiMessage(pending.answer, R.string.chat_incomplete, modifier, R.drawable.ic_warning)
+            AiMessage(pending.answer, R.string.chat_incomplete, modifier, R.drawable.ic_warning, pending.passages)
         }
 
         // Only the question stays; the error banner below explains.

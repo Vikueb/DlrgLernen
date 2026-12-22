@@ -11,6 +11,7 @@ import de.vikueb.dlrglernen.ai.EuroRange
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.browse.CardFilter
+import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.exam.ExamAnswer
 import de.vikueb.dlrglernen.domain.exam.scoreExam
 import de.vikueb.dlrglernen.domain.importing.ImportTarget
@@ -18,6 +19,7 @@ import de.vikueb.dlrglernen.domain.merge.ImportStrategy
 import de.vikueb.dlrglernen.domain.merge.MergeSummary
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.ContentFlag.Severity
 import de.vikueb.dlrglernen.domain.model.Deck
@@ -76,6 +78,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -237,6 +240,37 @@ class ScreenshotTest {
         capture("chat") {
             CardChatScreen(
                 CardChatUiState.Content(stroke, emptyList(), hasKey = false),
+                input = "",
+                actions = mockk(relaxed = true),
+                onBack = {},
+                onOpenSettings = {},
+            )
+        }
+
+    @Test
+    fun chatWithDocument() =
+        capture("chat_document") {
+            val passages =
+                listOf(
+                    PassageRef(1, "S. 22", "Teilnehmerunterlage San A", "Größen der Guedeltuben …"),
+                    PassageRef(2, "S. 23", "Teilnehmerunterlage San A", "Einführen des Guedeltubus …"),
+                )
+            CardChatScreen(
+                CardChatUiState.Content(
+                    stroke,
+                    listOf(
+                        ChatMessage(ChatMessage.Role.USER, "Wie finde ich die richtige Größe des Guedeltubus?", Instant.EPOCH),
+                        ChatMessage(
+                            ChatMessage.Role.ASSISTANT,
+                            "Miss vom Mundwinkel bis zum Ohrläppchen; der Tubus sollte genau so lang sein (S. 22).",
+                            Instant.EPOCH,
+                            passages = passages,
+                        ),
+                    ),
+                    hasKey = true,
+                    hasDocument = true,
+                    useDocument = true,
+                ),
                 input = "",
                 actions = mockk(relaxed = true),
                 onBack = {},
