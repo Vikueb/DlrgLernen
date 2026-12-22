@@ -150,6 +150,38 @@ class ExamViewModelTest {
     }
 
     @Test
+    fun aRestoredExamKeepsItsCurrentCardWhenAnEarlierOneWasDeleted() {
+        val first = viewModel(size = 3)
+        val firstCard = first.answering.card.id
+        first.next()
+        first.next()
+        val current = first.answering.card
+        reviews.items.value = reviews.items.value.filterNot { it.card.id == firstCard }
+
+        val restored = viewModel()
+        assertThat(restored.answering.card).isEqualTo(current)
+        assertThat(restored.answering.index).isEqualTo(1)
+        assertThat(restored.answering.total).isEqualTo(2)
+    }
+
+    @Test
+    fun restoredAnswersKeepOnlyOptionsThatStillExist() {
+        saved["exam.cards"] = arrayListOf("mc1", "mc2")
+        saved["exam.answers"] = arrayListOf("0,7,x", "")
+        val restored = viewModel()
+        assertThat(restored.answering.card.id.value).isEqualTo("mc1")
+        assertThat(restored.answering.selected).containsExactly(0)
+        assertThat(restored.answering.unanswered).isEqualTo(1)
+    }
+
+    @Test
+    fun aSubmittedExamWhoseCardsWereAllDeletedSaysSo() {
+        viewModel(size = 2).submit()
+        reviews.items.value = listOf(StudyItem(card("qa"), null))
+        assertThat(viewModel().state.value).isEqualTo(ExamUiState.Gone)
+    }
+
+    @Test
     fun aDeckWithoutMultipleChoiceHasNoQuestions() {
         reviews.items.value = listOf(StudyItem(card("qa"), null))
         assertThat(viewModel().state.value).isEqualTo(ExamUiState.NoQuestions)

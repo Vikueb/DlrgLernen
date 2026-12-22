@@ -1,10 +1,14 @@
 package de.vikueb.dlrglernen.ui.exam
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -36,7 +40,7 @@ class ExamScreenTest {
         card("single", MultipleChoice("Notruf?", listOf("110", "112", "19222"), setOf(1), explanation = "112 ist europaweit."))
             .copy(contentFlags = listOf(ContentFlag(ContentFlag.Severity.WARNING, "Neue Leitlinie.", Provenance.AI)))
     private val several = card("several", MultipleChoice("Welche?", listOf("A", "B", "C"), setOf(0, 2)))
-    private val answering = Answering("San A", single, index = 0, total = 3, selected = emptySet(), unanswered = 3)
+    private val answering = Answering("San A", ExamAnswer(single, emptySet()), index = 0, total = 3, unanswered = 3)
 
     private val actions = RecordingExamActions()
     private var backs = 0
@@ -51,13 +55,13 @@ class ExamScreenTest {
 
     @Test
     fun aQuestionIsAnsweredWithoutFeedback() {
-        show(answering.copy(selected = setOf(0)))
+        show(answering.copy(question = ExamAnswer(single, setOf(0))))
         compose.onNodeWithText("Prüfung").assertIsDisplayed()
         compose.onNodeWithText("Frage 1 von 3").assertIsDisplayed()
         compose.onNodeWithText("Notruf?").assertIsDisplayed()
         compose.onNodeWithText("Nicht ganz richtig").assertDoesNotExist()
         compose.onNodeWithText("112 ist europaweit.").assertDoesNotExist()
-        compose.onNodeWithText("Zurück").assertIsNotEnabled()
+        compose.onNodeWithText("Vorherige Frage").assertIsNotEnabled()
 
         compose.onNodeWithText("112").performClick()
         compose.onNodeWithText("Weiter").performClick()
@@ -66,19 +70,32 @@ class ExamScreenTest {
 
     @Test
     fun severalAnswersStateTheExactRule() {
-        show(answering.copy(card = several, index = 1))
-        compose.onNodeWithText("Zählt nur, wenn genau die richtigen Antworten gewählt sind.").assertIsDisplayed()
-        compose.onNodeWithText("Zurück").performClick()
+        show(answering.copy(question = ExamAnswer(several, emptySet()), index = 1))
+        compose
+            .onNodeWithText("Mehrere Antworten sind richtig. Es zählt nur, wenn genau die richtigen gewählt sind.")
+            .assertIsDisplayed()
+        compose.onNodeWithText("Vorherige Frage").performClick()
         assertThat(actions.calls).containsExactly("previous")
     }
 
     @Test
+    fun theExamCanBeSubmittedFromAnyQuestion() {
+        show(answering.copy(unanswered = 1))
+        compose.onNodeWithText("Abgeben").performClick()
+        compose.onNodeWithText("1 Frage ist unbeantwortet und zählt als falsch.").assertIsDisplayed()
+        compose.onAllNodesWithText("Abgeben").onLast().performClick()
+        assertThat(actions.calls).containsExactly("submit")
+    }
+
+    @Test
     fun theLastQuestionSubmitsAfterAskingAndNamesTheUnanswered() {
-        show(answering.copy(index = 2, unanswered = 2), fontScale = 2f)
+        show(answering.copy(question = ExamAnswer(single, setOf(1)), index = 2, unanswered = 2), fontScale = 2f)
         compose.onNodeWithText("Abgeben").performClick()
         compose.onNodeWithText("Prüfung abgeben?").assertIsDisplayed()
         compose.onNodeWithText("2 Fragen sind unbeantwortet und zählen als falsch.").assertIsDisplayed()
         compose.onNodeWithText("Abbrechen").performClick()
+        compose.onNodeWithText("Prüfung abgeben?").assertDoesNotExist()
+        compose.onNodeWithText("112").assertIsSelected()
         assertThat(actions.calls).isEmpty()
 
         compose.onNodeWithText("Abgeben").performClick()
@@ -96,7 +113,8 @@ class ExamScreenTest {
 
         compose.onNodeWithContentDescription("Zurück").performClick()
         compose.onNodeWithText("Deine Antworten gehen verloren.").assertIsDisplayed()
-        compose.onNodeWithText("Abbrechen").performClick()
+        compose.onNodeWithText("Abbrechen").assertDoesNotExist()
+        compose.onNodeWithText("Prüfung beenden").performClick()
         assertThat(backs).isEqualTo(1)
     }
 
@@ -107,7 +125,13 @@ class ExamScreenTest {
                 listOf(ExamAnswer(single, setOf(0)), ExamAnswer(several, emptySet()), ExamAnswer(card("ok", single.content), setOf(1))),
             )
         show(ExamUiState.Result("San A", result))
-        compose.onNodeWithText("1 von 3 richtig (33 %)").assertIsDisplayed()
+        compose
+            .onNodeWithText("1 von 3 richtig (33 %)")
+            .assertIsDisplayed()
+            .assertIsFocused()
+            .assert(isHeading())
+        compose.onNodeWithText("Nicht ganz richtig").assertDoesNotExist()
+        compose.onNodeWithText("Notruf?").assert(isHeading())
         compose.onNodeWithText("Zählt nicht für den Lernplan.").assertIsDisplayed()
         compose.onNodeWithText("112 ist europaweit.").assertIsDisplayed()
         compose.onNodeWithText("Neue Leitlinie.").assertIsDisplayed()
@@ -128,6 +152,12 @@ class ExamScreenTest {
         compose.onNodeWithText("Zurück zur Übersicht").performClick()
         pressBack()
         assertThat(backs).isEqualTo(1)
+    }
+
+    @Test
+    fun anExamWhoseCardsWereDeletedSaysSo() {
+        show(ExamUiState.Gone)
+        compose.onNodeWithText("Die Fragen dieser Prüfung gibt es nicht mehr.").assertIsDisplayed()
     }
 
     @Test

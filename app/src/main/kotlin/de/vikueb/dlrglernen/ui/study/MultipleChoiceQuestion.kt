@@ -41,9 +41,9 @@ import de.vikueb.dlrglernen.ui.components.CardLabel
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
 /**
- * The question with its options: radio buttons for one correct answer, checkboxes for several; marked once checked.
- * The result line is a persistent live region (unless not [announced], as in a list of several), so TalkBack reads
- * it when it appears.
+ * The question with its options: radio buttons for one correct answer, checkboxes for several ([severalAnswersNote]
+ * above them); marked once checked. The verdict line is a persistent live region, so TalkBack reads it when it
+ * appears; [showVerdict] false leaves it out (in a list of wrong answers it would say the same everywhere).
  */
 @Composable
 fun MultipleChoiceQuestion(
@@ -52,22 +52,25 @@ fun MultipleChoiceQuestion(
     onToggle: (Int) -> Unit,
     modifier: Modifier = Modifier,
     questionModifier: Modifier = Modifier,
-    announced: Boolean = true,
+    showVerdict: Boolean = true,
+    severalAnswersNote: String = stringResource(R.string.study_mc_multiple),
 ) = Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
     Text(content.question, style = MaterialTheme.typography.titleLarge, modifier = questionModifier)
-    if (content.hasSeveralAnswers) Text(stringResource(R.string.study_mc_multiple), style = MaterialTheme.typography.bodyMedium)
+    if (content.hasSeveralAnswers) Text(severalAnswersNote, style = MaterialTheme.typography.bodyMedium)
     val selected =
         when (phase) {
             is StudyPhase.Choosing -> phase.selected
             is StudyPhase.Checked -> phase.selected
             else -> emptySet()
         }
-    Box(if (announced) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier) {
-        if (phase.revealed) {
-            Text(
-                stringResource(if (selected == content.correctIndices) R.string.study_mc_correct else R.string.study_mc_wrong),
-                style = MaterialTheme.typography.titleMedium,
-            )
+    if (showVerdict) {
+        Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+            if (phase.revealed) {
+                Text(
+                    stringResource(if (content.isAnsweredBy(selected)) R.string.study_mc_correct else R.string.study_mc_wrong),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
         }
     }
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
