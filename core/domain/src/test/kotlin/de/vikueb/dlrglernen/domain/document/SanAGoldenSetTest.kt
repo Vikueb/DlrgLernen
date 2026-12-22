@@ -20,7 +20,10 @@ class SanAGoldenSetTest {
         assertThat(hitRate(index, GOLDEN_SET, "golden set")).isAtLeast(0.8)
     }
 
-    /** Questions written after the search was tuned and never used for tuning: an honest view of the hit rate. */
+    /**
+     * Questions written after the BM25 tuning and never used for it. Partly contaminated since 8.6: the synonym list
+     * was written knowing its misses („Rautekgriff“ is in the list, „Insektenstich“ in a group).
+     */
     @Test
     fun heldOutQuestionsAreFoundToo() {
         val index = Bm25Index(handbookPassages())
@@ -29,14 +32,14 @@ class SanAGoldenSetTest {
     }
 
     /**
-     * Questions in words the handbook does not use (written before the synonym list was built, never tuned on): they
-     * need [SearchSynonyms] to find their page.
+     * Questions in words the handbook does not use, written before the synonym list but with the same knowledge of the
+     * handbook's wording: a regression check for [SearchSynonyms], not an independent measure.
      */
     @Test
     fun questionsInOtherWordsAreFoundThroughSynonyms() {
         val index = Bm25Index(handbookPassages())
 
-        assertThat(hitRate(index, SYNONYM_HELD_OUT, "synonym held-out set")).isAtLeast(0.7)
+        assertThat(hitRate(index, SYNONYM_REGRESSION, "synonym regression set")).isAtLeast(0.7)
     }
 
     private fun hitRate(
@@ -130,7 +133,10 @@ class SanAGoldenSetTest {
                 "Wie lagere ich einen Patienten auf der Krankentrage?" to setOf("80"),
             )
 
-        /** Written after tuning (2026-12-22 review), pages checked against the handbook; never tune on these. */
+        /**
+         * Written after the BM25 tuning (2026-12-22 review), pages checked against the handbook; never tune on these.
+         * Partly contaminated by the 8.6 synonym list (see [heldOutQuestionsAreFoundToo]).
+         */
         val HELD_OUT: List<Pair<String, Set<String>>> =
             listOf(
                 "Wie hoch ist die normale Atemfrequenz eines Kleinkindes?" to setOf("16"),
@@ -142,8 +148,8 @@ class SanAGoldenSetTest {
                 "Was sind Ursachen von Atemnot?" to setOf("27"),
             )
 
-        /** Written 2026-12-23 before 8.6, pages checked against the handbook; the handbook uses other words. */
-        val SYNONYM_HELD_OUT: List<Pair<String, Set<String>>> =
+        /** Written 2026-12-23 before the 8.6 list, pages checked against the handbook; the handbook uses other words. */
+        val SYNONYM_REGRESSION: List<Pair<String, Set<String>>> =
             listOf(
                 "Wie führe ich eine Reanimation durch?" to setOf("35", "36"),
                 "Wann wird ein Oropharyngealtubus eingesetzt?" to setOf("22"),
