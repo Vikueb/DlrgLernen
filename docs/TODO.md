@@ -185,10 +185,20 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       Gemini-Schlüssel (Upload-Antwort, Meldung bei abgelaufener Datei inkl. 403, Ort von `continuationToken`, Annahme
       des Schemas, Free-Tier-Limits bei großen PDFs).
 - [ ] 5b.4 Qualitätsabgleich (medizinische Antworten, Abweichungs-Marker) je Anbieter
-- [ ] 5b.5 (optional) Claude-Skill „DLRG-Lernsatz erstellen“ für claude.ai/Claude Code (ohne API-Key, über das
+- [x] 5b.5 (optional) Claude-Skill „DLRG-Lernsatz erstellen“ für claude.ai/Claude Code (ohne API-Key, über das
       eigene Abo): SKILL.md (Kartenstil, Abweichungs-Hinweise mit geprüften Quellen-Links), Deck-Format + Schema,
       Prüfskript mit denselben Regeln wie die App, Beispiel; als ZIP im Repo. Gemeinsame Generierungsregeln mit der
       AI-Kartenerzeugung (Phase 5), keine Duplikate. Voraussetzung: JSON-Import (Phase 5).
+      – Skill in `skills/dlrg-lernsatz/` (Spez. `docs/design/skill-deck-creation.md`): nur aus Dokumenten, Dokument
+      als Daten, keine personenbezogenen Daten, Links nur nach eigenem Abruf; Regeln (`generation-rules.md`),
+      Kartenart-Regeln (`card-mix-rules.txt`, jetzt Ressource statt Kotlin-Code) mit den App-Bezeichnungen und das
+      Schema werden von `scripts/build_skill.py` erzeugt, nichts von Hand kopiert; `check_deck.py` (nur
+      Standardbibliothek) prüft wie der Import (Pfade, Codes, Meldungen) plus Skill-Regeln (Kennung je Karte,
+      Quellenangabe je Hinweis); 71 Golden-Dateien in `skills/fixtures/`, gegen die Skript und App
+      (`SkillFixturesParityTest`) dasselbe Ergebnis liefern müssen; reproduzierbare ZIP im Repo; `checkSkill`
+      (Convention-Plugin `dlrg.skill`, Teil von `build`) prüft Aktualität von Referenzen und ZIP und führt die
+      Python-Tests aus; README-Abschnitt „Lernsatz mit Claude erstellen“. Offen: ZIP an das Release hängen (7.2);
+      Praxistest in claude.ai und Claude Code mit einer echten Unterlage.
 
 ## Phase 6 – Inhalte
 
