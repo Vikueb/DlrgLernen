@@ -58,7 +58,8 @@ core/domain/src/test/.../SkillFixturesParityTest.kt   the app's reader against t
   into the skill with a "generated, do not edit" comment and replaces the `{{kartenart}}` line by a pointer to
   `references/auswahl.md`.
 - `auswahl.md` is generated from the app: the `CardMix` constants (order and `DEFAULT`), the rule text of each mix
-  from `GeneratorPrompt.cardMixRule` and the labels from `strings.xml` (`generate_card_mix_*`, `category_*`,
+  from `card-mix-rules.txt` (`:core:ai` resource, also read by `GeneratorPrompt.cardMixRule`) and the labels from
+  `strings.xml` (`generate_card_mix_*`, `category_*`,
   `field_category`), and the categories from the schema. The skill asks for the mix with exactly the app's four
   options and labels and applies the app's rule text; the default is marked "(Standard)".
 - `deck-format.schema.json` is copied byte for byte. The check script reads field names, enums, id patterns, limits,
@@ -69,9 +70,9 @@ core/domain/src/test/.../SkillFixturesParityTest.kt   the app's reader against t
   invisible characters. The golden fixtures pin the depth limit and the error cap.
 - Drift: `build_skill.py --check` regenerates everything in memory and compares it with the files and the ZIP; the
   Python test suite runs it. Nothing is copied by hand.
-- Weak spot: the mix rule texts are read from Kotlin source with a regex (fails loudly if it does not find exactly one
-  plain string per `CardMix`). Follow-up (needs a `:core:ai` change): move the four texts into a resource next to
-  `generation-rules.md` (e.g. `card-mix-rules.properties`), read by `GeneratorPrompt` and by `build_skill.py`.
+- The mix rule texts live in `card-mix-rules.txt` next to `generation-rules.md` (one line `NAME: rule` per
+  `CardMix`); `GeneratorPrompt` fails on start if a mix is missing, `build_skill.py` if the order differs from
+  `CardMix.kt`.
 
 ### 2. Check script
 

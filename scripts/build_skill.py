@@ -7,8 +7,8 @@ Usage: build_skill.py           regenerate the skill's references and skills/dlr
 Generated, never edited by hand:
 - references/generation-rules.md: core/ai/.../generation-rules.md (the one source of the card rules, also used by
   the app's card generation), with the card-mix placeholder pointing to auswahl.md;
-- references/auswahl.md: the choices the app offers when creating cards (card mix with the app's rule texts and
-  German labels, deck category with its labels);
+- references/auswahl.md: the choices the app offers when creating cards (card mix with the rule texts of
+  core/ai/.../card-mix-rules.txt and the app's German labels, deck category with its labels);
 - references/deck-format.schema.json: docs/deck-format.schema.json, byte for byte;
 - skills/dlrg-lernsatz.zip: the skill folder, reproducible (fixed timestamps, sorted, uncompressed).
 
@@ -31,7 +31,7 @@ SKILL_DIR = ROOT / "skills" / SKILL_NAME
 ZIP_PATH = ROOT / "skills" / (SKILL_NAME + ".zip")
 
 RULES = ROOT / "core/ai/src/main/resources/de/vikueb/dlrglernen/ai/generation-rules.md"
-PROMPT = ROOT / "core/ai/src/main/kotlin/de/vikueb/dlrglernen/ai/GeneratorPrompt.kt"
+MIX_RULES = ROOT / "core/ai/src/main/resources/de/vikueb/dlrglernen/ai/card-mix-rules.txt"
 CARD_MIX = ROOT / "core/domain/src/main/kotlin/de/vikueb/dlrglernen/domain/generation/CardMix.kt"
 STRINGS = ROOT / "app/src/main/res/values/strings.xml"
 SCHEMA = ROOT / "docs/deck-format.schema.json"
@@ -63,10 +63,11 @@ def card_mixes() -> Tuple[List[str], str]:
 
 
 def card_mix_rules(names: List[str]) -> Dict[str, str]:
-    """GeneratorPrompt.cardMixRule: the rule text of each CardMix."""
-    rules = dict(re.findall(r'CardMix\.([A-Z_]+) -> "([^"\\]*)"', read(PROMPT)))
-    if sorted(rules) != sorted(names):
-        raise SystemExit("GeneratorPrompt.kt: cardMixRule must have one plain string per CardMix")
+    """card-mix-rules.txt (also read by the app's GeneratorPrompt): one line "NAME: rule" per CardMix."""
+    lines = [line for line in read(MIX_RULES).splitlines() if line.strip() and not line.startswith("#")]
+    rules = dict(line.split(": ", 1) for line in lines)
+    if list(rules) != names:
+        raise SystemExit("card-mix-rules.txt: one line per CardMix, in the order of CardMix.kt")
     return rules
 
 
@@ -102,7 +103,7 @@ def choices() -> str:
     names, default = card_mixes()
     rules = card_mix_rules(names)
     lines = [
-        header(CARD_MIX, PROMPT, STRINGS, SCHEMA).rstrip("\n"),
+        header(CARD_MIX, MIX_RULES, STRINGS, SCHEMA).rstrip("\n"),
         "",
         "# Auswahl beim Erstellen eines Lernsatzes",
         "",
