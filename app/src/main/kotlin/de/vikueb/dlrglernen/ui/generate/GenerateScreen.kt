@@ -132,18 +132,7 @@ private fun Unusable(
 ) = ErrorState(
     stringResource(R.string.generate_unusable_title),
     modifier,
-    body =
-        stringResource(
-            when (problem) {
-                SourceProblem.TOO_LARGE -> R.string.generate_too_large
-                SourceProblem.TOO_MANY_PAGES -> R.string.generate_too_many_pages
-                SourceProblem.ENCRYPTED -> R.string.generate_encrypted
-                SourceProblem.NOT_SUPPORTED -> R.string.generate_not_supported
-                SourceProblem.NOT_UTF8 -> R.string.generate_not_utf8
-                SourceProblem.UNREADABLE -> R.string.file_unreadable_body
-                SourceProblem.TOO_LONG -> R.string.generate_too_long
-            },
-        ),
+    body = stringResource(problem.text),
     action = StateAction(stringResource(R.string.file_choose_other), navigation.onChooseOther),
 )
 

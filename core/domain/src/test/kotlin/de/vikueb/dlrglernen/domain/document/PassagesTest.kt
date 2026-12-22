@@ -27,6 +27,13 @@ class PassagesTest {
     }
 
     @Test
+    fun ligaturesSplitByThePdfTextAreJoined() {
+        val passages = splitPassages(listOf(SourcePage(0, null, "Wasser zurückfl ießen, Schutzrefl exe und Defi brillation")))
+
+        assertThat(passages.single().text).isEqualTo("Wasser zurückfließen, Schutzreflexe und Defibrillation")
+    }
+
+    @Test
     fun wordsHyphenatedAtALineEndAreJoined() {
         val passages = splitPassages(listOf(SourcePage(0, null, "Herz-Lungen-Wieder-\nbelebung und Herz-\nLungen")))
 
@@ -54,19 +61,23 @@ class PassagesTest {
     }
 
     @Test
-    fun thePrintedPageNumberIsALoneNumberInTheFirstOrLastLines() {
-        assertThat(printedPageLabel("Sanitätsausbildung A\n5\nDeutsche Lebens-Rettungs-Gesellschaft\nText")).isEqualTo("5")
-        assertThat(printedPageLabel("12\nSanitätsausbildung A\nText")).isEqualTo("12")
-        assertThat(printedPageLabel("Überschrift\nText\nmehr Text\nnoch mehr\n  42  \n")).isEqualTo("42")
+    fun thePrintedPageNumberStandsAloneOrBesideTheRunningHeadInTheFirstOrLastLines() {
+        val pages =
+            listOf(
+                "Sanitätsausbildung A\n1\nText",
+                "2 Sanitätsausbildung A\nText",
+                "Sanitätsausbildung A 3\nText",
+                "Überschrift\nText\nmehr Text\nnoch mehr\n  4  \n",
+            )
+
+        assertThat(printedPageLabels(pages)).containsExactly("1", "2", "3", "4").inOrder()
     }
 
     @Test
-    fun withoutALoneNumberAtTheEdgesThereIsNoPrintedPageNumber() {
-        assertThat(printedPageLabel("Titel\nText\n5 Minuten\nmehr\nnoch mehr\nund mehr\nEnde")).isNull()
-        assertThat(printedPageLabel("Titel\nzweite\ndritte\n7\nfünfte\nsechste\nsiebte\nachte")).isNull()
-        assertThat(printedPageLabel("123456\nText")).isNull()
-        assertThat(printedPageLabel("0\nText")).isNull()
-        assertThat(printedPageLabel("")).isNull()
+    fun numbersInsideThePageAreNoPageNumbers() {
+        val pages = listOf("1\nText", "2\nText", "Titel\nzweite\ndritte\n7\nfünfte\nsechste\nsiebte\nachte", "123456\nText", "0\nText")
+
+        assertThat(printedPageLabels(pages)).containsExactly("1", "2", null, null, null).inOrder()
     }
 
     @Test

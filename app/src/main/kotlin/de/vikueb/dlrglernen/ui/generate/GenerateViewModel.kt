@@ -40,7 +40,9 @@ import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.SecretStore
 import de.vikueb.dlrglernen.ui.decks.DeckMessage
 import de.vikueb.dlrglernen.ui.decks.DeckMessages
+import de.vikueb.dlrglernen.ui.importing.AttachResult
 import de.vikueb.dlrglernen.ui.importing.SaveState
+import de.vikueb.dlrglernen.ui.importing.SourceAttacher
 import de.vikueb.dlrglernen.ui.importing.SourceDocument
 import de.vikueb.dlrglernen.ui.importing.SourceReadResult
 import de.vikueb.dlrglernen.ui.importing.SourceReader
@@ -140,6 +142,7 @@ class GenerateViewModel
         private val messages: DeckMessages,
         private val describer: DeckDescriber,
         private val clock: Clock,
+        private val attacher: SourceAttacher,
     ) : ViewModel(),
         GenerateActions {
         @AssistedFactory
@@ -180,7 +183,7 @@ class GenerateViewModel
 
         private suspend fun read(uri: String): GenerateUiState {
             val result = reader.read(uri)
-            val doc = (result as? SourceReadResult.Read)?.document ?: return GenerateUiState.Unusable(problem(result))
+            val doc = (result as? SourceReadResult.Read)?.document ?: return GenerateUiState.Unusable(result.problem())
             document = doc
             val size =
                 when (doc) {
@@ -219,16 +222,6 @@ class GenerateViewModel
                     anthropicActive = provider == AiProvider.ANTHROPIC,
                 ).also { setup = it }
         }
-
-        private fun problem(result: SourceReadResult): SourceProblem =
-            when (result) {
-                SourceReadResult.TooLarge -> SourceProblem.TOO_LARGE
-                SourceReadResult.TooManyPages -> SourceProblem.TOO_MANY_PAGES
-                SourceReadResult.Encrypted -> SourceProblem.ENCRYPTED
-                SourceReadResult.NotSupported -> SourceProblem.NOT_SUPPORTED
-                SourceReadResult.NotUtf8 -> SourceProblem.NOT_UTF8
-                SourceReadResult.Unreadable, is SourceReadResult.Read -> SourceProblem.UNREADABLE
-            }
 
         private fun updateSetup(change: (GenerateUiState.Setup) -> GenerateUiState.Setup) =
             mutableState.update { state -> (state as? GenerateUiState.Setup)?.let(change)?.also { setup = it } ?: state }
@@ -430,7 +423,7 @@ class GenerateViewModel
                 )
             val description = describer.describe(settings.document.name, LocalDate.now(clock))
             decks.create(Deck(deckId, title, description, 1, Deck.Origin.USER, selected, settings.category))
-            return DeckMessage.Generated(selected.size)
+            return DeckMessage.Generated(selected.size, keepDocument(deckId))
         }
 
         private fun confirmExisting(
@@ -469,10 +462,13 @@ class GenerateViewModel
                 if (decks.update(target.id) { stored -> extend(stored, selected) } == null) {
                     createDeck(target.title, selected)
                 } else {
-                    DeckMessage.Generated(selected.size)
+                    DeckMessage.Generated(selected.size, keepDocument(target.id))
                 }
             }
         }
+
+        /** Keeps the document for the chat of [deckId] (its PDF copy still exists until the view model is cleared). */
+        private suspend fun keepDocument(deckId: DeckId): AttachResult? = document?.let { attacher.attach(deckId, it) }
 
         private fun extend(
             stored: Deck,

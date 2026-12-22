@@ -26,6 +26,7 @@ import de.vikueb.dlrglernen.testing.MutableClock
 import de.vikueb.dlrglernen.testing.TEST_KEY
 import de.vikueb.dlrglernen.ui.decks.DeckMessage
 import de.vikueb.dlrglernen.ui.decks.DeckMessages
+import de.vikueb.dlrglernen.ui.importing.AttachResult
 import de.vikueb.dlrglernen.ui.importing.SaveState
 import de.vikueb.dlrglernen.ui.importing.SourceDocument
 import de.vikueb.dlrglernen.ui.importing.SourceReadResult
@@ -51,6 +52,8 @@ class GenerateViewModelTest {
     private val settings = FakeAiSettings(AiModelChoice.BALANCED)
     private val messages = DeckMessages()
     private var read: SourceReadResult = SourceReadResult.Read(SourceDocument.Pdf("San A Skript.pdf", File("unused.pdf"), 82))
+    private val attached = mutableListOf<Pair<DeckId, String>>()
+    private var attachResult = AttachResult.ATTACHED
 
     private fun viewModel() =
         GenerateViewModel(
@@ -63,6 +66,7 @@ class GenerateViewModelTest {
             messages,
             { name, date -> "Aus $name am $date" },
             MutableClock(Instant.parse("2026-12-21T10:00:00Z")),
+            { id, document -> attachResult.also { attached += id to document.name } },
         )
 
     private val GenerateViewModel.setup get() = state.value as GenerateUiState.Setup
@@ -294,6 +298,7 @@ class GenerateViewModelTest {
                 messages,
                 { name, date -> "Aus $name am $date" },
                 MutableClock(Instant.parse("2026-12-21T10:00:00Z")),
+                { _, _ -> AttachResult.ATTACHED },
             )
 
         viewModel.load("content://docs/2")
@@ -422,6 +427,50 @@ class GenerateViewModelTest {
         val deck = decks.decks.values.single()
         assertThat(deck.title).isEqualTo("Mein Deck")
         assertThat(deck.cards.map { it.question }).containsExactly("A?")
+        assertThat(viewModel.state.value).isEqualTo(GenerateUiState.Done)
+    }
+
+    @Test
+    fun savingKeepsTheDocumentForTheChatOfTheNewDeck() {
+        val viewModel = reviewing(qa("A?"))
+
+        viewModel.save()
+
+        val deck = decks.decks.values.single()
+        assertThat(attached).containsExactly(deck.id to "San A Skript.pdf")
+        assertThat((messages.message.value as DeckMessage.Generated).document).isEqualTo(AttachResult.ATTACHED)
+    }
+
+    @Test
+    fun addingToADeckKeepsTheDocumentThere() {
+        val own = Deck(DeckId("eigen"), "Mein Deck", "", 1, Deck.Origin.USER, listOf(qa("Alt?")))
+        decks.store(own)
+        val viewModel = viewModel()
+        viewModel.setTarget(GenerateTarget.Existing(DeckChoice(own.id, own.title, own.origin)))
+        viewModel.start()
+        generator.send(GenerationEvent.ChunkDone(0, listOf(qa("A?")), 0, 0), GenerationEvent.Finished())
+        viewModel.save()
+
+        viewModel.confirmAdd()
+
+        assertThat(attached).containsExactly(own.id to "San A Skript.pdf")
+    }
+
+    @Test
+    fun aDocumentThatCannotBeKeptStillSavesTheCards() {
+        attachResult = AttachResult.NEEDS_ANDROID_15
+        val viewModel = reviewing(qa("A?"))
+
+        viewModel.save()
+
+        assertThat(
+            decks.decks.values
+                .single()
+                .cards,
+        ).hasSize(1)
+        val message = messages.message.value as DeckMessage.Generated
+        assertThat(message.count).isEqualTo(1)
+        assertThat(message.document).isEqualTo(AttachResult.NEEDS_ANDROID_15)
         assertThat(viewModel.state.value).isEqualTo(GenerateUiState.Done)
     }
 

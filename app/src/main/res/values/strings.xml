@@ -696,4 +696,30 @@
         <item quantity="other">%d Karten gespeichert</item>
     </plurals>
     <string name="generate_description">Mit AI erstellt aus „%1$s“ am %2$s</string>
+    <!-- Phase 8: documents ("Unterlagen") of a deck -->
+    <string name="deck_add_document">Unterlage hinzufügen</string>
+    <string name="deck_remove_document">Unterlage entfernen</string>
+    <string name="documents_title">Unterlagen</string>
+    <string name="documents_empty">Dieser Stapel hat keine Unterlage. Füge im Deck-Menü über „Unterlage hinzufügen“ eine eigene PDF oder Textdatei hinzu.</string>
+    <string name="documents_note">Unterlagen bleiben verschlüsselt auf diesem Gerät und werden nicht exportiert. Im Chat gehen nur auf Wunsch passende Auszüge an den AI-Anbieter.</string>
+    <plurals name="documents_pages">
+        <item quantity="one">%d Seite</item>
+        <item quantity="other">%d Seiten</item>
+    </plurals>
+    <string name="documents_chars">%s Zeichen</string>
+    <string name="documents_remove">Entfernen</string>
+    <string name="documents_remove_description">„%1$s“ entfernen</string>
+    <string name="documents_close">Schließen</string>
+    <string name="document_added">Unterlage hinzugefügt. Im Chat kannst du sie über „Unterlage“ einbeziehen.</string>
+    <string name="document_kept">Die Unterlage steht im Chat bereit.</string>
+    <string name="document_needs_android_15">Unterlagen-Suche für PDFs braucht Android 15</string>
+    <string name="document_no_text">Die PDF enthält keinen lesbaren Text (z. B. ein Scan) und kann nicht als Unterlage dienen.</string>
+    <string name="document_too_long">Die Unterlage ist zu lang (höchstens 1 MB Text).</string>
+    <string name="document_too_many_pages">Die Unterlage hat mehr als 150 Seiten.</string>
+    <string name="document_too_many_documents">Ein Stapel kann höchstens 5 Unterlagen haben. Entferne zuerst eine.</string>
+    <string name="document_deck_full">Die Unterlagen des Stapels wären zusammen zu groß (höchstens 3 MB Text).</string>
+    <string name="document_failed">Die Unterlage ließ sich nicht speichern.</string>
+    <string name="document_removed">Unterlage entfernt</string>
+    <string name="document_remove_failed">Die Unterlage ließ sich nicht entfernen.</string>
+    <string name="generated_with_document">%1$s. %2$s</string>
 </resources>

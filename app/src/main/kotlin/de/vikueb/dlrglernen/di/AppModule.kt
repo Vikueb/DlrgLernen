@@ -10,6 +10,7 @@ import de.vikueb.dlrglernen.domain.format.DeckFormat
 import de.vikueb.dlrglernen.domain.fsrs.FsrsScheduler
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
+import de.vikueb.dlrglernen.domain.repository.SourceDocumentRepository
 import de.vikueb.dlrglernen.domain.session.ObserveDeckOverviews
 import de.vikueb.dlrglernen.time.ClockTicker
 import de.vikueb.dlrglernen.time.Ticker
@@ -20,7 +21,10 @@ import de.vikueb.dlrglernen.ui.generate.ResourceDeckDescriber
 import de.vikueb.dlrglernen.ui.importing.ContentDocumentReader
 import de.vikueb.dlrglernen.ui.importing.ContentSourceReader
 import de.vikueb.dlrglernen.ui.importing.DocumentReader
+import de.vikueb.dlrglernen.ui.importing.RendererPdfTextReader
+import de.vikueb.dlrglernen.ui.importing.SourceAttacher
 import de.vikueb.dlrglernen.ui.importing.SourceReader
+import de.vikueb.dlrglernen.ui.importing.StoringSourceAttacher
 import de.vikueb.dlrglernen.ui.settings.AndroidClipboardScrubber
 import de.vikueb.dlrglernen.ui.settings.ClipboardScrubber
 import kotlinx.coroutines.CoroutineDispatcher
@@ -68,6 +72,12 @@ object AppModule {
         @ApplicationContext context: Context,
         @IoDispatcher io: CoroutineDispatcher,
     ): SourceReader = ContentSourceReader(context, io)
+
+    @Provides
+    fun sourceAttacher(
+        documents: SourceDocumentRepository,
+        @IoDispatcher io: CoroutineDispatcher,
+    ): SourceAttacher = StoringSourceAttacher(documents, RendererPdfTextReader, io)
 
     @Provides
     fun clipboardScrubber(scrubber: AndroidClipboardScrubber): ClipboardScrubber = scrubber

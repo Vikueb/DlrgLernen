@@ -8,7 +8,14 @@ import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.ai.CardTutor
 import de.vikueb.dlrglernen.domain.ai.TutorRequest
+import de.vikueb.dlrglernen.domain.document.DocumentLimits
+import de.vikueb.dlrglernen.domain.document.DocumentRejection
+import de.vikueb.dlrglernen.domain.document.NewSourceDocument
+import de.vikueb.dlrglernen.domain.document.PassageDraft
 import de.vikueb.dlrglernen.domain.document.PassageRef
+import de.vikueb.dlrglernen.domain.document.SourceDocumentInfo
+import de.vikueb.dlrglernen.domain.document.SourceKind
+import de.vikueb.dlrglernen.domain.document.SourcePassage
 import de.vikueb.dlrglernen.domain.fsrs.ReviewResult
 import de.vikueb.dlrglernen.domain.merge.MergeResult
 import de.vikueb.dlrglernen.domain.model.Card
@@ -27,6 +34,7 @@ import de.vikueb.dlrglernen.domain.model.TextField
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
+import de.vikueb.dlrglernen.domain.repository.SourceDocumentRepository
 import de.vikueb.dlrglernen.domain.session.DailyCounts
 import de.vikueb.dlrglernen.domain.session.StudyItem
 import de.vikueb.dlrglernen.domain.settings.AppearanceSettings
@@ -415,4 +423,57 @@ class FakeCardTutor : CardTutor {
             channel.trySend(it)
             if (it !is AiEvent.Delta) channel.close()
         }
+}
+
+/** Source documents in memory, with the real limits; [failing] makes every call fail. */
+class FakeSourceDocumentRepository : SourceDocumentRepository {
+    val documents = MutableStateFlow<Map<DeckId, List<Pair<SourceDocumentInfo, List<PassageDraft>>>>>(emptyMap())
+    var failing = false
+    private var nextId = 1L
+
+    override fun observeDocuments(deckId: DeckId): Flow<List<SourceDocumentInfo>> =
+        flow {
+            check(!failing) { "database unavailable" }
+            emitAll(documents.map { all -> all[deckId].orEmpty().map { it.first } })
+        }
+
+    override suspend fun add(
+        deckId: DeckId,
+        document: NewSourceDocument,
+        limits: DocumentLimits,
+    ): DocumentRejection? {
+        check(!failing) { "disk full" }
+        val existing = documents.value[deckId].orEmpty()
+        limits.rejection(existing.map { it.first }, document)?.let { return it }
+        val info = SourceDocumentInfo(nextId++, document.name, document.kind, document.pageCount, document.charCount, Instant.EPOCH)
+        documents.value += deckId to existing + (info to document.passages)
+        return null
+    }
+
+    override suspend fun remove(
+        deckId: DeckId,
+        documentId: Long,
+    ) {
+        check(!failing) { "disk full" }
+        documents.value += deckId to documents.value[deckId].orEmpty().filterNot { it.first.id == documentId }
+    }
+
+    override suspend fun passages(deckId: DeckId): List<SourcePassage> {
+        check(!failing) { "database unavailable" }
+        var id = 0L
+        return documents.value[deckId].orEmpty().flatMap { (info, passages) ->
+            passages.map { SourcePassage(++id, info.id, info.name, it.ordinal, it.pageIndex, it.pageLabel, it.text) }
+        }
+    }
+
+    /** Stores a text document of [passages] for [deckId]. */
+    fun put(
+        deckId: DeckId,
+        name: String,
+        vararg passages: String,
+    ) {
+        val drafts = passages.mapIndexed { index, text -> PassageDraft(index, index, "${index + 1}", text) }
+        val info = SourceDocumentInfo(nextId++, name, SourceKind.PDF, passages.size, drafts.sumOf { it.text.length }, Instant.EPOCH)
+        documents.value += deckId to documents.value[deckId].orEmpty() + (info to drafts)
+    }
 }

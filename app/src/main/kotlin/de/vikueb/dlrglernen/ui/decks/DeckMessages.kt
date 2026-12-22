@@ -1,5 +1,7 @@
 package de.vikueb.dlrglernen.ui.decks
 
+import de.vikueb.dlrglernen.ui.generate.SourceProblem
+import de.vikueb.dlrglernen.ui.importing.AttachResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,10 +24,23 @@ sealed interface DeckMessage {
 
     class Deleted : DeckMessage
 
-    /** [count] cards created from a document were saved. */
+    /** [count] cards created from a document were saved; [document] says whether the document was kept for the chat. */
     class Generated(
         val count: Int,
+        val document: AttachResult? = null,
     ) : DeckMessage
+
+    class DocumentAdded(
+        val result: AttachResult,
+    ) : DeckMessage
+
+    class DocumentUnusable(
+        val problem: SourceProblem,
+    ) : DeckMessage
+
+    class DocumentRemoved : DeckMessage
+
+    class DocumentRemoveFailed : DeckMessage
 
     class ChangeFailed : DeckMessage
 
