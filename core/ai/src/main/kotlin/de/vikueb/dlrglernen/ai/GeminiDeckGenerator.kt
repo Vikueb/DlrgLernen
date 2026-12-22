@@ -97,16 +97,31 @@ internal class GeminiDeckGenerator(
         override suspend fun ask(
             chunk: GenerationChunk,
             fileId: String?,
-        ): ChunkAnswer =
-            http
-                .streamGenerateContent(key, request.selection.model.geminiModelId, requestBody(request, chunk, fileId))
-                .await(io) { response ->
-                    if (!response.isSuccessful) throw GeminiFailure(response.geminiError(refersToFile = chunk is GenerationChunk.Pages))
-                    val answer = GeminiJsonAnswer()
-                    val events = SseEvents(checkNotNull(response.body).source())
-                    while (!answer.done) answer.accept(events.next() ?: break)
-                    answer.finish()
-                }
+        ): ChunkAnswer {
+            val answer = GeminiJsonAnswer()
+            var token: String? = null
+            repeat(MAX_CONTINUATIONS + 1) {
+                stream(chunk, fileId, token, answer)
+                token = answer.continuation ?: return answer.finish()
+                answer.nextHop()
+            }
+            // Still not complete: retried in halves like an answer cut off at the output limit.
+            return ChunkAnswer.Truncated
+        }
+
+        /** One request of [chunk]; with [token] it resumes the answer collected in [answer]. */
+        private suspend fun stream(
+            chunk: GenerationChunk,
+            fileId: String?,
+            token: String?,
+            answer: GeminiJsonAnswer,
+        ) = http
+            .streamGenerateContent(key, request.selection.model.geminiModelId, requestBody(request, chunk, fileId, token))
+            .await(io) { response ->
+                if (!response.isSuccessful) throw GeminiFailure(response.geminiError(refersToFile = chunk is GenerationChunk.Pages))
+                val events = SseEvents(checkNotNull(response.body).source())
+                while (!answer.done) answer.accept(events.next() ?: break)
+            }
 
         override fun errorOf(e: Exception): AiError = e.toGeminiError()
     }
@@ -124,11 +139,22 @@ internal class GeminiDeckGenerator(
         private const val ACTIVE = "ACTIVE"
         private const val FAILED = "FAILED"
 
-        /** The request for one chunk: shared prompt and schema; a page range refers to the uploaded file [fileName]. */
+        /**
+         * Continuation requests after the first per chunk ("CONTINUATION": the per-request limit was reached, the
+         * answer can be resumed); a chunk that still is not complete is halved.
+         */
+        private const val MAX_CONTINUATIONS = 3
+
+        /**
+         * The request for one chunk: shared prompt and schema; a page range refers to the uploaded file [fileName].
+         * A [continuationToken] resumes an answer: the contents must be identical, and `maxOutputTokens` stays the same,
+         * as it counts across all requests of the answer (api-reference/generate-content).
+         */
         fun requestBody(
             request: GenerationRequest,
             chunk: GenerationChunk,
             fileName: String?,
+            continuationToken: String? = null,
         ): String =
             buildJsonObject {
                 putJsonObject("systemInstruction") {
@@ -167,28 +193,42 @@ internal class GeminiDeckGenerator(
                 }
                 // Overrides the project's logging setting: documents and cards stay unlogged.
                 put("store", false)
+                continuationToken?.let { put("continuationToken", it) }
             }.toString()
     }
 }
 
 /**
- * Collects the JSON of a streamed chunk answer. Text over [MAX_JSON_CHARS] counts as cut off (it would never be a
- * card list the app keeps); a blocked prompt or a filter's finish reason is a refusal.
+ * Collects the JSON of a streamed chunk answer, across the requests that resume it ([continuation], [nextHop]). Text
+ * over [MAX_JSON_CHARS] in all counts as cut off (it would never be a card list the app keeps); a blocked prompt or a
+ * filter's finish reason is a refusal.
  */
 internal class GeminiJsonAnswer {
     private val json = StringBuilder()
     private var finishReason: String? = null
+    private var continuationToken: String? = null
     private var failure: AiError? = null
     private var tooLong = false
 
     val done: Boolean get() = failure != null || tooLong
+
+    /** The token to resume the answer with, if the last request stopped at its limit and sent one. */
+    val continuation: String?
+        get() = continuationToken?.takeIf { finishReason == CONTINUATION && failure == null && !tooLong }
 
     fun accept(data: String) {
         val chunk = GeminiChunk.parse(data)
         failure = chunk.failure
         if (failure != null) return
         chunk.finishReason?.let { finishReason = it }
+        chunk.continuationToken?.let { continuationToken = it }
         if (json.length + chunk.text.length > MAX_JSON_CHARS) tooLong = true else json.append(chunk.text)
+    }
+
+    /** The next request resumes the answer: its text is appended, its own finish reason counts. */
+    fun nextHop() {
+        finishReason = null
+        continuationToken = null
     }
 
     fun finish(): ChunkAnswer {
@@ -210,7 +250,9 @@ internal class GeminiJsonAnswer {
         /** About eight times the text of 32 000 output tokens. */
         const val MAX_JSON_CHARS = 1_000_000
 
-        /** The output limit, or the per-request limit of a longer answer: the JSON is incomplete. */
-        val TRUNCATED = setOf("MAX_TOKENS", "CONTINUATION")
+        const val CONTINUATION = "CONTINUATION"
+
+        /** The output limit, or the per-request limit without a way to resume: the JSON is incomplete. */
+        val TRUNCATED = setOf("MAX_TOKENS", CONTINUATION)
     }
 }

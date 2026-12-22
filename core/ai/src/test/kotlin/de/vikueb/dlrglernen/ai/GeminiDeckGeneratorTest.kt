@@ -297,6 +297,151 @@ class GeminiDeckGeneratorTest {
     }
 
     @Test
+    fun anAnswerStoppedAtThePerRequestLimitIsResumedWithItsContinuationToken() {
+        val json = """{"cards": [${qa("Frage 1?")}, ${qa("Frage 2?")}]}"""
+        server.enqueue(geminiSse(candidate(json.take(20), finishReason = "CONTINUATION", token = "tok-1")))
+        server.enqueue(geminiSse(candidate(json.substring(20, 40), finishReason = "CONTINUATION", token = "tok-2")))
+        server.enqueue(geminiSse(candidate(json.drop(40), finishReason = "STOP")))
+
+        val events = generate(request(GenerationSource.Text("Text")))
+
+        val done = events.filterIsInstance<GenerationEvent.ChunkDone>().single()
+        assertThat(done.cards.map { it.question }).containsExactly("Frage 1?", "Frage 2?")
+        assertThat(done.incomplete).isFalse()
+        val bodies = requests().map { Json.parseToJsonElement(it.body.readUtf8()).jsonObject }
+        assertThat(bodies.map { it["continuationToken"]?.jsonPrimitive?.content }).containsExactly(null, "tok-1", "tok-2").inOrder()
+        // The same request otherwise: identical contents, and the output limit counts across all of them.
+        bodies.forEach { body ->
+            assertThat(body - "continuationToken").isEqualTo(bodies[0])
+            assertThat(
+                body
+                    .getValue("generationConfig")
+                    .jsonObject
+                    .getValue("maxOutputTokens")
+                    .jsonPrimitive.content,
+            ).isEqualTo("32000")
+        }
+    }
+
+    @Test
+    fun anAnswerThatNeedsMoreThanThreeContinuationsIsHalvedInstead() {
+        repeat(4) { server.enqueue(geminiSse(candidate("{\"cards\": [", finishReason = "CONTINUATION", token = "tok-$it"))) }
+        server.enqueue(cards(qa("Erste Hälfte?")))
+        server.enqueue(cards(qa("Zweite Hälfte?")))
+
+        val events = generate(request(GenerationSource.Text("Erster Satz. Zweiter Satz.")))
+
+        val done = events.filterIsInstance<GenerationEvent.ChunkDone>().single()
+        assertThat(done.cards.map { it.question }).containsExactly("Erste Hälfte?", "Zweite Hälfte?")
+        val tokens =
+            requests().map {
+                Json
+                    .parseToJsonElement(it.body.readUtf8())
+                    .jsonObject["continuationToken"]
+                    ?.jsonPrimitive
+                    ?.content
+            }
+        assertThat(tokens).containsExactly(null, "tok-0", "tok-1", "tok-2", null, null).inOrder()
+    }
+
+    @Test
+    fun aContinuationWithoutATokenCountsAsCutOff() {
+        server.enqueue(cards(qa("Abgeschnit"), finishReason = "CONTINUATION"))
+        server.enqueue(cards(qa("Erste Hälfte?")))
+        server.enqueue(cards(qa("Zweite Hälfte?")))
+
+        val events = generate(request(GenerationSource.Text("Erster Satz. Zweiter Satz.")))
+
+        assertThat(events.filterIsInstance<GenerationEvent.ChunkDone>().single().cards).hasSize(2)
+    }
+
+    @Test
+    fun thoughtsAreLeftOutAndTheJsonMayComeInManyPieces() {
+        val json = """{"cards": [${qa("Frage?")}]}"""
+        val pieces = json.chunked(7)
+        server.enqueue(
+            geminiSse(
+                """{"candidates":[{"content":{"parts":[{"text":"Ich überlege: {kein JSON","thought":true}]}}]}""",
+                *pieces
+                    .mapIndexed { index, piece ->
+                        candidate(
+                            piece,
+                            finishReason =
+                                if (index ==
+                                    pieces.lastIndex
+                                ) {
+                                    "STOP"
+                                } else {
+                                    null
+                                },
+                        )
+                    }.toTypedArray(),
+            ),
+        )
+
+        val events = generate(request(GenerationSource.Text("Text")))
+
+        assertThat(
+            events
+                .filterIsInstance<GenerationEvent.ChunkDone>()
+                .single()
+                .cards
+                .map { it.question },
+        ).containsExactly("Frage?")
+    }
+
+    @Test
+    fun anErrorInTheMiddleOfTheStreamFailsTheChunk() {
+        server.enqueue(
+            geminiSse(
+                candidate("{\"cards\": ["),
+                """{"error":{"code":429,"status":"RESOURCE_EXHAUSTED","details":[""" +
+                    """{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"7s"}]}}""",
+                candidate("]}", finishReason = "STOP"),
+            ),
+        )
+
+        assertThat(generate(request(GenerationSource.Text("Text"))).last())
+            .isEqualTo(GenerationEvent.ChunkFailed(0, AiError.RateLimited(Duration.ofSeconds(7))))
+    }
+
+    @Test
+    fun cancellingWhileWaitingForTheFileToBeProcessedDeletesIt() {
+        lateinit var run: Job
+        server.dispatcher =
+            object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse =
+                    when {
+                        request.getHeader("X-Goog-Upload-Command") == "start" -> {
+                            uploadStarted()
+                        }
+
+                        request.getHeader("X-Goog-Upload-Command") == "upload, finalize" -> {
+                            fileUploaded("files/abc-123", state = "PROCESSING")
+                        }
+
+                        request.method == "GET" -> {
+                            run.cancel()
+                            json("""{"name":"files/abc-123","state":"PROCESSING"}""")
+                        }
+
+                        else -> {
+                            json("{}")
+                        }
+                    }
+            }
+
+        runIo {
+            run = launch { generator.generate(request(pdf())).collect() }
+            run.join()
+        }
+
+        assertThat(requests().lines()).contains("DELETE /v1beta/files/abc-123")
+        assertThat(requests().none { "streamGenerateContent" in it.path!! }).isTrue()
+        assertThat(pending.geminiTimes).isEmpty()
+    }
+
+    @Test
     fun aRateLimitOfTheFreeTierPausesTheRunAtItsChunkAndStillDeletesTheFile() {
         server.enqueue(uploadStarted())
         server.enqueue(fileUploaded("files/abc-123"))
@@ -520,6 +665,19 @@ class GeminiDeckGeneratorTest {
     )
 
     private companion object {
+        /** One stream event with [text] in the first candidate. */
+        fun candidate(
+            text: String,
+            finishReason: String? = null,
+            token: String? = null,
+        ): String {
+            val finish = finishReason?.let { ""","finishReason":"$it"""" }.orEmpty()
+            val continuation = token?.let { ""","continuationToken":"$it"""" }.orEmpty()
+            return """{"candidates":[{"content":{"role":"model","parts":[{"text":${JsonPrimitive(
+                text,
+            )}}]}$finish$continuation,"index":0}]}"""
+        }
+
         fun qa(question: String) = """{"type": "qa", "question": "$question", "answer": "Antwort"}"""
 
         fun mc(question: String) = """{"type": "mc", "question": "$question", "options": ["a", "b", "c"], "correct": [1]}"""

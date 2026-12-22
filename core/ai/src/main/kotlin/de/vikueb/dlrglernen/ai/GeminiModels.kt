@@ -14,7 +14,10 @@ internal val AiModelChoice.geminiModelId: String
             AiModelChoice.FAST -> "gemini-3.5-flash-lite"
         }
 
-/** `thinkingConfig.thinkingLevel`: low suits short chat answers; the thorough tier thinks a bit more. */
+/**
+ * `thinkingConfig.thinkingLevel` of the chat: low suits short chat answers; the thorough tier thinks a bit more.
+ * `MINIMAL` is never used: not every model accepts it (Neon has no MINIMAL level).
+ */
 internal val AiModelChoice.geminiThinkingLevel: String get() = if (this == AiModelChoice.THOROUGH) "MEDIUM" else "LOW"
 
 /** Models without a free tier (aistudio.google.com/docs/pricing): their free-tier quota is 0. */

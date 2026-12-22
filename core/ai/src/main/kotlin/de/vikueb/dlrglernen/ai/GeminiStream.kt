@@ -96,6 +96,8 @@ internal class GeminiChunk(
     val finishReason: String?,
     /** The visible text of the first candidate; thoughts are skipped. */
     val text: String,
+    /** Sent with the finish reason `CONTINUATION`: passed back, it resumes the answer. */
+    val continuationToken: String? = null,
 ) {
     companion object {
         fun parse(data: String): GeminiChunk {
@@ -119,7 +121,7 @@ internal class GeminiChunk(
                     .filterNot { (it["thought"] as? JsonPrimitive)?.content == "true" }
                     .mapNotNull { it.string("text") }
                     .joinToString("")
-            return GeminiChunk(null, candidate.string("finishReason"), visible)
+            return GeminiChunk(null, candidate.string("finishReason"), visible, candidate.string("continuationToken"))
         }
 
         /** Finish reasons of Google's filters: the answer is withheld, like an Anthropic refusal. */
