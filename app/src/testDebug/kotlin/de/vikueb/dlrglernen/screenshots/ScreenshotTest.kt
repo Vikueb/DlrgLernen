@@ -1,6 +1,10 @@
 package de.vikueb.dlrglernen.screenshots
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import de.vikueb.dlrglernen.ai.EuroRange
@@ -27,6 +31,8 @@ import de.vikueb.dlrglernen.domain.model.Rating
 import de.vikueb.dlrglernen.domain.model.ReviewLog
 import de.vikueb.dlrglernen.domain.model.ReviewState
 import de.vikueb.dlrglernen.domain.model.SourceLink
+import de.vikueb.dlrglernen.domain.session.StudyCounts
+import de.vikueb.dlrglernen.domain.session.StudyOptions
 import de.vikueb.dlrglernen.domain.stats.summarizeStats
 import de.vikueb.dlrglernen.ui.browser.CardBrowserScreen
 import de.vikueb.dlrglernen.ui.browser.CardBrowserUiState
@@ -35,6 +41,8 @@ import de.vikueb.dlrglernen.ui.browser.CardStatus
 import de.vikueb.dlrglernen.ui.chat.CardChatScreen
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState
 import de.vikueb.dlrglernen.ui.decks.DeckItem
+import de.vikueb.dlrglernen.ui.decks.DeckOptionsContent
+import de.vikueb.dlrglernen.ui.decks.DeckOptionsState
 import de.vikueb.dlrglernen.ui.decks.DecksScreen
 import de.vikueb.dlrglernen.ui.decks.DecksUiState
 import de.vikueb.dlrglernen.ui.exam.ExamScreen
@@ -61,6 +69,7 @@ import de.vikueb.dlrglernen.ui.study.StudyPhase
 import de.vikueb.dlrglernen.ui.study.StudyScreen
 import de.vikueb.dlrglernen.ui.study.StudyUiState
 import de.vikueb.dlrglernen.ui.theme.DlrgTheme
+import de.vikueb.dlrglernen.ui.theme.Spacing
 import io.mockk.mockk
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -94,7 +103,24 @@ class ScreenshotTest {
                 message = null,
                 onMessageShown = {},
                 management = mockk(relaxed = true),
+                options = null,
+                optionsActions = mockk(relaxed = true),
             )
+        }
+
+    // The content of the bottom sheet (a sheet is a window of its own, which the capture would miss); taller, so the
+    // exam section fits.
+    @Test
+    @Config(qualifiers = "w360dp-h1000dp-xhdpi")
+    fun deckOptions() =
+        capture("deck_options") {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                DeckOptionsContent(
+                    DeckOptionsState.Loaded(sanA, StudyOptions(StudyCounts(12, 20, null), StudyCounts(4, 6, null), 125, 434)),
+                    onStart = {},
+                    modifier = Modifier.padding(top = Spacing.xl),
+                )
+            }
         }
 
     // Taller, so the warning's source links fit below the answer.

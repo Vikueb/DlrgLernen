@@ -30,6 +30,8 @@ import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.session.StudyCounts
+import de.vikueb.dlrglernen.domain.session.StudyOptions
 import de.vikueb.dlrglernen.security.KeyLoss
 import de.vikueb.dlrglernen.ui.format.NextDue
 import de.vikueb.dlrglernen.ui.setThemed
@@ -67,6 +69,18 @@ class DecksScreenTest {
     private val exported = mutableListOf<DeckId>()
     private val shownMessages = mutableListOf<DeckMessage>()
 
+    private var options by mutableStateOf<DeckOptionsState?>(null)
+    private val optionsActions =
+        object : DeckOptionsActions {
+            override fun openOptions(deck: DeckItem) {
+                options = DeckOptionsState.Loaded(deck, StudyOptions(StudyCounts(3, 20, null), StudyCounts(0, 0, null), 5, 120))
+            }
+
+            override fun closeOptions() {
+                options = null
+            }
+        }
+
     private fun show(
         state: DecksUiState,
         fontScale: Float = 1f,
@@ -91,6 +105,8 @@ class DecksScreenTest {
             message = message,
             onMessageShown = { shownMessages += it },
             management = management,
+            options = options,
+            optionsActions = optionsActions,
         )
     }
 
@@ -299,6 +315,19 @@ class DecksScreenTest {
     }
 
     @Test
+    fun theStudyOptionsStartTheChosenWayAndClose() {
+        show(DecksUiState.Content(listOf(sanA)))
+        compose.onNodeWithText("Lernoptionen").performClick()
+        compose.onNodeWithText("Nur Multiple Choice (5)").performClick()
+        compose.onNodeWithText("Für heute erledigt").assertIsDisplayed()
+        compose.onNodeWithText("Trotzdem üben").performClick()
+
+        assertThat(started).containsExactly(sanA.id to DeckStart.Practice(multipleChoiceOnly = true))
+        assertThat(options).isNull()
+        compose.onNodeWithText("Nur Multiple Choice (5)").assertDoesNotExist()
+    }
+
+    @Test
     fun deckWithNothingToStudyShowsWhenTheNextCardIsDue() {
         show(DecksUiState.Content(listOf(sanA.copy(due = 0, new = 0))))
         compose.onNodeWithText("Für heute erledigt\nNächste Karte in 45 min").assertIsDisplayed()
@@ -313,6 +342,7 @@ class DecksScreenTest {
         compose.onNodeWithText("Keine Karten").assertIsDisplayed()
         compose.onNodeWithText("Lernen").assertIsNotEnabled()
         compose.onNodeWithText("Trotzdem üben").assertDoesNotExist()
+        compose.onNodeWithText("Lernoptionen").assertDoesNotExist()
         compose.onNodeWithText("Karten").assertIsNotEnabled()
     }
 
