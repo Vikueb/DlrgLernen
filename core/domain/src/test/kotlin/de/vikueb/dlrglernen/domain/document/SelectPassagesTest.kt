@@ -50,6 +50,32 @@ class SelectPassagesTest {
     }
 
     @Test
+    fun aQuestionInOtherWordsFindsThePassageThroughSynonyms() {
+        val synonyms = SearchSynonyms.parse("Herz-Lungen-Wiederbelebung, Reanimation")
+
+        assertThat(selectPassages(index, PassageQuery("Wie geht eine Reanimation?"), synonyms = synonyms).map { it.pageLabel })
+            .containsExactly("16")
+        assertThat(selectPassages(index, PassageQuery("Wie geht eine Reanimation?"), synonyms = SearchSynonyms.NONE)).isEmpty()
+    }
+
+    @Test
+    fun theUsersOwnWordWeighsMoreThanItsSynonym() {
+        val synonyms = SearchSynonyms.parse("Unterkühlung, Hypothermie")
+        val both =
+            Bm25Index(
+                listOf(
+                    passage(id = 1, ordinal = 1, text = "Unterkühlung: den Patienten vorsichtig bewegen."),
+                    passage(id = 2, ordinal = 2, text = "Hypothermie: den Patienten vorsichtig bewegen."),
+                ),
+            )
+        val query = synonyms.weighted(listOf("Hypothermie?" to 1.0))
+
+        assertThat(query.getValue(GermanTerms.stem("hypothermie"))).isEqualTo(1.0)
+        assertThat(query.getValue(GermanTerms.stem("unterkuhlung"))).isEqualTo(SearchSynonyms.EXPANSION_WEIGHT)
+        assertThat(both.rank(query).map { it.passage.id }).containsExactly(2L, 1L).inOrder()
+    }
+
+    @Test
     fun aQuestionWithoutMatchFindsNothing() {
         assertThat(selectPassages(index, PassageQuery("Danke schön!"))).isEmpty()
         assertThat(selectPassages(index, PassageQuery("Wie funktioniert ein Vergaser?"))).isEmpty()

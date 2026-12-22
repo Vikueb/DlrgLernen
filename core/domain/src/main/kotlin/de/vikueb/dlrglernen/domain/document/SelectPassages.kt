@@ -52,14 +52,16 @@ private const val MIN_SCORE = 0.5
 /**
  * The passages to send with a question: the best [PassageBudget.maxPassages] matches above a minimum score plus the
  * best passage on the anchor page (the page of the card's source), all within [PassageBudget.maxChars], in document
- * order. For a longer question only its own terms (and the previous question's) decide whether a passage matches;
- * the card's terms only help to rank. The anchor passage must share a term with question or card. Empty if nothing
+ * order. Words of [synonyms] in the query bring their synonyms at a lower weight. For a longer question only its own
+ * terms, their synonyms and the previous question's terms decide whether a passage matches; the card's terms only help
+ * to rank. The anchor passage must share a term with question or card. Empty if nothing
  * matches.
  */
 fun selectPassages(
     index: Bm25Index,
     query: PassageQuery,
     budget: PassageBudget = PassageBudget(),
+    synonyms: SearchSynonyms = SearchSynonyms.DEFAULT,
 ): List<SourcePassage> {
     val short = GermanTerms.terms(query.question).distinct().size <= SHORT_QUESTION_TERMS
     val parts =
@@ -68,7 +70,7 @@ fun selectPassages(
             if (short) query.previousQuestion?.let { add(it to PREVIOUS_QUESTION_WEIGHT) }
             add(query.card to CARD_WEIGHT)
         }
-    val weighted = GermanTerms.weighted(parts)
+    val weighted = synonyms.weighted(parts)
     val total = index.scores(weighted)
     val deciding = if (short) total else index.scores(weighted.filterValues { it >= PREVIOUS_QUESTION_WEIGHT })
     val anchor = anchorPage(query.anchor)
