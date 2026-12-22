@@ -17,26 +17,22 @@ fun examSizes(available: Int): List<Int> = if (available <= 0) emptyList() else 
 /** 30 questions, or all if there are fewer. */
 fun defaultExamSize(available: Int): Int = minOf(DEFAULT_EXAM_SIZE, available)
 
-/** [size] distinct random [cards] (all of them if there are fewer), in random order. */
+/** [size] (at least 1) distinct random [cards] (all of them if there are fewer), in random order. */
 fun sampleExam(
     cards: List<Card>,
     size: Int,
     random: Random,
-): List<Card> = cards.shuffled(random).take(size)
-
-/** Correct only when exactly the correct options are selected (also for several correct answers). */
-fun MultipleChoice.isAnsweredBy(selected: Set<Int>): Boolean = selected == correctIndices
+): List<Card> {
+    require(size > 0) { "an exam needs at least one question" }
+    return cards.shuffled(random).take(size)
+}
 
 /** A multiple-choice [card] with the options the learner [selected] (empty: not answered). */
 data class ExamAnswer(
     val card: Card,
     val selected: Set<Int>,
 ) {
-    init {
-        require(card.content is MultipleChoice) { "an exam asks multiple-choice cards only" }
-    }
-
-    val content: MultipleChoice get() = card.content as MultipleChoice
+    val content: MultipleChoice = requireNotNull(card.content as? MultipleChoice) { "an exam asks multiple-choice cards only" }
 
     val answered: Boolean get() = selected.isNotEmpty()
 

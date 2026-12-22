@@ -37,17 +37,11 @@ sealed interface StudyPhase {
             else -> this
         }
 
-    /** Selects an option: replaces the choice when [multiple] is false, toggles it otherwise; locked once checked. */
+    /** Selects an option of a multiple-choice [content] (see [MultipleChoice.toggle]); locked once checked. */
     fun toggle(
         option: Int,
-        multiple: Boolean,
-    ): StudyPhase =
-        when {
-            this !is Choosing -> this
-            !multiple -> Choosing(setOf(option))
-            option in selected -> Choosing(selected - option)
-            else -> Choosing(selected + option)
-        }
+        content: CardContent,
+    ): StudyPhase = if (this is Choosing && content is MultipleChoice) Choosing(content.toggle(selected, option)) else this
 
     companion object {
         fun start(content: CardContent): StudyPhase =
@@ -57,6 +51,3 @@ sealed interface StudyPhase {
             }
     }
 }
-
-/** More than one option is correct, so options are checkboxes instead of radio buttons. */
-val MultipleChoice.hasSeveralAnswers: Boolean get() = correctIndices.size > 1

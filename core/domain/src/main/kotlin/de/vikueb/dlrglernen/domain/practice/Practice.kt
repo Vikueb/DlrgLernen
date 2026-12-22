@@ -5,8 +5,8 @@ import de.vikueb.dlrglernen.domain.model.ReviewState.Phase
 import de.vikueb.dlrglernen.domain.session.StudyItem
 
 /**
- * The order of free practice („Trotzdem üben“), which never touches the schedule: cards being relearned first,
- * then cards with lapses, then the other seen cards, each by due time (earliest first); new cards last, in deck
+ * The order of free practice („Trotzdem üben“), which never touches the schedule: cards in (re)learning steps
+ * first, then cards with lapses, then the other seen cards, each by due time (earliest first); new cards last, in deck
  * order. Archived cards are left out.
  */
 fun practiceOrder(items: List<StudyItem>): List<StudyItem> {
@@ -16,7 +16,7 @@ fun practiceOrder(items: List<StudyItem>): List<StudyItem> {
         compareBy<StudyItem> {
             val review = checkNotNull(it.review)
             when {
-                review.phase == Phase.RELEARNING -> 0
+                review.phase != Phase.REVIEW -> 0
                 review.lapses > 0 -> 1
                 else -> 2
             }
@@ -32,7 +32,8 @@ data class PracticeTurn(
 
 /**
  * Free practice in rounds of [roundLimit] cards from [order]. A missed card comes back once, [RETRY_GAP] cards later
- * (or last); missing it again does not bring it back a second time. Nothing here is stored.
+ * (or last); missing it again does not bring it back a second time, nor does missing the last card of the round (it
+ * would follow at once). Nothing here is stored.
  */
 data class PracticeSession(
     val order: List<CardId>,
@@ -65,7 +66,7 @@ data class PracticeSession(
         val turn = checkNotNull(queue.firstOrNull()) { "the practice round is over" }
         val rest = queue.drop(1)
         val requeued =
-            if (knew || turn.retry) {
+            if (knew || turn.retry || rest.isEmpty()) {
                 rest
             } else {
                 rest.toMutableList().apply { add(minOf(RETRY_GAP, size), PracticeTurn(turn.cardId, retry = true)) }

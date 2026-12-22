@@ -6,7 +6,6 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import de.vikueb.dlrglernen.domain.exam.isAnsweredBy
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
@@ -21,7 +20,6 @@ import de.vikueb.dlrglernen.domain.session.multipleChoiceOnly
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.ui.practice.PracticeUiState.Practicing
 import de.vikueb.dlrglernen.ui.study.StudyPhase
-import de.vikueb.dlrglernen.ui.study.hasSeveralAnswers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -99,11 +97,7 @@ class PracticeViewModel
 
         override fun reveal() = updatePracticing { it.copy(phase = it.phase.reveal()) }
 
-        override fun toggle(option: Int) =
-            updatePracticing {
-                val severalAnswers = (it.card.content as? MultipleChoice)?.hasSeveralAnswers ?: false
-                it.copy(phase = it.phase.toggle(option, severalAnswers))
-            }
+        override fun toggle(option: Int) = updatePracticing { it.copy(phase = it.phase.toggle(option, it.card.content)) }
 
         override fun answer(knew: Boolean) {
             val practicing = mutableState.value as? Practicing ?: return
@@ -113,7 +107,8 @@ class PracticeViewModel
         override fun next() {
             val practicing = mutableState.value as? Practicing ?: return
             val checked = practicing.phase as? StudyPhase.Checked ?: return
-            move(knew = (practicing.card.content as MultipleChoice).isAnsweredBy(checked.selected))
+            val content = practicing.card.content as? MultipleChoice ?: return
+            move(knew = content.isAnsweredBy(checked.selected))
         }
 
         override fun nextRound() {

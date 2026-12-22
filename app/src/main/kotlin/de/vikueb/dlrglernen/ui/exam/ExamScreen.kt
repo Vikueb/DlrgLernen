@@ -57,7 +57,6 @@ import de.vikueb.dlrglernen.ui.components.contentWidth
 import de.vikueb.dlrglernen.ui.exam.ExamUiState.Answering
 import de.vikueb.dlrglernen.ui.study.MultipleChoiceQuestion
 import de.vikueb.dlrglernen.ui.study.StudyPhase
-import de.vikueb.dlrglernen.ui.study.hasSeveralAnswers
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
 /**

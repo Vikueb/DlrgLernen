@@ -1,8 +1,9 @@
 package de.vikueb.dlrglernen.domain.exam
 
 import com.google.common.truth.Truth.assertThat
-import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.session.StudyItems.multipleChoice
+import de.vikueb.dlrglernen.domain.session.StudyItems.questionAnswer
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import kotlin.random.Random
 
@@ -34,6 +35,16 @@ class ExamTest {
     }
 
     @Test
+    fun anExamAsksMultipleChoiceCardsOnly() {
+        assertThrows(IllegalArgumentException::class.java) { ExamAnswer(questionAnswer("qa").card, emptySet()) }
+    }
+
+    @Test
+    fun rejectsAnEmptyExam() {
+        assertThrows(IllegalArgumentException::class.java) { sampleExam(listOf(multipleChoice("a").card), 0, Random(1)) }
+    }
+
+    @Test
     fun samplesAllQuestionsWhenMoreAreAskedFor() {
         val cards = (1..5).map { multipleChoice("mc$it").card }
         assertThat(sampleExam(cards, 30, Random(1))).containsExactlyElementsIn(cards)
@@ -43,11 +54,6 @@ class ExamTest {
     fun countsOnlyExactSelectionsAsCorrect() {
         val single = multipleChoice("s", correct = setOf(1)).card
         val several = multipleChoice("m", correct = setOf(0, 2)).card
-        val content = several.content as MultipleChoice
-        assertThat(content.isAnsweredBy(setOf(0, 2))).isTrue()
-        assertThat(content.isAnsweredBy(setOf(0))).isFalse()
-        assertThat(content.isAnsweredBy(setOf(0, 1, 2))).isFalse()
-
         val result =
             scoreExam(
                 listOf(

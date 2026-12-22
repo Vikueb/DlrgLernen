@@ -11,7 +11,7 @@ import org.junit.Test
 
 class PracticeTest {
     @Test
-    fun ordersRelearningThenLapsedThenSeenByDueThenNewInDeckOrder() {
+    fun ordersStepCardsThenLapsedThenSeenByDueThenNewInDeckOrder() {
         val newA = questionAnswer("newA")
         val seenLate = questionAnswer("seenLate", state(dueInMinutes = 5000))
         val lapsedLate = multipleChoice("lapsedLate", state(dueInMinutes = 3000, lapses = 2))
@@ -19,12 +19,13 @@ class PracticeTest {
         val relearning = questionAnswer("relearning", state(dueInMinutes = 10, Phase.RELEARNING, lapses = 1))
         val lapsedEarly = questionAnswer("lapsedEarly", state(dueInMinutes = 2000, lapses = 1))
         val newB = questionAnswer("newB")
+        val learning = questionAnswer("learning", state(dueInMinutes = 5, Phase.LEARNING))
         val archived = questionAnswer("archived", state(dueInMinutes = -1000, Phase.RELEARNING, lapses = 3), archived = true)
 
-        val order = practiceOrder(listOf(newA, seenLate, lapsedLate, seenEarly, relearning, lapsedEarly, newB, archived))
+        val order = practiceOrder(listOf(newA, seenLate, lapsedLate, seenEarly, relearning, lapsedEarly, newB, learning, archived))
 
         assertThat(order.map { it.card.id.value })
-            .containsExactly("relearning", "lapsedEarly", "lapsedLate", "seenEarly", "seenLate", "newA", "newB")
+            .containsExactly("learning", "relearning", "lapsedEarly", "lapsedLate", "seenEarly", "seenLate", "newA", "newB")
             .inOrder()
     }
 
@@ -53,10 +54,31 @@ class PracticeTest {
 
     @Test
     fun aMissedCardNearTheEndComesBackLast() {
-        var session = PracticeSession.start(ids(2), roundSize = 2)
+        var session = PracticeSession.start(ids(3), roundSize = 3)
         session = session.answer(knew = true).answer(knew = false)
-        assertThat(order(session)).containsExactly("c2")
-        assertThat(session.isRoundOver).isFalse()
+        assertThat(order(session)).containsExactly("c3", "c2").inOrder()
+    }
+
+    @Test
+    fun theLastCardOfTheRoundIsNotRepeatedRightAway() {
+        val session = PracticeSession.start(ids(1)).answer(knew = false)
+        assertThat(session.isRoundOver).isTrue()
+        assertThat(session.firstTries).isEqualTo(1)
+        assertThat(session.knownFirstTry).isEqualTo(0)
+    }
+
+    @Test
+    fun twoInterleavedMissesEachComeBackOnce() {
+        var session = PracticeSession.start(ids(5), roundSize = 5)
+        session = session.answer(knew = false).answer(knew = false)
+        assertThat(order(session)).containsExactly("c3", "c4", "c1", "c2", "c5").inOrder()
+        repeat(2) { session = session.answer(knew = true) }
+        session = session.answer(knew = false).answer(knew = false)
+        assertThat(order(session)).containsExactly("c5").inOrder()
+        session = session.answer(knew = true)
+        assertThat(session.isRoundOver).isTrue()
+        assertThat(session.knownFirstTry).isEqualTo(3)
+        assertThat(session.firstTries).isEqualTo(5)
     }
 
     @Test
