@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.ui.setThemed
 import org.junit.Rule
 import org.junit.Test
@@ -29,6 +30,10 @@ class SettingsScreenTest {
     private val calls = mutableListOf<String>()
     private val actions =
         object : SettingsActions {
+            override fun selectProvider(provider: AiProvider) {
+                calls += "provider $provider"
+            }
+
             override fun selectModel(choice: AiModelChoice) {
                 calls += "model $choice"
             }
@@ -59,7 +64,7 @@ class SettingsScreenTest {
 
     @Test
     fun apiKeyRowShowsWhetherAKeyIsStoredAndOpensTheKeyScreen() {
-        show(SettingsUiState(keySuffix = null))
+        show(SettingsUiState())
         compose.onNodeWithText("Nicht hinterlegt").assertIsDisplayed()
         compose.onNodeWithText("API-Schlüssel").performClick()
         assertThat(calls).containsExactly("api key")
@@ -67,7 +72,7 @@ class SettingsScreenTest {
 
     @Test
     fun storedKeyShowsOnlyItsSuffix() {
-        show(SettingsUiState(keySuffix = "AB12"))
+        show(SettingsUiState(keySuffixes = mapOf(AiProvider.ANTHROPIC to "AB12")))
         compose.onNodeWithText("Hinterlegt · sk-ant-…AB12").assertIsDisplayed()
     }
 

@@ -4,36 +4,47 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.ai.selection
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.SecretStore
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
-/** What the settings overview shows: only the suffix of the stored key, never the key. [notice] is shown once. */
+/**
+ * What the settings overview shows: the active [provider] with its [model] tier and, per provider, only the suffix of
+ * the stored key ([keySuffixes], absent without a key), never a key. [notice] is shown once.
+ */
 data class SettingsUiState(
-    val keySuffix: String? = null,
+    val provider: AiProvider = AiProvider.DEFAULT,
+    val keySuffixes: Map<AiProvider, String> = emptyMap(),
     val model: AiModelChoice = AiModelChoice.DEFAULT,
     val chatCount: Int = 0,
     val notice: SettingsNotice? = null,
-)
+) {
+    /** The suffix of the active provider's key. */
+    val keySuffix: String? get() = keySuffixes[provider]
+}
 
 /** One-off messages, shown once as a snackbar. */
 enum class SettingsNotice { CHATS_DELETED, DELETE_FAILED }
 
 /** What the settings overview can ask its view model to do. */
 interface SettingsActions {
+    fun selectProvider(provider: AiProvider)
+
+    /** Stores [choice] for the active provider. */
     fun selectModel(choice: AiModelChoice)
 
     fun deleteAllChats()
@@ -57,20 +68,31 @@ class SettingsViewModel
                 emit(0)
             }
 
+        private val keySuffixes: Flow<Map<AiProvider, String>> =
+            combine(AiProvider.entries.map { provider -> secretStore.keySuffix(provider) }) { suffixes ->
+                AiProvider.entries
+                    .zip(suffixes)
+                    .mapNotNull { (provider, suffix) -> suffix?.let { provider to it } }
+                    .toMap()
+            }
+
         private val notice = MutableStateFlow<SettingsNotice?>(null)
 
         val state: StateFlow<SettingsUiState> =
-            combine(secretStore.keySuffix(), aiSettings.selection().map { it.model }, chatCount, notice, ::SettingsUiState)
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SettingsUiState())
+            combine(aiSettings.selection(), keySuffixes, chatCount, notice) { selection, suffixes, chatCount, notice ->
+                SettingsUiState(selection.provider, suffixes, selection.model, chatCount, notice)
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SettingsUiState())
+
+        override fun selectProvider(provider: AiProvider) {
+            viewModelScope.launch {
+                suspendRunCatching { aiSettings.setProvider(provider) }.onFailure { Timber.e(it, "Cannot store the provider") }
+            }
+        }
 
         override fun selectModel(choice: AiModelChoice) {
             viewModelScope.launch {
-                suspendRunCatching {
-                    aiSettings.setModel(
-                        aiSettings.provider.first(),
-                        choice,
-                    )
-                }.onFailure { Timber.e(it, "Cannot store the model") }
+                suspendRunCatching { aiSettings.setModel(aiSettings.provider.first(), choice) }
+                    .onFailure { Timber.e(it, "Cannot store the model") }
             }
         }
 

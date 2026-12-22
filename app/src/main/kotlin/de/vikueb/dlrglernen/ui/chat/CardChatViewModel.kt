@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -119,7 +120,11 @@ class CardChatViewModel
 
         private val session = MutableStateFlow(Session())
         private val retries = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-        private val hasKey = secretStore.hasApiKey.catch { emit(false) }
+        private val provider = aiSettings.provider.catch { emit(AiProvider.DEFAULT) }
+
+        /** The active provider and whether a key is stored for it. */
+        private val access =
+            provider.flatMapLatest { provider -> secretStore.hasApiKey(provider).catch { emit(false) }.map { provider to it } }
         private var loaded: Loaded? = null
         private var answerJob: Job? = null
         private var publishJob: Job? = null
@@ -192,8 +197,8 @@ class CardChatViewModel
         }
 
         private fun content(loaded: Loaded): Flow<CardChatUiState> =
-            combine(chats.observe(loaded.deck, loaded.card.id), hasKey, session) { messages, hasKey, session ->
-                Content(loaded.card, messages, hasKey, session.pending, session.error, session.status, session.notice)
+            combine(chats.observe(loaded.deck, loaded.card.id), access, session) { messages, (provider, hasKey), session ->
+                Content(loaded.card, messages, hasKey, session.pending, session.error, session.status, session.notice, provider)
             }
 
         /** Starts answering [text]; false if it was not sent (blank, no key, or an answer is running). */

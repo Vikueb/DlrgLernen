@@ -12,7 +12,7 @@ import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import de.vikueb.dlrglernen.security.ApiKey
 
 /** Obviously fake; never a real key. */
-internal val TEST_KEY = checkNotNull(ApiKey.parse("sk-ant-test-000"))
+internal val TEST_KEY = checkNotNull(ApiKey.parse("sk-ant-test-000", AiProvider.ANTHROPIC))
 
 internal fun qaCard(
     question: String = "Wie oft drückst du?",

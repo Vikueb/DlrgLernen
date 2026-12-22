@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import de.vikueb.dlrglernen.R
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.model.SourceLink
 import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.ui.components.BackTopAppBar
@@ -105,7 +106,7 @@ fun ApiKeyScreen(
                 verticalArrangement = Arrangement.spacedBy(Spacing.l),
             ) {
                 StatusCard(state, actions)
-                if (state.entryVisible) KeyEntryField(state.entry, state.replacing, actions)
+                if (state.entryVisible) KeyEntryField(state.provider, state.entry, state.replacing, actions)
                 HowTo()
                 Banner(
                     R.drawable.ic_info,
@@ -258,6 +259,7 @@ private fun StoredKeyActions(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun KeyEntryField(
+    provider: AiProvider,
     entry: KeyEntry,
     replacing: Boolean,
     actions: ApiKeyActions,
@@ -279,7 +281,7 @@ private fun KeyEntryField(
     val failure = (entry as? KeyEntry.Failed)?.reason
 
     fun submit() {
-        val key = ApiKey.parseInput(field.text.toString())
+        val key = ApiKey.parseInput(field.text.toString(), provider)
         if (key == null) formatError = true else actions.verifyAndSave(key)
     }
 
@@ -331,7 +333,7 @@ private fun KeyEntryField(
     if (failure?.canSaveUnchecked == true) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             OutlinedButton(onClick = ::submit) { Text(stringResource(R.string.retry)) }
-            OutlinedButton(onClick = { ApiKey.parseInput(field.text.toString())?.let(actions::saveUnchecked) }) {
+            OutlinedButton(onClick = { ApiKey.parseInput(field.text.toString(), provider)?.let(actions::saveUnchecked) }) {
                 Text(stringResource(R.string.api_key_save_unchecked))
             }
         }

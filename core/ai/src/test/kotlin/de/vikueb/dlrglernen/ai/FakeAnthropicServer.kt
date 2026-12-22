@@ -1,5 +1,6 @@
 package de.vikueb.dlrglernen.ai
 
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.generation.PendingUploads
 import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.security.SecretStore
@@ -22,16 +23,21 @@ internal val IO_TIMEOUT = 30.seconds
 /** Runs [block] on a real thread with [IO_TIMEOUT]. */
 internal fun <T> runIo(block: suspend CoroutineScope.() -> T): T = runBlocking { withTimeout(IO_TIMEOUT, block) }
 
+/** Holds [key] for [provider] only. */
 internal class FakeSecretStore(
     private val key: ApiKey?,
+    private val provider: AiProvider = AiProvider.ANTHROPIC,
 ) : SecretStore {
-    override val hasApiKey: Flow<Boolean> = flowOf(key != null)
+    override fun hasApiKey(provider: AiProvider): Flow<Boolean> = flowOf(key != null && provider == this.provider)
 
-    override suspend fun apiKey() = key
+    override suspend fun apiKey(provider: AiProvider) = key?.takeIf { provider == this.provider }
 
-    override suspend fun saveApiKey(key: ApiKey) = error("not used")
+    override suspend fun saveApiKey(
+        provider: AiProvider,
+        key: ApiKey,
+    ) = error("not used")
 
-    override suspend fun clearApiKey() = error("not used")
+    override suspend fun clearApiKey(provider: AiProvider) = error("not used")
 }
 
 /** Clients talking to [this] local test server, without retries. */

@@ -13,6 +13,7 @@ import com.anthropic.models.beta.messages.BetaTextBlockParam
 import com.anthropic.models.beta.messages.MessageCreateParams
 import com.anthropic.models.files.FileUploadParams
 import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.generation.DeckGenerator
 import de.vikueb.dlrglernen.domain.generation.GeneratedCards
 import de.vikueb.dlrglernen.domain.generation.GenerationEvent
@@ -52,7 +53,7 @@ internal class AnthropicDeckGenerator(
 ) : DeckGenerator {
     override fun generate(request: GenerationRequest): Flow<GenerationEvent> =
         flow {
-            val key = suspendRunCatching { secretStore.apiKey() }.getOrNull()
+            val key = suspendRunCatching { secretStore.apiKey(AiProvider.ANTHROPIC) }.getOrNull()
             if (key == null) {
                 emit(GenerationEvent.Failed(AiError.MissingKey))
                 return@flow

@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiEvent
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.security.SecretStore
@@ -242,7 +243,7 @@ class AnthropicCardTutorTest {
     fun failuresBeforeTheRequestAreEmittedNotThrown() {
         val brokenStore =
             object : SecretStore by FakeSecretStore(TEST_KEY) {
-                override suspend fun apiKey(): ApiKey = throw IllegalStateException("keystore unavailable")
+                override suspend fun apiKey(provider: AiProvider): ApiKey = throw IllegalStateException("keystore unavailable")
             }
         val brokenUrl = AnthropicCardTutor(FakeSecretStore(TEST_KEY), AnthropicClients(baseUrl = "not a url", maxRetries = 0))
 

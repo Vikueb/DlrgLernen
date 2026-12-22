@@ -25,6 +25,7 @@ import de.vikueb.dlrglernen.testing.FakeDeckRepository
 import de.vikueb.dlrglernen.testing.FakeReviewRepository
 import de.vikueb.dlrglernen.testing.FakeSecretStore
 import de.vikueb.dlrglernen.testing.MainDispatcherRule
+import de.vikueb.dlrglernen.testing.TEST_GEMINI_KEY
 import de.vikueb.dlrglernen.testing.TEST_KEY
 import de.vikueb.dlrglernen.testing.card
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
@@ -156,8 +157,24 @@ class CardChatViewModelTest {
         }
 
     @Test
+    fun whetherAKeyExistsDependsOnTheActiveProvider() =
+        runTest {
+            val viewModel = viewModel()
+            settings.setProvider(AiProvider.GEMINI)
+            assertThat(viewModel.content.provider).isEqualTo(AiProvider.GEMINI)
+            assertThat(viewModel.content.hasKey).isFalse()
+
+            viewModel.send("Warum?")
+            assertThat(tutor.requests).isEmpty()
+
+            secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
+            assertThat(viewModel.content.hasKey).isTrue()
+        }
+
+    @Test
     fun theNextQuestionGoesToTheActiveProviderWithItsModel() =
         runTest {
+            secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
             val viewModel = viewModel()
             settings.setModel(AiProvider.GEMINI, AiModelChoice.THOROUGH)
             settings.setProvider(AiProvider.GEMINI)
