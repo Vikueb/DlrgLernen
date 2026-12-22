@@ -8,6 +8,7 @@ import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.ui.settings.text
+import java.time.Duration
 
 /** What the user can do about a failed question. */
 enum class ErrorAction {
@@ -104,18 +105,34 @@ val AiError.action: ErrorAction get() = texts().action
 @Composable
 fun AiError.title(): String = stringResource(texts().title)
 
+/** Rate-limit waits are cut to this: retry never stays disabled for longer, whatever the server asks. */
+val MAX_RETRY_WAIT: Duration = Duration.ofSeconds(60)
+
+/** The seconds to wait before retrying: a rate limit's hint, at most [MAX_RETRY_WAIT]; 0 if there is none. */
+val AiError.retryWaitSeconds: Long
+    get() =
+        (this as? AiError.RateLimited)
+            ?.retryAfter
+            ?.takeIf { !it.isNegative }
+            ?.let { minOf(it, MAX_RETRY_WAIT).seconds }
+            ?: 0
+
 /** The body, naming the company behind [provider] where the text needs it (e.g. "Google hat deinen Schlüssel …"). */
 @Composable
 fun AiError.body(provider: AiProvider): String {
-    val seconds =
-        (this as? AiError.RateLimited)
-            ?.retryAfter
-            ?.seconds
-            ?.takeIf { it > 0 && it <= MAX_RETRY_WAIT.seconds }
-            ?.toInt()
-    return if (seconds != null) {
+    val seconds = retryWaitSeconds.toInt()
+    return if (seconds > 0) {
         pluralStringResource(R.plurals.chat_error_rate_limit_body, seconds, seconds)
     } else {
         stringResource(texts().body, stringResource(provider.text.organization))
     }
 }
+
+/** "Erneut versuchen", with the seconds left while a wait runs. */
+@Composable
+fun retryLabel(secondsLeft: Long): String =
+    if (secondsLeft > 0) {
+        pluralStringResource(R.plurals.retry_in, secondsLeft.toInt(), secondsLeft.toInt())
+    } else {
+        stringResource(R.string.retry)
+    }

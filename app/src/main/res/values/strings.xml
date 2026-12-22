@@ -516,6 +516,10 @@
         <item quantity="one">Bitte warte %d Sekunde und versuch es dann erneut.</item>
         <item quantity="other">Bitte warte %d Sekunden und versuch es dann erneut.</item>
     </plurals>
+    <plurals name="retry_in">
+        <item quantity="one">Erneut versuchen (%d s)</item>
+        <item quantity="other">Erneut versuchen (%d s)</item>
+    </plurals>
     <string name="chat_error_rate_limit_body_unknown">Bitte warte einen Moment und versuch es dann erneut.</string>
     <string name="chat_error_overloaded_title">AI gerade nicht erreichbar</string>
     <string name="chat_error_overloaded_body">Der AI-Dienst ist überlastet oder gestört. Versuch es gleich noch einmal.</string>

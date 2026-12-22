@@ -187,12 +187,24 @@ class GenerateScreenTest {
     fun aRateLimitPauseWaitsBeforeTheRetry() {
         compose.mainClock.autoAdvance = false
         show(GenerateUiState.Paused(AiError.RateLimited(Duration.ofSeconds(2)), 1, 3))
-        compose.onNodeWithText("Erneut versuchen").assertIsNotEnabled()
+        compose.onNodeWithText("Erneut versuchen (2 s)").assertIsNotEnabled()
         compose.mainClock.advanceTimeBy(2_500)
         compose.onNodeWithText("Erneut versuchen").assertIsEnabled().performClick()
         compose.onNodeWithText("Mit bisherigen Karten weiter").performClick()
         compose.onNodeWithText("Verwerfen").performClick()
         assertThat(actions.calls).containsExactly("retry", "reviewSoFar", "discard").inOrder()
+    }
+
+    @Test
+    fun aLongRateLimitPauseCountsDownAMinuteAtMost() {
+        compose.mainClock.autoAdvance = false
+        show(GenerateUiState.Paused(AiError.RateLimited(Duration.ofHours(1)), 1, 3))
+        compose.onNodeWithText("Erneut versuchen (60 s)").assertIsNotEnabled()
+        compose.onNodeWithText("Bitte warte 60 Sekunden", substring = true).assertExists()
+        compose.mainClock.advanceTimeBy(30_500)
+        compose.onNodeWithText("Erneut versuchen (30 s)").assertIsNotEnabled()
+        compose.mainClock.advanceTimeBy(30_000)
+        compose.onNodeWithText("Erneut versuchen").assertIsEnabled()
     }
 
     @Test

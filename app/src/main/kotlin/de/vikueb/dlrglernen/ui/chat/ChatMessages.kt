@@ -176,7 +176,7 @@ internal fun ErrorBanner(
     when (error.error.action) {
         ErrorAction.RETRY -> {
             Button(onClick = onRetry, enabled = error.retryEnabled, modifier = Modifier.align(Alignment.End)) {
-                Text(stringResource(R.string.retry))
+                Text(retryLabel(error.retryInSeconds))
             }
         }
 
