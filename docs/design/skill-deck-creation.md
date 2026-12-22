@@ -87,7 +87,10 @@ core/domain/src/test/.../SkillFixturesParityTest.kt   the app's reader against t
 - Parser parity details taken from the kotlinx-serialization 1.13.0 sources: raw control characters inside strings
   are accepted by the parser and then rejected by the text rules (`strict=False`); number literals with an exponent
   count as integers when the value is integral (`1e0`); `1.0`, `NaN`, `Infinity`, `true`, `null` in an integer field
-  are `WRONG_TYPE`; duplicate keys: the last one wins.
+  are `WRONG_TYPE`; duplicate keys: the last one wins. Every number stays an unquoted literal (`parse_int`,
+  `parse_float`) and is read by a port of `consumeNumericLiteral` (Long wrap-around, overflow check, exponent in
+  doubles, saturating `toLong`), so numbers with thousands of digits give `WRONG_TYPE` as in the app instead of
+  Python's int-digit limit.
 - Skill rules on top (not app rules): every card has an id (`MISSING_ID`) and every flag a reference
   (`MISSING_REFERENCE`); hints for a missing category, ids without the deck prefix, provenance other than
   `author`/`ai`, flags without links, HTML/Markdown in text (the app shows plain text) and near-duplicate questions.
@@ -127,7 +130,8 @@ core/domain/src/test/.../SkillFixturesParityTest.kt   the app's reader against t
   requires). **The ZIP is committed** (TODO: "als ZIP im Repo"): end users download it from the repository or a
   release without build tools. To keep that honest it is reproducible byte for byte (sorted entries, fixed 1980
   timestamps, Unix modes, *stored* not deflated, because deflate output depends on the zlib build) and the drift check
-  fails when it is stale. Size: about 50 KB.
+  fails when it is stale. It packs the skill's files tracked by git (`git ls-files`) plus the generated ones, so
+  untracked local files (editor backups, caches) never make local and CI builds differ. Size: about 50 KB.
 - Claude Code: copy or unzip the folder into `~/.claude/skills/` (personal) and run `/dlrg-lernsatz`. The repository
   does not link it into `.claude/skills/` (it would load in every maintainer session); see open questions.
 - Release (7.2): attach the same ZIP to the GitHub release next to the APK.
@@ -142,8 +146,8 @@ core/domain/src/test/.../SkillFixturesParityTest.kt   the app's reader against t
   - `checkSkill` (after the drift check): `python3 -I -B -m unittest discover -s skills/tests`.
 
   Inputs are `skills/**`, `scripts/build_skill.py`, `generation-rules.md`, `card-mix-rules.txt`, `CardMix.kt`,
-  `strings.xml`, `docs/deck-format.schema.json` and the bundled decks; each task writes a marker under
-  `build/skill/`, so both are up to date until an input changes. Configuration-cache compatible. CI runs on
+  `strings.xml`, `docs/deck-format.schema.json` and the bundled decks; the `python3 --version` output is an input
+  too; each task writes a marker under `build/skill/`, so both are up to date until an input changes. Configuration-cache compatible. CI runs on
   `ubuntu-latest`, whose image ships `python3`; the workflow needs no change.
 - After changing the rules, the card-mix texts, the labels or the schema: `python3 scripts/build_skill.py`, then
   commit the regenerated references and ZIP.
