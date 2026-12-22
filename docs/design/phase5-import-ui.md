@@ -199,12 +199,17 @@ Scrollende Column (max. 600 dp):
 2. **Ziel** (`selectableGroup`): „Neues Deck“ (Default) mit Feld „Titel“ (vorbelegt: Dateiname ohne Endung,
    `TextField.TITLE`-Prüfung) und Bereich-Dropdown (Default `sonstiges`) · „Zu einem vorhandenen Deck hinzufügen“ mit
    Deck-Dropdown (alle Decks, Titel + „mitgeliefert“/„eigenes“). Vorhandenes Ziel = immer **Erweitern** (§3.7).
-3. **Modell**: drei Radio-Zeilen wie Phase 4 §1.4, vorbelegt mit der Einstellung; gilt nur für diesen Lauf.
-4. **Kostenschätzung** (`Banner(secondaryContainer, ic_info)`): „Geschätzt ca. {min}–{max} € über dein
+3. **Kartenart** (F.9, `selectableGroup`, Überschrift `titleSmall` „Kartenart“, ganze Zeilen `selectable(role =
+   RadioButton)` ≥ 56 dp wie Ziel und Modell): „Gemischt (etwa ⅓ Multiple Choice)“ (Default, bisheriges Verhalten) ·
+   „Überwiegend Multiple Choice (wie in der Prüfung)“ (etwa 80 %; die DLRG-Theorieprüfungen sind überwiegend MC) ·
+   „Nur Multiple Choice“ · „Nur Frage/Antwort“. Domäne: `CardMix` (`MIXED`, `MOSTLY_MC`, `ONLY_MC`, `ONLY_QA`) in
+   `GenerationRequest.cardMix`; gilt nur für diesen Lauf (im ViewModel, übersteht Rotation; Prozess-Tod wie §3.5).
+4. **Modell**: drei Radio-Zeilen wie Phase 4 §1.4, vorbelegt mit der Einstellung; gilt nur für diesen Lauf.
+5. **Kostenschätzung** (`Banner(secondaryContainer, ic_info)`): „Geschätzt ca. {min}–{max} € über dein
    Anthropic-Konto · ca. {n} Abschnitte, einige Minuten“. Darunter `bodySmall`: „Grobe Schätzung, Preise Stand
    {Monat Jahr}. Anthropic rechnet in US-Dollar ab; die tatsächlichen Kosten können abweichen.“
-5. **Datenschutz** (`IconNote(ic_info)`): §7 `generate_privacy`.
-6. `Button` „Karten erstellen“ (disabled bei ungültigem Titel); ohne Schlüssel statt 4–6 der `NoKey`-Banner.
+6. **Datenschutz** (`IconNote(ic_info)`): §7 `generate_privacy`.
+7. `Button` „Karten erstellen“ (disabled bei ungültigem Titel); ohne Schlüssel statt 5–7 der `NoKey`-Banner.
 
 **Schätzung `estimateGeneration`** (lokal, **ohne** API-Aufruf – das Dokument verlässt das Gerät erst nach
 „Karten erstellen“; `count_tokens` würde es vorher hochladen):
@@ -219,6 +224,9 @@ Scrollende Column (max. 600 dp):
   darunter sagt, dass in USD abgerechnet wird und die Kosten abweichen können. Beispiel San A mit Sonnet ≈ 2 $ ≈
   1,85 € → „ca. 1,00–2,80 €“. Bewusste Abweichung von Phase 4 (dort keine Preise): hier geht es um Euro statt Cent.
   *(Nutzerentscheidung: Euro-Spannen statt US-$.)*
+- Die **Kartenart** ändert die Schätzung nicht: `A` ist ein Pauschalwert je Seite (Karten + Denken), für
+  unterschiedliche Ausgabelängen von MC- und Frage/Antwort-Karten gibt es keinen Messwert (eine MC-Karte hat Optionen
+  und Erklärung, eine QA-Antwort ein bis drei Sätze – grob ähnlich). Erst mit Messungen aus echten Läufen anpassen.
 
 ### 3.3 Übertragung und Abschnitte (Chunking)
 
@@ -248,7 +256,14 @@ Scrollende Column (max. 600 dp):
   ignoriert. Karten geben den Inhalt des Dokuments wieder (Groundtruth), auch wenn er veraltet ist. Abweichungen zu
   aktuellen Leitlinien (z. B. ERC/GRC 2025) nur als **Hinweis** (`flags`) mit `severity`, `note` und optional
   `reference` – nur bei Sicherheit, keine erfundenen Quellen. Sprache Deutsch, knapp, prüfungsrelevant, keine
-  Trivia; Anteil Multiple Choice etwa ein Drittel; `source` = gedruckte Seitenzahl/Kapitel.
+  Trivia; Anteil Multiple Choice je **Kartenart** (§3.2); `source` = gedruckte Seitenzahl/Kapitel.
+- **Kartenart im Prompt**: `generation-rules.md` bleibt die einzige Quelle; die Zeile `{{kartenart}}` setzt
+  `GeneratorPrompt.system(mix)` ein (im Systemprompt, also im gecachten Prefix – innerhalb eines Laufs gleich):
+  `MIXED` „Etwa ein Drittel der Karten Multiple Choice (`mc`), die übrigen Frage/Antwort (`qa`).“ · `MOSTLY_MC` „Etwa
+  vier von fünf Karten Multiple Choice (`mc`) wie in der Prüfung, die übrigen Frage/Antwort (`qa`).“ · `ONLY_MC`
+  „Ausschließlich Multiple Choice (`mc`): Erstelle keine Karte vom Typ `qa`.“ · `ONLY_QA` „Ausschließlich
+  Frage/Antwort (`qa`): Erstelle keine Karte vom Typ `mc`.“ Die Formregeln für beide Kartentypen bleiben immer im
+  Prompt, das Ausgabeschema ist für jede Kartenart gleich. Der Skill 5b.5 muss die Zeile ebenso füllen.
 - **Ausgabeschema**: `{ "cards": [ QA | MC ] }` via `anyOf`; QA: `type` (`const "qa"`), `question`, `answer`;
   MC: `type` (`const "mc"`), `question`, `options`, `correct`, `explanation`; beide optional `source`, `tags`,
   `flags[{severity enum, note, reference}]`; überall `additionalProperties: false`. **Nicht im Schema** (also nie vom
@@ -285,7 +300,8 @@ Scrollende Column (max. 600 dp):
 
 ### 3.6 Schritt „Prüfen“ (5.3, Zustand `Review`)
 
-- Kopf: „{n} Karten erstellt“ + Zeilen „{f} mit Hinweis“, „{r} ungültige verworfen“, „Seiten … übersprungen“,
+- Kopf: „{n} Karten erstellt · {mc} Multiple Choice“ (echter Anteil des Laufs, F.9: Karten, die nicht zur gewählten
+  Kartenart passen, werden weder verworfen noch umgewandelt – sie werden wie alle geprüft) + Zeilen „{f} mit Hinweis“, „{r} ungültige verworfen“, „Seiten … übersprungen“,
   „{d} doppelte entfernt“ (nur > 0). Fester `Banner(tertiaryContainer, ic_warning)`: „Automatisch erstellt. Prüfe die
   Karten mit deinem Lehrgangsmaterial, bevor du lernst.“
 - `LazyColumn` (Key = Karten-ID): Zeile = `Checkbox` (Default an) + Frage (2 Zeilen) + Typ-Label („Frage/Antwort“ /
@@ -332,6 +348,9 @@ Scrollende Column (max. 600 dp):
 - [ ] Review: Abwählen ändert „{k} Karten speichern“; Bearbeiten mit leerer Frage → „Übernehmen“ disabled.
 - [ ] Ziel mitgeliefertes Deck: gespeicherte Karten haben Herkunft AI und überleben ein simuliertes Asset-Update
       (Test mit `SyncBundledDecks`).
+- [x] F.9 Kartenart: vier Radio-Zeilen mit Rolle, Vorauswahl „Gemischt“; jede Anfrage des Laufs (auch nach „Erneut
+      versuchen“) trägt die gewählte Zeile im Systemprompt, sonst keine (MockWebServer); Schema unverändert; Review
+      zeigt „{n} Karten erstellt · {mc} Multiple Choice“ und behält Karten der anderen Art.
 
 ## 4. Export (5.5b)
 
@@ -435,7 +454,9 @@ generate_encrypted = Die PDF ist passwortgeschützt. | generate_too_long = Der T
 generate_uploading = Dokument wird hochgeladen … | generate_progress = Abschnitt %1$d von %2$d · %3$d Karten bisher
 generate_pages = Seiten %1$d–%2$d | generate_keep_open = Lass die App geöffnet, bis die Karten fertig sind. | generate_continue_with_cards = Mit bisherigen Karten weiter | generate_discard = Verwerfen
 generate_cancel_title = Erstellung abbrechen? | generate_cancel_body = Bereits erstellte Karten kannst du noch prüfen und speichern.
-generate_cancel_review = Bisherige Karten prüfen | generate_cancel_keep = Weiter erstellen | (plurals) review_count = %d Karte erstellt / %d Karten erstellt
+generate_cancel_review = Bisherige Karten prüfen | generate_cancel_keep = Weiter erstellen | (plurals) review_count = %1$d Karte erstellt · %2$d Multiple Choice / %1$d Karten erstellt · %2$d Multiple Choice
+generate_card_mix = Kartenart | generate_card_mix_mixed = Gemischt (etwa ⅓ Multiple Choice) | generate_card_mix_mostly_mc = Überwiegend Multiple Choice (wie in der Prüfung)
+generate_card_mix_only_mc = Nur Multiple Choice | generate_card_mix_only_qa = Nur Frage/Antwort
 (plurals) review_rejected = %d ungültige verworfen / %d ungültige verworfen | (plurals) review_duplicates = %d doppelte entfernt / %d doppelte entfernt
 review_skipped = Seiten %1$d–%2$d übersprungen | review_limit = Höchstzahl von 5 000 Karten erreicht.
 review_warning = Automatisch erstellt. Prüfe die Karten mit deinem Lehrgangsmaterial, bevor du lernst.
