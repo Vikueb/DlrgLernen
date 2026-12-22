@@ -347,7 +347,8 @@ class CardChatScreenTest {
                     it.config.getOrNull(SemanticsProperties.CollectionInfo).let { info -> info?.rowCount == 1 && info.columnCount == 3 }
                 },
             )
-        compose.onNodeWithText("Gesendet an Anthropic: Karte und Frage").assertIsDisplayed()
+        compose.onNodeWithText("Die AI antwortet aus ihrem eigenen Wissen, ohne deine Unterlage.").assertIsDisplayed()
+        compose.onNodeWithText("An Anthropic gesendet", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Keine Unterlage", substring = true).assertDoesNotExist()
     }
 
@@ -363,17 +364,46 @@ class CardChatScreenTest {
     }
 
     @Test
-    fun theLineSaysWhatIsSentInEachScope() {
-        show(empty.copy(hasDocument = true, scope = DocumentScope.PASSAGES, provider = AiProvider.GEMINI))
+    fun withPassagesTheLineSaysTheAnswerRestsOnTheDocumentWithPages() {
+        show(empty.copy(hasDocument = true, scope = DocumentScope.PASSAGES))
         segment("Passende Stellen").assertIsSelected()
-        compose.onNodeWithText("Gesendet an Google: Karte, Frage und bis zu 5 passende Stellen").assertIsDisplayed()
+        compose
+            .onNodeWithText("Die AI stützt sich auf passende Abschnitte deiner Unterlage und nennt die Seiten.")
+            .assertIsDisplayed()
     }
 
     @Test
-    fun theWholeScopeNamesTheDocumentsSize() {
+    fun theWholeScopeSaysItIsThoroughButCostlierWithTheDocumentsSize() {
         show(empty.copy(hasDocument = true, scope = DocumentScope.WHOLE, wholeDocumentTokens = 66_412))
         segment("Ganze Unterlage").assertIsSelected()
-        compose.onNodeWithText("Gesendet an Anthropic: Karte, Frage und die ganze Unterlage (≈ 66.412 Tokens)").assertIsDisplayed()
+        compose
+            .onNodeWithText("Die AI liest die ganze Unterlage: gründlicher, aber teurer (≈ 66.412 Tokens je Frage).")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun oneTapShowsWhatGoesToWhichProvider() {
+        show(empty.copy(hasDocument = true, scope = DocumentScope.PASSAGES, provider = AiProvider.GEMINI))
+
+        compose
+            .onNode(hasContentDescription("Was an Google gesendet wird") and hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Eingeklappt"))
+            .assertTouchHeightIsAtLeast(48.dp)
+            .performClick()
+
+        compose
+            .onNodeWithText("An Google gesendet: Karte, Frage und bis zu 5 passende Stellen. Gesucht wird auf dem Gerät.")
+            .assertIsDisplayed()
+        compose
+            .onNode(hasContentDescription("Was an Google gesendet wird"))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Ausgeklappt"))
+    }
+
+    @Test
+    fun theDetailNamesCardAndQuestionOrTheWholeDocument() {
+        show(empty.copy(hasDocument = true, scope = DocumentScope.WHOLE, wholeDocumentTokens = 10))
+        compose.onNode(hasContentDescription("Was an Anthropic gesendet wird")).performClick()
+        compose.onNodeWithText("An Anthropic gesendet: Karte, Frage und die ganze Unterlage, mit jeder Frage.").assertIsDisplayed()
     }
 
     @Test
