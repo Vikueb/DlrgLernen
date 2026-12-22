@@ -62,7 +62,7 @@ class RoomSourceDocumentRepositoryTest {
             decks.create(deck(qa("1")))
             documents.add(sanA, handbook())
 
-            val rejection = documents.add(sanA, handbook(), DocumentLimits(maxDocuments = 1))
+            val rejection = documents.add(sanA, handbook("Andere Unterlage"), DocumentLimits(maxDocuments = 1))
 
             assertThat(rejection).isEqualTo(DocumentRejection.TOO_MANY_DOCUMENTS)
             assertThat(documents.observeDocuments(sanA).first()).hasSize(1)
@@ -127,14 +127,29 @@ class RoomSourceDocumentRepositoryTest {
         }
 
     @Test
+    fun theSameDocumentAddedAgainReplacesTheOldOne() =
+        runTest {
+            decks.create(deck(qa("1")))
+            documents.add(sanA, handbook())
+
+            // Even at the document limit: the copy takes the place of the original instead of being rejected.
+            assertThat(documents.add(sanA, handbook(), DocumentLimits(maxDocuments = 1))).isNull()
+
+            assertThat(documents.observeDocuments(sanA).first()).hasSize(1)
+            assertThat(db.rowCount("source_passages")).isEqualTo(3)
+            assertThat(documents.add(sanA, handbook("Teilnehmerunterlage (2)"))).isNull()
+            assertThat(documents.observeDocuments(sanA).first()).hasSize(2)
+        }
+
+    @Test
     fun aDocumentNeedsItsDeck() =
         runTest {
             assertThrows(IllegalStateException::class.java) { kotlinx.coroutines.runBlocking { documents.add(sanA, handbook()) } }
         }
 
-    private fun handbook() =
+    private fun handbook(name: String = "Teilnehmerunterlage") =
         NewSourceDocument(
-            "Teilnehmerunterlage",
+            name,
             SourceKind.PDF,
             2,
             listOf(

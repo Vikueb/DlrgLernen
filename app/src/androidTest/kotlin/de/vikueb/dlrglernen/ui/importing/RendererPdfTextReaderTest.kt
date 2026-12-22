@@ -9,6 +9,7 @@ import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.document.Bm25Index
+import de.vikueb.dlrglernen.domain.document.DocumentLimits
 import de.vikueb.dlrglernen.domain.document.PassageQuery
 import de.vikueb.dlrglernen.domain.document.SourcePage
 import de.vikueb.dlrglernen.domain.document.SourcePassage
@@ -39,7 +40,7 @@ class RendererPdfTextReaderTest {
         file.outputStream().use(document::writeTo)
         document.close()
 
-        val pages = checkNotNull(RendererPdfTextReader.pages(file))
+        val pages = (RendererPdfTextReader.read(file, PdfTextLimits.of(DocumentLimits())) as PdfText.Pages).pages
 
         assertThat(pages).hasSize(2)
         assertThat(pages[0]).contains("Die stabile Seitenlage")
@@ -61,7 +62,7 @@ class SanAHandbookOnDeviceTest {
             .use { input -> file.outputStream().use(input::copyTo) }
 
         val started = System.nanoTime()
-        val pages = checkNotNull(RendererPdfTextReader.pages(file))
+        val pages = (RendererPdfTextReader.read(file, PdfTextLimits.of(DocumentLimits())) as PdfText.Pages).pages
         val read = (System.nanoTime() - started) / 1_000_000
         val labels = printedPageLabels(pages)
         val passages =

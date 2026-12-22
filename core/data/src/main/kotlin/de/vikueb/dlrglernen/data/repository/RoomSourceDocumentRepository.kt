@@ -36,7 +36,9 @@ internal class RoomSourceDocumentRepository
             db.transaction {
                 val dao = sourceDocumentDao()
                 checkNotNull(deckDao().deck(deckId.value)) { "the deck of the document is not stored" }
-                limits.rejection(dao.documents(deckId.value).map { it.toDomain() }, document)?.let { return@transaction it }
+                val (same, others) = dao.documents(deckId.value).map { it.toDomain() }.partition(document::sameAs)
+                limits.rejection(others, document)?.let { return@transaction it }
+                same.forEach { dao.delete(deckId.value, it.id) }
                 val id =
                     dao.insert(
                         SourceDocumentEntity(

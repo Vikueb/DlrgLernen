@@ -443,7 +443,7 @@ class FakeSourceDocumentRepository : SourceDocumentRepository {
         limits: DocumentLimits,
     ): DocumentRejection? {
         check(!failing) { "disk full" }
-        val existing = documents.value[deckId].orEmpty()
+        val existing = documents.value[deckId].orEmpty().filterNot { document.sameAs(it.first) }
         limits.rejection(existing.map { it.first }, document)?.let { return it }
         val info = SourceDocumentInfo(nextId++, document.name, document.kind, document.pageCount, document.charCount, Instant.EPOCH)
         documents.value += deckId to existing + (info to document.passages)
