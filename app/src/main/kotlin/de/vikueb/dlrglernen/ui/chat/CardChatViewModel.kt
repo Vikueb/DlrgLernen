@@ -86,18 +86,15 @@ interface CardChatActions {
     /** The [CardChatUiState.Content.notice] was shown. */
     fun noticeShown()
 
-    /** Whether the next questions take matching passages of the deck's documents along (off by default). */
-    fun setUseDocument(use: Boolean)
-
-    /** Asks first (with the cost) whether the next questions should take the whole document along. */
-    fun offerWholeDocument()
+    /**
+     * What of the deck's document goes with the next questions. [DocumentScope.WHOLE] first asks (with the cost);
+     * the choice changes only once that is accepted.
+     */
+    fun selectDocumentScope(scope: DocumentScope)
 
     fun acceptWholeDocument()
 
     fun dismissWholeDocumentOffer()
-
-    /** Back to questions without the whole document. */
-    fun stopWholeDocument()
 }
 
 /**
@@ -229,9 +226,14 @@ class CardChatViewModel
 
         override fun noticeShown() = session.update { it.copy(notice = null) }
 
-        override fun setUseDocument(use: Boolean) = documentMode.update { it.copy(use = use) }
+        override fun selectDocumentScope(scope: DocumentScope) =
+            when (scope) {
+                DocumentScope.CARD -> documentMode.update { it.copy(use = false, consent = null) }
+                DocumentScope.PASSAGES -> documentMode.update { it.copy(use = true, consent = null) }
+                DocumentScope.WHOLE -> offerWholeDocument()
+            }
 
-        override fun offerWholeDocument() {
+        private fun offerWholeDocument() {
             val content = state.value as? Content ?: return
             if (!content.hasDocument) return
             viewModelScope.launch {
@@ -257,8 +259,6 @@ class CardChatViewModel
         override fun acceptWholeDocument() = documentMode.update { it.copy(consent = it.offer as? WholeDocumentOffer.Ready, offer = null) }
 
         override fun dismissWholeDocumentOffer() = documentMode.update { it.copy(offer = null) }
-
-        override fun stopWholeDocument() = documentMode.update { it.copy(consent = null) }
 
         /** All passages of the deck's documents, or null (reported) if they cannot be loaded. */
         private suspend fun loadDocument(): List<SourcePassage>? {
@@ -305,8 +305,8 @@ class CardChatViewModel
                     provider,
                     session.stopNote,
                     hasDocument,
-                    mode.use,
-                    mode.consent != null,
+                    mode.scope,
+                    mode.consent?.let { WholeDocument.tokens(it.chars) },
                     mode.offer,
                 )
             }
@@ -325,8 +325,8 @@ class CardChatViewModel
             val loaded = loaded ?: return
             val history = history()
             val content = state.value as? Content
-            val whole = content?.wholeDocument == true
-            val searchDocument = content?.useDocument == true
+            val whole = content?.scope == DocumentScope.WHOLE
+            val searchDocument = content?.scope == DocumentScope.PASSAGES
             cancelAnswer()
             retryTimer?.cancel()
             stopNoteTimer?.cancel()
@@ -523,14 +523,22 @@ class CardChatViewModel
         )
 
         /**
-         * The chip "Unterlage" ([use]), the open [offer] to send the whole document and the [consent] to it, which
-         * holds for its selection and document size only.
+         * Passages chosen ([use]), the open [offer] to send the whole document and the [consent] to it, which holds
+         * for its selection and document size only; without it the choice falls back to [use].
          */
         private data class DocumentMode(
             val use: Boolean = false,
             val offer: WholeDocumentOffer? = null,
             val consent: WholeDocumentOffer.Ready? = null,
-        )
+        ) {
+            val scope: DocumentScope
+                get() =
+                    when {
+                        consent != null -> DocumentScope.WHOLE
+                        use -> DocumentScope.PASSAGES
+                        else -> DocumentScope.CARD
+                    }
+        }
 
         private data class Session(
             val pending: PendingExchange? = null,

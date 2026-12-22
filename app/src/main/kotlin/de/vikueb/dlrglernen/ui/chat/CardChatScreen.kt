@@ -106,10 +106,11 @@ fun CardChatScreen(
             actions.noticeShown()
         }
     }
+    content?.wholeDocumentOffer?.let { WholeDocumentDialog(it, actions::acceptWholeDocument, actions::dismissWholeDocumentOffer) }
     Scaffold(
         topBar = {
             BackTopAppBar(stringResource(R.string.chat_title), onBack) {
-                if (content != null && (content.messages.isNotEmpty() || content.hasDocument)) ChatMenu(content, actions)
+                if (content != null && content.messages.isNotEmpty()) ChatMenu(content, actions)
             }
         },
         bottomBar = { content?.let { BottomBar(it, input, actions, onOpenSettings) } },
@@ -145,7 +146,7 @@ fun CardChatScreen(
     }
 }
 
-/** "Ganze Unterlage fragen …" (with a document) and "Verlauf löschen" (with messages). */
+/** "Verlauf löschen", with a confirmation. */
 @Composable
 private fun ChatMenu(
     state: Content,
@@ -158,16 +159,6 @@ private fun ChatMenu(
             Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.chat_more_options))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            if (state.hasDocument) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.chat_whole_menu)) },
-                    enabled = state.hasKey && !state.streaming && !state.wholeDocument,
-                    onClick = {
-                        expanded = false
-                        actions.offerWholeDocument()
-                    },
-                )
-            }
             if (state.messages.isNotEmpty()) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.chat_clear)) },
@@ -188,7 +179,6 @@ private fun ChatMenu(
             onDismiss = { confirming = false },
         )
     }
-    state.wholeDocumentOffer?.let { WholeDocumentDialog(it, actions::acceptWholeDocument, actions::dismissWholeDocumentOffer) }
 }
 
 @Composable
