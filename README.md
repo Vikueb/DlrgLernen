@@ -103,7 +103,9 @@ eigenen Schlüssel und ein eigenes Modell; beim Wechsel bleibt der andere Schlü
 
 **Schlüssel von Google Gemini besorgen**
 
-1. In [Google AI Studio](https://aistudio.google.com/apikey) mit einem Google-Konto anmelden (laut Google ab 18 Jahren).
+1. In [Google AI Studio](https://aistudio.google.com/apikey) mit einem eigenen Google-Konto anmelden. Laut den
+   Bedingungen von Google nur für Volljährige. Gib deinen Schlüssel nicht an andere weiter (z. B. Kursteilnehmende):
+   Alles, was damit gefragt wird, läuft über dein Konto.
 2. Auf der Seite „API Keys“ mit „Create API key“ einen Schlüssel anlegen und kopieren. Er beginnt mit `AIza` oder
    `AQ.`. Ein neuer Schlüssel ist manchmal erst nach etwa einer Minute aktiv.
 3. Ohne Abrechnung nutzt du die kostenlose Stufe mit niedrigen Limits (siehe [Rate limits](https://aistudio.google.com/docs/rate-limits)). Für das Modell
@@ -177,9 +179,14 @@ zwischen kostenloser und bezahlter Nutzung:
 | | Kostenlose Stufe (ohne Abrechnung) | Mit aktivierter Abrechnung |
 |---|---|---|
 | Nutzung zur Produktverbesserung | Ja: Google nutzt Eingaben und Antworten zur Verbesserung seiner Produkte und des maschinellen Lernens. | Nein. |
-| Menschliche Prüfung | Ja: Menschen können Eingaben und Antworten lesen und annotieren. Google rät, keine vertraulichen oder personenbezogenen Daten zu senden. | Nein, nur befristete Speicherung zur Erkennung von Missbrauch. |
+| Menschliche Prüfung | Ja: Menschen können Eingaben und Antworten lesen und annotieren. Google rät, keine vertraulichen oder personenbezogenen Daten zu senden. | Keine Nutzung zur Produktverbesserung; Google speichert Eingaben und Antworten nur befristet, um Missbrauch zu erkennen. |
 | Ausnahme | Im EWR, in der Schweiz und im Vereinigten Königreich gelten laut Google auch für die kostenlose Stufe die Bedingungen der bezahlten Nutzung. | – |
 | Weitere Bedingungen | – | Verarbeitung nach Googles [Data Processing Addendum](https://cloud.google.com/terms/data-processing-addendum). |
+
+Für die Weitergabe an andere verlangt Google die bezahlte Stufe: Laut den Bedingungen dürfen API-Clients, die
+Nutzerinnen und Nutzern im EWR zur Verfügung gestellt werden, nur die bezahlten Dienste verwenden („You may use only
+Paid Services when making API Clients available to users in the European Economic Area“). Die App bewertet das nicht
+rechtlich; sie zeigt den Hinweis bei der Auswahl von Google Gemini.
 
 Dazu kommen die [Datenschutzerklärung von Google](https://policies.google.com/privacy) und die Regeln zur
 [Protokollierung](https://aistudio.google.com/docs/logs-policy). Die App zeigt den Hinweis zur Datennutzung bei der

@@ -267,9 +267,16 @@ Schlüssel lesen sich Zeichen für Zeichen („endet auf A B 1 2“). Kein Text 
 ## 4. Offene Punkte
 
 - Live-Test mit einem echten Gemini-Schlüssel im Emulator (Nutzer), auch mit einem `AQ.`-Schlüssel und einer
-  kostenlosen Stufe (Neon sollte dort mit 429/403 scheitern).
+  kostenlosen Stufe: Welchen Fehler liefert Gemini 4 Neon dort (erwartet 429 oder 403, die App zeigt dann
+  „Rate-Limit“ bzw. „Zugriff verweigert“)? Dazu ein Chat mit mehreren Runden und Anbieterwechsel mittendrin (der
+  Verlauf geht als reiner Text an den anderen Anbieter; Gemini-Thought-Signatures werden nicht gespeichert – prüfen,
+  dass Gemini Folgefragen ohne sie beantwortet).
 - 5b.3 Kartenerstellung mit Gemini (Structured Outputs, Dateien).
 - Interactions-API, sobald `generateContent` ein Abschaltdatum bekommt.
 - Rechtlich: Googles Satz „You may use only Paid Services when making API Clients available to users in the EEA“ –
-  bei BYOK nutzt jede Person ihr eigenes Konto; ob die Verteilung der App darunter fällt, ist nicht geklärt. Die App
-  empfiehlt die bezahlte Stufe.
+  bei BYOK nutzt jede Person ihr eigenes Konto; ob die Verteilung der App darunter fällt, ist nicht geklärt.
+  **Stand:** nur dokumentiert – im README (Abschnitt Datenschutz) und als ein Satz im Gemini-Hinweis der
+  Einstellungen („Für die Weitergabe an andere verlangt Google die bezahlte Stufe.“), dazu „nur für Volljährige mit
+  eigenem Google-Konto“ und „Schlüssel nicht weitergeben“ im Hinweis und auf dem Schlüssel-Screen. Keine rechtliche
+  Bewertung in der App. **Entscheidung offen für den Maintainer vor einer Verteilung der App** (z. B. Gemini nur
+  mit bezahlter Stufe anbieten, Gemini im EWR ausblenden oder die Klausel bei Google klären).
