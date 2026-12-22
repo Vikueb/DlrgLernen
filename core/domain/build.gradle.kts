@@ -14,3 +14,10 @@ tasks.named<Test>("test") {
     inputs.file(schema).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("deckSchema", schema.absolutePath)
 }
+
+tasks.named<Test>("test") {
+    // SanAGoldenSetTest measures the document search on the San A handbook (text extracted at test time).
+    val handbook = rootProject.file("material/sanitaetswesen/san-a/TeilnehmerunterlageSan_A_2021.pdf")
+    inputs.file(handbook).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("sanAPdf", handbook.absolutePath)
+}

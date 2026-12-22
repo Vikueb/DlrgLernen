@@ -1,0 +1,88 @@
+package de.vikueb.dlrglernen.domain.document
+
+/**
+ * What to search for: the user's [question], the [card] text (question and answer), the [previousQuestion] of the
+ * chat (used for short follow-ups) and the card's source reference as [anchor] ("S. 5").
+ */
+data class PassageQuery(
+    val question: String,
+    val card: String = "",
+    val previousQuestion: String? = null,
+    val anchor: String? = null,
+)
+
+/** How much document text goes with one question: ≈ 1 600 tokens. */
+data class PassageBudget(
+    val maxPassages: Int = 4,
+    val maxChars: Int = 6_000,
+)
+
+/** Weights of the query parts (docs/design/phase8-document-search.md §3). */
+private const val QUESTION_WEIGHT = 1.0
+private const val PREVIOUS_QUESTION_WEIGHT = 0.5
+private const val CARD_WEIGHT = 0.3
+
+/** A question with at most this many terms is a follow-up ("Und bei Kindern?"): the card and previous question help. */
+private const val SHORT_QUESTION_TERMS = 2
+
+/** Passages on the anchor page rank this much higher. */
+private const val ANCHOR_BONUS = 0.5
+
+/** Below this score a passage does not match (about one weak term). */
+private const val MIN_SCORE = 0.5
+
+/**
+ * The passages to send with a question: the best [PassageBudget.maxPassages] matches above a minimum score plus the
+ * best passage on the anchor page (the page of the card's source), all within [PassageBudget.maxChars], in document
+ * order. For a longer question only its own terms (and the previous question's) decide whether a passage matches;
+ * the card's terms only help to rank. Empty if nothing matches and there is no anchor page.
+ */
+fun selectPassages(
+    index: Bm25Index,
+    query: PassageQuery,
+    budget: PassageBudget = PassageBudget(),
+): List<SourcePassage> {
+    val short = GermanTerms.terms(query.question).distinct().size <= SHORT_QUESTION_TERMS
+    val parts =
+        buildList {
+            add(query.question to QUESTION_WEIGHT)
+            if (short) query.previousQuestion?.let { add(it to PREVIOUS_QUESTION_WEIGHT) }
+            add(query.card to CARD_WEIGHT)
+        }
+    val weighted = GermanTerms.weighted(parts)
+    val total = index.scores(weighted)
+    val deciding = if (short) total else index.scores(weighted.filterValues { it >= PREVIOUS_QUESTION_WEIGHT })
+    val anchor = anchorPage(query.anchor)
+
+    fun onAnchor(passage: SourcePassage) =
+        anchor != null && (passage.pageLabel == anchor || (passage.pageLabel == null && passage.pageIndex?.plus(1)?.toString() == anchor))
+
+    val ranked =
+        total.entries
+            .filter { (deciding[it.key] ?: 0.0) >= MIN_SCORE }
+            .sortedByDescending { (position, score) -> if (onAnchor(index.passages[position])) score * (1 + ANCHOR_BONUS) else score }
+            .map { index.passages[it.key] }
+    val anchorPassage =
+        index.passages
+            .withIndex()
+            .filter { onAnchor(it.value) }
+            .maxByOrNull { total[it.index] ?: 0.0 }
+            ?.value
+
+    val selected = mutableListOf<SourcePassage>()
+    var chars = 0
+
+    fun take(passage: SourcePassage) {
+        if (passage !in selected && chars + passage.text.length <= budget.maxChars) {
+            selected += passage
+            chars += passage.text.length
+        }
+    }
+    anchorPassage?.let(::take)
+    val limit = budget.maxPassages + if (selected.isEmpty() || anchorPassage in ranked.take(budget.maxPassages)) 0 else 1
+    for (passage in ranked) {
+        if (selected.size >= limit) break
+        take(passage)
+    }
+    return selected.sortedWith(compareBy({ it.documentId }, { it.ordinal }))
+}

@@ -1,0 +1,115 @@
+package de.vikueb.dlrglernen.domain.document
+
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+
+class PassagesTest {
+    @Test
+    fun passagesNeverCrossAPageBoundary() {
+        val passages = splitPassages(listOf(SourcePage(0, "1", "Erste Seite."), SourcePage(1, "2", "Zweite Seite.")))
+
+        assertThat(passages)
+            .containsExactly(
+                PassageDraft(0, 0, "1", "Erste Seite."),
+                PassageDraft(1, 1, "2", "Zweite Seite."),
+            ).inOrder()
+    }
+
+    @Test
+    fun aLongPageIsSplitIntoShortPassagesAtSentenceEnds() {
+        val sentence = "Der Patient wird in die stabile Seitenlage gebracht. "
+        val passages = splitPassages(listOf(SourcePage(4, null, sentence.repeat(10))), maxChars = 120)
+
+        assertThat(passages.map { it.text.length }.all { it <= 120 }).isTrue()
+        assertThat(passages.map { it.ordinal }).isEqualTo(passages.indices.toList())
+        assertThat(passages.all { it.text.endsWith("gebracht.") }).isTrue()
+        assertThat(passages.all { it.pageIndex == 4 }).isTrue()
+    }
+
+    @Test
+    fun wordsHyphenatedAtALineEndAreJoined() {
+        val passages = splitPassages(listOf(SourcePage(0, null, "Herz-Lungen-Wieder-\nbelebung und Herz-\nLungen")))
+
+        assertThat(passages.single().text).isEqualTo("Herz-Lungen-Wiederbelebung und Herz-Lungen")
+    }
+
+    @Test
+    fun whitespaceAndInvisibleCharactersAreCleanedAndBlankPagesSkipped() {
+        val passages =
+            splitPassages(
+                listOf(
+                    SourcePage(0, null, "  \n\u200B \n"),
+                    SourcePage(1, null, "Zeile   eins\u202E\n\n\n\nZeile\tzwei  "),
+                ),
+            )
+
+        assertThat(passages).containsExactly(PassageDraft(0, 1, null, "Zeile eins\n\nZeile zwei"))
+    }
+
+    @Test
+    fun textWithoutPagesGetsNoPageIndex() {
+        val passages = splitPassages(listOf(SourcePage(null, null, "Absatz eins.\n\nAbsatz zwei.")))
+
+        assertThat(passages.single().pageIndex).isNull()
+    }
+
+    @Test
+    fun thePrintedPageNumberIsALoneNumberInTheFirstOrLastLines() {
+        assertThat(printedPageLabel("Sanitätsausbildung A\n5\nDeutsche Lebens-Rettungs-Gesellschaft\nText")).isEqualTo("5")
+        assertThat(printedPageLabel("12\nSanitätsausbildung A\nText")).isEqualTo("12")
+        assertThat(printedPageLabel("Überschrift\nText\nmehr Text\nnoch mehr\n  42  \n")).isEqualTo("42")
+    }
+
+    @Test
+    fun withoutALoneNumberAtTheEdgesThereIsNoPrintedPageNumber() {
+        assertThat(printedPageLabel("Titel\nText\n5 Minuten\nmehr\nnoch mehr\nund mehr\nEnde")).isNull()
+        assertThat(printedPageLabel("Titel\nzweite\ndritte\n7\nfünfte\nsechste\nsiebte\nachte")).isNull()
+        assertThat(printedPageLabel("123456\nText")).isNull()
+        assertThat(printedPageLabel("0\nText")).isNull()
+        assertThat(printedPageLabel("")).isNull()
+    }
+
+    @Test
+    fun aPageNumberThatBreaksTheDocumentsNumberingIsAFigureLabel() {
+        val pages = listOf("Titel", "Text\n2", "3\nText", "Bild\n12\nText", "5\nText", "Notizen")
+
+        assertThat(printedPageLabels(pages)).containsExactly(null, "2", "3", null, "5", null).inOrder()
+    }
+
+    @Test
+    fun numberingWithAnOffsetIsKept() {
+        assertThat(printedPageLabels(listOf("Deckblatt", "1\nText", "Text\n2", "Text\n3"))).containsExactly(null, "1", "2", "3").inOrder()
+    }
+
+    @Test
+    fun withoutAConsistentNumberingNoPageGetsALabel() {
+        assertThat(printedPageLabels(listOf("7\nText", "Text\n1", "40\nText"))).containsExactly(null, null, null).inOrder()
+        assertThat(printedPageLabels(emptyList())).isEmpty()
+    }
+
+    @Test
+    fun citationsNameThePrintedPageThePdfPageOrTheSection() {
+        assertThat(passage(pageIndex = 31, pageLabel = "32").citation).isEqualTo("S. 32")
+        assertThat(passage(pageIndex = 4, pageLabel = null).citation).isEqualTo("PDF-S. 5")
+        assertThat(passage(pageIndex = null, pageLabel = null, ordinal = 2).citation).isEqualTo("Abschnitt 3")
+    }
+
+    @Test
+    fun theAnchorIsThePageOfTheCardsSource() {
+        assertThat(anchorPage("Kapitel 1 – DLRG, S. 5")).isEqualTo("5")
+        assertThat(anchorPage("S.12f.")).isEqualTo("12")
+        assertThat(anchorPage("Seite 7")).isEqualTo("7")
+        assertThat(anchorPage("ERC 2025")).isNull()
+        assertThat(anchorPage(null)).isNull()
+    }
+}
+
+internal fun passage(
+    id: Long = 1,
+    pageIndex: Int? = 0,
+    pageLabel: String? = null,
+    ordinal: Int = 0,
+    text: String = "Text",
+    documentId: Long = 1,
+    documentName: String = "Unterlage",
+) = SourcePassage(id, documentId, documentName, ordinal, pageIndex, pageLabel, text)
