@@ -17,13 +17,13 @@ import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
+import de.vikueb.dlrglernen.domain.repository.summary
 import de.vikueb.dlrglernen.domain.session.multipleChoiceOnly
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.ui.exam.ExamUiState.Answering
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import kotlin.random.Random
@@ -106,7 +106,7 @@ class ExamViewModel
 
         private suspend fun load() {
             suspendRunCatching {
-                val summary = decks.observeSummaries().first().find { it.id == requestedDeck }
+                val summary = decks.summary(requestedDeck)
                 if (summary == null) {
                     mutableState.value = ExamUiState.NotFound
                     return@suspendRunCatching

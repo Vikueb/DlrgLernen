@@ -73,9 +73,12 @@ interface AppScreens {
         onOpenChat: (CardId) -> Unit,
     )
 
+    /** Practises the deck, or exactly [cardIds] if not empty. */
     @Composable
     fun Practice(
-        route: PracticeRoute,
+        deckId: String,
+        multipleChoiceOnly: Boolean,
+        cardIds: List<CardId>,
         onBack: () -> Unit,
         onOpenChat: (CardId) -> Unit,
     )
@@ -200,14 +203,14 @@ object HiltAppScreens : AppScreens {
 
     @Composable
     override fun Practice(
-        route: PracticeRoute,
+        deckId: String,
+        multipleChoiceOnly: Boolean,
+        cardIds: List<CardId>,
         onBack: () -> Unit,
         onOpenChat: (CardId) -> Unit,
     ) {
         val viewModel =
-            hiltViewModel<PracticeViewModel, PracticeViewModel.Factory> {
-                it.create(route.deckId, route.multipleChoiceOnly, route.cards)
-            }
+            hiltViewModel<PracticeViewModel, PracticeViewModel.Factory> { it.create(deckId, multipleChoiceOnly, cardIds) }
         val state by viewModel.state.collectAsStateWithLifecycle()
         PracticeScreen(state, viewModel, onBack, onOpenChat)
     }

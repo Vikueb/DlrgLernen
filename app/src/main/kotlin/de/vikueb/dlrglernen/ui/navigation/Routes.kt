@@ -25,17 +25,20 @@ data class StudyRoute(
     val multipleChoiceOnly: Boolean = false,
 )
 
-/**
- * Free practice of a deck; [cardIds] (comma-separated, untrusted) limits it to these cards in this order, empty
- * practises the whole deck.
- */
+/** Free practice of the whole deck; [multipleChoiceOnly]: the filter „Nur Multiple Choice“. */
 @Serializable
 data class PracticeRoute(
     val deckId: String,
     val multipleChoiceOnly: Boolean = false,
-    val cardIds: String = "",
+)
+
+/** Free practice of exactly these cards in this order (e.g. the wrong answers of an exam); [cardIds] is untrusted. */
+@Serializable
+data class PracticeCardsRoute(
+    val deckId: String,
+    val cardIds: String,
 ) {
-    constructor(deckId: String, cards: List<CardId>) : this(deckId, cardIds = cards.joinToString(",") { it.value })
+    constructor(deckId: String, cards: List<CardId>) : this(deckId, cards.joinToString(",") { it.value })
 
     /** The valid ids among [cardIds]; invalid ones are dropped. */
     val cards: List<CardId> get() = cardIds.split(',').mapNotNull(CardId::parseOrNull)

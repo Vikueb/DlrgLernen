@@ -27,8 +27,10 @@ import de.vikueb.dlrglernen.ui.components.Banner
 import de.vikueb.dlrglernen.ui.components.ButtonPair
 import de.vikueb.dlrglernen.ui.components.CenteredState
 import de.vikueb.dlrglernen.ui.components.ErrorState
-import de.vikueb.dlrglernen.ui.components.LoadingState
+import de.vikueb.dlrglernen.ui.components.LabeledProgress
 import de.vikueb.dlrglernen.ui.components.ProgressBar
+import de.vikueb.dlrglernen.ui.components.SessionStatus
+import de.vikueb.dlrglernen.ui.components.SessionStatusView
 import de.vikueb.dlrglernen.ui.components.StateAction
 import de.vikueb.dlrglernen.ui.components.contentWidth
 import de.vikueb.dlrglernen.ui.practice.PracticeUiState.Practicing
@@ -58,18 +60,17 @@ fun PracticeScreen(
     bottomBar = { if (state is Practicing) PracticeActionBar(state, actions) },
 ) { padding ->
     val modifier = Modifier.padding(padding)
-    val back = StateAction(stringResource(R.string.navigate_back), onBack)
     when (state) {
         PracticeUiState.Loading -> {
-            LoadingState(stringResource(R.string.study_loading), modifier)
+            SessionStatusView(SessionStatus.LOADING, onBack, modifier)
         }
 
         PracticeUiState.NotFound -> {
-            ErrorState(stringResource(R.string.study_not_found), modifier, action = back)
+            SessionStatusView(SessionStatus.NOT_FOUND, onBack, modifier)
         }
 
         PracticeUiState.LoadFailed -> {
-            ErrorState(stringResource(R.string.study_load_failed), modifier, action = back)
+            SessionStatusView(SessionStatus.LOAD_FAILED, onBack, modifier)
         }
 
         // A new card (also the same card coming back) starts unturned at the top.
@@ -106,17 +107,12 @@ private fun PracticeBanner() =
 @Composable
 private fun RoundProgress(state: Practicing) {
     val progress = stringResource(R.string.practice_progress, state.position, state.roundSize)
-    Row(
-        Modifier.padding(horizontal = Spacing.l, vertical = Spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-    ) {
-        ProgressBar((state.position - 1).toFloat() / state.roundSize, Modifier.weight(1f), description = progress)
-        Text(
-            if (state.retry) progress + " · " + stringResource(R.string.practice_retry) else progress,
-            style = MaterialTheme.typography.labelMedium,
-        )
-    }
+    LabeledProgress(
+        state.position - 1,
+        state.roundSize,
+        label = if (state.retry) progress + " · " + stringResource(R.string.practice_retry) else progress,
+        description = progress,
+    )
 }
 
 @Composable

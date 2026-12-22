@@ -18,6 +18,7 @@ import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
+import de.vikueb.dlrglernen.domain.repository.summary
 import de.vikueb.dlrglernen.domain.session.StudyItem
 import de.vikueb.dlrglernen.ui.retryOnRefresh
 import kotlinx.coroutines.CoroutineDispatcher
@@ -30,7 +31,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -126,7 +126,7 @@ class CardBrowserViewModel
         }
 
         private suspend fun load(): LoadedDeck? {
-            val summary = decks.observeSummaries().first().find { it.id == deckId } ?: return null
+            val summary = decks.summary(deckId) ?: return null
             val items = reviews.studyItems(summary.id)
             return LoadedDeck(summary.title, items.map { it to SearchableCard(it.card) }, tagsOf(items.map { it.card }))
         }

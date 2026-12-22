@@ -6,6 +6,7 @@ import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.DeckSummary
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 interface DeckRepository {
     /** All decks, ordered by title (German collation). */
@@ -56,3 +57,6 @@ interface DeckRepository {
      */
     suspend fun delete(id: DeckId)
 }
+
+/** The deck [id] as listed now, or null if it is not stored or [id] is null (an invalid route id). */
+suspend fun DeckRepository.summary(id: DeckId?): DeckSummary? = id?.let { wanted -> observeSummaries().first().find { it.id == wanted } }

@@ -48,8 +48,10 @@ import de.vikueb.dlrglernen.ui.components.ButtonPair
 import de.vikueb.dlrglernen.ui.components.ConfirmDeleteDialog
 import de.vikueb.dlrglernen.ui.components.ContentFlagBanners
 import de.vikueb.dlrglernen.ui.components.ErrorState
-import de.vikueb.dlrglernen.ui.components.LoadingState
+import de.vikueb.dlrglernen.ui.components.LabeledProgress
 import de.vikueb.dlrglernen.ui.components.ProgressBar
+import de.vikueb.dlrglernen.ui.components.SessionStatus
+import de.vikueb.dlrglernen.ui.components.SessionStatusView
 import de.vikueb.dlrglernen.ui.components.SourceReference
 import de.vikueb.dlrglernen.ui.components.StateAction
 import de.vikueb.dlrglernen.ui.components.contentPadding
@@ -95,9 +97,9 @@ fun ExamScreen(
         val modifier = Modifier.padding(padding)
         val back = StateAction(stringResource(R.string.navigate_back), onBack)
         when (state) {
-            ExamUiState.Loading -> LoadingState(stringResource(R.string.study_loading), modifier)
-            ExamUiState.NotFound -> ErrorState(stringResource(R.string.study_not_found), modifier, action = back)
-            ExamUiState.LoadFailed -> ErrorState(stringResource(R.string.study_load_failed), modifier, action = back)
+            ExamUiState.Loading -> SessionStatusView(SessionStatus.LOADING, onBack, modifier)
+            ExamUiState.NotFound -> SessionStatusView(SessionStatus.NOT_FOUND, onBack, modifier)
+            ExamUiState.LoadFailed -> SessionStatusView(SessionStatus.LOAD_FAILED, onBack, modifier)
             ExamUiState.NoQuestions -> ErrorState(stringResource(R.string.exam_no_questions), modifier, action = back)
             ExamUiState.Gone -> ErrorState(stringResource(R.string.exam_gone), modifier, action = back)
             is Answering -> key(state.index) { Question(state, actions, modifier) }
@@ -127,15 +129,7 @@ private val ExamUiState.deckTitle: String?
 
 @Composable
 private fun ExamProgress(state: Answering) {
-    val progress = stringResource(R.string.exam_progress, state.index + 1, state.total)
-    Row(
-        Modifier.padding(horizontal = Spacing.l, vertical = Spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-    ) {
-        ProgressBar(state.index.toFloat() / state.total, Modifier.weight(1f), description = progress)
-        Text(progress, style = MaterialTheme.typography.labelMedium)
-    }
+    LabeledProgress(state.index, state.total, label = stringResource(R.string.exam_progress, state.index + 1, state.total))
 }
 
 @Composable
