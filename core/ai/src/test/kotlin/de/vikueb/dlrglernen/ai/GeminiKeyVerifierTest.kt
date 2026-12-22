@@ -45,6 +45,13 @@ class GeminiKeyVerifierTest {
     }
 
     @Test
+    fun aHugeErrorBodyIsNotRead() {
+        server.enqueue(oversized(geminiError(400, "INVALID_ARGUMENT", reason = "API_KEY_INVALID")))
+
+        assertThat(runIo { verifier.verify(TEST_GEMINI_KEY) }).isEqualTo(AiError.InvalidRequest)
+    }
+
+    @Test
     fun aRedirectIsNotFollowed() {
         val result =
             withElsewhere { elsewhere ->

@@ -22,6 +22,12 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import okhttp3.Call
+import okio.Buffer
+import okio.BufferedSource
+import okio.ForwardingSource
+import okio.Source
+import okio.buffer
+import java.io.EOFException
 import java.io.IOException
 
 /**
@@ -62,14 +68,13 @@ internal class GeminiCardTutor(
             try {
                 call.execute().use { response ->
                     if (!response.isSuccessful) {
-                        val body = response.body?.source()?.let { if (it.request(MAX_ERROR_BYTES)) null else it.readUtf8() }
-                        AiEvent.Failed(geminiError(response.code, errorObject(body), response.header("Retry-After")))
+                        AiEvent.Failed(response.geminiError())
                     } else {
                         val answer = GeminiAnswer()
-                        val source = checkNotNull(response.body).source()
+                        val source = CappedSource(checkNotNull(response.body).source(), MAX_RESPONSE_BYTES).buffer()
                         val data = StringBuilder()
                         while (!answer.done) {
-                            val line = source.readUtf8Line() ?: break
+                            val line = source.nextLine() ?: break
                             when {
                                 line.isEmpty() && data.isNotEmpty() -> {
                                     answer.accept(data.toString())?.let { send(it) }
@@ -79,6 +84,7 @@ internal class GeminiCardTutor(
                                 line.startsWith("data:") -> {
                                     if (data.isNotEmpty()) data.append('\n')
                                     data.append(line.removePrefix("data:").removePrefix(" "))
+                                    if (data.length > MAX_EVENT_CHARS) throw MalformedStream()
                                 }
                             }
                         }
@@ -88,6 +94,8 @@ internal class GeminiCardTutor(
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (_: MalformedStream) {
+                AiEvent.Failed(AiError.Unknown)
             } catch (_: IOException) {
                 AiEvent.Failed(AiError.Offline)
             } catch (_: Exception) {
@@ -97,9 +105,47 @@ internal class GeminiCardTutor(
         close()
     }
 
+    /** The next line without its line break, or null at the end; a line that is too long or cut off is malformed. */
+    private fun BufferedSource.nextLine(): String? =
+        when {
+            exhausted() -> {
+                null
+            }
+
+            else -> {
+                try {
+                    readUtf8LineStrict(MAX_LINE_BYTES)
+                } catch (_: EOFException) {
+                    throw MalformedStream()
+                }
+            }
+        }
+
+    /** The stream breaks the limits below: not Google's format, so not read further. */
+    private class MalformedStream : IOException()
+
+    /** Fails with [MalformedStream] once more than [max] bytes were read. */
+    private class CappedSource(
+        delegate: Source,
+        private val max: Long,
+    ) : ForwardingSource(delegate) {
+        private var total = 0L
+
+        override fun read(
+            sink: Buffer,
+            byteCount: Long,
+        ): Long =
+            super.read(sink, byteCount).also { read ->
+                if (read > 0) total += read
+                if (total > max) throw MalformedStream()
+            }
+    }
+
     companion object {
-        /** An error body larger than this is not read; its HTTP status is enough. */
-        private const val MAX_ERROR_BYTES = 64L * 1024
+        /** Limits that bound the memory a broken or hostile stream can take; real answers stay far below them. */
+        private const val MAX_LINE_BYTES = 1024L * 1024
+        private const val MAX_EVENT_CHARS = 1024 * 1024
+        private const val MAX_RESPONSE_BYTES = 16L * 1024 * 1024
 
         /** The request for [request]: the shared prompt as `systemInstruction` and `contents`. */
         fun requestBody(request: TutorRequest): String =

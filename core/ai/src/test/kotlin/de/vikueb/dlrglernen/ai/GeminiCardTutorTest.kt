@@ -233,6 +233,45 @@ class GeminiCardTutorTest {
     }
 
     @Test
+    fun aHugeErrorBodyIsNotRead() {
+        server.enqueue(oversized(geminiError(400, "INVALID_ARGUMENT", reason = "API_KEY_INVALID")))
+
+        assertThat(ask()).containsExactly(AiEvent.Failed(AiError.InvalidRequest))
+    }
+
+    @Test
+    fun anOverlongLineIsMalformed() {
+        // Valid JSON (ignored metadata), but longer than a line may be.
+        val line = """data: {"usageMetadata":{"note":"${"x".repeat(1024 * 1024)}"}}"""
+        server.enqueue(MockResponse().setHeader("content-type", "text/event-stream").setBody("$line\r\n\r\n"))
+
+        assertThat(ask()).containsExactly(AiEvent.Failed(AiError.Unknown))
+    }
+
+    @Test
+    fun anOverlongEventIsMalformed() {
+        // One valid JSON object over two data lines, each fine, together longer than an event may be.
+        val pad = "x".repeat(600 * 1024)
+        server.enqueue(
+            MockResponse().setHeader("content-type", "text/event-stream").setBody(
+                """data: {"candidates":[{"content":{"parts":[{"text":"Teil"}]}}]}""" + "\n\n" +
+                    """data: {"usageMetadata":{"note":"$pad"},""" + "\n" + """data: "pad":"$pad"}""" + "\n\n",
+            ),
+        )
+
+        assertThat(ask()).containsExactly(AiEvent.Delta("Teil"), AiEvent.Failed(AiError.Unknown)).inOrder()
+    }
+
+    @Test
+    fun anOverlongResponseIsCutOff() {
+        // Each event is fine on its own (ignored metadata); together they exceed what one answer may take.
+        val event = """{"usageMetadata":{"note":"${"x".repeat(900 * 1024)}"}}"""
+        server.enqueue(geminiSse(*Array(20) { event }))
+
+        assertThat(ask()).containsExactly(AiEvent.Failed(AiError.Unknown))
+    }
+
+    @Test
     fun aTimedOutRequestCanBeRetried() {
         // OkHttp itself repeats a 408 once; only the second one reaches the tutor.
         repeat(2) { server.enqueue(MockResponse().setResponseCode(408)) }
