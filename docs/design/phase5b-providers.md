@@ -1,7 +1,7 @@
-# Phase 5b – Weitere AI-Anbieter: Google Gemini (5b.1, 5b.2)
+# Phase 5b – Weitere AI-Anbieter: Google Gemini (5b.1, 5b.2, 5b.3)
 
-Gilt für TODO 5b.1 (Anbieter-Auswahl, Schlüssel je Anbieter) und 5b.2 (Gemini-Adapter hinter `CardTutor`) – **nur
-Chat**. Kartenerstellung mit Gemini (5b.3) folgt später; bis dahin erstellt nur Anthropic Karten. Ergänzt
+Gilt für TODO 5b.1 (Anbieter-Auswahl, Schlüssel je Anbieter), 5b.2 (Gemini-Adapter hinter `CardTutor`, Chat) und
+5b.3 (Kartenerstellung aus Dokumenten mit Gemini, §5). Ergänzt
 `phase4-ai-ui.md` (Schlüssel-Screen, Chat, Fehlertexte); dessen Grundsätze (Schlüssel nie im UiState, `FLAG_SECURE`,
 untrusted AI-Text) gelten unverändert für jeden Anbieter. OpenAI ist nicht Teil dieses Schnitts.
 
@@ -246,10 +246,8 @@ Anfrage, fehlender Schlüssel, Datenschutzhinweis unter dem Eingabefeld), bekomm
 
 ### 3.3 Erstellen aus Dokument bei aktivem Gemini
 
-Setup zeigt statt des Schlüssel-Banners einen `Banner` (`ic_info`) „Kartenerstellung derzeit nur mit Anthropic“ –
-„Wechsle in den Einstellungen zu Anthropic, um Karten aus Dokumenten zu erstellen. Der Chat zu Karten funktioniert
-auch mit Google Gemini.“ + `TextButton` „Zu den Einstellungen“ (Einstellungen-Übersicht). „Karten erstellen“ ist
-deaktiviert. Modell und Kostenschätzung beziehen sich auf die Anthropic-Stufe.
+~~Sperre mit Hinweis „Kartenerstellung derzeit nur mit Anthropic“~~ – seit 5b.3 entfallen; das Setup nutzt den
+aktiven Anbieter (§5.6).
 
 ### 3.4 Accessibility
 
@@ -271,7 +269,7 @@ Schlüssel lesen sich Zeichen für Zeichen („endet auf A B 1 2“). Kein Text 
   „Rate-Limit“ bzw. „Zugriff verweigert“)? Dazu ein Chat mit mehreren Runden und Anbieterwechsel mittendrin (der
   Verlauf geht als reiner Text an den anderen Anbieter; Gemini-Thought-Signatures werden nicht gespeichert – prüfen,
   dass Gemini Folgefragen ohne sie beantwortet).
-- 5b.3 Kartenerstellung mit Gemini (Structured Outputs, Dateien).
+- 5b.3: Live-Test der Kartenerstellung mit echtem Gemini-Schlüssel (§5.9).
 - Interactions-API, sobald `generateContent` ein Abschaltdatum bekommt.
 - Rechtlich: Googles Satz „You may use only Paid Services when making API Clients available to users in the EEA“ –
   bei BYOK nutzt jede Person ihr eigenes Konto; ob die Verteilung der App darunter fällt, ist nicht geklärt.
@@ -280,3 +278,140 @@ Schlüssel lesen sich Zeichen für Zeichen („endet auf A B 1 2“). Kein Text 
   eigenem Google-Konto“ und „Schlüssel nicht weitergeben“ im Hinweis und auf dem Schlüssel-Screen. Keine rechtliche
   Bewertung in der App. **Entscheidung offen für den Maintainer vor einer Verteilung der App** (z. B. Gemini nur
   mit bezahlter Stufe anbieten, Gemini im EWR ausblenden oder die Klausel bei Google klären).
+
+
+## 5. Kartenerstellung aus Dokumenten mit Gemini (5b.3)
+
+Ergänzt `phase5-import-ui.md` §3 (Ablauf, Prüfliste, Speichern bleiben gleich). Quellen (abgerufen am 22.12.2026):
+
+- Files API (Upload-Protokoll, Grenzen, Ablauf): <https://aistudio.google.com/docs/files>, Ressource `File`
+  (`name`, `state`, `expirationTime`): <https://aistudio.google.com/api-reference/files>
+- Dokumente/PDF: <https://aistudio.google.com/docs/document-processing>
+- `generateContent`-Felder (`responseMimeType`, `responseJsonSchema`, `fileData`, `FinishReason`, `BlockReason`,
+  `thinkingConfig`, `store`): <https://aistudio.google.com/docs/api-reference/generate-content>,
+  <https://aistudio.google.com/api-reference/generate-content/generate-content>
+- Strukturierte Ausgabe (Schema-Teilmenge): <https://aistudio.google.com/docs/structured-output>
+- Caching: <https://aistudio.google.com/docs/caching>; Preise: <https://aistudio.google.com/docs/pricing>
+- Rate-Limits: <https://aistudio.google.com/docs/rate-limits>; Modelle: <https://aistudio.google.com/docs/models>,
+  <https://aistudio.google.com/docs/models/gemini-3.5-flash-lite>
+- Interactions-API und `generateContent`: <https://aistudio.google.com/docs/migrate-to-interactions>
+
+### 5.1 Recherche
+
+| Thema | Befund |
+|---|---|
+| Upload | Resumable: `POST /upload/v1beta/files` mit `x-goog-api-key`, `X-Goog-Upload-Protocol: resumable`, `X-Goog-Upload-Command: start`, `X-Goog-Upload-Header-Content-Length`, `X-Goog-Upload-Header-Content-Type`, JSON `{"file":{"display_name":…}}`; die Upload-URL steht im Antwort-Header `x-goog-upload-url`. Dann an diese URL `X-Goog-Upload-Offset: 0`, `X-Goog-Upload-Command: upload, finalize` mit den Bytes; Antwort `{"file":{"name":"files/…","uri":…,"state":…}}`. Googles Beispiel sendet den Schlüssel nur beim Start. |
+| Grenzen | PDF höchstens 50 MB und 1 000 Seiten; 20 GB je Projekt, 2 GB je Datei. Unsere Grenzen (32 MiB, 150 Seiten) liegen darunter. |
+| Ablauf | „Files are automatically deleted after 48 hours.“ Löschen: `DELETE /v1beta/files/{id}`; Liste: `GET /v1beta/files`. Ids: `files/` + bis zu 40 Zeichen `[a-z0-9-]`. |
+| Zustand | Neue Dateien sind zunächst `PROCESSING`; „Wait until the file state changes to `ACTIVE` before you reference it“; `FAILED` = Verarbeitung gescheitert. |
+| PDF-Tokens | Gemini 3/4: etwa 560 Tokens je Seite bei der Standard-Auflösung `medium` (280 `low`, 1 120 `high`). |
+| Strukturierte Ausgabe | `generationConfig.responseMimeType: "application/json"` + `responseJsonSchema` (`responseSchema` ist das ältere OpenAPI-Format). Dokumentierte Teilmenge: `type`, `properties`, `required`, `additionalProperties`, `enum`, `items`, `anyOf`, `minItems`/`maxItems`, …; `$ref` nur mit Beispielen für Rekursion (`"#"`), `$defs` mit benannten Verweisen und `const` sind nicht beschrieben; „Very large or deeply nested schemas may be rejected“ (400). |
+| Abbruch-Gründe | `FinishReason` u. a. `STOP`, `MAX_TOKENS`, `CONTINUATION` (Grenze je Anfrage erreicht, Antwort unvollständig), Filter `SAFETY`, `RECITATION`, `LANGUAGE`, `BLOCKLIST`, `PROHIBITED_CONTENT`, `SPII`; `promptFeedback.blockReason` sperrt schon die Anfrage. |
+| Ausgabe | Helium/Neon und Flash-Lite: 1 M Kontext, 64 K Ausgabe-Tokens; Denk-Tokens zählen zur Ausgabe. |
+| Caching | Implizit, standardmäßig an („enabled by default on all Gemini 2.5 and newer models“), ab 4 096 Eingabe-Tokens, gemeinsamer Präfix am Anfang, Anfragen zeitnah, `system_instruction`/`thinking_level` gleich; gecachte Tokens kosten 95 % weniger (Gemini 4). Best effort, kein garantierter Treffer. **Explizites Caching (`cachedContents`) gibt es für diese Modelle nicht** („implicit only“). Ab **12.01.2027** kostet das Schreiben in den Cache bei Gemini-4-Modellen das 1,25-Fache des Eingabepreises. |
+| Preise (USD je MTok, bezahlt) | Flash-Lite 0,30 Ein / 0,03 Cache / 2,50 Aus; Helium 1,50 / 0,075 / 7,50; Neon 3,00 / 0,15 / 15,00. Kostenlose Stufe: Flash-Lite und Helium ja, Neon „Not available“. |
+| Rate-Limits | Je Projekt, nicht je Schlüssel; Werte je Modell nennt die Seite für diese Modelle nicht (in AI Studio einsehbar). Überschreitung: 429 `RESOURCE_EXHAUSTED` mit `RetryInfo`. |
+
+### 5.2 Entscheidungen
+
+- **Endpunkt** wie im Chat `streamGenerateContent?alt=sse` (§1.2). **Gestreamt** statt `generateContent`: ein
+  Abschnitt mit bis zu 32 000 Ausgabe-Tokens dauert Minuten; ohne Strom stünde die Verbindung so lange still (lange
+  Lese-Timeouts nötig), mit Strom gelten dieselben Grenzen und derselbe SSE-Leser wie im Chat (Zeile/Ereignis 1 MiB,
+  Antwort 16 MiB), und ein abgebrochener Strom ist als solcher erkennbar (kein `finishReason` → `Offline`).
+- **Anfrage** je Abschnitt: `systemInstruction` = `GeneratorPrompt.system(mix)` (gleiche Regeln samt Kartenart wie bei
+  Anthropic), Nutzer-Inhalt = PDF als `fileData {mimeType: application/pdf, fileUri}` **vor** der
+  Abschnittsanweisung (gemeinsamer Präfix für das implizite Caching) bzw. der escapte `<dokument>`-Block;
+  `generationConfig`: `maxOutputTokens` 32 000, `responseMimeType` `application/json`, `responseJsonSchema`,
+  `thinkingConfig.thinkingLevel` `MEDIUM` (wie Effort medium bei Anthropic, in allen Anfragen eines Laufs gleich);
+  `"store": false`; keine `safetySettings`.
+- **Schema**: eine Quelle (`GeneratorPrompt`). Für Gemini wird daraus eine Variante **abgeleitet**, in der `$ref` auf
+  `#/$defs/flag` eingesetzt und `$defs` entfernt ist – nur dokumentierte Schlüsselwörter. `enum` mit einem Wert statt
+  `const` gilt schon heute für beide; `anyOf` steht ohne Geschwister-`type`.
+- **Caching**: nur implizit (anders geht es nicht). Für mehrere Abschnitte einer PDF heißt das: Systemprompt +
+  Dokument vorn, Abschnitte nacheinander ohne Pause. Kein `cachedContents` (für diese Modelle nicht verfügbar).
+- **Upload**: einmal je Lauf, Bytes aus der privaten Kopie gestreamt, Anzeigename = deren Zufallsname (nie der
+  Dateiname der Nutzerin bzw. des Nutzers). Die Upload-URL aus `x-goog-upload-url` wird nur verwendet, wenn sie
+  **HTTPS mit Host `generativelanguage.googleapis.com`** ist (genau Schema, Host und Port der Basis-URL); sonst
+  Abbruch (`Unknown`), nichts wird gesendet. An die Upload-URL geht **kein** Schlüssel (wie Googles Beispiel; die
+  Sitzung steckt in der URL). Die Datei-id muss `files/[a-z0-9-]{1,40}` sein, sonst Abbruch; `fileUri` baut die App
+  selbst aus der Produktions-URL und der id (keine Server-URL wird weitergereicht). Danach wird `GET
+  /v1beta/files/{id}` alle 2 s abgefragt, bis `ACTIVE` (höchstens 2 min → `Overloaded`, wiederholbar; `FAILED` →
+  `InvalidRequest`).
+- **Fehler/Ende eines Abschnitts**: HTTP-Fehler und `error`-Objekte im Strom über die geteilte `geminiError`
+  (inkl. `PaidTierRequired` für Neon ohne Abrechnung, `RateLimited` mit `RetryInfo`), `STOP` → JSON,
+  `MAX_TOKENS`/`CONTINUATION` (oder Text über 1 Mio. Zeichen) → gekürzt → einmal halbieren (gemeinsame Logik),
+  Filter-Gründe und `promptFeedback.blockReason` → abgelehnt (Abschnitt übersprungen), sonst `Unknown`.
+- **Gemeinsame Lauf-Logik** (`ChunkedGeneration`): Abschnitte, Halbieren, Kartenprüfung (`readGeneratedCards`),
+  Kartenlimit, 404 mit Datei → `DocumentUnavailable`, Upload-Rahmen (nicht abbrechbar, vermerken, Löschen im
+  `finally` mit `NonCancellable`) – vorher in `AnthropicDeckGenerator`, jetzt anbieterneutral; die Adapter liefern nur
+  Upload, Anfrage und Löschen. `ProviderDeckGenerator` verteilt nach `GenerationRequest.selection.provider`
+  (wie `ProviderCardTutor`).
+- **HTTP**: eigener OkHttp-Client für die Erstellung (Verbinden 15 s, Schreiben 60 s, Lesen 120 s, gesamt 20 min wie
+  `AnthropicClients.forGeneration`), keine Redirects, keine Retries, kein Logging; Abbruch der Collection bricht den
+  laufenden `Call` ab.
+
+### 5.3 Lebenszyklus der Datei
+
+1. Hochgeladen wird erst nach „Karten erstellen“ (Schätzung lokal, §5.7).
+2. Upload (Start + Finalisieren) läuft `NonCancellable` und ohne Wiederholung: seine id erreicht immer das Löschen.
+3. Direkt danach wird die id in `PendingUploads` **mit Anbieter** vermerkt (DataStore: Anthropic wie bisher
+   `pending_upload_ids`, Gemini `pending_upload_ids_gemini`, je `id@epochSekunden`).
+4. Löschen im `finally` (Erfolg, Fehler, Abbruch) mit `NonCancellable`; 200 oder 404 → id vergessen, sonst bleibt sie.
+5. Reste löscht `StartupCleanup` beim nächsten App-Start (und jeder Lauf vorher) **je Anbieter mit dessen
+   Schlüssel** (`ProviderUploadCleaner`); ohne Schlüssel bleibt die id. Ids älter als der Ablauf (Anthropic 24 h,
+   Gemini 48 h) werden nur vergessen. Gespeicherte ids, die nicht dem Format entsprechen, werden vergessen und nie in
+   eine URL gesetzt.
+6. Netz: Googles automatisches Löschen nach 48 h.
+
+### 5.4 Datenschutz-Texte
+
+- Setup (Gemini): „Das Dokument wird zur Erstellung an Google gesendet; hochgeladene PDFs werden danach gelöscht,
+  spätestens nach 48 Stunden automatisch. In der kostenlosen Stufe darf Google Dokument und Karten zur Verbesserung
+  seiner Produkte nutzen und von Menschen lesen lassen – außer im EWR, in der Schweiz und im Vereinigten Königreich.
+  Lade nur Material hoch, das du weitergeben darfst, und keine personenbezogenen Daten.“ Darunter `gemini_terms`
+  (volljährig, eigener Schlüssel).
+- Setup (Anthropic): unverändert.
+- Schlüssel-Screen Gemini (`api_key_privacy_body_gemini`): ergänzt „bei „Aus Dokument erstellen“ das gewählte
+  Dokument – erst wenn du die Erstellung startest“.
+- Einstellungen: der Satz „Karten aus Dokumenten erstellen geht derzeit nur mit Anthropic.“ entfällt.
+
+### 5.5 Rate-Limits
+
+Ein 429 in Abschnitt i beendet den Lauf mit `ChunkFailed(i, RateLimited(retryDelay))` → `Paused` mit Countdown
+(höchstens 60 s, F.5), „Erneut versuchen“ setzt bei Abschnitt i fort (vorherige Karten bleiben; eine PDF wird erneut
+hochgeladen, Hinweis wie bisher), höchstens 3 Wiederholungen je Abschnitt. Ein 429 mit Free-Tier-Kontingent 0
+(Neon ohne Abrechnung) → `PaidTierRequired` → `Failed` mit Weg zur Modellwahl. Der Kosten-Hinweis sagt, dass die
+Limits der kostenlosen Stufe einen Lauf unterbrechen können.
+
+### 5.6 UI
+
+- Setup nutzt den **aktiven Anbieter**: Modell-Stufen mit Gemini-Namen und -Beschreibungen, vorbelegt mit der Stufe des
+  Anbieters; Schlüssel des Anbieters (sonst Hinweis „Hinterlege deinen {Google}-API-Schlüssel …“); Kostenschätzung mit
+  Gemini-Preisen („über dein Google-Konto“, Hinweis: Preise aus US-Dollar umgerechnet, kostenlose Stufe kostet nichts,
+  ihre Limits können den Lauf unterbrechen); Datenschutz §5.4.
+- Fehlertexte in Pause/Fehlschlag nennen den Anbieter des Laufs („bei Google nicht mehr vorhanden“).
+- Die Sperre aus §3.3 und ihre Texte entfallen.
+
+### 5.7 Kostenschätzung
+
+`estimateGeneration(size, pdfPageTokens)`: PDF-Seite bei Gemini **560** Tokens (Anthropic weiter 4 500), sonst gleiche
+Formel (erste Anfrage schreibt das Dokument in den Cache, weitere lesen es). Preise `ModelPricing.geminiPrice`:
+Cache-Lesen 0,1× (Gemini 4: 95 % Rabatt; für Flash-Lite laut Preisseite 0,03 = 0,1×), Cache-Schreiben bei Helium/Neon
+1,25× Eingabe (gilt ab 12.01.2027; vorsichtig schon jetzt eingerechnet), bei Flash-Lite 1×. Text: jeder Abschnitt
+einmal. Die kostenlose Stufe wird nicht gesondert angezeigt (die App kennt die Stufe nicht). Beispiel 82 Seiten mit
+Helium: Dokument ≈ 46 000 Tokens, 5 Abschnitte → ≈ 0,9 USD (fast nur Ausgabe).
+
+### 5.8 Tests (MockWebServer)
+
+Upload Start + Finalisieren (Header, kein Schlüssel an die Upload-URL), fremder Host/HTTP in `x-goog-upload-url` →
+nichts gesendet, Warten auf `ACTIVE`; Anfrage-Body (Schema ohne `$ref`, Kartenart-Zeile, `fileData`, `store: false`,
+`thinkingLevel`, Präfix gleich); Strom-Auswertung; Safety-Block → übersprungen; `MAX_TOKENS` → Halbieren; 429 frei
+vs. nur bezahlt; 5xx; Abbruch → Löschen (auch während des Uploads); Reste je Anbieter beim Start; Redirects.
+
+### 5.9 Offen
+
+- Live-Test mit echtem Schlüssel (kostenlose und bezahlte Stufe): Upload-Antwort (Zustand gleich `ACTIVE`?), wie
+  Google eine abgelaufene/gelöschte Datei in einer Anfrage meldet (erwartet 404 → `DocumentUnavailable`; 400/403
+  würde als `InvalidRequest`/`Forbidden` enden), ob `responseJsonSchema` das abgeleitete Schema ohne Änderung
+  annimmt, Free-Tier-Limits bei 150 Seiten.
+- Interactions-API (§1.2), sobald `generateContent` ein Abschaltdatum bekommt.
