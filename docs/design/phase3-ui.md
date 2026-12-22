@@ -143,13 +143,12 @@ Jede Komponente ist zustandslos (State hoch, Events als Lambdas) und hat eine Pr
 - `Surface` (Shape `medium`) in `secondaryContainer` (INFO) bzw. `tertiaryContainer` (WARNING), Padding `m`.
 - Kopfzeile: Icon (`ic_info`/`ic_warning`, dekorativ) + Titel (`titleSmall`):
 
-  | | AUTHOR / USER | AI |
-  |---|---|---|
-  | INFO | „Hinweis“ | „AI-Hinweis“ |
-  | WARNING | „Wichtiger Hinweis“ | „Wichtiger AI-Hinweis“ |
+  INFO „Hinweis“, WARNING „Wichtiger Hinweis“ (unabhängig von der Provenienz; Änderung nach dem Live-Test 12/2026:
+  die Hinweise in kuratierten Decks sind durch geprüfte Quellen belegt).
 
 - Text: `note` (`bodyMedium`). Falls `reference`: „Quelle: {reference}“ (`bodySmall`).
-- Bei Provenienz AI zusätzlich (`bodySmall`): „Automatisch erstellt – bitte mit aktuellen Leitlinien prüfen.“
+- Nur bei Provenienz AI **ohne** Quellen-Links zusätzlich (`bodySmall`): „Automatisch erstellt – bitte mit aktuellen
+  Leitlinien prüfen.“
 - Semantik: `mergeDescendants = true`, damit TalkBack Titel, Text und Quelle als eine Einheit liest.
 
 **SourceReference**: `bodySmall`, `onSurfaceVariant`: „Quelle: {sourceReference}“; nicht klickbar.
@@ -352,7 +351,7 @@ Zusätzlich auf der Frageseite, wenn ein WARNING-Flag existiert: kleiner Text mi
 - [ ] MC mit einer richtigen Option zeigt Radio-Rollen, mit mehreren Checkbox-Rollen + Hinweistext.
 - [ ] „Prüfen“ ist ohne Auswahl disabled; nach „Prüfen“ zeigt eine falsch gewählte Option „Falsch“ und eine nicht
       gewählte richtige „Richtige Antwort“; Erklärung ist sichtbar; Optionen sind nicht mehr umschaltbar.
-- [ ] ContentFlag INFO/AI zeigt „AI-Hinweis“ + „Automatisch erstellt …“; WARNING/AUTHOR zeigt „Wichtiger Hinweis“;
+- [ ] ContentFlag INFO/AI ohne Links zeigt „Hinweis“ + „Automatisch erstellt …“; WARNING/AUTHOR zeigt „Wichtiger Hinweis“;
       vor dem Aufdecken ist der Hinweistext nicht vorhanden, bei WARNING aber der Teaser.
 - [ ] Quelle wird als „Quelle: …“ angezeigt, wenn vorhanden, sonst nicht.
 - [ ] Fortschritt: `stateDescription` und „Noch {n}“ entsprechen dem State.

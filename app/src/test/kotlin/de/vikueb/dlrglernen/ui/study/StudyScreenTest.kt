@@ -256,7 +256,7 @@ class StudyScreenTest {
         compose.onNodeWithText("Zu dieser Karte gibt es einen wichtigen Hinweis.").assertDoesNotExist()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Wichtiger Hinweis"))
         compose.onNodeWithText("Neue Leitlinie.").assertIsDisplayed()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("AI-Hinweis"))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Hinweis"))
         compose.onNodeWithText("Automatisch erstellt – bitte mit aktuellen Leitlinien prüfen.").assertExists()
     }
 
