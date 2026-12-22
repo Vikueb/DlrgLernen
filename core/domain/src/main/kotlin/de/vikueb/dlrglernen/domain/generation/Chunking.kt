@@ -41,10 +41,11 @@ private fun splitPoint(
     limit: Int,
 ): Int {
     val earliest = start + (limit - start) / 2
-    val window = text.substring(0, limit)
+    // Only the part a split may end in (matches start at earliest anyway): linear in the text, not quadratic.
+    val window = text.substring(earliest, limit)
     SEPARATORS.forEach { separator ->
-        val found = separator.findAll(window, earliest).lastOrNull { it.range.last + 1 in earliest..limit }
-        if (found != null) return found.range.last + 1
+        val found = separator.findAll(window).lastOrNull()
+        if (found != null) return earliest + found.range.last + 1
     }
     return if (text[limit - 1].isHighSurrogate() && limit - 1 > start) limit - 1 else limit
 }

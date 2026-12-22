@@ -22,9 +22,9 @@ class EstimateGenerationTest {
         assertThat(estimate.chunks).isEqualTo(3)
         assertThat(estimate.cacheWriteTokens).isEqualTo(0)
         assertThat(estimate.cacheReadTokens).isEqualTo(0)
-        assertThat(estimate.inputTokens).isEqualTo(30_000L + 3 * PROMPT_TOKENS)
+        assertThat(estimate.inputTokens).isEqualTo(36_000L + 3 * PROMPT_TOKENS)
         assertThat(estimate.outputTokens).isEqualTo(30 * 1_200L)
-        assertThat(estimate.largestPromptTokens).isEqualTo(TEXT_CHUNK_CHARS / 3L + PROMPT_TOKENS)
+        assertThat(estimate.largestPromptTokens).isEqualTo(16_000L + PROMPT_TOKENS)
     }
 
     @Test
@@ -33,7 +33,7 @@ class EstimateGenerationTest {
         val chunks = chunkText(text)!!.size
         val estimate = estimateGeneration(SourceSize.Text(text.length, chunks))
         assertThat(estimate.chunks).isEqualTo(chunks)
-        assertThat(estimate.inputTokens).isEqualTo(text.length / 3L + chunks * PROMPT_TOKENS)
+        assertThat(estimate.inputTokens).isEqualTo(text.length * 2L / 5 + chunks * PROMPT_TOKENS)
 
         assertThat(estimateGeneration(SourceSize.Text(chars = 100, chunks = 1)).outputTokens).isEqualTo(1_200L)
     }

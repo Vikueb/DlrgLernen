@@ -6,15 +6,17 @@ import de.vikueb.dlrglernen.domain.generation.chunkText
 /**
  * Splits [pages] into passages of at most [maxChars], never across a page boundary, with the split preferences of
  * [chunkText]. The text is cleaned first: invisible characters removed, words hyphenated at a line end joined,
- * runs of spaces and blank lines shortened. Blank pages give no passage.
+ * runs of spaces and blank lines shortened; text extracted from a [pdf] also gets its split ligatures joined. Blank
+ * pages give no passage.
  */
 fun splitPassages(
     pages: List<SourcePage>,
     maxChars: Int = MAX_PASSAGE_CHARS,
+    pdf: Boolean = false,
 ): List<PassageDraft> {
     var ordinal = 0
     return pages.flatMap { page ->
-        val text = clean(page.text)
+        val text = clean(page.text, pdf)
         if (text.isEmpty()) {
             emptyList()
         } else {
@@ -28,17 +30,25 @@ fun splitPassages(
 
 /** "fi"/"fl" ligatures that PDF text extraction returns with a space after them ("Schutzrefl exe"). */
 private val SPLIT_LIGATURE = Regex("(?<=\\p{L})(f[il]) (?=\\p{Ll})")
-private val SPLIT_WORD = Regex("(\\p{Ll})-\\n[ \\t]*(\\p{Ll})")
+
+/** Conjunctions after a suspended hyphen ("Ein- und Ausatmung"): the hyphen is not a line-end hyphenation. */
+private const val CONJUNCTION = "(?:und|oder|bis|sowie)\\b"
+private val SUSPENDED_HYPHEN = Regex("-\\n[ \\t]*(?=$CONJUNCTION)")
+private val SPLIT_WORD = Regex("(\\p{Ll})-\\n[ \\t]*(?!$CONJUNCTION)(\\p{Ll})")
 private val HYPHEN_AT_LINE_END = Regex("-\\n[ \\t]*")
 private val SPACES = Regex("[ \\t]+")
 private val SPACE_AROUND_LINE_BREAK = Regex(" ?\\n ?")
 private val BLANK_LINES = Regex("\\n{3,}")
 
-private fun clean(text: String): String =
+private fun clean(
+    text: String,
+    pdf: Boolean,
+): String =
     UntrustedText
         .sanitize(text.replace('\u000C', '\n').replace('\r', '\n'))
+        .replace(SUSPENDED_HYPHEN, "- ")
         .replace(SPLIT_WORD, "$1$2")
-        .replace(SPLIT_LIGATURE, "$1")
+        .let { if (pdf) it.replace(SPLIT_LIGATURE, "$1") else it }
         .replace(HYPHEN_AT_LINE_END, "-")
         .replace(SPACES, " ")
         .replace(SPACE_AROUND_LINE_BREAK, "\n")
@@ -49,10 +59,13 @@ private fun clean(text: String): String =
 private val PAGE_NUMBER = Regex("([1-9]\\d{0,3})|([1-9]\\d{0,3})\\s+\\D.*|.*\\D\\s+([1-9]\\d{0,3})")
 private const val EDGE_LINES = 3
 
+/** Longer lines are body text, not a header or footer (and are not run through [PAGE_NUMBER]). */
+private const val MAX_EDGE_LINE_CHARS = 120
+
 /** The page number candidates in the first and last [EDGE_LINES] lines of [page]. */
 private fun pageNumberCandidates(page: String): List<Int> {
     val lines = page.lines().map(String::trim).filter(String::isNotEmpty)
-    return (lines.take(EDGE_LINES) + lines.takeLast(EDGE_LINES)).mapNotNull { line ->
+    return (lines.take(EDGE_LINES) + lines.takeLast(EDGE_LINES)).filter { it.length <= MAX_EDGE_LINE_CHARS }.mapNotNull { line ->
         PAGE_NUMBER
             .matchEntire(line)
             ?.groupValues

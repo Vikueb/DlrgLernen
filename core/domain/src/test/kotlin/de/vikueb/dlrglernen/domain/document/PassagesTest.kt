@@ -28,9 +28,28 @@ class PassagesTest {
 
     @Test
     fun ligaturesSplitByThePdfTextAreJoined() {
-        val passages = splitPassages(listOf(SourcePage(0, null, "Wasser zurückfl ießen, Schutzrefl exe und Defi brillation")))
+        val text = "Wasser zurückfl ießen, Schutzrefl exe und Defi brillation"
 
-        assertThat(passages.single().text).isEqualTo("Wasser zurückfließen, Schutzreflexe und Defibrillation")
+        assertThat(splitPassages(listOf(SourcePage(0, null, text)), pdf = true).single().text)
+            .isEqualTo("Wasser zurückfließen, Schutzreflexe und Defibrillation")
+        // Typed text keeps its spaces: "auf ein Blatt" must not become "aufein".
+        assertThat(splitPassages(listOf(SourcePage(null, null, "Schreib es auf ein Blatt"))).single().text)
+            .isEqualTo("Schreib es auf ein Blatt")
+    }
+
+    @Test
+    fun aHyphenBeforeAConjunctionStays() {
+        val passages =
+            splitPassages(listOf(SourcePage(0, null, "Ein-\nund Ausatmung, Vor-\noder Nachteil, Kinder-\nbis Erwachsenengrößen")))
+
+        assertThat(passages.single().text).isEqualTo("Ein- und Ausatmung, Vor- oder Nachteil, Kinder- bis Erwachsenengrößen")
+    }
+
+    @Test
+    fun longLinesAreNoPageNumbers() {
+        val long = "x".repeat(200) + " 7"
+
+        assertThat(printedPageLabels(listOf("1\nText", "2\nText", "$long\nText", "4\nText"))).containsExactly("1", "2", null, "4").inOrder()
     }
 
     @Test

@@ -2,6 +2,7 @@ package de.vikueb.dlrglernen.domain.document
 
 import de.vikueb.dlrglernen.domain.generation.PROMPT_TOKENS
 import de.vikueb.dlrglernen.domain.generation.TokenEstimate
+import de.vikueb.dlrglernen.domain.generation.textTokens
 
 /**
  * Asking with the whole document ("Ganze Unterlage fragen"): whether it fits one request and what a question costs
@@ -12,7 +13,6 @@ object WholeDocument {
     private const val CONTEXT_TOKENS = 1_000_000L
     private const val OUTPUT_TOKENS = 8_192L
     private const val HISTORY_TOKENS = 10_000L
-    private const val CHARS_PER_TOKEN = 3L
 
     /** The largest document that is sent whole. */
     const val MAX_TOKENS = CONTEXT_TOKENS - OUTPUT_TOKENS - HISTORY_TOKENS - PROMPT_TOKENS
@@ -28,8 +28,8 @@ object WholeDocument {
     fun refs(passages: List<SourcePassage>): List<PassageRef> =
         passages.distinctBy { it.documentId }.map { PassageRef(it.id, CITATION, it.documentName) }
 
-    /** Rough tokens of [chars] characters (German text, about 3 characters a token). */
-    fun tokens(chars: Long): Long = (chars + CHARS_PER_TOKEN - 1) / CHARS_PER_TOKEN
+    /** Rough tokens of [chars] characters ([textTokens]). */
+    fun tokens(chars: Long): Long = textTokens(chars)
 
     fun fits(chars: Long): Boolean = tokens(chars) <= MAX_TOKENS
 

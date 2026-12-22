@@ -65,7 +65,7 @@ class SanAHandbookOnDeviceTest {
         val read = (System.nanoTime() - started) / 1_000_000
         val labels = printedPageLabels(pages)
         val passages =
-            splitPassages(pages.mapIndexed { index, text -> SourcePage(index, labels[index], text) })
+            splitPassages(pages.mapIndexed { index, text -> SourcePage(index, labels[index], text) }, pdf = true)
                 .map { SourcePassage(it.ordinal.toLong(), 1, "San A", it.ordinal, it.pageIndex, it.pageLabel, it.text) }
         val index = Bm25Index(passages)
         val found = selectPassages(index, PassageQuery("Wie bestimme ich die Größe des Guedeltubus?"))
