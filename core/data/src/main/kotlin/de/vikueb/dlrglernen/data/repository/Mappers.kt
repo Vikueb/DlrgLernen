@@ -54,4 +54,4 @@ internal fun ReviewLog.toEntity(
 
 internal fun ReviewLogEntity.toDomain() = ReviewLog(rating, reviewedAt, previousPhase, previousDue, elapsedDays)
 
-internal fun ChatMessageEntity.toDomain() = ChatMessage(role, text, createdAt, status)
+internal fun ChatMessageEntity.toDomain() = ChatMessage(role, text, createdAt, status, passageRefs)

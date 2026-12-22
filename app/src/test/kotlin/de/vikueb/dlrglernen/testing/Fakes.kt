@@ -8,6 +8,7 @@ import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.ai.CardTutor
 import de.vikueb.dlrglernen.domain.ai.TutorRequest
+import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.fsrs.ReviewResult
 import de.vikueb.dlrglernen.domain.merge.MergeResult
 import de.vikueb.dlrglernen.domain.model.Card
@@ -272,13 +273,14 @@ class FakeChatRepository(
         question: String,
         answer: String,
         answerStatus: ChatMessage.Status,
+        passages: List<PassageRef>?,
     ) {
         check(!failing) { "disk full" }
         appendGate?.await()
         val exchange =
             listOf(
                 ChatMessage(ChatMessage.Role.USER, question, now()),
-                ChatMessage(ChatMessage.Role.ASSISTANT, answer, now(), answerStatus),
+                ChatMessage(ChatMessage.Role.ASSISTANT, answer, now(), answerStatus, passages),
             )
         chats.value += (deckId to cardId) to chats.value[deckId to cardId].orEmpty() + exchange
     }

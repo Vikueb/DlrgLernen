@@ -1,6 +1,7 @@
 package de.vikueb.dlrglernen.data.db
 
 import androidx.room.TypeConverter
+import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.model.CardContent
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import kotlinx.serialization.json.Json
@@ -28,6 +29,14 @@ internal class Converters {
 
     @TypeConverter
     fun fromFlags(flags: List<ContentFlag>): String = Json.encodeToString(flags.map { it.toStored() })
+
+    @TypeConverter
+    fun fromPassageRefs(refs: List<PassageRef>?): String? = refs?.let { list -> Json.encodeToString(list.map { it.toStored() }) }
+
+    @TypeConverter
+    fun toPassageRefs(
+        json: String?,
+    ): List<PassageRef>? = json?.let { Json.decodeFromString<List<StoredPassageRef>>(it).map { ref -> ref.toDomain() } }
 
     @TypeConverter
     fun toFlags(json: String): List<ContentFlag> = Json.decodeFromString<List<StoredFlag>>(json).map { it.toDomain() }

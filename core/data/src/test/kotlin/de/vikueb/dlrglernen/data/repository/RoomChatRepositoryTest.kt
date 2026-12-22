@@ -9,6 +9,7 @@ import de.vikueb.dlrglernen.data.inMemoryDatabase
 import de.vikueb.dlrglernen.data.qa
 import de.vikueb.dlrglernen.data.rowCount
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
+import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
@@ -55,6 +56,22 @@ class RoomChatRepositoryTest {
                     ).inOrder()
             }
             assertThat(chats.observe(sanA, CardId("2")).first()).isEmpty()
+        }
+
+    @Test
+    fun anAnswerKeepsThePassagesItWasGivenWith() =
+        runTest {
+            decks.create(deck(qa("1")))
+            val passages = listOf(PassageRef(7, "S. 32", "San A", "Die stabile Seitenlage …"))
+
+            chats.appendExchange(sanA, card, "Seitenlage?", "Siehe (S. 32).", Status.COMPLETE, passages)
+            chats.appendExchange(sanA, card, "Und sonst?", "Nichts gefunden.", Status.COMPLETE, emptyList())
+            chats.appendExchange(sanA, card, "Ohne Unterlage", "Gut.", Status.COMPLETE)
+
+            val messages = chats.observe(sanA, card).first()
+            assertThat(messages.map { it.passages })
+                .containsExactly(null, passages, null, emptyList<PassageRef>(), null, null)
+                .inOrder()
         }
 
     @Test

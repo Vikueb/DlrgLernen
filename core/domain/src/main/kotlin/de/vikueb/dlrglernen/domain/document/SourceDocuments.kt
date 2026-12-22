@@ -49,11 +49,36 @@ data class SourcePassage(
             }
 }
 
-/** A passage an answer was given with, as stored with the answer: shown as "Verwendete Stellen". */
+/** Characters of the excerpt a [PassageRef] keeps. */
+const val MAX_EXCERPT_CHARS = 160
+
+/**
+ * A passage an answer was given with, stored with the answer and shown as "Verwendete Stellen": where it is and how
+ * it starts, so it can still be shown after its document was removed.
+ */
 data class PassageRef(
     val passageId: Long,
     val citation: String,
-)
+    val documentName: String = "",
+    val excerpt: String = "",
+) {
+    companion object {
+        fun of(passage: SourcePassage): PassageRef {
+            val flat = passage.text.replace(WHITESPACE, " ").trim()
+            val excerpt = if (flat.length <= MAX_EXCERPT_CHARS) flat else shorten(flat)
+            return PassageRef(passage.id, passage.citation, passage.documentName, excerpt)
+        }
+
+        /** Cut before [MAX_EXCERPT_CHARS] at a word end, marked with " …". */
+        private fun shorten(text: String): String {
+            val cut = text.take(MAX_EXCERPT_CHARS - 2)
+            val word = if (text[cut.length] == ' ' || ' ' !in cut) cut else cut.substringBeforeLast(' ')
+            return word.trimEnd() + " …"
+        }
+
+        private val WHITESPACE = Regex("\\s+")
+    }
+}
 
 /** A stored document, without its text. */
 data class SourceDocumentInfo(

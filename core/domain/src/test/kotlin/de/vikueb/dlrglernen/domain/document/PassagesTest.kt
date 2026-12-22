@@ -95,6 +95,20 @@ class PassagesTest {
     }
 
     @Test
+    fun aReferenceKeepsTheCitationAndAShortExcerpt() {
+        val long = passage(id = 3, pageIndex = 31, pageLabel = "32", text = "Wort ".repeat(100), documentName = "San A")
+
+        val ref = PassageRef.of(long)
+
+        assertThat(ref.passageId).isEqualTo(3)
+        assertThat(ref.citation).isEqualTo("S. 32")
+        assertThat(ref.documentName).isEqualTo("San A")
+        assertThat(ref.excerpt.length).isAtMost(MAX_EXCERPT_CHARS)
+        assertThat(ref.excerpt).endsWith("Wort …")
+        assertThat(PassageRef.of(passage(text = "Kurz\nund gut")).excerpt).isEqualTo("Kurz und gut")
+    }
+
+    @Test
     fun theAnchorIsThePageOfTheCardsSource() {
         assertThat(anchorPage("Kapitel 1 – DLRG, S. 5")).isEqualTo("5")
         assertThat(anchorPage("S.12f.")).isEqualTo("12")

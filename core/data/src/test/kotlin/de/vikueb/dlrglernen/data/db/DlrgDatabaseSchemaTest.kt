@@ -49,6 +49,41 @@ class DlrgDatabaseSchemaTest {
         }
     }
 
+    @Test
+    fun migration3To4AddsDocumentsAndKeepsChats() {
+        helper.createDatabase(NAME, 3).use {
+            it.execSQL("INSERT INTO decks (id, origin, version, title, description, category) VALUES ('d', 'USER', 1, 'D', '', 'SAN')")
+            it.execSQL(
+                """
+                INSERT INTO cards (rowId, deckId, cardId, position, content, provenance, sourceReference, tags, contentFlags, archived)
+                VALUES (1, 'd', 'c', 0, '{}', 'AUTHOR', NULL, '[]', '[]', 0)
+                """,
+            )
+            it.execSQL(
+                "INSERT INTO chat_messages (cardRowId, role, text, createdAt, status) VALUES (1, 'ASSISTANT', 'Antwort', 0, 'STOPPED')",
+            )
+        }
+
+        helper.runMigrationsAndValidate(NAME, 4, true, *DlrgDatabase.MIGRATIONS).use {
+            it.query("SELECT text, status, passageRefs FROM chat_messages").use { row ->
+                assertThat(row.moveToFirst()).isTrue()
+                assertThat(row.getString(0)).isEqualTo("Antwort")
+                assertThat(row.getString(1)).isEqualTo("STOPPED")
+                assertThat(row.isNull(2)).isTrue()
+            }
+            it.execSQL(
+                "INSERT INTO source_documents (deckId, name, kind, pageCount, charCount, createdAt) VALUES ('d', 'U', 'PDF', 1, 4, 0)",
+            )
+            it.execSQL("INSERT INTO source_passages (documentId, ordinal, pageIndex, pageLabel, text) VALUES (1, 0, 0, '1', 'Text')")
+            it.execSQL("PRAGMA foreign_keys = ON")
+            it.execSQL("DELETE FROM decks")
+            it.query("SELECT COUNT(*) FROM source_passages").use { row ->
+                row.moveToFirst()
+                assertThat(row.getInt(0)).isEqualTo(0)
+            }
+        }
+    }
+
     private companion object {
         const val NAME = "schema-test.db"
     }

@@ -5,7 +5,15 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
 @Database(
-    entities = [DeckEntity::class, CardEntity::class, ReviewStateEntity::class, ReviewLogEntity::class, ChatMessageEntity::class],
+    entities = [
+        DeckEntity::class,
+        CardEntity::class,
+        ReviewStateEntity::class,
+        ReviewLogEntity::class,
+        ChatMessageEntity::class,
+        SourceDocumentEntity::class,
+        SourcePassageEntity::class,
+    ],
     version = DlrgDatabase.VERSION,
 )
 @TypeConverters(Converters::class)
@@ -16,11 +24,13 @@ internal abstract class DlrgDatabase : RoomDatabase() {
 
     abstract fun chatDao(): ChatDao
 
+    abstract fun sourceDocumentDao(): SourceDocumentDao
+
     companion object {
         const val NAME = "dlrg.db"
-        const val VERSION = 3
+        const val VERSION = 4
 
         /** Every schema change since the first release; destructive migration is never allowed. */
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
     }
 }

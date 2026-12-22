@@ -5,6 +5,8 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import de.vikueb.dlrglernen.domain.document.PassageRef
+import de.vikueb.dlrglernen.domain.document.SourceKind
 import de.vikueb.dlrglernen.domain.model.CardContent
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ContentFlag
@@ -97,4 +99,37 @@ internal data class ChatMessageEntity(
     val text: String,
     val createdAt: Instant,
     @ColumnInfo(defaultValue = "COMPLETE") val status: ChatMessage.Status,
+    /** The passages an answer was given with (JSON); null if the document was not searched. */
+    val passageRefs: List<PassageRef>? = null,
+)
+
+/** A deck's source document ("Unterlage"); deleted with the deck, untouched by deck updates. */
+@Entity(
+    tableName = "source_documents",
+    foreignKeys = [ForeignKey(DeckEntity::class, ["id"], ["deckId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("deckId")],
+)
+internal data class SourceDocumentEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val deckId: String,
+    val name: String,
+    val kind: SourceKind,
+    val pageCount: Int?,
+    val charCount: Int,
+    val createdAt: Instant,
+)
+
+/** A searchable passage of a source document, never spanning two pages. */
+@Entity(
+    tableName = "source_passages",
+    foreignKeys = [ForeignKey(SourceDocumentEntity::class, ["id"], ["documentId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("documentId")],
+)
+internal data class SourcePassageEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val documentId: Long,
+    val ordinal: Int,
+    val pageIndex: Int?,
+    val pageLabel: String?,
+    val text: String,
 )

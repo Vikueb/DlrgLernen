@@ -1,5 +1,6 @@
 package de.vikueb.dlrglernen.data.db
 
+import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.model.CardContent
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
@@ -57,3 +58,16 @@ internal fun StoredContent.toDomain(): CardContent =
 internal fun ContentFlag.toStored() = StoredFlag(severity, note, provenance, reference, links.map(SourceLink::url))
 
 internal fun StoredFlag.toDomain() = ContentFlag(severity, note, provenance, reference, links.map(::SourceLink))
+
+/** A passage an answer used, as stored in `chat_messages.passageRefs`. */
+@Serializable
+internal data class StoredPassageRef(
+    val passageId: Long,
+    val label: String,
+    val document: String = "",
+    val excerpt: String = "",
+)
+
+internal fun PassageRef.toStored() = StoredPassageRef(passageId, citation, documentName, excerpt)
+
+internal fun StoredPassageRef.toDomain() = PassageRef(passageId, label, document, excerpt)
