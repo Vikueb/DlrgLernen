@@ -1,6 +1,7 @@
 package de.vikueb.dlrglernen.ui.generate
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -45,6 +46,7 @@ import de.vikueb.dlrglernen.ai.ModelPricing
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.ui.chat.ErrorAction
 import de.vikueb.dlrglernen.ui.chat.action
@@ -158,6 +160,7 @@ private fun SetupContent(
     Column(Modifier.contentWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
         DocumentSection(state.document, navigation.onChooseOther)
         TargetSection(state, actions)
+        CardMixSection(state.cardMix, actions::setCardMix)
         ModelSection(state.model, actions::setModel)
         if (!state.anthropicActive) {
             ProviderBanner(navigation.onOpenModelChoice)
@@ -230,6 +233,26 @@ private fun deckLabel(deck: DeckChoice): String {
     val origin = stringResource(if (deck.origin == Deck.Origin.BUNDLED) R.string.deck_bundled_label else R.string.deck_user_label)
     return "${deck.title} ($origin)"
 }
+
+@Composable
+private fun CardMixSection(
+    mix: CardMix,
+    onSelect: (CardMix) -> Unit,
+) = Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    Text(stringResource(R.string.generate_card_mix), style = MaterialTheme.typography.titleSmall)
+    CardMix.entries.forEach { choice ->
+        RadioRow(stringResource(choice.label), choice == mix) { onSelect(choice) }
+    }
+}
+
+private val CardMix.label: Int
+    @StringRes get() =
+        when (this) {
+            CardMix.MIXED -> R.string.generate_card_mix_mixed
+            CardMix.MOSTLY_MC -> R.string.generate_card_mix_mostly_mc
+            CardMix.ONLY_MC -> R.string.generate_card_mix_only_mc
+            CardMix.ONLY_QA -> R.string.generate_card_mix_only_qa
+        }
 
 @Composable
 private fun ModelSection(

@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.generation.DeckGenerator
 import de.vikueb.dlrglernen.domain.generation.GenerationEvent
 import de.vikueb.dlrglernen.domain.generation.GenerationRequest
@@ -149,6 +150,39 @@ class GenerateViewModelTest {
         assertThat(viewModel.setup.canStart).isFalse()
         viewModel.setTarget(GenerateTarget.Existing(DeckChoice(DeckId("san-a"), "San A", Deck.Origin.BUNDLED)))
         assertThat(viewModel.setup.canStart).isTrue()
+    }
+
+    @Test
+    fun theCardMixStartsMixedAndEveryRequestOfTheRunAsksForTheChosenOne() {
+        val viewModel = viewModel()
+        assertThat(viewModel.setup.cardMix).isEqualTo(CardMix.MIXED)
+        val cost = viewModel.setup.cost
+
+        viewModel.setCardMix(CardMix.ONLY_MC)
+
+        assertThat(viewModel.setup.cardMix).isEqualTo(CardMix.ONLY_MC)
+        // No measured difference in output length between the card types: the estimate stays.
+        assertThat(viewModel.setup.cost).isEqualTo(cost)
+        viewModel.start()
+        generator.send(GenerationEvent.ChunkFailed(0, AiError.Overloaded))
+        viewModel.retry()
+        assertThat(generator.requests.map { it.cardMix }).containsExactly(CardMix.ONLY_MC, CardMix.ONLY_MC)
+        viewModel.setCardMix(CardMix.ONLY_QA)
+        assertThat(generator.requests.map { it.cardMix }).containsExactly(CardMix.ONLY_MC, CardMix.ONLY_MC)
+    }
+
+    @Test
+    fun theReviewCountsTheMultipleChoiceCardsAndKeepsCardsOfTheOtherType() {
+        val mc = Card(CardId("m"), MultipleChoice("M?", listOf("a", "b"), setOf(0), null), Provenance.AI)
+        val viewModel = viewModel()
+        viewModel.setCardMix(CardMix.ONLY_MC)
+        viewModel.start()
+        generator.send(GenerationEvent.ChunkDone(0, listOf(qa("A?"), mc), 0, 0), GenerationEvent.Finished())
+
+        assertThat(viewModel.review.cards).hasSize(2)
+        assertThat(viewModel.review.multipleChoice).isEqualTo(1)
+        viewModel.selectAll(false)
+        assertThat(viewModel.review.multipleChoice).isEqualTo(1)
     }
 
     @Test

@@ -3,11 +3,13 @@ package de.vikueb.dlrglernen.ui.generate
 import de.vikueb.dlrglernen.ai.EuroRange
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.TextField
 import de.vikueb.dlrglernen.ui.importing.SaveState
 
@@ -57,6 +59,8 @@ sealed interface GenerateUiState {
         val decks: List<DeckChoice>,
         /** Only Anthropic generates cards so far; with another active provider the start is blocked. */
         val anthropicActive: Boolean = true,
+        /** The card types asked for; only for this run. */
+        val cardMix: CardMix = CardMix.DEFAULT,
     ) : GenerateUiState {
         val titleValid: Boolean get() = target != GenerateTarget.NewDeck || TextField.TITLE.violation(title.trim()) == null
         val canStart: Boolean get() = anthropicActive && hasKey && titleValid
@@ -103,6 +107,9 @@ sealed interface GenerateUiState {
         val incomplete: List<Int> = emptyList(),
     ) : GenerateUiState {
         val selectedCards: List<Card> get() = cards.filter { it.id in selected }
+
+        /** The real share of the run, whatever [CardMix] asked for (cards of the other type are kept). */
+        val multipleChoice: Int get() = cards.count { it.content is MultipleChoice }
     }
 
     /** Saved or discarded: the screen closes. */
