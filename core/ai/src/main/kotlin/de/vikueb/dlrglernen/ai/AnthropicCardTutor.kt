@@ -91,10 +91,15 @@ internal class AnthropicCardTutor(
             .builder()
             .model(request.selection.model.modelId)
             .maxTokens(TUTOR_MAX_OUTPUT_TOKENS.toLong())
-            .system(TutorPrompt.SYSTEM)
-            // Automatic caching: follow-up questions reuse the cached system prompt, card and history.
-            .cacheControl(BetaCacheControlEphemeral.builder().build())
-            .outputConfig(BetaOutputConfig.builder().effort(request.selection.model.effort).build())
+            .system(TutorPrompt.system(request))
+            // Automatic caching: follow-up questions reuse the cached system prompt, card and history. A whole
+            // document is cached for an hour (like the generation), so further questions about it cost a tenth.
+            .cacheControl(
+                BetaCacheControlEphemeral
+                    .builder()
+                    .apply { if (request.wholeDocument) ttl(BetaCacheControlEphemeral.Ttl.TTL_1H) }
+                    .build(),
+            ).outputConfig(BetaOutputConfig.builder().effort(request.selection.model.effort).build())
             .apply {
                 if (request.selection.model.hasServerFallback) {
                     addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
