@@ -1,0 +1,82 @@
+{
+  "formatVersion": 1,
+  "deck": {
+    "id": "fx",
+    "title": "Fixture",
+    "version": 1,
+    "description": "",
+    "category": "sanitaetswesen"
+  },
+  "cards": [
+    {
+      "id": "fx.k01.001",
+      "type": "qa",
+      "question": "Was ist HLW?",
+      "answer": "Herz-Lungen-Wiederbelebung",
+      "provenance": "author",
+      "source": "S. 3",
+      "tags": [
+        "Kapitel 1",
+        "HLW"
+      ],
+      "flags": [
+        {
+          "severity": "warning",
+          "note": "Hinweis",
+          "provenance": "ai",
+          "reference": "ERC-Leitlinien 2025",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110771",
+            "https://example.com:8443/a?b=c#d",
+            "https://example.com./x"
+          ]
+        },
+        {
+          "severity": "info",
+          "note": "Hinweis",
+          "provenance": "ai",
+          "links": [
+            "https://192.168.0.1/",
+            "https://xn--bcher-kva.example/",
+            "https://localhost"
+          ]
+        },
+        {
+          "severity": "info",
+          "note": "Hinweis",
+          "provenance": "ai",
+          "links": [
+            "https://example.com?q=[1]",
+            "https://example.com/%41",
+            "https://[2001:db8::1]:443/p"
+          ]
+        },
+        {
+          "severity": "info",
+          "note": "Hinweis",
+          "provenance": "ai",
+          "links": [
+            "https://example.com:/x",
+            "https://a.b-c.de/~x/(y)/*!$&'+,;=:@"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fx.k01.002",
+      "type": "mc",
+      "question": "Notruf?",
+      "options": [
+        "110",
+        "112",
+        "116 117"
+      ],
+      "correct": [
+        2,
+        0
+      ],
+      "provenance": "author",
+      "explanation": "Erklärung"
+    }
+  ]
+}

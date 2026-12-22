@@ -1,0 +1,25 @@
+{
+  "formatVersion": 1,
+  "deck": {
+    "id": "fx",
+    "title": "Fixture",
+    "version": 1
+  },
+  "cards": [
+    {
+      "id": "fx.k01.001",
+      "type": "qa",
+      "question": "Was ist HLW?",
+      "answer": "Herz-Lungen-Wiederbelebung",
+      "provenance": "author",
+      "flags": [
+        {
+          "severity": "info",
+          "note": "Hinweis",
+          "provenance": "ai",
+          "url": "x"
+        }
+      ]
+    }
+  ]
+}

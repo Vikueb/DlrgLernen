@@ -27,8 +27,9 @@ Wege, die Datei zu erstellen:
 
 - **In der App**: „Deck hinzufügen“ → „Aus Dokument erstellen“ (braucht einen API-Key), Karten prüfen, speichern,
   dann über das Deck-Menü exportieren und die Datei nach `assets/decks/` kopieren.
-- **Mit Claude** (Claude Code oder claude.ai): Unterlage kapitelweise in Karten übersetzen lassen, Format laut
-  `deck-format.md`. Später geht das bequemer mit dem geplanten Skill (TODO 5b.5).
+- **Mit Claude** (Claude Code oder claude.ai, ohne API-Key): Skill `skills/dlrg-lernsatz` (ZIP:
+  `skills/dlrg-lernsatz.zip`) mit der Unterlage verwenden. Er nutzt dieselben Regeln wie die App und prüft die Datei
+  mit `scripts/check_deck.py`; Aufbau und Pflege: [`design/skill-deck-creation.md`](design/skill-deck-creation.md).
 
 Regeln für die Inhalte:
 

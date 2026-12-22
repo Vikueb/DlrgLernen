@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DLRG Lernen deck file",
+  "description": "Deck file, formatVersion 1. Lengths count UTF-16 code units. Limits are checked against :core:domain by DeckFormatSchemaTest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formatVersion", "deck", "cards"],
+  "properties": {
+    "formatVersion": { "type": "integer", "minimum": 1, "maximum": 1 },
+    "deck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "version"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" },
+        "title": { "$ref": "#/$defs/text", "maxLength": 200 },
+        "description": { "$ref": "#/$defs/cleanText", "maxLength": 4000 },
+        "version": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+        "category": {
+          "description": "DLRG field for grouping the deck list. Optional; readers treat a missing or unknown value as \"sonstiges\".",
+          "enum": ["schwimmen", "rettungsschwimmen", "sanitaetswesen", "einsatz", "verwaltung", "sonstiges"]
+        }
+      }
+    },
+    "cards": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": { "$ref": "#/$defs/card" }
+    }
+  },
+  "$defs": {
+    "cleanText": {
+      "type": "string",
+      "description": "No control characters except line feed and tab, no bidi embedding/override/isolate characters.",
+      "pattern": "^[^\\u0000-\\u0008\\u000B-\\u001F\\u007F-\\u009F\\u202A-\\u202E\\u2066-\\u2069]*$"
+    },
+    "text": {
+      "$ref": "#/$defs/cleanText",
+      "pattern": "\\S"
+    },
+    "provenance": { "enum": ["author", "ai", "user"] },
+    "card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "question", "provenance"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,100}$",
+          "description": "Stable key, unique within the deck. If missing, it is derived from deck id and normalized question."
+        },
+        "type": { "enum": ["qa", "mc"] },
+        "question": { "$ref": "#/$defs/text", "maxLength": 1000 },
+        "answer": { "$ref": "#/$defs/text", "maxLength": 4000 },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 10,
+          "items": { "$ref": "#/$defs/text", "maxLength": 300 }
+        },
+        "correct": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 0 },
+          "description": "Zero-based indices into options."
+        },
+        "explanation": { "$ref": "#/$defs/text", "maxLength": 4000 },
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "source": {
+          "$ref": "#/$defs/text",
+          "maxLength": 300,
+          "description": "Reference into the source material, e.g. chapter and page."
+        },
+        "tags": {
+          "type": "array",
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/text", "maxLength": 50 }
+        },
+        "flags": {
+          "type": "array",
+          "maxItems": 10,
+          "items": { "$ref": "#/$defs/contentFlag" }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "qa" } } },
+          "then": {
+            "required": ["answer"],
+            "not": { "anyOf": [{ "required": ["options"] }, { "required": ["correct"] }, { "required": ["explanation"] }] }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "mc" } } },
+          "then": {
+            "required": ["options", "correct"],
+            "not": { "required": ["answer"] }
+          }
+        }
+      ]
+    },
+    "contentFlag": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["severity", "note", "provenance"],
+      "properties": {
+        "severity": { "enum": ["info", "warning"] },
+        "note": { "$ref": "#/$defs/text", "maxLength": 2000 },
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "reference": { "$ref": "#/$defs/text", "maxLength": 300, "description": "E.g. \"ERC-Leitlinien 2025\"." },
+        "links": {
+          "type": "array",
+          "maxItems": 3,
+          "description": "Web links to the newer source, opened in the browser.",
+          "items": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^https://[!-~]+$",
+            "description": "Absolute https URL with a host, printable ASCII only (punycode for international hosts), no user information."
+          }
+        }
+      }
+    }
+  }
+}

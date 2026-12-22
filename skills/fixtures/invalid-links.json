@@ -1,0 +1,88 @@
+{
+  "formatVersion": 1,
+  "deck": {
+    "id": "fx",
+    "title": "Fixture",
+    "version": 1
+  },
+  "cards": [
+    {
+      "id": "fx.k01.001",
+      "type": "qa",
+      "question": "Was ist HLW?",
+      "answer": "Herz-Lungen-Wiederbelebung",
+      "provenance": "author",
+      "flags": [
+        {
+          "severity": "info",
+          "note": "Hinweis",
+          "provenance": "ai",
+          "links": [
+            "http://example.com/",
+            "HTTPS://example.com/",
+            "https://doi.org@evil.example/"
+          ]
+        },
+        {
+          "severity": "info",
+          "note": "Hinweis",
+          "provenance": "ai",
+          "links": [
+            "https://exa mple.com/",
+            "https://exämple.com/",
+            "https:///path"
+          ]
+        },
+        {
+          "severity": "info",
+          "note": "Hinweis",
+          "provenance": "ai",
+          "links": [
+            "https://",
+            "https://example.com/{x}",
+            "https://ex_ample.com/"
+          ]
+        },
+        {
+          "severity": "info",
+          "note": "Hinweis",
+          "provenance": "ai",
+          "links": [
+            "https://-example.com/",
+            "https://example-.com/",
+            "https://1.2.3/"
+          ]
+        },
+        {
+          "severity": "info",
+          "note": "Hinweis",
+          "provenance": "ai",
+          "links": [
+            "https://999.1.1.1/",
+            "https://example.com/%zz",
+            "https://example.com:abc/"
+          ]
+        },
+        {
+          "severity": "info",
+          "note": "Hinweis",
+          "provenance": "ai",
+          "links": [
+            "https://example.com/#a#b",
+            "https://example.com/[x]",
+            "https://example..com/"
+          ]
+        },
+        {
+          "severity": "info",
+          "note": "Hinweis",
+          "provenance": "ai",
+          "links": [
+            "https://ex%41mple.com/",
+            "https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ]
+        }
+      ]
+    }
+  ]
+}
