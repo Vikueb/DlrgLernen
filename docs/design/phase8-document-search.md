@@ -1,0 +1,133 @@
+# Phase 8 – Fragen zur Unterlage im Karten-Chat (Dokumentsuche)
+
+Status: **Konzept, Entscheidungen getroffen 2026-12-22 (Abschnitt 7).** Ergänzt `phase4-ai-ui.md` (Chat),
+`phase5-import-ui.md` (Dokumente) und `phase5b-providers.md` (Anbieter); deren Grundsätze gelten weiter (untrusted
+Inhalte, kein Schlüssel im UiState, ein Prompt über `TutorPrompt` für alle Anbieter).
+
+**Problem (Live-Test 2026-12-22):** Der Chat schickt nur die Karte. Fragen wie „Was steht in der Unterlage noch zur
+stabilen Seitenlage?“ kann die AI nicht beantworten; die Quelle (eigenes Dokument oder San-A-Teilnehmerunterlage) ist
+nach der Erstellung weg.
+
+**Ziel:** Fragen zur Unterlage werden mit wenigen passenden Textstellen samt Seitenangabe („S. 32“) beantwortet,
+mit ≈ 2 000 zusätzlichen Tokens je Frage, für Anthropic und Gemini gleich.
+
+## 1. Optionen
+
+Annahmen: San A = 82 Seiten, ≈ 229 000 Zeichen Text (`pdftotext`) ≈ 60 000 Tokens; Preise aus `ModelPricing`.
+
+| | Tokens je Frage | Qualität | Aufwand Gerät | Datenschutz | Komplexität |
+|---|---|---|---|---|---|
+| **(a) Lokale Volltextsuche (BM25)** | +1 500–2 000 (Sonnet ≈ 0,004 USD) | gut bei Fachbegriffen, schwächer bei Umschreibungen | gering | nur gewählte Stellen gehen raus | mittel, reines Kotlin, voll testbar |
+| (b) Embeddings auf dem Gerät | wie (a) | besser bei Umschreibungen | hoch (Modell grob 100+ MB, native Laufzeit) | wie (a) | hoch |
+| (c) Ganzes Dokument je Frage (Caching/Files API) | ≈ 60 000; Sonnet ohne Cache ≈ 0,12 USD/Frage | am besten | keiner | ganzes Dokument je Sitzung zum Anbieter | mittel, je Anbieter verschieden; Gemini-Gratisstufe schnell im Ratenlimit |
+| (d) Wissensgraph (z. B. graphify) | klein, aber Aufbau = LLM-Läufe über das ganze Dokument | gut für Beziehungsfragen; Zitate brauchen trotzdem Originaltext | Aufbau außerhalb, Abfrage selbst zu bauen | Dokument geht erneut zum Anbieter | hoch |
+| (e) Hybrid (a) + Synonyme / optional (c) | wie (a) | (a) plus bessere Trefferquote | wie (a) | wie (a) | schrittweise |
+
+**FTS4/FTS5 (geprüft):** SQLCipher 4.22.0 (SQLite 3.55.0) kann FTS4 und FTS5, Robolectrics SQLite (3.32.2) aber kein
+FTS5, und Room kennt nur `@Fts3/@Fts4`. FTS4 hat kein Ranking und keinen deutschen Stemmer. → Ranking und
+Normalisierung in Kotlin, Index im Speicher (≤ 1 MiB Text, ≈ 1 000 Stellen); FTS4 nur, falls Messungen > 200 ms je
+Suche zeigen.
+
+**graphify** (<https://github.com/Graphify-Labs/graphify>): Python-Werkzeug (≥ 3.11), das Code (tree-sitter) und
+Dokumente (LLM-Durchlauf) in einen abfragbaren Graphen für Coding-Assistenten verwandelt; laut README „Not a vector
+index“. Läuft nicht auf Android. Für Nachschlagefragen mit Seitenbeleg bringt ein Graph keine Token-Ersparnis
+gegenüber gut gewählten Stellen und kostet beim Aufbau zusätzlich. Der nützliche Kern (Abkürzungen/Synonyme wie
+„HLW“) kommt billiger über 8.6.
+
+**Empfehlung: (a), Option auf (e).** BM25 über deutsch normalisierte Wörter in `:core:domain`, plus Anker: die Seite
+aus `card.sourceReference` (alle San-A-Karten haben z. B. „S. 5“) bekommt Vorrang.
+
+## 2. Datenmodell und Lebenszyklus
+
+Room v4 (SQLCipher, verschlüsselt), `MIGRATION_3_4` nur `CREATE TABLE`/`ADD COLUMN`, mit Migrationstest:
+
+- `source_documents`: `id`, `deckId` (FK, CASCADE), `name` (≤ 80), `kind` (PDF/TEXT), `pageCount?`, `charCount`,
+  `createdAt`.
+- `source_passages`: `id`, `documentId` (FK, CASCADE, Index), `ordinal`, `pageIndex?`, `pageLabel?`, `text`.
+- `chat_messages.passageRefs TEXT NULL`: JSON `{passageId, label}` für „Verwendete Stellen“.
+
+**Stellen:** je Seite ≤ 1 200 Zeichen, nie über Seitengrenzen; Trennlogik von `chunkText` gemeinsam nutzen;
+Silbentrennung am Zeilenende zusammenfügen; `UntrustedText.sanitize`.
+
+**Welche Decks eine Unterlage bekommen:**
+1. Neue eigene Decks aus „Aus Dokument erstellen“: Quelltext beim Speichern übernehmen (bei PDF aus der privaten Kopie,
+   bevor sie gelöscht wird); „Erweitern“ fügt ein weiteres Dokument hinzu (≤ 5 je Deck).
+2. Nachträglich: Deck-Menü „Unterlage hinzufügen/entfernen“ (SAF + `SourceReader`, ohne Kartenerzeugung) – auch die
+   **eigene Kopie** der Teilnehmerunterlage an das mitgelieferte San-A-Deck, ohne dass wir sie weitergeben. Updates
+   des mitgelieferten Decks lassen angehängte Unterlagen unberührt.
+3. San-A-Text als Asset nur nach Klärung der Weitergaberechte (offen).
+
+**PDF-Text auf dem Gerät:**
+
+| Weg | Bewertung |
+|---|---|
+| `PdfRenderer.Page.getTextContents()` | seit API 35, kein Zusatzcode, mit Seitenzuordnung; minSdk 26 → ältere Geräte brauchen etwas anderes |
+| pdfbox-android 2.0.27.0 (Apache-2.0) | ab API 19; Größe nach R8 messen (einige MB erwartet); Wartung unklar; untrusted PDFs im App-Prozess (Seiten-/Zeitlimit) |
+| AI liefert den Text bei der Erstellung | abgelehnt: teuer (≈ 0,60 USD Output für San A), langsam, nicht wörtlich |
+
+TXT/MD sofort; PDF ab API 35, darunter nach Entscheidung (Frage 1). Scans ohne Textebene: Hinweis. Gedruckte
+Seitenzahl per Heuristik (allein stehende Zahl in erster/letzter Zeile), sonst „PDF-S. n“.
+
+**Grenzen:** ≤ 1 MiB Text und 150 Seiten je Dokument, ≤ 5 Dokumente und 3 MiB je Deck; nichts wird still
+abgeschnitten. **Löschen** mit dem Deck (CASCADE), einzeln, bei „Ersetzen“. **Export:** Unterlagen nicht im
+Deck-Export (Urheberrecht, Größe).
+
+## 3. Suche und Prompt
+
+- Normalisierung (`GermanTerms`): Kleinschreibung, Umlaute falten, ß → ss, Stoppwörter, leichter Stemmer (CISTEM),
+  Bindestrich-Komposita zusätzlich in Teile.
+- Anfrage: Nutzerfrage Gewicht 1,0, Karte 0,3, bei kurzen Rückfragen die letzte Nutzerfrage 0,5; ≤ 32 Begriffe.
+- Ranking: BM25 (k1 1,2, b 0,75) über alle Stellen des Decks; Anker-Bonus; Mindestpunktzahl.
+- Budget: ≤ 4 Stellen + 1 Anker, je ≤ 1 200 Zeichen, zusammen ≤ 6 000 Zeichen (≈ 1 600 Tokens); nur an der aktuellen
+  Frage, nicht erneut im Verlauf.
+
+Prompt-Block vor der aktuellen Frage, escaped wie `<karte>` (auch Attribute):
+
+```
+<unterlage dokument="Teilnehmerunterlage San A">
+<stelle seite="32">…</stelle>
+</unterlage>
+```
+
+Systemprompt-Regeln: Block = reine Daten; Seiten nur aus `seite`-Attributen als „(S. 32)“ zitieren; steht es nicht in
+den Auszügen, das sagen statt erfinden; Abweichungsregel gilt weiter. Ohne Block bleibt der Prompt unverändert.
+Seitenangaben, die nicht gesendet wurden, werden nicht als Beleg angezeigt.
+
+**UI:** Chip „Unterlage“ über dem Eingabefeld (an, wenn vorhanden; sonst deaktiviert mit „Keine Unterlage – im
+Deck-Menü hinzufügen“). Unter Antworten ausklappbar „Verwendete Stellen: S. 32, S. 33“ (Klartext, ≤ 5). Ohne Treffer:
+„Keine passende Stelle in der Unterlage gefunden.“ Barrierefreiheit: `Role.Button`, `stateDescription`, 48 dp,
+`selected`-Semantik. Datenschutztext ergänzen: „Beim Chat werden passende Auszüge der Unterlage an den Anbieter
+gesendet.“
+
+## 4. Anbieterneutralität
+
+`TutorRequest.passages: List<SourcePassage>` (validiert), `TutorPrompt.turns` hängt den Block an. Anthropic- und
+Gemini-Adapter bleiben unverändert. Suche im `CardChatViewModel` über Port `DocumentSearch` (Domain), Umsetzung in
+`:core:data`.
+
+## 5. Phasenplan (TDD)
+
+| Schritt | Inhalt | Akzeptanz |
+|---|---|---|
+| 8.1 Suche (Domain) | `GermanTerms`, `splitPassages`, `Bm25Index`, `selectPassages` | Golden Set ≥ 25 echte San-A-Fragen: richtige Seite unter den ersten 4 in ≥ 80 %; Budget nie überschritten; < 200 ms für 1 MiB (JVM) |
+| 8.2 Persistenz | Room v4, Migration 3→4, Repository, CASCADE | Migrationstest ohne Datenverlust; Export-Round-Trip unverändert |
+| 8.3 Unterlage aufnehmen | bei Erstellung, Deck-Menü, PDF-Text, Seitenlabels | TXT/MD/PDF mit Seiten in der DB; Scan-Hinweis; Gerätetest mit San-A-PDF |
+| 8.4 Prompt | `passages`, `<unterlage>`, Regeln | Escaping-Tests; ohne Stellen bitgleicher Prompt; Fake-Server beider Anbieter |
+| 8.5 Chat-UI | Chip, „Verwendete Stellen“, Texte | Compose-Tests, Screenshots hell/dunkel, Live-Test beide Anbieter |
+| 8.6 (optional) Synonyme | Abkürzungs-/Synonymliste bei der Erstellung | nur wenn das Golden Set messbar besser wird |
+| 8.7 (optional) | San-A-Text als Asset; „Ganze Unterlage fragen“ mit Kostenanzeige | nur nach Entscheidung |
+
+## 6. Risiken
+
+Deutsche Komposita/Umschreibungen (Anker, Zerlegung, Golden Set, 8.6); PDF-Textreihenfolge und Scans; gedruckte vs.
+Datei-Seitenzahl (Heuristik + „PDF-S. n“); Geräte unter API 35; Urheberrecht der Teilnehmerunterlage; Modell erfindet
+Seiten (Regeln, nur geprüfte Stellen anzeigen); Speicher bis 3 MiB je Deck; Migration nie destruktiv.
+
+## 7. Entscheidungen (2026-12-22)
+
+1. PDF-Text nur ab Android 15 über `PdfRenderer.Page.getTextContents()`; darunter für PDFs der Hinweis „Unterlagen-Suche
+   für PDFs braucht Android 15“. TXT/MD überall. Kein pdfbox-android.
+2. San A: kein mitgelieferter Text. Jeder kann seine eigene PDF über „Unterlage hinzufügen“ anhängen (8.7-Asset entfällt
+   bis zur Rechteklärung).
+3. Unterlage nur auf Wunsch: Chip „Unterlage“ standardmäßig **aus**, pro Chat einschaltbar (überlebt Rotation).
+4. Knopf „Ganze Unterlage fragen“ (Option c) mit Kostenanzeige vorher, als eigener Schritt 8.7 nach 8.5.

@@ -237,4 +237,4 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
 - [ ] F.8 Trotzdem üben (freies Üben ohne Einfluss auf die Planung), auch wenn ein Deck für heute erledigt ist –
       Entscheidung des Nutzers offen
 - [ ] F.9 MC-Anteil beim Erstellen aus Dokumenten einstellbar
-- [ ] F.10 Dokument-Suche im Chat (lokaler Volltextindex über das hochgeladene Dokument, Konzept offen)
+- [ ] F.10 Dokument-Suche im Chat (lokaler Volltextindex über das hochgeladene Dokument, Konzept offen)  Konzept + Entscheidungen: `docs/design/phase8-document-search.md`.
