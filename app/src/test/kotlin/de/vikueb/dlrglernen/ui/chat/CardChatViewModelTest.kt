@@ -65,7 +65,7 @@ class CardChatViewModelTest {
     private val secrets = FakeSecretStore(TEST_KEY)
     private val appJob = Job()
     private val sourceDocuments = FakeSourceDocumentRepository()
-    private val search = DocumentSearch { deckId, query -> selectPassages(Bm25Index(sourceDocuments.passages(deckId)), query) }
+    private var search = DocumentSearch { deckId, query -> selectPassages(Bm25Index(sourceDocuments.passages(deckId)), query) }
 
     private val owner = ViewModelStore()
 
@@ -227,7 +227,7 @@ class CardChatViewModelTest {
             val offer = viewModel.content.wholeDocumentOffer as WholeDocumentOffer.Ready
             assertThat(offer.chars).isEqualTo(300_000)
             assertThat(offer.documents).isEqualTo(1)
-            assertThat(offer.provider).isEqualTo(AiProvider.ANTHROPIC)
+            assertThat(offer.selection).isEqualTo(AiSelection(AiProvider.ANTHROPIC, AiModelChoice.FAST))
             val haiku = AiSelection(AiProvider.ANTHROPIC, AiModelChoice.FAST)
             assertThat(
                 offer.first,
@@ -254,7 +254,7 @@ class CardChatViewModelTest {
             viewModel.offerWholeDocument()
 
             val offer = viewModel.content.wholeDocumentOffer as WholeDocumentOffer.Ready
-            assertThat(offer.provider).isEqualTo(AiProvider.GEMINI)
+            assertThat(offer.selection.provider).isEqualTo(AiProvider.GEMINI)
             assertThat(offer.first).isEqualTo(offer.followUp)
         }
 
@@ -282,6 +282,85 @@ class CardChatViewModelTest {
             viewModel.send("Und sonst?")
             assertThat(tutor.requests.last().wholeDocument).isFalse()
             assertThat(tutor.requests.last().passages).isEmpty()
+        }
+
+    private fun TestScope.consentedToTheWholeDocument(): CardChatViewModel {
+        sourceDocuments.put(deck, "San A", "Seite eins.", "Seite zwei.")
+        secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
+        return viewModel().apply {
+            offerWholeDocument()
+            acceptWholeDocument()
+        }
+    }
+
+    @Test
+    fun aSwitchToAnotherProviderAsksAgainInsteadOfSending() =
+        runTest {
+            val viewModel = consentedToTheWholeDocument()
+
+            settings.setProvider(AiProvider.GEMINI)
+            viewModel.send("Fasse zusammen.")
+
+            assertThat(tutor.requests).isEmpty()
+            assertThat(viewModel.content.wholeDocument).isFalse()
+            val offer = viewModel.content.wholeDocumentOffer as WholeDocumentOffer.Ready
+            assertThat(offer.selection.provider).isEqualTo(AiProvider.GEMINI)
+            assertThat(viewModel.input).isEqualTo("Fasse zusammen.")
+
+            viewModel.acceptWholeDocument()
+            viewModel.send("Fasse zusammen.")
+            assertThat(tutor.requests.single().wholeDocument).isTrue()
+        }
+
+    @Test
+    fun anotherModelAsksAgainToo() =
+        runTest {
+            val viewModel = consentedToTheWholeDocument()
+
+            settings.setModel(AiProvider.ANTHROPIC, AiModelChoice.THOROUGH)
+            viewModel.send("Fasse zusammen.")
+
+            assertThat(tutor.requests).isEmpty()
+            assertThat((viewModel.content.wholeDocumentOffer as WholeDocumentOffer.Ready).selection.model).isEqualTo(AiModelChoice.THOROUGH)
+        }
+
+    @Test
+    fun aChangedDocumentAsksAgain() =
+        runTest {
+            val viewModel = consentedToTheWholeDocument()
+
+            sourceDocuments.put(deck, "Notizen", "Noch viel mehr Text.")
+            viewModel.send("Fasse zusammen.")
+
+            assertThat(tutor.requests).isEmpty()
+            assertThat((viewModel.content.wholeDocumentOffer as WholeDocumentOffer.Ready).documents).isEqualTo(2)
+        }
+
+    @Test
+    fun removingTheDocumentEndsTheWholeDocumentMode() =
+        runTest {
+            val viewModel = consentedToTheWholeDocument()
+            val stored = sourceDocuments.documents.value.getValue(deck)
+
+            sourceDocuments.documents.value = emptyMap()
+            assertThat(viewModel.content.wholeDocument).isFalse()
+            sourceDocuments.documents.value = mapOf(deck to stored)
+
+            assertThat(viewModel.content.wholeDocument).isFalse()
+        }
+
+    @Test
+    fun aRequestThatFailsValidationBecomesAnErrorNotACrash() =
+        runTest {
+            sourceDocuments.put(deck, "San A", "Seitenlage.")
+            search = DocumentSearch { deckId, _ -> List(9) { sourceDocuments.passages(deckId).single() } }
+            val viewModel = viewModel()
+            viewModel.setUseDocument(true)
+
+            viewModel.send("Seitenlage?")
+
+            assertThat(tutor.requests).isEmpty()
+            assertThat(viewModel.content.error?.error).isEqualTo(AiError.InvalidRequest)
         }
 
     @Test

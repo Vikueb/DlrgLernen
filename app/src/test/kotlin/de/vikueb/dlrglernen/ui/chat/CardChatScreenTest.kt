@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -35,7 +36,9 @@ import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.ai.EuroRange
 import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.model.ChatMessage
@@ -521,7 +524,14 @@ class CardChatScreenTest {
         show(
             empty.copy(
                 hasDocument = true,
-                wholeDocumentOffer = WholeDocumentOffer.Ready(166_030, 1, AiProvider.ANTHROPIC, EuroRange(20, 40), EuroRange(10, 10)),
+                wholeDocumentOffer =
+                    WholeDocumentOffer.Ready(
+                        166_030,
+                        1,
+                        AiSelection(AiProvider.ANTHROPIC, AiModelChoice.BALANCED),
+                        EuroRange(20, 40),
+                        EuroRange(10, 10),
+                    ),
             ),
         )
 
@@ -541,12 +551,20 @@ class CardChatScreenTest {
         show(
             empty.copy(
                 hasDocument = true,
-                wholeDocumentOffer = WholeDocumentOffer.Ready(500_000, 2, AiProvider.GEMINI, EuroRange(30, 90), EuroRange(30, 90)),
+                wholeDocumentOffer =
+                    WholeDocumentOffer.Ready(
+                        500_000,
+                        2,
+                        AiSelection(AiProvider.GEMINI, AiModelChoice.BALANCED),
+                        EuroRange(30, 90),
+                        EuroRange(30, 90),
+                    ),
             ),
         )
 
         compose.onNodeWithText("(2 Dokumente, 500.000 Zeichen) an Google", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Jede Frage ca. 0,30–0,90 €", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("kostenlosen Stufe", substring = true).assertIsDisplayed()
         compose.onNode(hasText("Abbrechen") and hasAnyAncestor(isDialog())).performClick()
         assertThat(actions.calls).containsExactly("dismiss whole")
     }
@@ -568,6 +586,10 @@ class CardChatScreenTest {
 
         compose.onNodeWithText("Karte, Frage und die ganze Unterlage werden mit jeder Frage an Google gesendet.").assertIsDisplayed()
         compose.onNode(hasText("Unterlage") and hasClickAction()).assertDoesNotExist()
+        compose
+            .onNode(hasText("Ganze Unterlage") and hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, SemanticsRole.Button))
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick))
         compose.onNodeWithContentDescription("Ganze Unterlage nicht mehr senden").performClick()
         assertThat(actions.calls).containsExactly("stop whole")
     }

@@ -560,12 +560,14 @@
     <string name="chat_whole_cost_note">Grobe Schätzung mit dem gewählten Modell, Preise Stand %1$s; die tatsächlichen Kosten können abweichen.</string>
     <string name="chat_cost_range">%1$s–%2$s €</string>
     <string name="chat_cost_tiny">%1$s € oder weniger</string>
+    <string name="chat_whole_gemini_free">In der kostenlosen Stufe von Google können die Token-Limits große Unterlagen ablehnen.</string>
     <string name="chat_whole_confirm">Ganze Unterlage senden</string>
     <string name="chat_whole_too_large_title">Unterlage zu groß</string>
     <string name="chat_whole_too_large_body">Die Unterlage hat ca. %1$s Tokens, eine Anfrage nimmt höchstens ca. %2$s. Schalte stattdessen „Unterlage“ ein: Dann gehen nur passende Stellen mit.</string>
     <string name="chat_whole_ok">OK</string>
     <string name="chat_whole_chip">Ganze Unterlage</string>
     <string name="chat_whole_chip_remove">Ganze Unterlage nicht mehr senden</string>
+    <string name="chat_whole_chip_end">beenden</string>
     <string name="chat_document_failed">Unterlage konnte nicht geladen werden.</string>
     <string name="chat_typing">AI schreibt …</string>
     <string name="chat_done">Antwort fertig</string>
