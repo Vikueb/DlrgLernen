@@ -323,7 +323,9 @@ Ergänzt `phase5-import-ui.md` §3 (Ablauf, Prüfliste, Speichern bleiben gleich
   Abschnittsanweisung (gemeinsamer Präfix für das implizite Caching) bzw. der escapte `<dokument>`-Block;
   `generationConfig`: `maxOutputTokens` 32 000, `responseMimeType` `application/json`, `responseJsonSchema`,
   `thinkingConfig.thinkingLevel` `MEDIUM` (wie Effort medium bei Anthropic, in allen Anfragen eines Laufs gleich);
-  `"store": false`; keine `safetySettings`.
+  `"store": false`; keine `safetySettings`. `store` ist ein Feld von `generateContent` (Referenz: „Optional.
+  Configures the logging behavior for a given request. If set, it takes precedence over the project-level logging
+  config.“, <https://aistudio.google.com/api-reference/generate-content/generate-content>); geprüft 12/2026.
 - **Schema**: eine Quelle (`GeneratorPrompt`). Für Gemini wird daraus eine Variante **abgeleitet**, in der `$ref` auf
   `#/$defs/flag` eingesetzt und `$defs` entfernt ist – nur dokumentierte Schlüsselwörter. `enum` mit einem Wert statt
   `const` gilt schon heute für beide; `anyOf` steht ohne Geschwister-`type`.
@@ -331,18 +333,28 @@ Ergänzt `phase5-import-ui.md` §3 (Ablauf, Prüfliste, Speichern bleiben gleich
   Dokument vorn, Abschnitte nacheinander ohne Pause. Kein `cachedContents` (für diese Modelle nicht verfügbar).
 - **Upload**: einmal je Lauf, Bytes aus der privaten Kopie gestreamt, Anzeigename = deren Zufallsname (nie der
   Dateiname der Nutzerin bzw. des Nutzers). Die Upload-URL aus `x-goog-upload-url` wird nur verwendet, wenn sie
-  **HTTPS mit Host `generativelanguage.googleapis.com`** ist (genau Schema, Host und Port der Basis-URL); sonst
+  **HTTPS mit Host `generativelanguage.googleapis.com`** ist (genau Schema, Host und Port der Basis-URL), den Pfad
+  `/upload/v1beta/files` und ein nicht leeres `upload_id` hat; sonst
   Abbruch (`Unknown`), nichts wird gesendet. An die Upload-URL geht **kein** Schlüssel (wie Googles Beispiel; die
   Sitzung steckt in der URL). Die Datei-id muss `files/[a-z0-9-]{1,40}` sein, sonst Abbruch; `fileUri` baut die App
   selbst aus der Produktions-URL und der id (keine Server-URL wird weitergereicht). Danach wird `GET
   /v1beta/files/{id}` alle 2 s abgefragt, bis `ACTIVE` (höchstens 2 min → `Overloaded`, wiederholbar; `FAILED` →
-  `InvalidRequest`).
+  `InvalidRequest`). Ist die Antwort des Finalisierens unlesbar, kennt die App keine id: die Datei bleibt bis zu
+  Googles automatischem Löschen nach 48 h liegen.
 - **Fehler/Ende eines Abschnitts**: HTTP-Fehler und `error`-Objekte im Strom über die geteilte `geminiError`
   (inkl. `PaidTierRequired` für Neon ohne Abrechnung, `RateLimited` mit `RetryInfo`), `STOP` → JSON,
-  `MAX_TOKENS`/`CONTINUATION` (oder Text über 1 Mio. Zeichen) → gekürzt → einmal halbieren (gemeinsame Logik),
+  `MAX_TOKENS` (oder Text über 1 Mio. Zeichen) → gekürzt → einmal halbieren (gemeinsame Logik). `CONTINUATION`
+  (Grenze je Anfrage erreicht) mit `continuationToken` im Kandidaten → dieselbe Anfrage mit dem Token auf oberster
+  Ebene erneut, gleiche `contents` und gleiches `maxOutputTokens` (zählt über alle Teilanfragen), der JSON-Text wird
+  angehängt; höchstens 3 Fortsetzungen, dann wie `MAX_TOKENS` halbieren; ohne Token ebenso. Referenz: Anfragefeld
+  `continuationToken` („resume generation from a previous … response that stopped with `finish_reason` set to
+  `CONTINUATION`“; „`contents` … must identically replicate the prompt“; „`max_output_tokens` is cumulative across
+  continuation hops“) und Antwortfeld `continuationToken` („returned when `finish_reason` is `CONTINUATION`“),
+  <https://aistudio.google.com/api-reference/generate-content/generate-content>. Ob das Antwortfeld am Kandidaten
+  oder an der Antwort hängt, sagt die Seite nicht eindeutig; die App liest es am Kandidaten (im Live-Test prüfen).
   Filter-Gründe und `promptFeedback.blockReason` → abgelehnt (Abschnitt übersprungen), sonst `Unknown`.
 - **Gemeinsame Lauf-Logik** (`ChunkedGeneration`): Abschnitte, Halbieren, Kartenprüfung (`readGeneratedCards`),
-  Kartenlimit, 404 mit Datei → `DocumentUnavailable`, Upload-Rahmen (nicht abbrechbar, vermerken, Löschen im
+  Kartenlimit, 404 mit Datei → `DocumentUnavailable`, Upload-Rahmen (Start der Sitzung abbrechbar, Finalisieren nicht abbrechbar, vermerken, Löschen im
   `finally` mit `NonCancellable`) – vorher in `AnthropicDeckGenerator`, jetzt anbieterneutral; die Adapter liefern nur
   Upload, Anfrage und Löschen. `ProviderDeckGenerator` verteilt nach `GenerationRequest.selection.provider`
   (wie `ProviderCardTutor`).
@@ -353,7 +365,8 @@ Ergänzt `phase5-import-ui.md` §3 (Ablauf, Prüfliste, Speichern bleiben gleich
 ### 5.3 Lebenszyklus der Datei
 
 1. Hochgeladen wird erst nach „Karten erstellen“ (Schätzung lokal, §5.7).
-2. Upload (Start + Finalisieren) läuft `NonCancellable` und ohne Wiederholung: seine id erreicht immer das Löschen.
+2. Der Start der Upload-Sitzung ist abbrechbar (er legt noch keine Datei an); das Finalisieren läuft `NonCancellable`
+   und ohne Wiederholung: seine id erreicht immer das Löschen.
 3. Direkt danach wird die id in `PendingUploads` **mit Anbieter** vermerkt (DataStore: Anthropic wie bisher
    `pending_upload_ids`, Gemini `pending_upload_ids_gemini`, je `id@epochSekunden`).
 4. Löschen im `finally` (Erfolg, Fehler, Abbruch) mit `NonCancellable`; 200 oder 404 → id vergessen, sonst bleibt sie.
@@ -399,19 +412,26 @@ Formel (erste Anfrage schreibt das Dokument in den Cache, weitere lesen es). Pre
 Cache-Lesen 0,1× (Gemini 4: 95 % Rabatt; für Flash-Lite laut Preisseite 0,03 = 0,1×), Cache-Schreiben bei Helium/Neon
 1,25× Eingabe (gilt ab 12.01.2027; vorsichtig schon jetzt eingerechnet), bei Flash-Lite 1×. Text: jeder Abschnitt
 einmal. Die kostenlose Stufe wird nicht gesondert angezeigt (die App kennt die Stufe nicht). Beispiel 82 Seiten mit
-Helium: Dokument ≈ 46 000 Tokens, 5 Abschnitte → ≈ 0,9 USD (fast nur Ausgabe).
+Helium: Dokument ≈ 46 000 Tokens, 5 Abschnitte → ≈ 0,9 USD erwartet. Googles impliziter Cache ist nicht garantiert
+(„no guaranteed retention window or cost savings“, docs/caching): die **Obergrenze** rechnet deshalb damit, dass
+jede Anfrage ihn verfehlt und das Dokument neu schreibt (Cache-Lesen zum Schreibpreis), die Untergrenze mit Treffern.
+150 Seiten mit Helium: erwartet ≈ 1,6 USD, ohne Treffer ≈ 2,65 USD → Anzeige 0,80–3,70 €.
 
 ### 5.8 Tests (MockWebServer)
 
 Upload Start + Finalisieren (Header, kein Schlüssel an die Upload-URL), fremder Host/HTTP in `x-goog-upload-url` →
 nichts gesendet, Warten auf `ACTIVE`; Anfrage-Body (Schema ohne `$ref`, Kartenart-Zeile, `fileData`, `store: false`,
-`thinkingLevel`, Präfix gleich); Strom-Auswertung; Safety-Block → übersprungen; `MAX_TOKENS` → Halbieren; 429 frei
-vs. nur bezahlt; 5xx; Abbruch → Löschen (auch während des Uploads); Reste je Anbieter beim Start; Redirects.
+`thinkingLevel`, Präfix gleich); Strom-Auswertung (JSON über viele Ereignisse, Gedanken ausgelassen, Fehler mitten im
+Strom); Safety-Block → übersprungen; `MAX_TOKENS` → Halbieren; `CONTINUATION` mit Token (Fortsetzung, mehr als 3 →
+Halbieren, ohne Token → Halbieren); 403 auf die Datei → `DocumentUnavailable`, 403 mit `API_KEY_*` bzw. ohne Datei →
+`Forbidden`; Upload-URL nur mit Pfad und `upload_id`; 429 frei vs. nur bezahlt; 5xx; Abbruch → Löschen (auch während
+Upload und Warten auf `ACTIVE`), Abbruch beim Sitzungsstart sendet nichts; Reste je Anbieter beim Start; Redirects.
 
 ### 5.9 Offen
 
 - Live-Test mit echtem Schlüssel (kostenlose und bezahlte Stufe): Upload-Antwort (Zustand gleich `ACTIVE`?), wie
-  Google eine abgelaufene/gelöschte Datei in einer Anfrage meldet (erwartet 404 → `DocumentUnavailable`; 400/403
-  würde als `InvalidRequest`/`Forbidden` enden), ob `responseJsonSchema` das abgeleitete Schema ohne Änderung
-  annimmt, Free-Tier-Limits bei 150 Seiten.
+  Google eine abgelaufene/gelöschte Datei in einer Anfrage meldet (404 → `DocumentUnavailable`; ein 403
+  `PERMISSION_DENIED` ohne `API_KEY_*`-Grund in einer Anfrage mit Datei gilt ebenfalls als `DocumentUnavailable` –
+  **im Live-Test bestätigen**; 400 würde als `InvalidRequest` enden), ob `responseJsonSchema` das abgeleitete Schema
+  ohne Änderung annimmt, wo `continuationToken` in der Antwort steht, Free-Tier-Limits bei 150 Seiten.
 - Interactions-API (§1.2), sobald `generateContent` ein Abschaltdatum bekommt.

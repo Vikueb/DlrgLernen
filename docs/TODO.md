@@ -81,11 +81,11 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 
 ## Phase 4 – AI-Integration (BYOK)
 
-- [~] 4.1 Einstellungen: API-Key hinterlegen/prüfen/löschen, Modellauswahl, Kostenhinweis
+- [x] 4.1 Einstellungen: API-Key hinterlegen/prüfen/löschen, Modellauswahl, Kostenhinweis
       – umgesetzt: `ApiKeyScreen` (FLAG_SECURE, nicht speicherbares Secure-Feld, Prüfen+Speichern, „Ohne Prüfung
       speichern“ nach Netz-/Server-Fehler, Anzeige nur „…AB12“, Ersetzen/Löschen mit Bestätigung), Modellauswahl in
-      DataStore (`AiSettings`), „Alle Chats löschen“. Review-Punkte umgesetzt. Offen: Gerätetest mit echtem Key
-      (Nutzer), Zwischenablage nach dem Speichern leeren (nice-to-have).
+      DataStore (`AiSettings`), „Alle Chats löschen“. Review-Punkte umgesetzt. Gerätetest mit echtem Key und Leeren
+      der Zwischenablage nach dem Speichern im Live-Test (12/2026) bestätigt.
 - [~] 4.2 `:core:ai`: Client-Factory (Key aus SecretStore), Fehler-Mapping (401/429/5xx/Netz/Refusal)
       – umgesetzt: `AnthropicClients` (Client pro Anfrage, SDK-Logging/Telemetrie aus, 1 Retry, Timeouts),
       `AnthropicCardTutor` (Streaming über den Beta-Endpunkt, `fallbacks: "default"` für Opus/Sonnet,
@@ -99,7 +99,7 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
       und aus der Kartendetailansicht), Streaming mit Stopp, `parseChatMarkdown`, Abweichungs-Banner, Fehlertexte für
       jeden `AiError`, Banner ohne Key. Review-Punkte umgesetzt. Offen: Live-Test mit echtem Key (Nutzer, inkl.
       TalkBack-Ansage), R8-Release-Lauf mit dem SDK.
-- [~] 4.4 Chat-Verlauf pro Karte speichern/löschen – Repository fertig (Status-Spalte, Room v2 + Migration,
+- [x] 4.4 Chat-Verlauf pro Karte speichern/löschen – Repository fertig (Status-Spalte, Room v2 + Migration,
       max. 200 Nachrichten/Karte, an die API max. 20, alle löschen, Karten mit Chat). UI fertig: Verlauf pro Karte, „Verlauf löschen“ im Überlaufmenü,
       Chat-Markierung in Kartenliste, Lernen (Badge) und Kartendetail. Review-Punkte umgesetzt.
 
@@ -140,7 +140,8 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - [x] 5.4 Konflikt-Dialog bei bestehendem Deck: **Erweitern / Ersetzen / Updaten** (mit Diff-Zusammenfassung)
       – Vollbild-Schritt (keine Vorauswahl, vorberechnete `MergeSummary`, „Keine Änderungen“ → „Fertig“ ohne Schreiben,
       „Ersetzen“ in Fehlerfarbe, Neuberechnung in der Transaktion, nie in mitgelieferte Decks; Erweitern behält Bereich).
-- [~] 5.5 Neues Deck anlegen; Deck exportieren/teilen (JSON)
+- [x] 5.5 Neues Deck anlegen; Deck exportieren/teilen (JSON) – Neue Decks entstehen nur aus Dokumenten oder Import
+      (Entscheidung 12/2026); kein manuelles Anlegen.
   - [x] 5.5a Überlaufmenü an eigenen Decks: Umbenennen, Bereich ändern, Löschen mit Bestätigung; Datenschicht ändert
         nur Decks mit `origin = USER` (Titel und Bereich getrennt), Fehler als Snackbar, Label „Eigenes Deck“.
   - [x] 5.5b Export über SAF `CreateDocument` (`{deck-id}.json`, nur `content://`, `wt`) aus dem Überlaufmenü jedes
@@ -174,11 +175,15 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       resumable Upload über die Files API (Upload-URL nur mit Host `generativelanguage.googleapis.com`, ohne
       Schlüssel, Datei-id geprüft, Warten auf `ACTIVE`), `streamGenerateContent` mit `fileData` vor der Anweisung
       (implizites Caching), `responseJsonSchema` aus demselben Schema (Verweise eingesetzt), `thinkingLevel` MEDIUM,
-      `store: false`, Safety → übersprungen, `MAX_TOKENS`/`CONTINUATION` → halbiert, 429 → Pause bzw.
+      `store: false` (dokumentiertes Feld, §5.2), Safety → übersprungen, `MAX_TOKENS` → halbiert, `CONTINUATION` mit
+      `continuationToken` fortgesetzt (höchstens 3×, dann halbiert), 403 auf die Datei → `DocumentUnavailable`, 429 → Pause bzw.
       `PaidTierRequired`; `PendingUploads` je Anbieter (`pending_upload_ids_gemini`), Aufräumen beim Start je
       Anbieter mit dessen Schlüssel, Ablauf 48 h; Setup mit Gemini-Modellen, -Preisen (560 Tokens/Seite, Cache-Schreiben
-      1,25× ab 12.01.2027) und -Datenschutztext, Sperre entfernt. Offen: OpenAI; Live-Test mit echtem Gemini-Schlüssel
-      (Upload-Antwort, Meldung bei abgelaufener Datei, Annahme des Schemas, Free-Tier-Limits bei großen PDFs).
+      1,25× ab 12.01.2027; Obergrenze ohne Cache-Treffer, da Googles impliziter Cache nicht garantiert ist) und
+      -Datenschutztext, Sperre entfernt. Review-Nacharbeit: Upload-URL nur mit Pfad `/upload/v1beta/files` und
+      `upload_id`, Sitzungsstart abbrechbar (nur Finalisieren `NonCancellable`). Offen: OpenAI; Live-Test mit echtem
+      Gemini-Schlüssel (Upload-Antwort, Meldung bei abgelaufener Datei inkl. 403, Ort von `continuationToken`, Annahme
+      des Schemas, Free-Tier-Limits bei großen PDFs).
 - [ ] 5b.4 Qualitätsabgleich (medizinische Antworten, Abweichungs-Marker) je Anbieter
 - [ ] 5b.5 (optional) Claude-Skill „DLRG-Lernsatz erstellen“ für claude.ai/Claude Code (ohne API-Key, über das
       eigene Abo): SKILL.md (Kartenstil, Abweichungs-Hinweise mit geprüften Quellen-Links), Deck-Format + Schema,
