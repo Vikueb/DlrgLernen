@@ -54,14 +54,24 @@ internal fun WholeDocumentDialog(
 private fun OfferText(offer: WholeDocumentOffer.Ready) =
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         val documents = pluralStringResource(R.plurals.chat_whole_documents, offer.documents, offer.documents)
-        Text(stringResource(R.string.chat_whole_body, documents, number(offer.chars), stringResource(offer.provider.text.organization)))
         Text(
-            if (offer.provider == AiProvider.ANTHROPIC) {
+            stringResource(
+                R.string.chat_whole_body,
+                documents,
+                number(offer.chars),
+                stringResource(offer.selection.provider.text.organization),
+            ),
+        )
+        Text(
+            if (offer.selection.provider == AiProvider.ANTHROPIC) {
                 stringResource(R.string.chat_whole_cost_cached, cost(offer.first), cost(offer.followUp))
             } else {
                 stringResource(R.string.chat_whole_cost, cost(offer.first))
             },
         )
+        if (offer.selection.provider == AiProvider.GEMINI) {
+            Text(stringResource(R.string.chat_whole_gemini_free), style = MaterialTheme.typography.bodySmall)
+        }
         val asOf = ModelPricing.PRICES_AS_OF.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.GERMAN))
         Text(stringResource(R.string.chat_whole_cost_note, asOf), style = MaterialTheme.typography.bodySmall)
     }

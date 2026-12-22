@@ -3,6 +3,7 @@ package de.vikueb.dlrglernen.ui.chat
 import de.vikueb.dlrglernen.ai.EuroRange
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.ChatMessage
@@ -89,13 +90,14 @@ enum class ChatNotice { HISTORY_CLEARED, CLEAR_FAILED, DOCUMENT_FAILED }
 /** The confirmation before every question takes the whole document along. */
 sealed interface WholeDocumentOffer {
     /**
-     * The deck's [documents] with [chars] characters go to [provider] with each question; the [first] question costs
-     * about that much, each [followUp] (from the prompt cache, if the provider has one) that much.
+     * The deck's [documents] with [chars] characters go to the provider and model of [selection] with each question;
+     * the [first] question costs about that much, each [followUp] (from the prompt cache, if the provider has one)
+     * that much. The consent holds only for this selection and these characters.
      */
     data class Ready(
         val chars: Long,
         val documents: Int,
-        val provider: AiProvider,
+        val selection: AiSelection,
         val first: EuroRange,
         val followUp: EuroRange,
     ) : WholeDocumentOffer

@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -125,10 +126,20 @@ private fun DocumentChip(
 
 /** Shows that every question takes the whole document; tapping it goes back to questions without. */
 @Composable
-private fun WholeDocumentChip(onStop: () -> Unit) =
+private fun WholeDocumentChip(onStop: () -> Unit) {
+    val end = stringResource(R.string.chat_whole_chip_end)
     InputChip(
         selected = true,
         onClick = onStop,
+        // A button that ends the mode: TalkBack reads "Ganze Unterlage, Schaltfläche, zum Beenden doppeltippen".
+        modifier =
+            Modifier.semantics {
+                role = Role.Button
+                onClick(label = end) {
+                    onStop()
+                    true
+                }
+            },
         label = { Text(stringResource(R.string.chat_whole_chip)) },
         leadingIcon = {
             Icon(
@@ -145,6 +156,7 @@ private fun WholeDocumentChip(onStop: () -> Unit) =
             )
         },
     )
+}
 
 /** Confirms a stopped answer right at the input, for a few seconds; it announces itself (and replaces the status). */
 @Composable

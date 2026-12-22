@@ -154,6 +154,12 @@ class CardChatViewModel
                 deck?.let { sourceDocuments.observeDocuments(it).map(List<*>::isNotEmpty).catch { emit(false) } } ?: flowOf(false)
             }
         private var loaded: Loaded? = null
+
+        init {
+            // A removed document ends the consent: a document added later must be confirmed again.
+            viewModelScope.launch { hasDocument.collect { has -> if (!has) documentMode.update { it.copy(offer = null, consent = null) } } }
+        }
+
         private var answerJob: Job? = null
         private var publishJob: Job? = null
         private var retryTimer: Job? = null
@@ -229,35 +235,30 @@ class CardChatViewModel
             val content = state.value as? Content ?: return
             if (!content.hasDocument) return
             viewModelScope.launch {
-                val passages = loadDocument() ?: return@launch
-                if (passages.isEmpty()) return@launch
-                val chars = passages.sumOf { it.text.length.toLong() }
-                val offer =
-                    if (WholeDocument.fits(chars)) {
-                        val selection = currentSelection()
-                        val cached = selection.provider == AiProvider.ANTHROPIC
-
-                        fun cost(followUp: Boolean) = ModelPricing.euroRange(WholeDocument.estimate(chars, cached, followUp), selection)
-                        WholeDocumentOffer.Ready(
-                            chars,
-                            passages.distinctBy { it.documentId }.size,
-                            selection.provider,
-                            cost(false),
-                            cost(true),
-                        )
-                    } else {
-                        WholeDocumentOffer.TooLarge(WholeDocument.tokens(chars), WholeDocument.MAX_TOKENS)
-                    }
+                val passages = loadDocument()?.takeIf { it.isNotEmpty() } ?: return@launch
+                val offer = offer(passages, currentSelection())
                 documentMode.update { it.copy(offer = offer) }
             }
         }
 
-        override fun acceptWholeDocument() =
-            documentMode.update { if (it.offer is WholeDocumentOffer.Ready) it.copy(whole = true, offer = null) else it.copy(offer = null) }
+        /** What sending [passages] whole with [selection] means: its cost, or that it is too large. */
+        private fun offer(
+            passages: List<SourcePassage>,
+            selection: AiSelection,
+        ): WholeDocumentOffer {
+            val chars = passages.sumOf { it.text.length.toLong() }
+            if (!WholeDocument.fits(chars)) return WholeDocumentOffer.TooLarge(WholeDocument.tokens(chars), WholeDocument.MAX_TOKENS)
+            val cached = selection.provider == AiProvider.ANTHROPIC
+
+            fun cost(followUp: Boolean) = ModelPricing.euroRange(WholeDocument.estimate(chars, cached, followUp), selection)
+            return WholeDocumentOffer.Ready(chars, passages.distinctBy { it.documentId }.size, selection, cost(false), cost(true))
+        }
+
+        override fun acceptWholeDocument() = documentMode.update { it.copy(consent = it.offer as? WholeDocumentOffer.Ready, offer = null) }
 
         override fun dismissWholeDocumentOffer() = documentMode.update { it.copy(offer = null) }
 
-        override fun stopWholeDocument() = documentMode.update { it.copy(whole = false) }
+        override fun stopWholeDocument() = documentMode.update { it.copy(consent = null) }
 
         /** All passages of the deck's documents, or null (reported) if they cannot be loaded. */
         private suspend fun loadDocument(): List<SourcePassage>? {
@@ -305,7 +306,7 @@ class CardChatViewModel
                     session.stopNote,
                     hasDocument,
                     mode.use,
-                    mode.whole,
+                    mode.consent != null,
                     mode.offer,
                 )
             }
@@ -336,13 +337,18 @@ class CardChatViewModel
                     val selection = currentSelection()
                     val passages =
                         when {
-                            whole -> loadDocument()?.takeIf { it.isNotEmpty() } ?: return@launch returnQuestion(question)
+                            whole -> wholeDocument(selection) ?: return@launch returnQuestion(question)
                             searchDocument -> search(loaded, question, history)
                             else -> null
                         }
                     val refs = if (whole) passages?.let(WholeDocument::refs) else passages?.map(PassageRef::of)
                     session.update { it.copy(pending = it.pending?.copy(passages = refs)) }
-                    val request = TutorRequest(loaded.card, loaded.deckTitle, history, question, selection, passages.orEmpty(), whole)
+                    val request =
+                        runCatching { TutorRequest(loaded.card, loaded.deckTitle, history, question, selection, passages.orEmpty(), whole) }
+                            .getOrElse {
+                                Timber.e(it, "Invalid chat request")
+                                return@launch fail(question, AiError.InvalidRequest)
+                            }
                     tutor.ask(request).collect { event ->
                         when (event) {
                             is AiEvent.Delta -> {
@@ -362,7 +368,21 @@ class CardChatViewModel
                 }
         }
 
-        /** The question could not be sent (the document did not load): it goes back to the input. */
+        /**
+         * The whole document to send with [selection], or null: if it cannot be loaded, or if selection or document
+         * changed since the consent (or it no longer fits), which ends the consent and asks again.
+         */
+        private suspend fun wholeDocument(selection: AiSelection): List<SourcePassage>? {
+            val passages = loadDocument()?.takeIf { it.isNotEmpty() } ?: return null
+            val consent = documentMode.value.consent
+            val chars = passages.sumOf { it.text.length.toLong() }
+            if (consent != null && consent.selection == selection && consent.chars == chars && WholeDocument.fits(chars)) return passages
+            val offer = offer(passages, selection)
+            documentMode.update { it.copy(consent = null, offer = offer) }
+            return null
+        }
+
+        /** The question could not be sent (the document did not load or needs a new consent): back to the input. */
         private fun returnQuestion(question: String) {
             session.update { Session(status = ChatStatus.IDLE, notice = it.notice) }
             if (input.isBlank()) input = question
@@ -502,11 +522,14 @@ class CardChatViewModel
             val deckTitle: String,
         )
 
-        /** The chip "Unterlage" ([use]), the whole document ([whole]) and the open [offer] to use it. */
+        /**
+         * The chip "Unterlage" ([use]), the open [offer] to send the whole document and the [consent] to it, which
+         * holds for its selection and document size only.
+         */
         private data class DocumentMode(
             val use: Boolean = false,
-            val whole: Boolean = false,
             val offer: WholeDocumentOffer? = null,
+            val consent: WholeDocumentOffer.Ready? = null,
         )
 
         private data class Session(
