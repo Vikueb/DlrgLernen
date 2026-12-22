@@ -10,6 +10,7 @@ plugins {
     alias(libs.plugins.roborazzi) apply false
     alias(libs.plugins.kover)
     alias(libs.plugins.spotless)
+    alias(libs.plugins.dlrg.skill)
 }
 
 spotless {

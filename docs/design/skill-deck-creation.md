@@ -132,12 +132,19 @@ core/domain/src/test/.../SkillFixturesParityTest.kt   the app's reader against t
   does not link it into `.claude/skills/` (it would load in every maintainer session); see open questions.
 - Release (7.2): attach the same ZIP to the GitHub release next to the APK.
 
-## Build integration (needs Gradle/build-logic, scheduled separately)
+## Build integration
 
-1. `core/domain/build.gradle.kts` passes `skillFixtures` (done in this change) so `SkillFixturesParityTest` runs in
-   `./gradlew build`.
-2. Convention plugin `dlrg.skill` in `build-logic` (applied in the root `build.gradle.kts`): an `Exec` task
-   `checkSkill` running `python3 -I -B -m unittest discover -s skills/tests`, inputs `skills/**`,
-   `scripts/build_skill.py`, the four generator sources and `app/src/main/assets/decks/*.json`, an output marker for
-   up-to-date checks, `check` depends on it. CI (`ubuntu-latest`) has `python3`; no workflow change needed.
-3. Optional: CI uploads `skills/dlrg-lernsatz.zip` as an artifact; the release workflow (7.2) attaches it.
+- `SkillFixturesParityTest` runs in `:core:domain:test`; `core/domain/build.gradle.kts` passes `skillFixtures`.
+- Convention plugin `dlrg.skill` (`build-logic/.../SkillConventionPlugin.kt`), applied in the root
+  `build.gradle.kts`: it applies `base` to the root project (so `./gradlew build` runs the root `check`) and
+  registers two `Exec` tasks that `check` depends on:
+  - `checkSkillDrift`: `python3 -I -B scripts/build_skill.py --check`;
+  - `checkSkill` (after the drift check): `python3 -I -B -m unittest discover -s skills/tests`.
+
+  Inputs are `skills/**`, `scripts/build_skill.py`, `generation-rules.md`, `card-mix-rules.txt`, `CardMix.kt`,
+  `strings.xml`, `docs/deck-format.schema.json` and the bundled decks; each task writes a marker under
+  `build/skill/`, so both are up to date until an input changes. Configuration-cache compatible. CI runs on
+  `ubuntu-latest`, whose image ships `python3`; the workflow needs no change.
+- After changing the rules, the card-mix texts, the labels or the schema: `python3 scripts/build_skill.py`, then
+  commit the regenerated references and ZIP.
+- Optional: the release workflow (7.2) attaches `skills/dlrg-lernsatz.zip`.
