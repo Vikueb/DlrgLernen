@@ -21,6 +21,8 @@ data class ProviderText(
     val keysPage: SourceLink,
     @param:StringRes val cost: Int,
     @param:StringRes val privacy: Int,
+    /** The provider's own conditions for using a key, if any (shown with the privacy notes). */
+    @param:StringRes val terms: Int? = null,
 )
 
 val AiProvider.text: ProviderText
@@ -56,4 +58,5 @@ private val GEMINI_TEXT =
         keysPage = SourceLink("https://aistudio.google.com/apikey"),
         cost = R.string.api_key_cost_body_gemini,
         privacy = R.string.api_key_privacy_body_gemini,
+        terms = R.string.gemini_terms,
     )

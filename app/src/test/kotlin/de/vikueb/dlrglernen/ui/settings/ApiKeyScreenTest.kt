@@ -112,6 +112,25 @@ class ApiKeyScreenTest {
         compose.onNodeWithText("Quelle öffnen · aistudio.google.com").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("In der kostenlosen Stufe darf Google sie zur Verbesserung", substring = true).performScrollTo()
         compose.onNodeWithText("sk-ant", substring = true).assertDoesNotExist()
+        compose
+            .onNodeWithText(
+                "Nur für Volljährige mit eigenem Google-Konto (Bedingungen von Google). Gib deinen Schlüssel nicht an " +
+                    "andere weiter (z. B. Kursteilnehmende).",
+            ).performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun anthropicHasNoGoogleTerms() {
+        show(noKey)
+        compose.onNodeWithText("Volljährige", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun whileLoadingTheTitleNamesNoProvider() {
+        show(ApiKeyUiState())
+        compose.onNodeWithText("API-Schlüssel").assertIsDisplayed()
+        compose.onNodeWithText("Anthropic", substring = true).assertDoesNotExist()
     }
 
     @Test

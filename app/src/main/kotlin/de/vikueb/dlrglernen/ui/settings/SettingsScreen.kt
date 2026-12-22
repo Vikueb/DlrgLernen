@@ -86,6 +86,8 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_gemini_title),
                 ) {
                     Text(stringResource(R.string.settings_gemini_body), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.gemini_terms), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.settings_gemini_paid_for_others), style = MaterialTheme.typography.bodyMedium)
                 }
             }
             ApiKeyItem(state.provider, state.keySuffix, onOpenApiKey)
