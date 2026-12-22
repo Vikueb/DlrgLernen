@@ -1,0 +1,22 @@
+{
+  "formatVersion": 1,
+  "deck": {
+    "id": "fx",
+    "title": "Fixture",
+    "version": 1
+  },
+  "cards": [
+    {
+      "type": "qa",
+      "question": "Was ist HLW?",
+      "answer": "Herz-Lungen-Wiederbelebung",
+      "provenance": "author"
+    },
+    {
+      "type": "qa",
+      "question": "Was ist AED?",
+      "answer": "Herz-Lungen-Wiederbelebung",
+      "provenance": "author"
+    }
+  ]
+}

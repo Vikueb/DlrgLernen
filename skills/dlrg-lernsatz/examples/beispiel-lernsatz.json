@@ -1,0 +1,64 @@
+{
+  "formatVersion": 1,
+  "deck": {
+    "id": "beispiel-erste-hilfe",
+    "title": "Beispiel: Erste Hilfe",
+    "description": "Beispiel-Lernsatz zu einer erfundenen Unterlage „Erste Hilfe, Stand 2009“. Abweichungen zum aktuellen Stand sind an den betroffenen Karten markiert.",
+    "version": 1,
+    "category": "sanitaetswesen"
+  },
+  "cards": [
+    {
+      "id": "beispiel-erste-hilfe.k02.001",
+      "type": "qa",
+      "question": "Wie tief wird bei der Herzdruckmassage eines Erwachsenen gedrückt?",
+      "answer": "4–5 cm",
+      "provenance": "author",
+      "source": "Kapitel 2.3, S. 14",
+      "tags": ["Kapitel 2", "Herz-Lungen-Wiederbelebung"],
+      "flags": [
+        {
+          "severity": "warning",
+          "note": "Die Unterlage nennt 4–5 cm. Nach den aktuellen ERC-Leitlinien wird etwa 5 cm tief, aber nicht tiefer als 6 cm gedrückt.",
+          "provenance": "ai",
+          "reference": "ERC-Leitlinien 2025, Basismaßnahmen (BLS)",
+          "links": [
+            "https://doi.org/10.1016/j.resuscitation.2025.110771",
+            "https://www.erc.edu/science-research/guidelines/guidelines-2025/guidelines-2025-english"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beispiel-erste-hilfe.k01.001",
+      "type": "mc",
+      "question": "Welche Nummer wählt man in Deutschland für den Rettungsdienst?",
+      "options": ["110", "112", "116 117", "19222"],
+      "correct": [1],
+      "explanation": "Die 112 erreicht europaweit Rettungsdienst und Feuerwehr; die 116 117 ist der ärztliche Bereitschaftsdienst.",
+      "provenance": "author",
+      "source": "Kapitel 1.2, S. 6",
+      "tags": ["Kapitel 1", "Notruf"]
+    },
+    {
+      "id": "beispiel-erste-hilfe.k01.002",
+      "type": "mc",
+      "question": "Welche Angaben gehören zu einem Notruf?",
+      "options": ["Wo ist der Notfall?", "Was ist geschehen?", "Wie heißt die Krankenkasse des Patienten?", "Wie viele Betroffene gibt es?"],
+      "correct": [0, 1, 3],
+      "explanation": "Ort, Ereignis und Zahl der Betroffenen braucht die Leitstelle; die Krankenkasse spielt beim Notruf keine Rolle.",
+      "provenance": "author",
+      "source": "Kapitel 1.2, S. 6",
+      "tags": ["Kapitel 1", "Notruf"]
+    },
+    {
+      "id": "beispiel-erste-hilfe.k03.001",
+      "type": "qa",
+      "question": "Woran erkennt man eine normale Atmung bei einer bewusstlosen Person?",
+      "answer": "• Brustkorb hebt und senkt sich regelmäßig\n• Atemgeräusche sind hörbar\n• Luftstrom ist an der Wange spürbar",
+      "provenance": "author",
+      "source": "Kapitel 3.1, S. 20",
+      "tags": ["Kapitel 3", "Bewusstlosigkeit"]
+    }
+  ]
+}

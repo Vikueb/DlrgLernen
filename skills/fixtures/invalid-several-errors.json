@@ -1,0 +1,32 @@
+{
+  "formatVersion": 1,
+  "deck": {
+    "id": "fx",
+    "title": "Fixture",
+    "version": 1
+  },
+  "cards": [
+    {
+      "id": "fx.k01.001",
+      "type": "qa",
+      "question": "",
+      "answer": 5,
+      "provenance": "author",
+      "extra": true
+    },
+    {
+      "id": "fx.k01.002",
+      "type": "mc",
+      "question": "Notruf?",
+      "options": [
+        "110",
+        "112",
+        "116 117"
+      ],
+      "correct": [
+        7
+      ],
+      "provenance": "author"
+    }
+  ]
+}

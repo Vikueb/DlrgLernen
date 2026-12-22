@@ -1,0 +1,1097 @@
+{
+  "comment": "Golden deck files: expected errors as [path, code] in order, empty = valid. Checked by skills/tests/test_check_deck.py (Python check script) and SkillFixturesParityTest (app reader). Cases with \"app\": false are only checked by Python (known, stricter divergence).",
+  "cases": [
+    {
+      "file": "valid-minimal.json",
+      "errors": []
+    },
+    {
+      "file": "valid-full.json",
+      "errors": []
+    },
+    {
+      "file": "valid-derived-ids.json",
+      "errors": []
+    },
+    {
+      "file": "valid-unknown-category.json",
+      "errors": []
+    },
+    {
+      "file": "valid-allowed-characters.json",
+      "errors": []
+    },
+    {
+      "file": "valid-utf16-limit.json",
+      "errors": []
+    },
+    {
+      "file": "valid-raw-control-in-string.json",
+      "errors": []
+    },
+    {
+      "file": "valid-exponent-int.json",
+      "errors": []
+    },
+    {
+      "file": "valid-duplicate-key-last-wins.json",
+      "errors": []
+    },
+    {
+      "file": "invalid-not-json.json",
+      "errors": [
+        [
+          "$",
+          "NOT_JSON"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-bom.json",
+      "errors": [
+        [
+          "$",
+          "NOT_JSON"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-trailing-comma.json",
+      "errors": [
+        [
+          "$",
+          "NOT_JSON"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-too-deep.json",
+      "errors": [
+        [
+          "$",
+          "NOT_JSON"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-root-array.json",
+      "errors": [
+        [
+          "$",
+          "WRONG_TYPE"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-format-version-string.json",
+      "errors": [
+        [
+          "$.formatVersion",
+          "WRONG_TYPE"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-format-version-2.json",
+      "errors": [
+        [
+          "$.formatVersion",
+          "UNSUPPORTED_VERSION"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-format-version-missing.json",
+      "errors": [
+        [
+          "$.formatVersion",
+          "REQUIRED"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-format-version-nan.json",
+      "errors": [
+        [
+          "$.formatVersion",
+          "WRONG_TYPE"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-format-version-decimal.json",
+      "errors": [
+        [
+          "$.formatVersion",
+          "WRONG_TYPE"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-unknown-root-field.json",
+      "errors": [
+        [
+          "$",
+          "UNKNOWN_FIELD"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-cards-missing.json",
+      "errors": [
+        [
+          "$.cards",
+          "REQUIRED"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-cards-object.json",
+      "errors": [
+        [
+          "$.cards",
+          "WRONG_TYPE"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-deck-missing.json",
+      "errors": [
+        [
+          "$.deck",
+          "REQUIRED"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-deck-id.json",
+      "errors": [
+        [
+          "$.deck.id",
+          "INVALID_ID"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-deck-id-too-long.json",
+      "errors": [
+        [
+          "$.deck.id",
+          "INVALID_ID"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-title-blank.json",
+      "errors": [
+        [
+          "$.deck.title",
+          "BLANK"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-title-missing.json",
+      "errors": [
+        [
+          "$.deck.title",
+          "REQUIRED"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-title-too-long.json",
+      "errors": [
+        [
+          "$.deck.title",
+          "TOO_LONG"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-version-zero.json",
+      "errors": [
+        [
+          "$.deck.version",
+          "NOT_ONE_OF"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-version-too-big.json",
+      "errors": [
+        [
+          "$.deck.version",
+          "WRONG_TYPE"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-category-number.json",
+      "errors": [
+        [
+          "$.deck.category",
+          "WRONG_TYPE"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-unknown-deck-field.json",
+      "errors": [
+        [
+          "$.deck",
+          "UNKNOWN_FIELD"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-card-not-object.json",
+      "errors": [
+        [
+          "$.cards[0]",
+          "WRONG_TYPE"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-card-type.json",
+      "errors": [
+        [
+          "$.cards[0].type",
+          "NOT_ONE_OF"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-qa-with-options.json",
+      "errors": [
+        [
+          "$.cards[0].options",
+          "NOT_ALLOWED_FOR_TYPE"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-mc-with-answer.json",
+      "errors": [
+        [
+          "$.cards[0].answer",
+          "NOT_ALLOWED_FOR_TYPE"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-qa-missing-answer.json",
+      "errors": [
+        [
+          "$.cards[0].answer",
+          "REQUIRED"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-mc-one-option.json",
+      "errors": [
+        [
+          "$.cards[0].options",
+          "TOO_FEW"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-mc-eleven-options.json",
+      "errors": [
+        [
+          "$.cards[0].options",
+          "TOO_MANY"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-mc-correct-empty.json",
+      "errors": [
+        [
+          "$.cards[0].correct",
+          "TOO_FEW"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-mc-correct-out-of-range.json",
+      "errors": [
+        [
+          "$.cards[0].correct[0]",
+          "INVALID_INDEX"
+        ],
+        [
+          "$.cards[0].correct[1]",
+          "INVALID_INDEX"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-mc-correct-duplicate.json",
+      "errors": [
+        [
+          "$.cards[0].correct[1]",
+          "DUPLICATE_INDEX"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-mc-correct-types.json",
+      "errors": [
+        [
+          "$.cards[0].correct[0]",
+          "WRONG_TYPE"
+        ],
+        [
+          "$.cards[0].correct[1]",
+          "WRONG_TYPE"
+        ],
+        [
+          "$.cards[0].correct[2]",
+          "WRONG_TYPE"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-mc-option-blank.json",
+      "errors": [
+        [
+          "$.cards[0].options[1]",
+          "BLANK"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-provenance.json",
+      "errors": [
+        [
+          "$.cards[0].provenance",
+          "NOT_ONE_OF"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-provenance-missing.json",
+      "errors": [
+        [
+          "$.cards[0].provenance",
+          "REQUIRED"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-source-null.json",
+      "errors": [
+        [
+          "$.cards[0].source",
+          "WRONG_TYPE"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-tags-too-many.json",
+      "errors": [
+        [
+          "$.cards[0].tags",
+          "TOO_MANY"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-tag-too-long.json",
+      "errors": [
+        [
+          "$.cards[0].tags[0]",
+          "TOO_LONG"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-card-id.json",
+      "errors": [
+        [
+          "$.cards[0].id",
+          "INVALID_ID"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-duplicate-id.json",
+      "errors": [
+        [
+          "$.cards[1].id",
+          "DUPLICATE_ID"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-duplicate-derived-id.json",
+      "errors": [
+        [
+          "$.cards[1].question",
+          "DUPLICATE_QUESTION"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-unknown-card-field.json",
+      "errors": [
+        [
+          "$.cards[0]",
+          "UNKNOWN_FIELD"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-several-errors.json",
+      "errors": [
+        [
+          "$.cards[0]",
+          "UNKNOWN_FIELD"
+        ],
+        [
+          "$.cards[0].question",
+          "BLANK"
+        ],
+        [
+          "$.cards[0].answer",
+          "WRONG_TYPE"
+        ],
+        [
+          "$.cards[1].correct[0]",
+          "INVALID_INDEX"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-control-character.json",
+      "errors": [
+        [
+          "$.cards[0].answer",
+          "INVALID_CHARACTERS"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-bidi-override.json",
+      "errors": [
+        [
+          "$.cards[0].question",
+          "INVALID_CHARACTERS"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-zero-width-space.json",
+      "errors": [
+        [
+          "$.cards[0].answer",
+          "INVALID_CHARACTERS"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-line-separator.json",
+      "errors": [
+        [
+          "$.cards[0].answer",
+          "INVALID_CHARACTERS"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-tag-character.json",
+      "errors": [
+        [
+          "$.cards[0].answer",
+          "INVALID_CHARACTERS"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-c1-control.json",
+      "errors": [
+        [
+          "$.cards[0].answer",
+          "INVALID_CHARACTERS"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-utf16-too-long.json",
+      "errors": [
+        [
+          "$.cards[0].question",
+          "TOO_LONG"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-raw-control-in-string.json",
+      "errors": [
+        [
+          "$.cards[0].answer",
+          "INVALID_CHARACTERS"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-flag-missing-note.json",
+      "errors": [
+        [
+          "$.cards[0].flags[0].note",
+          "REQUIRED"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-flag-unknown-field.json",
+      "errors": [
+        [
+          "$.cards[0].flags[0]",
+          "UNKNOWN_FIELD"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-flag-severity.json",
+      "errors": [
+        [
+          "$.cards[0].flags[0].severity",
+          "NOT_ONE_OF"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-flags-too-many.json",
+      "errors": [
+        [
+          "$.cards[0].flags",
+          "TOO_MANY"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-links-too-many.json",
+      "errors": [
+        [
+          "$.cards[0].flags[0].links",
+          "TOO_MANY"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-links.json",
+      "errors": [
+        [
+          "$.cards[0].flags[0].links[0]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[0].links[1]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[0].links[2]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[1].links[0]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[1].links[1]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[1].links[2]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[2].links[0]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[2].links[1]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[2].links[2]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[3].links[0]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[3].links[1]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[3].links[2]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[4].links[0]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[4].links[1]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[4].links[2]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[5].links[0]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[5].links[1]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[5].links[2]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[6].links[0]",
+          "INVALID_LINK"
+        ],
+        [
+          "$.cards[0].flags[6].links[1]",
+          "TOO_LONG"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-error-cap.json",
+      "errors": [
+        [
+          "$.cards[0].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[1].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[2].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[3].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[4].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[5].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[6].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[7].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[8].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[9].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[10].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[11].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[12].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[13].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[14].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[15].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[16].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[17].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[18].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[19].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[20].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[21].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[22].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[23].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[24].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[25].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[26].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[27].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[28].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[29].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[30].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[31].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[32].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[33].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[34].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[35].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[36].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[37].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[38].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[39].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[40].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[41].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[42].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[43].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[44].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[45].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[46].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[47].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[48].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[49].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[50].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[51].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[52].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[53].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[54].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[55].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[56].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[57].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[58].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[59].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[60].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[61].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[62].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[63].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[64].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[65].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[66].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[67].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[68].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[69].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[70].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[71].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[72].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[73].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[74].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[75].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[76].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[77].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[78].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[79].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[80].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[81].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[82].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[83].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[84].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[85].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[86].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[87].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[88].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[89].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[90].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[91].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[92].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[93].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[94].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[95].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[96].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[97].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[98].provenance",
+          "REQUIRED"
+        ],
+        [
+          "$.cards[99].provenance",
+          "REQUIRED"
+        ]
+      ]
+    },
+    {
+      "file": "python-only-unquoted-token.json",
+      "errors": [
+        [
+          "$",
+          "NOT_JSON"
+        ]
+      ],
+      "app": false
+    },
+    {
+      "file": "python-only-not-utf8.json",
+      "errors": [
+        [
+          "$",
+          "NOT_JSON"
+        ]
+      ],
+      "app": false
+    }
+  ]
+}

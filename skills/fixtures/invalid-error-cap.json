@@ -1,0 +1,616 @@
+{
+  "formatVersion": 1,
+  "deck": {
+    "id": "fx",
+    "title": "Fixture",
+    "version": 1
+  },
+  "cards": [
+    {
+      "id": "fx.0",
+      "type": "qa",
+      "question": "Frage 0?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.1",
+      "type": "qa",
+      "question": "Frage 1?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.2",
+      "type": "qa",
+      "question": "Frage 2?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.3",
+      "type": "qa",
+      "question": "Frage 3?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.4",
+      "type": "qa",
+      "question": "Frage 4?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.5",
+      "type": "qa",
+      "question": "Frage 5?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.6",
+      "type": "qa",
+      "question": "Frage 6?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.7",
+      "type": "qa",
+      "question": "Frage 7?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.8",
+      "type": "qa",
+      "question": "Frage 8?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.9",
+      "type": "qa",
+      "question": "Frage 9?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.10",
+      "type": "qa",
+      "question": "Frage 10?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.11",
+      "type": "qa",
+      "question": "Frage 11?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.12",
+      "type": "qa",
+      "question": "Frage 12?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.13",
+      "type": "qa",
+      "question": "Frage 13?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.14",
+      "type": "qa",
+      "question": "Frage 14?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.15",
+      "type": "qa",
+      "question": "Frage 15?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.16",
+      "type": "qa",
+      "question": "Frage 16?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.17",
+      "type": "qa",
+      "question": "Frage 17?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.18",
+      "type": "qa",
+      "question": "Frage 18?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.19",
+      "type": "qa",
+      "question": "Frage 19?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.20",
+      "type": "qa",
+      "question": "Frage 20?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.21",
+      "type": "qa",
+      "question": "Frage 21?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.22",
+      "type": "qa",
+      "question": "Frage 22?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.23",
+      "type": "qa",
+      "question": "Frage 23?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.24",
+      "type": "qa",
+      "question": "Frage 24?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.25",
+      "type": "qa",
+      "question": "Frage 25?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.26",
+      "type": "qa",
+      "question": "Frage 26?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.27",
+      "type": "qa",
+      "question": "Frage 27?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.28",
+      "type": "qa",
+      "question": "Frage 28?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.29",
+      "type": "qa",
+      "question": "Frage 29?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.30",
+      "type": "qa",
+      "question": "Frage 30?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.31",
+      "type": "qa",
+      "question": "Frage 31?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.32",
+      "type": "qa",
+      "question": "Frage 32?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.33",
+      "type": "qa",
+      "question": "Frage 33?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.34",
+      "type": "qa",
+      "question": "Frage 34?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.35",
+      "type": "qa",
+      "question": "Frage 35?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.36",
+      "type": "qa",
+      "question": "Frage 36?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.37",
+      "type": "qa",
+      "question": "Frage 37?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.38",
+      "type": "qa",
+      "question": "Frage 38?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.39",
+      "type": "qa",
+      "question": "Frage 39?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.40",
+      "type": "qa",
+      "question": "Frage 40?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.41",
+      "type": "qa",
+      "question": "Frage 41?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.42",
+      "type": "qa",
+      "question": "Frage 42?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.43",
+      "type": "qa",
+      "question": "Frage 43?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.44",
+      "type": "qa",
+      "question": "Frage 44?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.45",
+      "type": "qa",
+      "question": "Frage 45?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.46",
+      "type": "qa",
+      "question": "Frage 46?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.47",
+      "type": "qa",
+      "question": "Frage 47?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.48",
+      "type": "qa",
+      "question": "Frage 48?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.49",
+      "type": "qa",
+      "question": "Frage 49?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.50",
+      "type": "qa",
+      "question": "Frage 50?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.51",
+      "type": "qa",
+      "question": "Frage 51?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.52",
+      "type": "qa",
+      "question": "Frage 52?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.53",
+      "type": "qa",
+      "question": "Frage 53?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.54",
+      "type": "qa",
+      "question": "Frage 54?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.55",
+      "type": "qa",
+      "question": "Frage 55?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.56",
+      "type": "qa",
+      "question": "Frage 56?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.57",
+      "type": "qa",
+      "question": "Frage 57?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.58",
+      "type": "qa",
+      "question": "Frage 58?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.59",
+      "type": "qa",
+      "question": "Frage 59?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.60",
+      "type": "qa",
+      "question": "Frage 60?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.61",
+      "type": "qa",
+      "question": "Frage 61?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.62",
+      "type": "qa",
+      "question": "Frage 62?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.63",
+      "type": "qa",
+      "question": "Frage 63?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.64",
+      "type": "qa",
+      "question": "Frage 64?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.65",
+      "type": "qa",
+      "question": "Frage 65?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.66",
+      "type": "qa",
+      "question": "Frage 66?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.67",
+      "type": "qa",
+      "question": "Frage 67?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.68",
+      "type": "qa",
+      "question": "Frage 68?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.69",
+      "type": "qa",
+      "question": "Frage 69?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.70",
+      "type": "qa",
+      "question": "Frage 70?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.71",
+      "type": "qa",
+      "question": "Frage 71?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.72",
+      "type": "qa",
+      "question": "Frage 72?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.73",
+      "type": "qa",
+      "question": "Frage 73?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.74",
+      "type": "qa",
+      "question": "Frage 74?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.75",
+      "type": "qa",
+      "question": "Frage 75?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.76",
+      "type": "qa",
+      "question": "Frage 76?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.77",
+      "type": "qa",
+      "question": "Frage 77?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.78",
+      "type": "qa",
+      "question": "Frage 78?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.79",
+      "type": "qa",
+      "question": "Frage 79?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.80",
+      "type": "qa",
+      "question": "Frage 80?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.81",
+      "type": "qa",
+      "question": "Frage 81?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.82",
+      "type": "qa",
+      "question": "Frage 82?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.83",
+      "type": "qa",
+      "question": "Frage 83?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.84",
+      "type": "qa",
+      "question": "Frage 84?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.85",
+      "type": "qa",
+      "question": "Frage 85?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.86",
+      "type": "qa",
+      "question": "Frage 86?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.87",
+      "type": "qa",
+      "question": "Frage 87?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.88",
+      "type": "qa",
+      "question": "Frage 88?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.89",
+      "type": "qa",
+      "question": "Frage 89?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.90",
+      "type": "qa",
+      "question": "Frage 90?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.91",
+      "type": "qa",
+      "question": "Frage 91?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.92",
+      "type": "qa",
+      "question": "Frage 92?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.93",
+      "type": "qa",
+      "question": "Frage 93?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.94",
+      "type": "qa",
+      "question": "Frage 94?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.95",
+      "type": "qa",
+      "question": "Frage 95?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.96",
+      "type": "qa",
+      "question": "Frage 96?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.97",
+      "type": "qa",
+      "question": "Frage 97?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.98",
+      "type": "qa",
+      "question": "Frage 98?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.99",
+      "type": "qa",
+      "question": "Frage 99?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    },
+    {
+      "id": "fx.100",
+      "type": "qa",
+      "question": "Frage 100?",
+      "answer": "Herz-Lungen-Wiederbelebung"
+    }
+  ]
+}
