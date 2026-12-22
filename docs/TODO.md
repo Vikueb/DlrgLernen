@@ -168,8 +168,17 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       `Overloaded`), `GeminiKeyVerifier` (`models?pageSize=1`), MockWebServer-Tests. Härtung: keine Redirects (auch
       nicht im Anthropic-SDK, per Interceptor), SSE-Grenzen (Zeile 1 MiB, Event 1 MiB, Antwort 16 MiB),
       Fehler-Body geteilt und auf 64 KiB begrenzt. Offen: OpenAI; Live-Test.
-- [ ] 5b.3 Strukturierte Ausgaben für die Kartenerzeugung (Phase 5) je Anbieter (bis dahin sperrt
-      „Aus Dokument erstellen“ bei aktivem Gemini mit Hinweis und Weg in die Einstellungen)
+- [~] 5b.3 Strukturierte Ausgaben für die Kartenerzeugung (Phase 5) je Anbieter: **Gemini erledigt** (Spezifikation
+      §5) – gemeinsame Lauf-Logik `ChunkedGeneration` (Abschnitte, Halbieren, Kartenprüfung, Upload-Rahmen mit
+      Löschen im `finally`) hinter `GenerationBackend`, `ProviderDeckGenerator` je Anbieter; `GeminiDeckGenerator`:
+      resumable Upload über die Files API (Upload-URL nur mit Host `generativelanguage.googleapis.com`, ohne
+      Schlüssel, Datei-id geprüft, Warten auf `ACTIVE`), `streamGenerateContent` mit `fileData` vor der Anweisung
+      (implizites Caching), `responseJsonSchema` aus demselben Schema (Verweise eingesetzt), `thinkingLevel` MEDIUM,
+      `store: false`, Safety → übersprungen, `MAX_TOKENS`/`CONTINUATION` → halbiert, 429 → Pause bzw.
+      `PaidTierRequired`; `PendingUploads` je Anbieter (`pending_upload_ids_gemini`), Aufräumen beim Start je
+      Anbieter mit dessen Schlüssel, Ablauf 48 h; Setup mit Gemini-Modellen, -Preisen (560 Tokens/Seite, Cache-Schreiben
+      1,25× ab 12.01.2027) und -Datenschutztext, Sperre entfernt. Offen: OpenAI; Live-Test mit echtem Gemini-Schlüssel
+      (Upload-Antwort, Meldung bei abgelaufener Datei, Annahme des Schemas, Free-Tier-Limits bei großen PDFs).
 - [ ] 5b.4 Qualitätsabgleich (medizinische Antworten, Abweichungs-Marker) je Anbieter
 - [ ] 5b.5 (optional) Claude-Skill „DLRG-Lernsatz erstellen“ für claude.ai/Claude Code (ohne API-Key, über das
       eigene Abo): SKILL.md (Kartenstil, Abweichungs-Hinweise mit geprüften Quellen-Links), Deck-Format + Schema,
