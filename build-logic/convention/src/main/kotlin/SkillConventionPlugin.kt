@@ -49,6 +49,14 @@ class SkillConventionPlugin : Plugin<Project> {
             group = "verification"
             description = "Checks the Claude skill in skills/ with python3 ${arguments.joinToString(" ")}."
             inputs.files(sources).withPathSensitivity(PathSensitivity.RELATIVE)
+            // Another Python may parse or count differently (e.g. Unicode tables), so its version is an input too.
+            inputs.property(
+                "python3",
+                providers
+                    .exec { commandLine("python3", "--version") }
+                    .standardOutput.asText
+                    .map(String::trim),
+            )
             outputs.file(marker)
             workingDir = rootDir
             // -I: isolated (no user site-packages or environment), -B: no __pycache__ in the source tree.

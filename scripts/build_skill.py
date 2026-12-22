@@ -10,7 +10,8 @@ Generated, never edited by hand:
 - references/auswahl.md: the choices the app offers when creating cards (card mix with the rule texts of
   core/ai/.../card-mix-rules.txt and the app's German labels, deck category with its labels);
 - references/deck-format.schema.json: docs/deck-format.schema.json, byte for byte;
-- skills/dlrg-lernsatz.zip: the skill folder, reproducible (fixed timestamps, sorted, uncompressed).
+- skills/dlrg-lernsatz.zip: the skill folder (files tracked by git plus the generated ones), reproducible (fixed
+  timestamps, sorted, uncompressed).
 
 Standard library only.
 """
@@ -19,6 +20,7 @@ from __future__ import annotations
 import io
 import json
 import re
+import subprocess
 import sys
 import xml.etree.ElementTree as ElementTree
 import zipfile
@@ -38,7 +40,6 @@ SCHEMA = ROOT / "docs/deck-format.schema.json"
 
 PLACEHOLDER = "{{kartenart}}"
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)
-EXCLUDED = ("__pycache__", ".pyc", ".DS_Store")
 
 
 def header(*sources: Path) -> str:
@@ -145,14 +146,22 @@ def generated() -> Dict[Path, bytes]:
 
 def skill_files(overrides: Dict[Path, bytes]) -> List[Tuple[str, bytes, bool]]:
     """(name in the ZIP, content, executable) of every file of the skill, generated ones from [overrides]."""
-    paths = {p for p in SKILL_DIR.rglob("*") if p.is_file() and not any(x in p.name or x in p.parts for x in EXCLUDED)}
-    paths |= set(overrides)
+    paths = {p for p in tracked_files() if p.is_file()} | set(overrides)
     files = []
     for path in sorted(paths, key=lambda p: p.relative_to(SKILL_DIR).as_posix()):
         name = SKILL_NAME + "/" + path.relative_to(SKILL_DIR).as_posix()
         content = overrides[path] if path in overrides else path.read_bytes()
         files.append((name, content, path.suffix == ".py"))
     return files
+
+
+def tracked_files() -> List[Path]:
+    """The skill's files known to git: untracked ones (editor backups, caches) never reach the ZIP."""
+    listing = subprocess.run(
+        ["git", "ls-files", "-z", "--", SKILL_DIR.relative_to(ROOT).as_posix()],
+        cwd=ROOT, capture_output=True, check=True,
+    ).stdout.decode("utf-8")
+    return [ROOT / name for name in listing.split("\0") if name]
 
 
 def build_zip(files: List[Tuple[str, bytes, bool]]) -> bytes:

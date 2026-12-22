@@ -151,6 +151,16 @@ class BuildTest(unittest.TestCase):
         self.assertTrue(all(n.startswith("dlrg-lernsatz/") for n in names))
         self.assertFalse(any("__pycache__" in n for n in names))
 
+    def test_zip_packs_only_files_tracked_by_git(self):
+        backup = SKILL / "SKILL.md~"
+        backup.write_text("editor backup", encoding="utf-8")
+        try:
+            names = [name for name, _, _ in build_skill.skill_files(build_skill.generated())]
+        finally:
+            backup.unlink()
+        self.assertIn("dlrg-lernsatz/SKILL.md", names)
+        self.assertNotIn("dlrg-lernsatz/SKILL.md~", names)
+
     def test_frontmatter_meets_the_skill_limits(self):
         text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         _, frontmatter, body = text.split("---\n", 2)
