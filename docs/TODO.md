@@ -197,8 +197,8 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       Quellenangabe je Hinweis); 71 Golden-Dateien in `skills/fixtures/`, gegen die Skript und App
       (`SkillFixturesParityTest`) dasselbe Ergebnis liefern müssen; reproduzierbare ZIP im Repo; `checkSkill`
       (Convention-Plugin `dlrg.skill`, Teil von `build`) prüft Aktualität von Referenzen und ZIP und führt die
-      Python-Tests aus; README-Abschnitt „Lernsatz mit Claude erstellen“. Offen: ZIP an das Release hängen (7.2);
-      Praxistest in claude.ai und Claude Code mit einer echten Unterlage.
+      Python-Tests aus; README-Abschnitt „Lernsatz mit Claude erstellen“. ZIP hängt der Release-Workflow an (7.2).
+      Offen: Praxistest in claude.ai und Claude Code mit einer echten Unterlage.
 
 ## Phase 6 – Inhalte
 
@@ -221,8 +221,15 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
 
 - [~] 7.1 Release-Build: R8, Signing via CI-Secrets, Versionierung – R8 an (keine eigenen Keep-Regeln nötig, minifizierter
       Smoke-Test auf dem Emulator ohne Befund), Version zentral in `build-logic` (`AppVersion`), Signierung aus
-      `DLRG_KEYSTORE_*`-Umgebungsvariablen, sonst unsigniert. Signing-Secrets offen (Upload-Keystore + CI-Secrets)
-- [ ] 7.2 GitHub Release mit signierter APK
+      `DLRG_KEYSTORE_*`-Umgebungsvariablen, sonst unsigniert. Workflow fertig; offen: Keystore + Secrets (Maintainer)
+- [~] 7.2 GitHub Release mit signierter APK – Workflow fertig; offen: Keystore + Secrets (Maintainer).
+      `.github/workflows/release.yml`: Tag `v*` muss `AppVersion` entsprechen, Commit auf `main` mit grüner CI
+      (kein zweites `build`), signierter Build im Environment `release` (Secrets nur dort, Keystore in `$RUNNER_TEMP`
+      mit umask 077, immer gelöscht, ohne Configuration-/Build-Cache), `apksigner`-Prüfung gegen die Variable
+      `DLRG_CERT_SHA256`, Draft-Release mit `dlrg-lernen-<Version>.apk`, `.sha256`, `dlrg-lernsatz.zip` und
+      SHA-256 von APK und Zertifikat in den Notes; `workflow_dispatch` = unsignierter Probelauf. Anleitung:
+      `docs/release.md`. Required Reviewers und Provenance-Attestation gibt es für private Repos erst mit
+      Enterprise (dokumentiert)
 - [x] 7.3 Abschluss-Security-Review, README/Benutzerhinweise, Datenschutzhinweis – Befunde umgesetzt:
       `taskAffinity=""`; `SecureWindow` zusätzlich mit Accessibility-Data-Sensitive (API 34+), `filterTouchesWhenObscured`
       (API 26–30, ab 12 blockiert das System Overlays selbst) und Autofill-Ausschluss (`importantForAutofill`
