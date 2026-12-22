@@ -252,6 +252,26 @@ class ScreenshotTest {
         }
 
     @Test
+    fun chatEditingTheLastQuestion() =
+        capture("chat_edit") {
+            CardChatScreen(
+                CardChatUiState.Content(
+                    stroke,
+                    listOf(
+                        ChatMessage(ChatMessage.Role.USER, "Wie lange dauert das?", Instant.EPOCH),
+                        ChatMessage(ChatMessage.Role.ASSISTANT, "Das kommt darauf an, was du meinst.", Instant.EPOCH),
+                    ),
+                    hasKey = true,
+                    editing = true,
+                ),
+                input = "Wie lange dauert das?",
+                actions = mockk(relaxed = true),
+                onBack = {},
+                onOpenSettings = {},
+            )
+        }
+
+    @Test
     fun chatWithDocument() =
         capture("chat_document") {
             val passages =

@@ -578,6 +578,37 @@ class CardChatScreenTest {
     }
 
     @Test
+    fun onlyTheLastQuestionHasAnEditButton() {
+        show(empty.copy(messages = history))
+
+        compose
+            .onAllNodes(hasContentDescription("Letzte Frage bearbeiten") and hasClickAction())
+            .assertCountEquals(1)
+        compose
+            .onNode(hasContentDescription("Letzte Frage bearbeiten"))
+            .assertTouchHeightIsAtLeast(48.dp)
+            .performClick()
+        assertThat(actions.calls).containsExactly("edit last")
+    }
+
+    @Test
+    fun whileAnAnswerIsPendingNothingCanBeEdited() {
+        show(empty.copy(messages = history, pending = PendingExchange("Neu?")))
+        compose.onNodeWithContentDescription("Letzte Frage bearbeiten").assertDoesNotExist()
+    }
+
+    @Test
+    fun theEditIsShownAtTheInputAndCanBeCancelled() {
+        show(empty.copy(messages = history, editing = true))
+
+        compose.onNodeWithText("Frage bearbeiten").assertIsDisplayed()
+        compose.onNodeWithText("Die alte Antwort wird beim Senden ersetzt.", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Letzte Frage bearbeiten").assertDoesNotExist()
+        compose.onNode(hasText("Abbrechen") and hasClickAction()).assertTouchHeightIsAtLeast(48.dp).performClick()
+        assertThat(actions.calls).containsExactly("cancel edit")
+    }
+
+    @Test
     fun withoutDocumentAndHistoryThereIsNoMenu() {
         show(empty)
         compose.onNodeWithContentDescription("Weitere Optionen").assertDoesNotExist()
@@ -799,6 +830,14 @@ class CardChatScreenTest {
 
         override fun dismissWholeDocumentOffer() {
             calls += "dismiss whole"
+        }
+
+        override fun editLastQuestion() {
+            calls += "edit last"
+        }
+
+        override fun cancelEdit() {
+            calls += "cancel edit"
         }
 
         override fun noticeShown() {

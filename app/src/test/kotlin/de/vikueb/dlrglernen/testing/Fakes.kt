@@ -293,6 +293,26 @@ class FakeChatRepository(
         chats.value += (deckId to cardId) to chats.value[deckId to cardId].orEmpty() + exchange
     }
 
+    /** When set, removing the last exchange fails. */
+    var failingRemove = false
+
+    override suspend fun removeLastExchange(
+        deckId: DeckId,
+        cardId: CardId,
+        question: String,
+    ): Boolean {
+        check(!failingRemove) { "disk full" }
+        val messages = chats.value[deckId to cardId].orEmpty()
+        val pair = messages.takeLast(2)
+        if (pair.size < 2 || pair[0].role != ChatMessage.Role.USER || pair[0].text != question ||
+            pair[1].role != ChatMessage.Role.ASSISTANT
+        ) {
+            return false
+        }
+        chats.value += (deckId to cardId) to messages.dropLast(2)
+        return true
+    }
+
     override suspend fun clear(
         deckId: DeckId,
         cardId: CardId,

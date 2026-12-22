@@ -197,6 +197,16 @@ internal interface ChatDao : CardRowLookup {
         keep: Int,
     )
 
+    /** The newest [count] messages of the card, newest first. */
+    @Query("SELECT * FROM chat_messages WHERE cardRowId = :cardRowId ORDER BY id DESC LIMIT :count")
+    suspend fun newest(
+        cardRowId: Long,
+        count: Int,
+    ): List<ChatMessageEntity>
+
+    @Query("DELETE FROM chat_messages WHERE id IN (:ids)")
+    suspend fun delete(ids: List<Long>)
+
     @Query("DELETE FROM chat_messages WHERE cardRowId = :cardRowId")
     suspend fun clear(cardRowId: Long)
 

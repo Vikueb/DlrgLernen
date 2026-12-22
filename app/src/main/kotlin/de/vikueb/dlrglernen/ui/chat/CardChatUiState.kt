@@ -37,8 +37,15 @@ sealed interface CardChatUiState {
         val scope: DocumentScope = DocumentScope.CARD,
         val wholeDocumentTokens: Long? = null,
         val wholeDocumentOffer: WholeDocumentOffer? = null,
+        val editing: Boolean = false,
     ) : CardChatUiState {
         val streaming: Boolean get() = pending?.state == AnswerState.STREAMING
+
+        /** Whether the last question can be edited: the chat ends with a stored question and answer, nothing runs. */
+        val canEditLastQuestion: Boolean
+            get() =
+                !editing && pending == null && messages.size >= 2 &&
+                    messages[messages.size - 2].role == ChatMessage.Role.USER && messages.last().role == ChatMessage.Role.ASSISTANT
     }
 }
 
@@ -88,7 +95,7 @@ enum class ChatStatus { IDLE, TYPING, DONE, STOPPED, FAILED }
 enum class DocumentScope { CARD, PASSAGES, WHOLE }
 
 /** One-off messages, shown once as a snackbar. */
-enum class ChatNotice { HISTORY_CLEARED, CLEAR_FAILED, DOCUMENT_FAILED }
+enum class ChatNotice { HISTORY_CLEARED, CLEAR_FAILED, DOCUMENT_FAILED, EDIT_FAILED }
 
 /** The confirmation before every question takes the whole document along. */
 sealed interface WholeDocumentOffer {

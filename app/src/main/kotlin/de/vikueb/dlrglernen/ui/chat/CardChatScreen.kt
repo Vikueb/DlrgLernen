@@ -99,6 +99,7 @@ fun CardChatScreen(
                     ChatNotice.HISTORY_CLEARED -> R.string.chat_cleared
                     ChatNotice.CLEAR_FAILED -> R.string.chat_clear_failed
                     ChatNotice.DOCUMENT_FAILED -> R.string.chat_document_failed
+                    ChatNotice.EDIT_FAILED -> R.string.chat_edit_failed
                 },
             )
         LaunchedEffect(notice) {
@@ -247,7 +248,8 @@ private fun LazyListScope.chatItems(
     items(state.messages.size) { index ->
         val message = state.messages[index]
         if (message.role == ChatMessage.Role.USER) {
-            UserMessage(message.text, item)
+            val last = state.canEditLastQuestion && index == state.messages.size - 2
+            UserMessage(message.text, item, onEdit = if (last) actions::editLastQuestion else null)
         } else {
             AiMessage(message.text, message.status.note, item, passages = message.passages)
         }
