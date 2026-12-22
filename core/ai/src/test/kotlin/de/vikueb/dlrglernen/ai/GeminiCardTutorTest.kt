@@ -122,6 +122,48 @@ class GeminiCardTutorTest {
     }
 
     @Test
+    fun sendsPassagesBeforeTheQuestionWithTheirRules() {
+        server.enqueue(geminiAnswer("ok"))
+        val withPassages =
+            geminiRequest(
+                AiModelChoice.BALANCED,
+                emptyList(),
+            ).copy(passages = listOf(sourcePassage("Die stabile Seitenlage")))
+
+        runIo { tutor.ask(withPassages).toList() }
+
+        val body = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+
+        val system =
+            body
+                .getValue("systemInstruction")
+                .jsonObject
+                .getValue("parts")
+                .jsonArray
+                .single()
+                .jsonObject
+                .getValue("text")
+                .jsonPrimitive.content
+        assertThat(system).contains("statt etwas zu erfinden")
+        val parts =
+            body
+                .getValue("contents")
+                .jsonArray
+                .single()
+                .jsonObject
+                .getValue("parts")
+                .jsonArray
+                .map {
+                    it.jsonObject
+                        .getValue("text")
+                        .jsonPrimitive.content
+                }
+        assertThat(parts).hasSize(3)
+        assertThat(parts[1]).contains("<stelle seite=\"S. 32\">Die stabile Seitenlage</stelle>")
+        assertThat(parts[2]).isEqualTo("Warum?")
+    }
+
+    @Test
     fun mapsEachTierToAStableModel() {
         val expected =
             mapOf(

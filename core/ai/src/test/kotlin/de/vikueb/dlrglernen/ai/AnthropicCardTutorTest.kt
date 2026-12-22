@@ -46,6 +46,23 @@ class AnthropicCardTutorTest {
     }
 
     @Test
+    fun sendsPassagesWithTheirRulesAndCachesAWholeDocumentForAnHour() {
+        server.enqueue(answer("ok"))
+        server.enqueue(answer("ok"))
+
+        runIo { tutor.ask(request(passages = listOf(sourcePassage("Die stabile Seitenlage")))).toList() }
+        runIo { tutor.ask(request(passages = listOf(sourcePassage("Ganze Unterlage")), wholeDocument = true)).toList() }
+
+        val excerpts = server.takeRequest().body.readUtf8()
+        assertThat(excerpts).contains("<stelle seite=\\\"S. 32\\\">Die stabile Seitenlage</stelle>")
+        assertThat(excerpts).contains("statt etwas zu erfinden")
+        assertThat(excerpts).contains("\"cache_control\":{\"type\":\"ephemeral\"}")
+        val whole = server.takeRequest().body.readUtf8()
+        assertThat(whole).contains("umfang=\\\"vollständig\\\"")
+        assertThat(whole).contains("\"cache_control\":{\"type\":\"ephemeral\",\"ttl\":\"1h\"}")
+    }
+
+    @Test
     fun streamsTheAnswer() {
         server.enqueue(answer("Weil ", "Sauerstoff ", "fehlt."))
 
