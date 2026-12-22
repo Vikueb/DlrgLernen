@@ -2,10 +2,10 @@ package de.vikueb.dlrglernen.domain.ai
 
 /** Whose AI answers the chat. Stored by [name]; the user brings a key for each provider they use. */
 enum class AiProvider {
-    /** Claude models; also the only provider of the card generation. */
+    /** Claude models. */
     ANTHROPIC,
 
-    /** Google's Gemini models (chat only). */
+    /** Google's Gemini models. */
     GEMINI,
     ;
 

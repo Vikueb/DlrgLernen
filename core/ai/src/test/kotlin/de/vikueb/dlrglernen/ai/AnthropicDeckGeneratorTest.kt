@@ -3,6 +3,8 @@ package de.vikueb.dlrglernen.ai
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.generation.GenerationEvent
 import de.vikueb.dlrglernen.domain.generation.GenerationRequest
@@ -48,6 +50,8 @@ class AnthropicDeckGeneratorTest {
 
     private val deck = DeckId("eigen")
 
+    private val balanced = AiSelection(AiProvider.ANTHROPIC, AiModelChoice.BALANCED)
+
     @After
     fun stopServer() = server.shutdown()
 
@@ -56,7 +60,7 @@ class AnthropicDeckGeneratorTest {
     private fun generate(
         source: GenerationSource,
         model: AiModelChoice = AiModelChoice.BALANCED,
-    ) = runIo { generator.generate(GenerationRequest(source, deck, model)).toList() }
+    ) = runIo { generator.generate(GenerationRequest(source, deck, AiSelection(AiProvider.ANTHROPIC, model))).toList() }
 
     private fun requests(): List<RecordedRequest> = generateSequence { server.takeRequest(0, TimeUnit.SECONDS) }.toList()
 
@@ -131,7 +135,7 @@ class AnthropicDeckGeneratorTest {
 
         runIo {
             generator
-                .generate(GenerationRequest(pdf(), deck, AiModelChoice.BALANCED))
+                .generate(GenerationRequest(pdf(), deck, balanced))
                 .takeWhile { it !is GenerationEvent.ChunkDone }
                 .toList()
         }
@@ -156,7 +160,7 @@ class AnthropicDeckGeneratorTest {
             }
 
         runIo {
-            run = launch { generator.generate(GenerationRequest(pdf(), deck, AiModelChoice.BALANCED)).collect() }
+            run = launch { generator.generate(GenerationRequest(pdf(), deck, balanced)).collect() }
             run.join()
         }
 
@@ -180,7 +184,7 @@ class AnthropicDeckGeneratorTest {
         val retrying = AnthropicClients(baseUrl = server.url("/").toString().removeSuffix("/"), maxRetries = 2)
         val generator = generator(retrying)
 
-        val events = runIo { generator.generate(GenerationRequest(pdf(), deck, AiModelChoice.BALANCED)).toList() }
+        val events = runIo { generator.generate(GenerationRequest(pdf(), deck, balanced)).toList() }
 
         assertThat(events.last()).isEqualTo(GenerationEvent.Failed(AiError.Overloaded))
         assertThat(requests()).hasSize(1)
@@ -245,7 +249,7 @@ class AnthropicDeckGeneratorTest {
             runIo {
                 generator
                     .generate(
-                        GenerationRequest(GenerationSource.Text("Text"), deck, AiModelChoice.BALANCED, cardMix = mix),
+                        GenerationRequest(GenerationSource.Text("Text"), deck, balanced, cardMix = mix),
                     ).toList()
             }
 
@@ -279,7 +283,7 @@ class AnthropicDeckGeneratorTest {
         assertThat(requests()).hasSize(1)
 
         val withoutKey = generator(server.clients(), key = null)
-        val events = runIo { withoutKey.generate(GenerationRequest(GenerationSource.Text("x"), deck, AiModelChoice.BALANCED)).toList() }
+        val events = runIo { withoutKey.generate(GenerationRequest(GenerationSource.Text("x"), deck, balanced)).toList() }
         assertThat(events).containsExactly(GenerationEvent.Failed(AiError.MissingKey))
     }
 

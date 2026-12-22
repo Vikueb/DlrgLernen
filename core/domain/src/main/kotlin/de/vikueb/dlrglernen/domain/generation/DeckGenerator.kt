@@ -1,7 +1,7 @@
 package de.vikueb.dlrglernen.domain.generation
 
 import de.vikueb.dlrglernen.domain.ai.AiError
-import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.DeckId
 import kotlinx.coroutines.flow.Flow
@@ -21,14 +21,14 @@ sealed interface GenerationSource {
 }
 
 /**
- * One run of the generation. Card ids are derived from [deckId] (the deck the cards will be saved to). [known] cards
+ * One run of the generation with [selection]'s provider and model. Card ids are derived from [deckId] (the deck the cards will be saved to). [known] cards
  * are not generated again (by question); [firstChunk] continues a paused run at that chunk (0-based). [cardMix] is
  * asked for in every request of the run.
  */
 data class GenerationRequest(
     val source: GenerationSource,
     val deckId: DeckId,
-    val model: AiModelChoice,
+    val selection: AiSelection,
     val known: List<Card> = emptyList(),
     val firstChunk: Int = 0,
     val cardMix: CardMix = CardMix.DEFAULT,

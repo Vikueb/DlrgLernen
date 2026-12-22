@@ -33,15 +33,10 @@ internal fun geminiError(
 }
 
 /**
- * The [AiError] for this unsuccessful response. Its body is read only if smaller than [MAX_ERROR_BYTES]; a larger one
- * is not Google's error format, and the HTTP status is enough.
+ * The [AiError] for this unsuccessful response. Its body is read only if smaller than 64 KiB; a larger one is not
+ * Google's error format, and the HTTP status is enough.
  */
-internal fun Response.geminiError(): AiError {
-    val body = body?.source()?.let { if (it.request(MAX_ERROR_BYTES)) null else it.readUtf8() }
-    return geminiError(code, body?.let(::parseJsonObject)?.obj("error"), header("Retry-After"))
-}
-
-private const val MAX_ERROR_BYTES = 64L * 1024
+internal fun Response.geminiError(): AiError = geminiError(code, body?.source()?.smallJsonObject()?.obj("error"), header("Retry-After"))
 
 /** The violations of a `google.rpc.QuotaFailure` detail (sent with a 429 `RESOURCE_EXHAUSTED`). */
 private fun List<JsonObject>.quotaViolations(): List<JsonObject> =

@@ -2,6 +2,14 @@ package de.vikueb.dlrglernen.ai
 
 import com.anthropic.core.JsonValue
 import de.vikueb.dlrglernen.domain.generation.CardMix
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/** Output tokens of one chunk request: room for the cards of 20 pages plus thinking (streaming is needed for this). */
+internal const val GENERATION_MAX_OUTPUT_TOKENS = 32_000L
 
 /**
  * The prompt and output schema of the card generation. The rules come from `generation-rules.md` (shared with the
@@ -71,18 +79,26 @@ internal object GeneratorPrompt {
         "required" to listOf("type", "question") + fields.keys.filter { it in REQUIRED },
         "properties" to
             mapOf("type" to mapOf("type" to "string", "enum" to listOf(type)), "question" to STRING) + fields +
-            mapOf("source" to STRING, "tags" to STRINGS, "flags" to mapOf("type" to "array", "items" to mapOf("\$ref" to "#/\$defs/flag"))),
+            mapOf("source" to STRING, "tags" to STRINGS, "flags" to mapOf("type" to "array", "items" to mapOf(REF to "#/$DEFS/flag"))),
     )
 
     private val REQUIRED = setOf("answer", "options", "correct")
 
-    /** `{"cards": [qa | mc]}`; lengths and counts cannot be expressed in the schema and are checked by the app. */
-    val SCHEMA: Map<String, JsonValue> =
+    private val DEFINITIONS: Map<String, Any> = mapOf("flag" to FLAG)
+
+    private const val REF = "\$ref"
+    private const val DEFS = "\$defs"
+
+    /**
+     * `{"cards": [qa | mc]}`, the one source of the output schema; lengths and counts cannot be expressed in it and are
+     * checked by the app.
+     */
+    private val SCHEMA_TREE: Map<String, Any> =
         mapOf(
             "type" to "object",
             "additionalProperties" to false,
             "required" to listOf("cards"),
-            "\$defs" to mapOf("flag" to FLAG),
+            DEFS to DEFINITIONS,
             "properties" to
                 mapOf(
                     "cards" to
@@ -105,5 +121,49 @@ internal object GeneratorPrompt {
                                 ),
                         ),
                 ),
-        ).mapValues { JsonValue.from(it.value) }
+        )
+
+    /** [SCHEMA_TREE] for Anthropic's structured outputs. */
+    val SCHEMA: Map<String, JsonValue> = SCHEMA_TREE.mapValues { JsonValue.from(it.value) }
+
+    /**
+     * [SCHEMA_TREE] for Gemini's `responseJsonSchema`, with every reference into the definitions replaced by the
+     * definition and the definitions removed: Google documents references only for recursion, so only documented
+     * keywords remain.
+     */
+    val INLINED_SCHEMA: JsonObject = toJson(inline(SCHEMA_TREE, DEFINITIONS)) as JsonObject
+
+    private fun inline(
+        node: Any?,
+        definitions: Map<String, Any>,
+    ): Any? =
+        when (node) {
+            is Map<*, *> -> {
+                val ref = node[REF] as? String
+                if (ref != null) {
+                    inline(checkNotNull(definitions[ref.removePrefix("#/$DEFS/")]) { "unknown reference $ref" }, definitions)
+                } else {
+                    node.filterKeys { it != DEFS }.mapValues { inline(it.value, definitions) }
+                }
+            }
+
+            is List<*> -> {
+                node.map { inline(it, definitions) }
+            }
+
+            else -> {
+                node
+            }
+        }
+
+    private fun toJson(node: Any?): JsonElement =
+        when (node) {
+            null -> JsonNull
+            is Map<*, *> -> JsonObject(node.entries.associate { it.key as String to toJson(it.value) })
+            is List<*> -> JsonArray(node.map(::toJson))
+            is String -> JsonPrimitive(node)
+            is Boolean -> JsonPrimitive(node)
+            is Number -> JsonPrimitive(node)
+            else -> error("not JSON: ${node::class}")
+        }
 }

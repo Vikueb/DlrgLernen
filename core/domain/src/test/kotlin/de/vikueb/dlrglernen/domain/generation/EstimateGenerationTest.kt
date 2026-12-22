@@ -17,6 +17,14 @@ class EstimateGenerationTest {
     }
 
     @Test
+    fun aProviderCountingPdfPagesDifferentlyPassesItsOwnPageTokens() {
+        val estimate = estimateGeneration(SourceSize.Pdf(pages = 82), pdfPageTokens = 560)
+        assertThat(estimate.cacheWriteTokens).isEqualTo(82 * 560L)
+        assertThat(estimate.cacheReadTokens).isEqualTo(4 * 82 * 560L)
+        assertThat(estimate.outputTokens).isEqualTo(82 * 1_200L)
+    }
+
+    @Test
     fun textIsSentOnceChunkByChunk() {
         val estimate = estimateGeneration(SourceSize.Text(chars = 90_000, chunks = 3))
         assertThat(estimate.chunks).isEqualTo(3)
