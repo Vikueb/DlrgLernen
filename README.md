@@ -74,6 +74,8 @@ Der Verlauf bleibt pro Karte gespeichert und lässt sich löschen.
 
 **Deck aus Dokument erstellen (AI, optional).** Über „Deck hinzufügen“ → „Aus Dokument erstellen“ wählst du eine PDF
 (bis 150 Seiten, 32 MB) oder eine Text-/Markdown-Datei. Die AI erstellt daraus Karten und markiert veraltete Inhalte.
+Unter „Kartenart“ wählst du, wie viele davon Multiple Choice werden: gemischt (etwa ein Drittel), überwiegend wie in
+der Prüfung, nur Multiple Choice oder nur Frage/Antwort.
 Bevor du speicherst, prüfst du jede Karte und kannst sie bearbeiten oder abwählen. Die Karten landen in einem neuen
 Deck oder werden einem vorhandenen hinzugefügt.
 
