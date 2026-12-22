@@ -79,6 +79,19 @@ internal class RoomChatRepository
             }
         }
 
+        override suspend fun removeLastExchange(
+            deckId: DeckId,
+            cardId: CardId,
+            question: String,
+        ): Boolean =
+            db.transaction {
+                val rowId = chatDao().cardRowId(deckId.value, cardId.value) ?: return@transaction false
+                val (answer, asked) = chatDao().newest(rowId, 2).takeIf { it.size == 2 } ?: return@transaction false
+                if (asked.role != Role.USER || asked.text != question || answer.role != Role.ASSISTANT) return@transaction false
+                chatDao().delete(listOf(asked.id, answer.id))
+                true
+            }
+
         override suspend fun clear(
             deckId: DeckId,
             cardId: CardId,

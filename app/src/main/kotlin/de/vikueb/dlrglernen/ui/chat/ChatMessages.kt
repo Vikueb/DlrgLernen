@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,19 +46,35 @@ import de.vikueb.dlrglernen.ui.components.IconNote
 import de.vikueb.dlrglernen.ui.theme.LocalReducedMotion
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
-/** Right-aligned bubble, hugging short text, at most [USER_BUBBLE_WIDTH] of the width; plain text. */
+/**
+ * Right-aligned bubble, hugging short text, at most [USER_BUBBLE_WIDTH] of the width; plain text. With [onEdit] (the
+ * last question only) an edit button sits before it.
+ */
 @Composable
 internal fun UserMessage(
     text: String,
     modifier: Modifier,
+    onEdit: (() -> Unit)? = null,
 ) = BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
     val description = stringResource(R.string.chat_sender_user, text)
-    Surface(
-        color = MaterialTheme.colorScheme.primaryContainer,
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier.widthIn(max = maxWidth * USER_BUBBLE_WIDTH).clearAndSetSemantics { contentDescription = description },
-    ) {
-        Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(Spacing.m))
+    val bubbleWidth = maxWidth * USER_BUBBLE_WIDTH
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        onEdit?.let { edit ->
+            IconButton(onClick = edit) {
+                Icon(
+                    painterResource(R.drawable.ic_edit),
+                    contentDescription = stringResource(R.string.chat_edit_last),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Surface(
+            color = MaterialTheme.colorScheme.primaryContainer,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.widthIn(max = bubbleWidth).clearAndSetSemantics { contentDescription = description },
+        ) {
+            Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(Spacing.m))
+        }
     }
 }
 

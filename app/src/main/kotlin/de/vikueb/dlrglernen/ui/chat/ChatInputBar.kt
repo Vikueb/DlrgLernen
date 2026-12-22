@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,10 +82,27 @@ internal fun BottomBar(
                 )
             }
             state.stopNote?.let { StopNoteBanner(it) }
+            if (state.editing) EditBanner(actions::cancelEdit)
             InputRow(input, state.streaming, actions)
         }
     }
 }
+
+/** Says that the input holds the last question being edited; cancelling keeps the chat as it was. */
+@Composable
+private fun EditBanner(onCancel: () -> Unit) =
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Icon(painterResource(R.drawable.ic_edit), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+            Text(stringResource(R.string.chat_edit_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.chat_edit_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        TextButton(onClick = onCancel) { Text(stringResource(R.string.chat_edit_cancel)) }
+    }
 
 /** Confirms a stopped answer right at the input, for a few seconds; it announces itself (and replaces the status). */
 @Composable

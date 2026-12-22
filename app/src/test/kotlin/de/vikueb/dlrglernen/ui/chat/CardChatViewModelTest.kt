@@ -877,4 +877,153 @@ class CardChatViewModelTest {
             advanceTimeBy(MAX_RETRY_WAIT.toMillis() + 1)
             assertThat(viewModel.content.error?.retryEnabled).isTrue()
         }
+
+    private fun twoExchanges() =
+        chats.put(
+            deck,
+            CardId("a"),
+            ChatMessage(Role.USER, "Erste?", Instant.EPOCH),
+            ChatMessage(Role.ASSISTANT, "Eins.", Instant.EPOCH),
+            ChatMessage(Role.USER, "Zweite?", Instant.EPOCH),
+            ChatMessage(Role.ASSISTANT, "Zwei.", Instant.EPOCH, passages = emptyList()),
+        )
+
+    @Test
+    fun theLastQuestionCanBeEditedAndGoesBackToTheInput() =
+        runTest {
+            twoExchanges()
+            val viewModel = viewModel()
+            viewModel.editInput("halb getippt")
+            assertThat(viewModel.content.canEditLastQuestion).isTrue()
+
+            viewModel.editLastQuestion()
+
+            assertThat(viewModel.input).isEqualTo("Zweite?")
+            assertThat(viewModel.content.editing).isTrue()
+            assertThat(viewModel.content.canEditLastQuestion).isFalse()
+            assertThat(stored()).hasSize(4)
+        }
+
+    @Test
+    fun cancellingTheEditRestoresTheInputAndDeletesNothing() =
+        runTest {
+            twoExchanges()
+            val viewModel = viewModel()
+            viewModel.editInput("halb getippt")
+            viewModel.editLastQuestion()
+            viewModel.editInput("Zweite, anders?")
+
+            viewModel.cancelEdit()
+
+            assertThat(viewModel.input).isEqualTo("halb getippt")
+            assertThat(viewModel.content.editing).isFalse()
+            assertThat(stored()).hasSize(4)
+            assertThat(tutor.requests).isEmpty()
+        }
+
+    @Test
+    fun sendingTheEditReplacesTheLastExchange() =
+        runTest {
+            twoExchanges()
+            val viewModel = viewModel()
+            viewModel.editLastQuestion()
+            viewModel.editInput("Zweite, genauer?")
+
+            viewModel.sendInput()
+
+            assertThat(stored().map { it.text }).containsExactly("Erste?", "Eins.").inOrder()
+            val request = tutor.requests.single()
+            assertThat(request.question).isEqualTo("Zweite, genauer?")
+            assertThat(request.history.map { it.text }).containsExactly("Erste?", "Eins.").inOrder()
+            assertThat(viewModel.content.editing).isFalse()
+
+            tutor.send(AiEvent.Completed("Genauer: zwei.", truncated = false))
+            assertThat(stored().map { it.text }).containsExactly("Erste?", "Eins.", "Zweite, genauer?", "Genauer: zwei.").inOrder()
+        }
+
+    @Test
+    fun anEditUsesTheChosenScope() =
+        runTest {
+            sourceDocuments.put(deck, "San A", "Die stabile Seitenlage bei Bewusstlosigkeit.")
+            twoExchanges()
+            val viewModel = viewModel()
+            viewModel.selectDocumentScope(DocumentScope.PASSAGES)
+            viewModel.editLastQuestion()
+            viewModel.editInput("Wann stabile Seitenlage?")
+
+            viewModel.sendInput()
+
+            assertThat(tutor.requests.single().passages).isNotEmpty()
+        }
+
+    @Test
+    fun anEditWaitingForConsentDeletesNothingAndStaysAnEdit() =
+        runTest {
+            twoExchanges()
+            val viewModel = consentedToTheWholeDocument()
+            settings.setProvider(AiProvider.GEMINI)
+            viewModel.editLastQuestion()
+            viewModel.editInput("Zweite, ganz?")
+
+            viewModel.sendInput()
+
+            assertThat(tutor.requests).isEmpty()
+            assertThat(stored()).hasSize(4)
+            assertThat(viewModel.input).isEqualTo("Zweite, ganz?")
+            assertThat(viewModel.content.editing).isTrue()
+        }
+
+    @Test
+    fun ifTheOldExchangeCannotBeRemovedNothingIsSent() =
+        runTest {
+            twoExchanges()
+            val viewModel = viewModel()
+            viewModel.editLastQuestion()
+            viewModel.editInput("Zweite, genauer?")
+            chats.failingRemove = true
+
+            viewModel.sendInput()
+
+            assertThat(tutor.requests).isEmpty()
+            assertThat(stored()).hasSize(4)
+            assertThat(viewModel.input).isEqualTo("Zweite, genauer?")
+            assertThat(viewModel.content.editing).isTrue()
+            assertThat(viewModel.content.notice).isEqualTo(ChatNotice.EDIT_FAILED)
+        }
+
+    @Test
+    fun nothingCanBeEditedWhileAnAnswerIsRunningOrWithoutAnAnswer() =
+        runTest {
+            chats.put(
+                deck,
+                CardId("a"),
+                ChatMessage(Role.USER, "Erste?", Instant.EPOCH),
+                ChatMessage(Role.ASSISTANT, "Eins.", Instant.EPOCH),
+            )
+            val viewModel = viewModel()
+            viewModel.send("Läuft?")
+
+            assertThat(viewModel.content.canEditLastQuestion).isFalse()
+            viewModel.editLastQuestion()
+            assertThat(viewModel.content.editing).isFalse()
+            assertThat(viewModel.input).isEmpty()
+        }
+
+    @Test
+    fun anEmptyChatHasNothingToEdit() =
+        runTest {
+            assertThat(viewModel().content.canEditLastQuestion).isFalse()
+        }
+
+    @Test
+    fun clearingTheHistoryEndsTheEdit() =
+        runTest {
+            twoExchanges()
+            val viewModel = viewModel()
+            viewModel.editLastQuestion()
+
+            viewModel.clearHistory()
+
+            assertThat(viewModel.content.editing).isFalse()
+        }
 }

@@ -95,6 +95,12 @@ interface CardChatActions {
     fun acceptWholeDocument()
 
     fun dismissWholeDocumentOffer()
+
+    /** Puts the last question back into the input; sending it replaces the last question and its answer. */
+    fun editLastQuestion()
+
+    /** Ends the edit: the input gets back what it held before, nothing is deleted. */
+    fun cancelEdit()
 }
 
 /**
@@ -146,6 +152,9 @@ class CardChatViewModel
         private val access =
             provider.flatMapLatest { provider -> secretStore.hasApiKey(provider).catch { emit(false) }.map { provider to it } }
         private val documentMode = MutableStateFlow(DocumentMode())
+
+        /** The last question being edited, or null. */
+        private val edit = MutableStateFlow<Edit?>(null)
         private val hasDocument =
             flowOf(this.deckId).flatMapLatest { deck ->
                 deck?.let { sourceDocuments.observeDocuments(it).map(List<*>::isNotEmpty).catch { emit(false) } } ?: flowOf(false)
@@ -174,7 +183,24 @@ class CardChatViewModel
         }
 
         override fun sendInput() {
-            if (ask(input)) input = ""
+            // Cleared first: a question that cannot be sent yet (consent, failed edit) comes back into the input.
+            val text = input
+            input = ""
+            if (!ask(text, edit.value?.question)) input = text
+        }
+
+        override fun editLastQuestion() {
+            val content = state.value as? Content ?: return
+            if (!content.canEditLastQuestion) return
+            val question = content.messages[content.messages.size - 2].text
+            edit.value = Edit(question, input)
+            input = question
+        }
+
+        override fun cancelEdit() {
+            val current = edit.value ?: return
+            edit.value = null
+            input = current.previousInput
         }
 
         override fun send(question: String) {
@@ -214,6 +240,7 @@ class CardChatViewModel
         override fun clearHistory() {
             val (deck, card) = loaded ?: return
             if (streamingPending() != null) return
+            edit.value = null
             viewModelScope.launch {
                 val cleared =
                     suspendRunCatching { onAppScope { chats.clear(deck, card.id) } }
@@ -293,7 +320,8 @@ class CardChatViewModel
                 session,
                 // Without a document (also one removed meanwhile) nothing of it is used.
                 combine(hasDocument, documentMode) { has, mode -> (if (has) mode else DocumentMode()) to has },
-            ) { messages, (provider, hasKey), session, (mode, hasDocument) ->
+                edit,
+            ) { messages, (provider, hasKey), session, (mode, hasDocument), edit ->
                 Content(
                     loaded.card,
                     messages,
@@ -308,22 +336,32 @@ class CardChatViewModel
                     mode.scope,
                     mode.consent?.let { WholeDocument.tokens(it.chars) },
                     mode.offer,
+                    edit != null,
                 )
             }
 
-        /** Starts answering [text]; false if it was not sent (blank, no key, or an answer is running). */
-        private fun ask(text: String): Boolean {
+        /**
+         * Starts answering [text], replacing the last exchange if it asked [replacing]; false if it was not sent
+         * (blank, no key, or an answer is running).
+         */
+        private fun ask(
+            text: String,
+            replacing: String? = null,
+        ): Boolean {
             val content = state.value as? Content ?: return false
             if (!content.hasKey || streamingPending() != null) return false
             val question = UntrustedText.sanitize(text.trim(), ChatLimits.MAX_QUESTION_CHARS)
             if (UntrustedText.isBlank(question)) return false
-            start(question)
+            start(question, replacing)
             return true
         }
 
-        private fun start(question: String) {
+        private fun start(
+            question: String,
+            replacing: String? = null,
+        ) {
             val loaded = loaded ?: return
-            val history = history()
+            val history = history().let { if (replacing != null && it.endsWith(replacing)) it.dropLast(2) else it }
             val content = state.value as? Content
             val whole = content?.scope == DocumentScope.WHOLE
             val searchDocument = content?.scope == DocumentScope.PASSAGES
@@ -341,6 +379,7 @@ class CardChatViewModel
                             searchDocument -> search(loaded, question, history)
                             else -> null
                         }
+                    if (replacing != null && !removeLastExchange(loaded, replacing)) return@launch editFailed(question)
                     val refs = if (whole) passages?.let(WholeDocument::refs) else passages?.map(PassageRef::of)
                     session.update { it.copy(pending = it.pending?.copy(passages = refs)) }
                     val request =
@@ -380,6 +419,25 @@ class CardChatViewModel
             val offer = offer(passages, selection)
             documentMode.update { it.copy(consent = null, offer = offer) }
             return null
+        }
+
+        /** Removes the exchange being edited; false (logged) if it cannot be removed. Ends the edit on success. */
+        private suspend fun removeLastExchange(
+            loaded: Loaded,
+            question: String,
+        ): Boolean {
+            val removed =
+                suspendRunCatching { onAppScope { chats.removeLastExchange(loaded.deck, loaded.card.id, question) } }
+                    .onFailure { Timber.e(it, "Cannot remove the edited exchange") }
+                    .getOrDefault(false)
+            if (removed) edit.value = null
+            return removed
+        }
+
+        /** The edited question could not replace the old one: nothing is sent, the edit goes on. */
+        private fun editFailed(question: String) {
+            session.update { it.copy(notice = ChatNotice.EDIT_FAILED) }
+            returnQuestion(question)
         }
 
         /** The question could not be sent (the document did not load or needs a new consent): back to the input. */
@@ -509,12 +567,21 @@ class CardChatViewModel
                 ChatMessage(ChatMessage.Role.ASSISTANT, pending.answer, Instant.EPOCH, status)
         }
 
+        /** Whether the chat ends with [question] and its answer. */
+        private fun List<ChatMessage>.endsWith(question: String) =
+            size >= 2 && this[size - 2].role == ChatMessage.Role.USER && this[size - 2].text == question
+
         private fun streamingPending() = session.value.pending?.takeIf { it.state == AnswerState.STREAMING }
 
         private fun cancelAnswer() {
             publishJob?.cancel()
             answerJob?.cancel()
         }
+
+        private data class Edit(
+            val question: String,
+            val previousInput: String,
+        )
 
         private data class Loaded(
             val deck: DeckId,

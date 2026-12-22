@@ -45,6 +45,16 @@ interface ChatRepository {
         passages: List<PassageRef>? = null,
     )
 
+    /**
+     * Removes the last exchange (the question and its answer, with its passages) in one transaction, if the chat ends
+     * with [question] and an answer to it; false (nothing removed) otherwise. For editing the last question.
+     */
+    suspend fun removeLastExchange(
+        deckId: DeckId,
+        cardId: CardId,
+        question: String,
+    ): Boolean
+
     suspend fun clear(
         deckId: DeckId,
         cardId: CardId,

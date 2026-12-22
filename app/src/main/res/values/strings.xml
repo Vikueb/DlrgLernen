@@ -570,6 +570,11 @@
     <string name="chat_whole_too_large_body">Die Unterlage hat ca. %1$s Tokens, eine Anfrage nimmt höchstens ca. %2$s. Wähle stattdessen „Passende Stellen“: Dann gehen nur die zur Frage passenden Stellen mit.</string>
     <string name="chat_whole_ok">OK</string>
     <string name="chat_document_failed">Unterlage konnte nicht geladen werden.</string>
+    <string name="chat_edit_last">Letzte Frage bearbeiten</string>
+    <string name="chat_edit_title">Frage bearbeiten</string>
+    <string name="chat_edit_body">Die alte Antwort wird beim Senden ersetzt.</string>
+    <string name="chat_edit_cancel">Abbrechen</string>
+    <string name="chat_edit_failed">Die alte Frage konnte nicht ersetzt werden.</string>
     <string name="chat_typing">AI schreibt …</string>
     <string name="chat_done">Antwort fertig</string>
     <string name="chat_stopped">Antwort abgebrochen</string>

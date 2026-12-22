@@ -90,6 +90,42 @@ class RoomChatRepositoryTest {
         }
 
     @Test
+    fun removesTheLastQuestionWithItsAnswerAndPassages() =
+        runTest {
+            decks.create(deck(qa("1"), qa("2")))
+            val passages = listOf(PassageRef(7, "S. 32", "San A", "Die stabile Seitenlage …"))
+            chats.appendExchange(sanA, card, "erste", "bleibt", Status.COMPLETE)
+            chats.appendExchange(sanA, card, "zweite", "weg", Status.COMPLETE, passages)
+            chats.appendExchange(sanA, CardId("2"), "zweite", "andere Karte", Status.COMPLETE)
+
+            assertThat(chats.removeLastExchange(sanA, card, "zweite")).isTrue()
+
+            assertThat(chats.observe(sanA, card).first().map { it.text }).containsExactly("erste", "bleibt").inOrder()
+            assertThat(chats.observe(sanA, CardId("2")).first()).hasSize(2)
+            assertThat(db.rowCount("chat_messages")).isEqualTo(4)
+        }
+
+    @Test
+    fun removesNothingIfTheLastQuestionIsAnotherOne() =
+        runTest {
+            decks.create(deck(qa("1")))
+            chats.appendExchange(sanA, card, "erste", "a", Status.COMPLETE)
+            chats.appendExchange(sanA, card, "zweite", "b", Status.COMPLETE)
+
+            assertThat(chats.removeLastExchange(sanA, card, "erste")).isFalse()
+            assertThat(chats.removeLastExchange(sanA, CardId("unbekannt"), "zweite")).isFalse()
+
+            assertThat(chats.observe(sanA, card).first()).hasSize(4)
+        }
+
+    @Test
+    fun removesNothingFromAnEmptyChat() =
+        runTest {
+            decks.create(deck(qa("1")))
+            assertThat(chats.removeLastExchange(sanA, card, "erste")).isFalse()
+        }
+
+    @Test
     fun clearsOnlyTheChatOfOneCard() =
         runTest {
             decks.create(deck(qa("1"), qa("2")))
