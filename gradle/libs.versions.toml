@@ -101,3 +101,4 @@ dlrg-android-library = { id = "dlrg.android.library" }
 dlrg-jvm-library = { id = "dlrg.jvm.library" }
 dlrg-compose = { id = "dlrg.compose" }
 dlrg-hilt = { id = "dlrg.hilt" }
+dlrg-skill = { id = "dlrg.skill" }

@@ -23,5 +23,6 @@ gradlePlugin {
         conventionPlugin("dlrg.jvm.library", "JvmLibraryConventionPlugin")
         conventionPlugin("dlrg.compose", "ComposeConventionPlugin")
         conventionPlugin("dlrg.hilt", "HiltConventionPlugin")
+        conventionPlugin("dlrg.skill", "SkillConventionPlugin")
     }
 }
