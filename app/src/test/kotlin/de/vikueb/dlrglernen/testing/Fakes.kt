@@ -368,10 +368,15 @@ class FakeKeyVerifier(
     var result: AiError? = null,
 ) : ApiKeyVerifier {
     val verified = mutableListOf<ApiKey>()
+    val providers = mutableListOf<AiProvider>()
     var gate: CompletableDeferred<Unit>? = null
 
-    override suspend fun verify(key: ApiKey): AiError? {
+    override suspend fun verify(
+        provider: AiProvider,
+        key: ApiKey,
+    ): AiError? {
         verified += key
+        providers += provider
         gate?.await()
         return result
     }

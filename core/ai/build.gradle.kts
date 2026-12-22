@@ -9,5 +9,7 @@ dependencies {
     api(projects.core.domain)
     api(projects.core.security)
     implementation(libs.anthropic.java)
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.okhttp.mockwebserver)
 }

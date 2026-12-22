@@ -11,6 +11,9 @@ import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 
+/** Caps the cost of one chat answer (thinking included) for every provider; a longer answer ends as truncated. */
+internal const val TUTOR_MAX_OUTPUT_TOKENS = 8_192
+
 /** One message of the conversation sent to the model; each block becomes a separate text block. */
 internal data class PromptTurn(
     val role: Role,

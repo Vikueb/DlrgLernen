@@ -14,9 +14,7 @@ import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiEvent
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.CardTutor
-import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.domain.ai.TutorRequest
-import de.vikueb.dlrglernen.domain.ai.UntrustedText
 import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
 import de.vikueb.dlrglernen.security.SecretStore
 import kotlinx.coroutines.CancellationException
@@ -92,7 +90,7 @@ internal class AnthropicCardTutor(
         MessageCreateParams
             .builder()
             .model(request.selection.model.modelId)
-            .maxTokens(MAX_OUTPUT_TOKENS)
+            .maxTokens(TUTOR_MAX_OUTPUT_TOKENS.toLong())
             .system(TutorPrompt.SYSTEM)
             // Automatic caching: follow-up questions reuse the cached system prompt, card and history.
             .cacheControl(BetaCacheControlEphemeral.builder().build())
@@ -113,25 +111,19 @@ internal class AnthropicCardTutor(
                     }
                 }
             }.build()
-
-    companion object {
-        /** Caps the cost of one answer (thinking included); a longer answer ends as truncated. */
-        const val MAX_OUTPUT_TOKENS = 8_192L
-    }
 }
 
 /**
- * Turns stream events into [AiEvent]s. Only text deltas are shown, thinking and fallback markers are skipped. Model
- * output is untrusted: invisible characters are removed and the answer is cut at [ChatLimits.MAX_ANSWER_CHARS].
+ * Turns stream events into [AiEvent]s. Only text deltas are shown, thinking and fallback markers are skipped; the
+ * text is cleaned and capped by [AnswerText].
  */
 private class AnswerStream {
-    private val text = StringBuilder()
+    private val text = AnswerText()
     private var stopReason: BetaStopReason? = null
     private var stopped = false
 
     /** Whether the answer reached its length limit; it then ends as truncated without reading further. */
-    var full = false
-        private set
+    val full: Boolean get() = text.full
 
     fun accept(event: BetaRawMessageStreamEvent): AiEvent? {
         event.messageDelta().ifPresent { delta -> delta.delta().stopReason().ifPresent { stopReason = it } }
@@ -142,21 +134,16 @@ private class AnswerStream {
                 .flatMap { it.delta().text() }
                 .map { it.text() }
                 .orElse("")
-        val clean = UntrustedText.sanitize(raw)
-        val part = UntrustedText.sanitize(clean, ChatLimits.MAX_ANSWER_CHARS - text.length)
-        full = part.length < clean.length || text.length + part.length >= ChatLimits.MAX_ANSWER_CHARS
-        if (part.isEmpty()) return null
-        text.append(part)
-        return AiEvent.Delta(part)
+        return text.append(raw)
     }
 
     fun finish(): AiEvent =
         when {
-            full -> AiEvent.Completed(text.toString(), truncated = true)
+            full -> AiEvent.Completed(text.value, truncated = true)
             !stopped -> AiEvent.Failed(AiError.Offline)
             stopReason == BetaStopReason.REFUSAL -> AiEvent.Failed(AiError.Refused)
-            text.isBlank() -> AiEvent.Failed(AiError.EmptyAnswer)
-            else -> AiEvent.Completed(text.toString(), truncated = stopReason in TRUNCATED)
+            text.isBlank -> AiEvent.Failed(AiError.EmptyAnswer)
+            else -> AiEvent.Completed(text.value, truncated = stopReason in TRUNCATED)
         }
 
     private companion object {
