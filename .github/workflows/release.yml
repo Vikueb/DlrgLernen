@@ -54,8 +54,9 @@ jobs:
         if: github.event_name == 'push'
         run: |
           set -euo pipefail
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "::error::Tagged commit $GITHUB_SHA is not on main"
+          sha=$(git rev-parse "$GITHUB_SHA^{commit}")
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::Tagged commit $sha is not on main"
             exit 1
           fi
       - name: Require a green CI run on this commit
@@ -64,31 +65,35 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          green=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --event push \
+          sha=$(git rev-parse "$GITHUB_SHA^{commit}")
+          green=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$sha" --event push \
             --status success --limit 1 --json databaseId --jq length)
           if [[ "$green" -ge 1 ]]; then
-            echo "CI is green on $GITHUB_SHA"
+            echo "CI is green on $sha"
           elif [[ "$EVENT" == "push" ]]; then
-            echo "::error::No successful CI run (ci.yml, push) on $GITHUB_SHA. Wait for CI on main, then re-run this workflow."
+            echo "::error::No successful CI run (ci.yml, push) on $sha. Wait for CI on main, then re-run this workflow."
             exit 1
           else
-            echo "::warning::No successful CI run on $GITHUB_SHA (dry run continues)"
+            echo "::warning::No successful CI run on $sha (dry run continues)"
           fi
 
+  # Two jobs share one step list (YAML anchor `build-steps`); the steps branch on github.event_name themselves.
+  # `build` (tag push) runs in the `release` environment, the only place holding the signing secrets.
+  # `dry-run` (workflow_dispatch) has no environment, so it cannot read them.
   build:
     needs: verify
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # Signing secrets live only in the `release` environment; the dry run uses no environment and gets no secrets.
-    environment: ${{ github.event_name == 'push' && 'release' || '' }}
+    environment: release
     permissions:
       contents: read
     outputs:
       apk-sha256: ${{ steps.apk.outputs.apk-sha256 }}
       cert-sha256: ${{ steps.signature.outputs.cert-sha256 }}
-    env:
+    env: &build-env
       VERSION: ${{ needs.verify.outputs.version }}
-    steps:
+    steps: &build-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -159,7 +164,8 @@ jobs:
           EXPECTED_CERT_SHA256: ${{ vars.DLRG_CERT_SHA256 }}
         run: |
           set -euo pipefail
-          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          # Newest stable build-tools (directories like 37.0.0; previews such as 37.0.0-rc1 are skipped).
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
           out=$("$tools/apksigner" verify --print-certs --verbose "dist/dlrg-lernen-$VERSION.apk")
           echo "$out"
           if ! grep -Eq '^Verified using v(2|3|3\.1) scheme.*: true$' <<<"$out"; then
@@ -183,6 +189,16 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 7
+
+  dry-run:
+    needs: verify
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env: *build-env
+    steps: *build-steps
 
   publish:
     needs: [verify, build]
