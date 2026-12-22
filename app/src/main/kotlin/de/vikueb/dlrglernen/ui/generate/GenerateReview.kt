@@ -90,7 +90,10 @@ private fun ReviewSummary(
     state: GenerateUiState.Review,
     modifier: Modifier,
 ) = Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-    Text(pluralStringResource(R.plurals.review_count, state.cards.size, state.cards.size), style = MaterialTheme.typography.titleMedium)
+    Text(
+        pluralStringResource(R.plurals.review_count, state.cards.size, state.cards.size, state.multipleChoice),
+        style = MaterialTheme.typography.titleMedium,
+    )
     val dropped =
         listOfNotNull(
             state.rejected.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.review_rejected, it, it) },

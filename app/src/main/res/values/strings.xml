@@ -599,6 +599,11 @@
     <string name="generate_choose_deck">Deck wählen</string>
     <string name="deck_bundled_label">mitgeliefert</string>
     <string name="deck_user_label">eigenes</string>
+    <string name="generate_card_mix">Kartenart</string>
+    <string name="generate_card_mix_mixed">Gemischt (etwa ⅓ Multiple Choice)</string>
+    <string name="generate_card_mix_mostly_mc">Überwiegend Multiple Choice (wie in der Prüfung)</string>
+    <string name="generate_card_mix_only_mc">Nur Multiple Choice</string>
+    <string name="generate_card_mix_only_qa">Nur Frage/Antwort</string>
     <string name="generate_model">Modell</string>
     <plurals name="generate_cost">
         <item quantity="one">Geschätzt ca. %1$s–%2$s € über dein Anthropic-Konto · %3$d Abschnitt, einige Minuten</item>
@@ -639,8 +644,8 @@
     <string name="generate_cancel_review">Bisherige Karten prüfen</string>
     <string name="generate_cancel_keep">Weiter erstellen</string>
     <plurals name="review_count">
-        <item quantity="one">%d Karte erstellt</item>
-        <item quantity="other">%d Karten erstellt</item>
+        <item quantity="one">%1$d Karte erstellt · %2$d Multiple Choice</item>
+        <item quantity="other">%1$d Karten erstellt · %2$d Multiple Choice</item>
     </plurals>
     <plurals name="review_rejected">
         <item quantity="one">%d ungültige verworfen</item>

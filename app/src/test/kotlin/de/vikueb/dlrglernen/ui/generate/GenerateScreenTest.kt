@@ -1,11 +1,17 @@
 package de.vikueb.dlrglernen.ui.generate
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotSelected
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -18,6 +24,7 @@ import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.ai.EuroRange
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.Deck
@@ -112,6 +119,34 @@ class GenerateScreenTest {
         scrollTo("Gründlich (Opus)").performClick()
         scrollTo("Zu einem vorhandenen Deck hinzufügen").performClick()
         assertThat(actions.calls).containsExactly("title Neu", "model THOROUGH", "target san-a").inOrder()
+    }
+
+    @Test
+    fun theCardMixIsASingleChoiceOfFourRowsWithMixedPreselected() {
+        show(setup())
+        scrollTo("Kartenart")
+        val rows =
+            listOf(
+                "Gemischt (etwa ⅓ Multiple Choice)",
+                "Überwiegend Multiple Choice (wie in der Prüfung)",
+                "Nur Multiple Choice",
+                "Nur Frage/Antwort",
+            )
+        rows.forEachIndexed { index, label ->
+            scrollTo(label)
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+                .assert(if (index == 0) isSelected() else isNotSelected())
+        }
+        scrollTo("Nur Multiple Choice").performClick()
+        scrollTo("Nur Frage/Antwort").performClick()
+        assertThat(actions.calls).containsExactly("mix ONLY_MC", "mix ONLY_QA").inOrder()
+    }
+
+    @Test
+    fun theChosenCardMixIsShownSelected() {
+        show(setup().copy(cardMix = CardMix.MOSTLY_MC))
+        scrollTo("Überwiegend Multiple Choice (wie in der Prüfung)").assert(isSelected())
+        scrollTo("Gemischt (etwa ⅓ Multiple Choice)").assert(isNotSelected())
     }
 
     @Test
@@ -248,7 +283,7 @@ class GenerateScreenTest {
     @Test
     fun theReviewSummarisesAndSelectsCards() {
         show(review(selected = setOf(qa.id)))
-        compose.onNodeWithText("2 Karten erstellt").assertIsDisplayed()
+        compose.onNodeWithText("2 Karten erstellt · 1 Multiple Choice").assertIsDisplayed()
         compose.onNodeWithText("1 ungültige verworfen · 2 doppelte entfernt · Seiten 21–40 übersprungen").assertIsDisplayed()
         compose.onNodeWithText("Automatisch erstellt. Prüfe", substring = true).assertIsDisplayed()
         compose.onNodeWithText("1 Karte speichern").performClick()
@@ -370,6 +405,10 @@ class GenerateScreenTest {
 
         override fun setModel(model: AiModelChoice) {
             calls += "model $model"
+        }
+
+        override fun setCardMix(mix: CardMix) {
+            calls += "mix $mix"
         }
 
         override fun start() {

@@ -14,6 +14,7 @@ import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSettings
+import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.generation.DeckGenerator
 import de.vikueb.dlrglernen.domain.generation.GenerationEvent
 import de.vikueb.dlrglernen.domain.generation.GenerationRequest
@@ -68,6 +69,8 @@ interface GenerateActions {
     fun setTarget(target: GenerateTarget)
 
     fun setModel(model: AiModelChoice)
+
+    fun setCardMix(mix: CardMix)
 
     /** Sends the document: the only step that leaves the device. */
     fun start()
@@ -242,6 +245,8 @@ class GenerateViewModel
                 it.copy(model = model, cost = ModelPricing.euroRange(estimateGeneration(size), model))
             }
 
+        override fun setCardMix(mix: CardMix) = updateSetup { it.copy(cardMix = mix) }
+
         override fun start() {
             val current = state.value as? GenerateUiState.Setup ?: return
             if (!current.canStart) return
@@ -273,7 +278,7 @@ class GenerateViewModel
                     is SourceDocument.Pdf -> GenerationSource.Pdf(doc.file, doc.pageCount)
                     is SourceDocument.Text -> GenerationSource.Text(doc.text)
                 }
-            val request = GenerationRequest(source, id, settings.model, cards.toList(), firstChunk)
+            val request = GenerationRequest(source, id, settings.model, cards.toList(), firstChunk, settings.cardMix)
             mutableState.value = GenerateUiState.Running(firstChunk + 1, settings.chunks, cards.size, null)
             run =
                 viewModelScope.launch {
