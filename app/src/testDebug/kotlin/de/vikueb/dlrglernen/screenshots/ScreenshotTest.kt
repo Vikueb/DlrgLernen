@@ -279,6 +279,18 @@ class ScreenshotTest {
         }
 
     @Test
+    fun chatWithWholeDocument() =
+        capture("chat_whole_document") {
+            CardChatScreen(
+                CardChatUiState.Content(stroke, emptyList(), hasKey = true, hasDocument = true, wholeDocument = true),
+                input = "",
+                actions = mockk(relaxed = true),
+                onBack = {},
+                onOpenSettings = {},
+            )
+        }
+
+    @Test
     fun importMergeChoice() =
         capture("import") {
             ImportScreen(merging, mockk(relaxed = true), onChooseOther = {}, onBack = {}, onDone = {})

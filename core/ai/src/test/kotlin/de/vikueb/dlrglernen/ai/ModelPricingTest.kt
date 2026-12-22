@@ -2,6 +2,9 @@ package de.vikueb.dlrglernen.ai
 
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.ai.AiSelection
+import de.vikueb.dlrglernen.domain.document.WholeDocument
 import de.vikueb.dlrglernen.domain.generation.SourceSize
 import de.vikueb.dlrglernen.domain.generation.TokenEstimate
 import de.vikueb.dlrglernen.domain.generation.estimateGeneration
@@ -44,5 +47,30 @@ class ModelPricingTest {
         val estimate = TokenEstimate(1, 0, 0, 0, 1_000_000, 0)
         assertThat(ModelPricing.euroRange(estimate, AiModelChoice.BALANCED)).isEqualTo(EuroRange(470, 1_400))
         assertThat(ModelPricing.euroRange(TokenEstimate(1, 10, 0, 0, 10, 10), AiModelChoice.FAST)).isEqualTo(EuroRange(10, 10))
+    }
+
+    @Test
+    fun geminiHasItsOwnPricesWithoutACacheWriteSurcharge() {
+        val million = TokenEstimate(1, 1_000_000, 1_000_000, 1_000_000, 1_000_000, 0)
+
+        fun gemini(model: AiModelChoice) = ModelPricing.usd(million, AiSelection(AiProvider.GEMINI, model))
+
+        // ai.google.dev/gemini-api/docs/pricing, paid tier: input, (no write surcharge), cache read, output.
+        assertThat(gemini(AiModelChoice.FAST)).isWithin(1e-9).of(0.30 + 0.30 + 0.03 + 2.50)
+        assertThat(gemini(AiModelChoice.BALANCED)).isWithin(1e-9).of(1.50 + 1.50 + 0.075 + 7.50)
+        assertThat(gemini(AiModelChoice.THOROUGH)).isWithin(1e-9).of(3.00 + 3.00 + 0.15 + 15.00)
+        assertThat(ModelPricing.usd(million, AiSelection(AiProvider.ANTHROPIC, AiModelChoice.BALANCED)))
+            .isWithin(1e-9)
+            .of(ModelPricing.usd(million, AiModelChoice.BALANCED))
+    }
+
+    @Test
+    fun askingWithTheWholeSanAHandbookCostsCentsWithSonnetAndLessAfterwards() {
+        val sonnet = AiSelection(AiProvider.ANTHROPIC, AiModelChoice.BALANCED)
+        val first = ModelPricing.euroRange(WholeDocument.estimate(166_030, cached = true, followUp = false), sonnet)
+        val next = ModelPricing.euroRange(WholeDocument.estimate(166_030, cached = true, followUp = true), sonnet)
+
+        assertThat(first).isEqualTo(EuroRange(20, 40))
+        assertThat(next).isEqualTo(EuroRange(10, 10))
     }
 }

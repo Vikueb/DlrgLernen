@@ -9,6 +9,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.vikueb.dlrglernen.ai.ModelPricing
 import de.vikueb.dlrglernen.data.di.ApplicationScope
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiEvent
@@ -24,6 +25,7 @@ import de.vikueb.dlrglernen.domain.ai.selection
 import de.vikueb.dlrglernen.domain.document.DocumentSearch
 import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.document.SourcePassage
+import de.vikueb.dlrglernen.domain.document.WholeDocument
 import de.vikueb.dlrglernen.domain.document.passageQuery
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
@@ -86,6 +88,16 @@ interface CardChatActions {
 
     /** Whether the next questions take matching passages of the deck's documents along (off by default). */
     fun setUseDocument(use: Boolean)
+
+    /** Asks first (with the cost) whether the next questions should take the whole document along. */
+    fun offerWholeDocument()
+
+    fun acceptWholeDocument()
+
+    fun dismissWholeDocumentOffer()
+
+    /** Back to questions without the whole document. */
+    fun stopWholeDocument()
 }
 
 /**
@@ -109,7 +121,7 @@ class CardChatViewModel
         private val aiSettings: AiSettings,
         secretStore: SecretStore,
         @param:ApplicationScope private val appScope: CoroutineScope,
-        sourceDocuments: SourceDocumentRepository,
+        private val sourceDocuments: SourceDocumentRepository,
         private val documentSearch: DocumentSearch,
     ) : ViewModel(),
         CardChatActions {
@@ -136,7 +148,7 @@ class CardChatViewModel
         /** The active provider and whether a key is stored for it. */
         private val access =
             provider.flatMapLatest { provider -> secretStore.hasApiKey(provider).catch { emit(false) }.map { provider to it } }
-        private val useDocument = MutableStateFlow(false)
+        private val documentMode = MutableStateFlow(DocumentMode())
         private val hasDocument =
             flowOf(this.deckId).flatMapLatest { deck ->
                 deck?.let { sourceDocuments.observeDocuments(it).map(List<*>::isNotEmpty).catch { emit(false) } } ?: flowOf(false)
@@ -211,9 +223,54 @@ class CardChatViewModel
 
         override fun noticeShown() = session.update { it.copy(notice = null) }
 
-        override fun setUseDocument(use: Boolean) {
-            useDocument.value = use
+        override fun setUseDocument(use: Boolean) = documentMode.update { it.copy(use = use) }
+
+        override fun offerWholeDocument() {
+            val content = state.value as? Content ?: return
+            if (!content.hasDocument) return
+            viewModelScope.launch {
+                val passages = loadDocument() ?: return@launch
+                if (passages.isEmpty()) return@launch
+                val chars = passages.sumOf { it.text.length.toLong() }
+                val offer =
+                    if (WholeDocument.fits(chars)) {
+                        val selection = currentSelection()
+                        val cached = selection.provider == AiProvider.ANTHROPIC
+
+                        fun cost(followUp: Boolean) = ModelPricing.euroRange(WholeDocument.estimate(chars, cached, followUp), selection)
+                        WholeDocumentOffer.Ready(
+                            chars,
+                            passages.distinctBy { it.documentId }.size,
+                            selection.provider,
+                            cost(false),
+                            cost(true),
+                        )
+                    } else {
+                        WholeDocumentOffer.TooLarge(WholeDocument.tokens(chars), WholeDocument.MAX_TOKENS)
+                    }
+                documentMode.update { it.copy(offer = offer) }
+            }
         }
+
+        override fun acceptWholeDocument() =
+            documentMode.update { if (it.offer is WholeDocumentOffer.Ready) it.copy(whole = true, offer = null) else it.copy(offer = null) }
+
+        override fun dismissWholeDocumentOffer() = documentMode.update { it.copy(offer = null) }
+
+        override fun stopWholeDocument() = documentMode.update { it.copy(whole = false) }
+
+        /** All passages of the deck's documents, or null (reported) if they cannot be loaded. */
+        private suspend fun loadDocument(): List<SourcePassage>? {
+            val deck = loaded?.deck ?: return null
+            return suspendRunCatching { sourceDocuments.passages(deck) }
+                .onFailure {
+                    Timber.e(it, "Cannot load the documents")
+                    session.update { session -> session.copy(notice = ChatNotice.DOCUMENT_FAILED) }
+                }.getOrNull()
+        }
+
+        private suspend fun currentSelection() =
+            suspendRunCatching { aiSettings.selection().first() }.getOrDefault(AiSelection(AiProvider.DEFAULT, AiModelChoice.DEFAULT))
 
         override fun retryLoading() {
             retries.tryEmit(Unit)
@@ -233,8 +290,9 @@ class CardChatViewModel
                 chats.observe(loaded.deck, loaded.card.id),
                 access,
                 session,
-                combine(hasDocument, useDocument) { has, use -> has to (has && use) },
-            ) { messages, (provider, hasKey), session, (hasDocument, useDocument) ->
+                // Without a document (also one removed meanwhile) nothing of it is used.
+                combine(hasDocument, documentMode) { has, mode -> (if (has) mode else DocumentMode()) to has },
+            ) { messages, (provider, hasKey), session, (mode, hasDocument) ->
                 Content(
                     loaded.card,
                     messages,
@@ -246,7 +304,9 @@ class CardChatViewModel
                     provider,
                     session.stopNote,
                     hasDocument,
-                    useDocument,
+                    mode.use,
+                    mode.whole,
+                    mode.offer,
                 )
             }
 
@@ -263,7 +323,9 @@ class CardChatViewModel
         private fun start(question: String) {
             val loaded = loaded ?: return
             val history = history()
-            val searchDocument = (state.value as? Content)?.useDocument == true
+            val content = state.value as? Content
+            val whole = content?.wholeDocument == true
+            val searchDocument = content?.useDocument == true
             cancelAnswer()
             retryTimer?.cancel()
             stopNoteTimer?.cancel()
@@ -271,13 +333,16 @@ class CardChatViewModel
             session.value = Session(PendingExchange(question), status = ChatStatus.TYPING)
             answerJob =
                 viewModelScope.launch {
-                    val selection =
-                        suspendRunCatching { aiSettings.selection().first() }
-                            .getOrDefault(AiSelection(AiProvider.DEFAULT, AiModelChoice.DEFAULT))
-                    val passages = if (searchDocument) search(loaded, question, history) else null
-                    val refs = passages?.map(PassageRef::of)
+                    val selection = currentSelection()
+                    val passages =
+                        when {
+                            whole -> loadDocument()?.takeIf { it.isNotEmpty() } ?: return@launch returnQuestion(question)
+                            searchDocument -> search(loaded, question, history)
+                            else -> null
+                        }
+                    val refs = if (whole) passages?.let(WholeDocument::refs) else passages?.map(PassageRef::of)
                     session.update { it.copy(pending = it.pending?.copy(passages = refs)) }
-                    val request = TutorRequest(loaded.card, loaded.deckTitle, history, question, selection, passages.orEmpty())
+                    val request = TutorRequest(loaded.card, loaded.deckTitle, history, question, selection, passages.orEmpty(), whole)
                     tutor.ask(request).collect { event ->
                         when (event) {
                             is AiEvent.Delta -> {
@@ -295,6 +360,12 @@ class CardChatViewModel
                         }
                     }
                 }
+        }
+
+        /** The question could not be sent (the document did not load): it goes back to the input. */
+        private fun returnQuestion(question: String) {
+            session.update { Session(status = ChatStatus.IDLE, notice = it.notice) }
+            if (input.isBlank()) input = question
         }
 
         /** Passages for [question], or null (sent without) if the search fails. */
@@ -429,6 +500,13 @@ class CardChatViewModel
             val deck: DeckId,
             val card: Card,
             val deckTitle: String,
+        )
+
+        /** The chip "Unterlage" ([use]), the whole document ([whole]) and the open [offer] to use it. */
+        private data class DocumentMode(
+            val use: Boolean = false,
+            val whole: Boolean = false,
+            val offer: WholeDocumentOffer? = null,
         )
 
         private data class Session(

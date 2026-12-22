@@ -1,5 +1,6 @@
 package de.vikueb.dlrglernen.ui.chat
 
+import de.vikueb.dlrglernen.ai.EuroRange
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.document.PassageRef
@@ -18,7 +19,8 @@ sealed interface CardChatUiState {
      * answer failed or is not stored yet; [error] explains the last failure. [status] is announced to TalkBack;
      * [notice] is a one-off message for the snackbar; [stopNote] briefly confirms a stopped answer at the input.
      * [provider] answers the next question; [hasKey] says whether a key is stored for it. [hasDocument] says whether
-     * the deck has a document; [useDocument] whether the next question takes its matching passages along.
+     * the deck has a document; [useDocument] whether the next question takes its matching passages along,
+     * [wholeDocument] whether it takes the whole document. [wholeDocumentOffer] asks before the whole document is used.
      */
     data class Content(
         val card: Card,
@@ -32,6 +34,8 @@ sealed interface CardChatUiState {
         val stopNote: StopNote? = null,
         val hasDocument: Boolean = false,
         val useDocument: Boolean = false,
+        val wholeDocument: Boolean = false,
+        val wholeDocumentOffer: WholeDocumentOffer? = null,
     ) : CardChatUiState {
         val streaming: Boolean get() = pending?.state == AnswerState.STREAMING
     }
@@ -80,7 +84,28 @@ data class ChatError(
 enum class ChatStatus { IDLE, TYPING, DONE, STOPPED, FAILED }
 
 /** One-off messages, shown once as a snackbar. */
-enum class ChatNotice { HISTORY_CLEARED, CLEAR_FAILED }
+enum class ChatNotice { HISTORY_CLEARED, CLEAR_FAILED, DOCUMENT_FAILED }
+
+/** The confirmation before every question takes the whole document along. */
+sealed interface WholeDocumentOffer {
+    /**
+     * The deck's [documents] with [chars] characters go to [provider] with each question; the [first] question costs
+     * about that much, each [followUp] (from the prompt cache, if the provider has one) that much.
+     */
+    data class Ready(
+        val chars: Long,
+        val documents: Int,
+        val provider: AiProvider,
+        val first: EuroRange,
+        val followUp: EuroRange,
+    ) : WholeDocumentOffer
+
+    /** About [tokens] are more than one request takes ([maxTokens]). */
+    data class TooLarge(
+        val tokens: Long,
+        val maxTokens: Long,
+    ) : WholeDocumentOffer
+}
 
 /** What the confirmation of a stopped answer adds: where its text or question went. */
 enum class StopNote { ANSWER_KEPT, QUESTION_RETURNED }

@@ -33,6 +33,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.ai.EuroRange
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
@@ -501,6 +502,91 @@ class CardChatScreenTest {
     }
 
     @Test
+    fun withoutDocumentAndHistoryThereIsNoMenu() {
+        show(empty)
+        compose.onNodeWithContentDescription("Weitere Optionen").assertDoesNotExist()
+    }
+
+    @Test
+    fun theWholeDocumentIsOfferedInTheMenuWithADocument() {
+        show(empty.copy(hasDocument = true))
+        compose.onNodeWithContentDescription("Weitere Optionen").performClick()
+        compose.onNodeWithText("Verlauf löschen").assertDoesNotExist()
+        compose.onNodeWithText("Ganze Unterlage fragen …").performClick()
+        assertThat(actions.calls).containsExactly("offer whole")
+    }
+
+    @Test
+    fun theOfferNamesProviderSizeAndCostBeforeAnythingIsSent() {
+        show(
+            empty.copy(
+                hasDocument = true,
+                wholeDocumentOffer = WholeDocumentOffer.Ready(166_030, 1, AiProvider.ANTHROPIC, EuroRange(20, 40), EuroRange(10, 10)),
+            ),
+        )
+
+        compose.onNodeWithText("Ganze Unterlage fragen?").assertIsDisplayed()
+        compose
+            .onNodeWithText(
+                "Mit jeder Frage geht die ganze Unterlage (1 Dokument, 166.030 Zeichen) an Anthropic, nicht nur passende Stellen.",
+                substring = true,
+            ).assertIsDisplayed()
+        compose.onNodeWithText("Erste Frage ca. 0,20–0,40 €, jede weitere ca. 0,10 € oder weniger", substring = true).assertIsDisplayed()
+        compose.onNode(hasText("Ganze Unterlage senden") and hasAnyAncestor(isDialog())).performClick()
+        assertThat(actions.calls).containsExactly("accept whole")
+    }
+
+    @Test
+    fun withGeminiEveryQuestionCostsTheSameAndCancellingSendsNothing() {
+        show(
+            empty.copy(
+                hasDocument = true,
+                wholeDocumentOffer = WholeDocumentOffer.Ready(500_000, 2, AiProvider.GEMINI, EuroRange(30, 90), EuroRange(30, 90)),
+            ),
+        )
+
+        compose.onNodeWithText("(2 Dokumente, 500.000 Zeichen) an Google", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Jede Frage ca. 0,30–0,90 €", substring = true).assertIsDisplayed()
+        compose.onNode(hasText("Abbrechen") and hasAnyAncestor(isDialog())).performClick()
+        assertThat(actions.calls).containsExactly("dismiss whole")
+    }
+
+    @Test
+    fun aDocumentTooLargeIsRefusedWithTheWayOut() {
+        show(empty.copy(hasDocument = true, wholeDocumentOffer = WholeDocumentOffer.TooLarge(1_048_576, 978_808)))
+
+        compose.onNodeWithText("Unterlage zu groß").assertIsDisplayed()
+        compose.onNodeWithText("„Unterlage“", substring = true).assertIsDisplayed()
+        compose.onNode(hasText("Ganze Unterlage senden")).assertDoesNotExist()
+        compose.onNode(hasText("OK") and hasAnyAncestor(isDialog())).performClick()
+        assertThat(actions.calls).containsExactly("dismiss whole")
+    }
+
+    @Test
+    fun theWholeDocumentModeIsShownAtTheInputAndCanBeLeft() {
+        show(empty.copy(hasDocument = true, wholeDocument = true, provider = AiProvider.GEMINI))
+
+        compose.onNodeWithText("Karte, Frage und die ganze Unterlage werden mit jeder Frage an Google gesendet.").assertIsDisplayed()
+        compose.onNode(hasText("Unterlage") and hasClickAction()).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Ganze Unterlage nicht mehr senden").performClick()
+        assertThat(actions.calls).containsExactly("stop whole")
+    }
+
+    @Test
+    fun anAnswerWithTheWholeDocumentSaysSo() {
+        val refs = listOf(PassageRef(1, "ganze Unterlage", "San A"), PassageRef(9, "ganze Unterlage", "Notizen"))
+        show(empty.copy(pending = PendingExchange("Zusammenfassung?", "So.", AnswerState.DONE, refs)))
+
+        compose.onNodeWithText("Verwendete Stellen: ganze Unterlage").assertIsDisplayed()
+    }
+
+    @Test
+    fun aDocumentThatCannotBeLoadedIsReported() {
+        show(empty.copy(hasDocument = true, notice = ChatNotice.DOCUMENT_FAILED))
+        compose.onNodeWithText("Unterlage konnte nicht geladen werden.").assertIsDisplayed()
+    }
+
+    @Test
     fun aFailedClearIsReported() {
         show(empty.copy(messages = history, notice = ChatNotice.CLEAR_FAILED))
         compose.onNodeWithText("Verlauf konnte nicht gelöscht werden.").assertIsDisplayed()
@@ -625,6 +711,22 @@ class CardChatScreenTest {
 
         override fun setUseDocument(use: Boolean) {
             calls += "use document $use"
+        }
+
+        override fun offerWholeDocument() {
+            calls += "offer whole"
+        }
+
+        override fun acceptWholeDocument() {
+            calls += "accept whole"
+        }
+
+        override fun dismissWholeDocumentOffer() {
+            calls += "dismiss whole"
+        }
+
+        override fun stopWholeDocument() {
+            calls += "stop whole"
         }
 
         override fun noticeShown() {

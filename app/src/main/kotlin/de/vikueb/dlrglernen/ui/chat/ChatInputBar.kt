@@ -17,6 +17,8 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -66,12 +68,17 @@ internal fun BottomBar(
         if (!state.hasKey && !state.streaming) {
             NoKeyBanner(state.provider, onOpenSettings)
         } else {
-            if (state.messages.isEmpty() || state.useDocument) {
-                val note = if (state.useDocument) R.string.chat_privacy_note_document else R.string.chat_privacy_note
+            if (state.messages.isEmpty() || state.useDocument || state.wholeDocument) {
+                val note =
+                    when {
+                        state.wholeDocument -> R.string.chat_privacy_note_whole
+                        state.useDocument -> R.string.chat_privacy_note_document
+                        else -> R.string.chat_privacy_note
+                    }
                 IconNote(R.drawable.ic_info, stringResource(note, stringResource(state.provider.text.organization)))
             }
             state.stopNote?.let { StopNoteBanner(it) }
-            DocumentChip(state, actions::setUseDocument)
+            if (state.wholeDocument) WholeDocumentChip(actions::stopWholeDocument) else DocumentChip(state, actions::setUseDocument)
             InputRow(input, state.streaming, actions)
         }
     }
@@ -115,6 +122,29 @@ private fun DocumentChip(
         )
     }
 }
+
+/** Shows that every question takes the whole document; tapping it goes back to questions without. */
+@Composable
+private fun WholeDocumentChip(onStop: () -> Unit) =
+    InputChip(
+        selected = true,
+        onClick = onStop,
+        label = { Text(stringResource(R.string.chat_whole_chip)) },
+        leadingIcon = {
+            Icon(
+                painterResource(R.drawable.ic_description),
+                contentDescription = null,
+                Modifier.size(InputChipDefaults.IconSize),
+            )
+        },
+        trailingIcon = {
+            Icon(
+                painterResource(R.drawable.ic_close),
+                contentDescription = stringResource(R.string.chat_whole_chip_remove),
+                modifier = Modifier.size(InputChipDefaults.IconSize),
+            )
+        },
+    )
 
 /** Confirms a stopped answer right at the input, for a few seconds; it announces itself (and replaces the status). */
 @Composable

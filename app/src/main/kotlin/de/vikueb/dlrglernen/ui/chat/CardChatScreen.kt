@@ -93,7 +93,14 @@ fun CardChatScreen(
     // Shown from this scope, which outlives the menu that asked for it (it leaves with the history).
     val scope = rememberCoroutineScope()
     content?.notice?.let { notice ->
-        val text = stringResource(if (notice == ChatNotice.HISTORY_CLEARED) R.string.chat_cleared else R.string.chat_clear_failed)
+        val text =
+            stringResource(
+                when (notice) {
+                    ChatNotice.HISTORY_CLEARED -> R.string.chat_cleared
+                    ChatNotice.CLEAR_FAILED -> R.string.chat_clear_failed
+                    ChatNotice.DOCUMENT_FAILED -> R.string.chat_document_failed
+                },
+            )
         LaunchedEffect(notice) {
             scope.launch { snackbar.showSnackbar(text) }
             actions.noticeShown()
@@ -102,7 +109,7 @@ fun CardChatScreen(
     Scaffold(
         topBar = {
             BackTopAppBar(stringResource(R.string.chat_title), onBack) {
-                if (content != null && content.messages.isNotEmpty()) ClearHistoryMenu(content.streaming, actions::clearHistory)
+                if (content != null && (content.messages.isNotEmpty() || content.hasDocument)) ChatMenu(content, actions)
             }
         },
         bottomBar = { content?.let { BottomBar(it, input, actions, onOpenSettings) } },
@@ -138,10 +145,11 @@ fun CardChatScreen(
     }
 }
 
+/** "Ganze Unterlage fragen …" (with a document) and "Verlauf löschen" (with messages). */
 @Composable
-private fun ClearHistoryMenu(
-    streaming: Boolean,
-    onClear: () -> Unit,
+private fun ChatMenu(
+    state: Content,
+    actions: CardChatActions,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
@@ -150,24 +158,37 @@ private fun ClearHistoryMenu(
             Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.chat_more_options))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.chat_clear)) },
-                enabled = !streaming,
-                onClick = {
-                    expanded = false
-                    confirming = true
-                },
-            )
+            if (state.hasDocument) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.chat_whole_menu)) },
+                    enabled = state.hasKey && !state.streaming && !state.wholeDocument,
+                    onClick = {
+                        expanded = false
+                        actions.offerWholeDocument()
+                    },
+                )
+            }
+            if (state.messages.isNotEmpty()) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.chat_clear)) },
+                    enabled = !state.streaming,
+                    onClick = {
+                        expanded = false
+                        confirming = true
+                    },
+                )
+            }
         }
     }
     if (confirming) {
         ConfirmDeleteDialog(
             title = stringResource(R.string.chat_clear_title),
             body = stringResource(R.string.chat_clear_body),
-            onConfirm = onClear,
+            onConfirm = actions::clearHistory,
             onDismiss = { confirming = false },
         )
     }
+    state.wholeDocumentOffer?.let { WholeDocumentDialog(it, actions::acceptWholeDocument, actions::dismissWholeDocumentOffer) }
 }
 
 @Composable
