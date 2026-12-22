@@ -541,7 +541,6 @@
     <string name="chat_effect_card">Die AI antwortet aus ihrem eigenen Wissen, ohne deine Unterlage.</string>
     <string name="chat_effect_passages">Die AI stützt sich auf passende Abschnitte deiner Unterlage und nennt die Seiten.</string>
     <string name="chat_effect_whole">Die AI liest die ganze Unterlage: gründlicher, aber teurer (≈ %1$s Tokens je Frage).</string>
-    <string name="chat_sent_toggle">Was an %1$s gesendet wird</string>
     <string name="chat_sent_card">An %1$s gesendet: Karte und Frage.</string>
     <string name="chat_sent_passages">An %1$s gesendet: Karte, Frage und bis zu 5 passende Stellen. Gesucht wird auf dem Gerät.</string>
     <string name="chat_sent_whole">An %1$s gesendet: Karte, Frage und die ganze Unterlage, mit jeder Frage.</string>

@@ -348,7 +348,7 @@ class CardChatScreenTest {
                 },
             )
         compose.onNodeWithText("Die AI antwortet aus ihrem eigenen Wissen, ohne deine Unterlage.").assertIsDisplayed()
-        compose.onNodeWithText("An Anthropic gesendet", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("An Anthropic gesendet: Karte und Frage.").assertIsDisplayed()
         compose.onNodeWithText("Keine Unterlage", substring = true).assertDoesNotExist()
     }
 
@@ -382,28 +382,28 @@ class CardChatScreenTest {
     }
 
     @Test
-    fun oneTapShowsWhatGoesToWhichProvider() {
+    fun whatGoesToWhichProviderIsAlwaysShownAfterTheEffect() {
         show(empty.copy(hasDocument = true, scope = DocumentScope.PASSAGES, provider = AiProvider.GEMINI))
 
-        compose
-            .onNode(hasContentDescription("Was an Google gesendet wird") and hasClickAction())
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Eingeklappt"))
-            .assertTouchHeightIsAtLeast(48.dp)
-            .performClick()
-
-        compose
-            .onNodeWithText("An Google gesendet: Karte, Frage und bis zu 5 passende Stellen. Gesucht wird auf dem Gerät.")
-            .assertIsDisplayed()
-        compose
-            .onNode(hasContentDescription("Was an Google gesendet wird"))
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Ausgeklappt"))
+        compose.onNodeWithContentDescription("Was an Google gesendet wird").assertDoesNotExist()
+        val effect = compose.onNodeWithText("Die AI stützt sich auf passende Abschnitte deiner Unterlage und nennt die Seiten.")
+        val sent = compose.onNodeWithText("An Google gesendet: Karte, Frage und bis zu 5 passende Stellen. Gesucht wird auf dem Gerät.")
+        sent.assertIsDisplayed()
+        assertThat(sent.fetchSemanticsNode().boundsInRoot.top).isAtLeast(effect.fetchSemanticsNode().boundsInRoot.bottom)
     }
 
     @Test
-    fun theDetailNamesCardAndQuestionOrTheWholeDocument() {
+    fun theWholeScopeNamesWhatIsSentWithEveryQuestion() {
         show(empty.copy(hasDocument = true, scope = DocumentScope.WHOLE, wholeDocumentTokens = 10))
-        compose.onNode(hasContentDescription("Was an Anthropic gesendet wird")).performClick()
         compose.onNodeWithText("An Anthropic gesendet: Karte, Frage und die ganze Unterlage, mit jeder Frage.").assertIsDisplayed()
+    }
+
+    @Test
+    fun atLargeFontBothLinesAndTheInputStayOnScreen() {
+        show(empty.copy(hasDocument = true, scope = DocumentScope.PASSAGES), fontScale = 2f)
+        compose.onNodeWithText("Die AI stützt sich", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("An Anthropic gesendet", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Deine Frage zur Karte …").assertIsDisplayed()
     }
 
     @Test

@@ -175,9 +175,9 @@ Ersetzt durch eine Einfachauswahl direkt über dem Eingabefeld, nur wenn das Dec
 (Lupe), „Ganze Unterlage“ (Dokument). Darunter eine Zeile, was die Wahl an der Antwort ändert (zweiter Live-Test:
 was gesendet wird, interessierte weniger): „Die AI antwortet aus ihrem eigenen Wissen, ohne deine Unterlage.“ / „Die AI
 stützt sich auf passende Abschnitte deiner Unterlage und nennt die Seiten.“ / „Die AI liest die ganze Unterlage:
-gründlicher, aber teurer (≈ N Tokens je Frage).“ Keine der drei Optionen sucht im Internet. Was an welchen Anbieter
-geht, zeigt ein Info-Knopf daneben mit einem Tipp (aufklappend, „Was an Anthropic gesendet wird“): „An Anthropic
-gesendet: Karte und Frage.“ / „… Karte, Frage und bis zu 5 passende Stellen. Gesucht wird auf dem Gerät.“ / „… Karte,
+gründlicher, aber teurer (≈ N Tokens je Frage).“ Keine der drei Optionen sucht im Internet. Darunter steht dauerhaft,
+kleiner, was an welchen Anbieter geht (Datenschutz; nach dem dritten Live-Test nicht mehr hinter einem Info-Knopf):
+„An Anthropic gesendet: Karte und Frage.“ / „… Karte, Frage und bis zu 5 passende Stellen. Gesucht wird auf dem Gerät.“ / „… Karte,
 Frage und die ganze Unterlage, mit jeder Frage.“ Bei Decks mit Unterlage ersetzt das den bisherigen
 Datenschutzhinweis. „Ganze
 Unterlage“ öffnet den Kosten-Dialog; Abbrechen lässt das vorige Segment gewählt, Zustimmungsregeln unverändert; fällt
