@@ -1,6 +1,8 @@
 package de.vikueb.dlrglernen.ai
 
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.generation.TokenEstimate
 import java.time.YearMonth
 import kotlin.math.ceil
@@ -20,7 +22,7 @@ data class EuroRange(
 )
 
 /**
- * Local cost estimate of a card generation in euros. Anthropic bills in US dollars; the prices and the exchange
+ * Local cost estimates in euros (card generation, questions with the whole document). Both providers bill in US dollars; the prices and the exchange
  * rate are maintained here together (no live rate, no request), see [PRICES_AS_OF].
  */
 object ModelPricing {
@@ -68,12 +70,33 @@ object ModelPricing {
             }
         }
 
-    /** The expected cost of [estimate] with [model] in US dollars. */
+    /**
+     * Gemini's paid-tier USD per MTok as of [PRICES_AS_OF] (ai.google.dev/gemini-api/docs/pricing): input, cache
+     * read, output. Its caching is implicit, so a cache write costs the input price.
+     */
+    internal fun geminiPrice(model: AiModelChoice): ModelPrice =
+        when (model) {
+            AiModelChoice.FAST -> ModelPrice(input = 0.30, cacheWrite = 0.30, cacheRead = 0.03, output = 2.50)
+            AiModelChoice.BALANCED -> ModelPrice(input = 1.50, cacheWrite = 1.50, cacheRead = 0.075, output = 7.50)
+            AiModelChoice.THOROUGH -> ModelPrice(input = 3.00, cacheWrite = 3.00, cacheRead = 0.15, output = 15.00)
+        }
+
+    /** The expected cost of [estimate] with Anthropic's [model] in US dollars. */
     fun usd(
         estimate: TokenEstimate,
         model: AiModelChoice,
+    ): Double = usd(estimate, AiSelection(AiProvider.ANTHROPIC, model))
+
+    /** The expected cost of [estimate] with [selection] in US dollars. */
+    fun usd(
+        estimate: TokenEstimate,
+        selection: AiSelection,
     ): Double {
-        val price = price(model, estimate.largestPromptTokens)
+        val price =
+            when (selection.provider) {
+                AiProvider.ANTHROPIC -> price(selection.model, estimate.largestPromptTokens)
+                AiProvider.GEMINI -> geminiPrice(selection.model)
+            }
         return (
             estimate.inputTokens * price.input +
                 estimate.cacheWriteTokens * price.cacheWrite +
@@ -86,8 +109,14 @@ object ModelPricing {
     fun euroRange(
         estimate: TokenEstimate,
         model: AiModelChoice,
+    ): EuroRange = euroRange(estimate, AiSelection(AiProvider.ANTHROPIC, model))
+
+    /** [euroRange] with the prices of [selection]'s provider. */
+    fun euroRange(
+        estimate: TokenEstimate,
+        selection: AiSelection,
     ): EuroRange {
-        val cents = usd(estimate, model) * USD_TO_EUR * 100
+        val cents = usd(estimate, selection) * USD_TO_EUR * 100
         return EuroRange(roundUp(cents * LOW), roundUp(cents * HIGH))
     }
 

@@ -101,7 +101,7 @@ private fun UsedPassages(passages: List<PassageRef>) {
         ) {
             Icon(painterResource(R.drawable.ic_description), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Text(
-                stringResource(R.string.chat_passages, passages.joinToString(", ") { it.citation }),
+                stringResource(R.string.chat_passages, passages.map { it.citation }.distinct().joinToString(", ")),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f),

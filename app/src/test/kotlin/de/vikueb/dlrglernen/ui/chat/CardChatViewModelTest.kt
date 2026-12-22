@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.ai.ModelPricing
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiEvent
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
@@ -13,6 +14,7 @@ import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.domain.document.Bm25Index
 import de.vikueb.dlrglernen.domain.document.DocumentSearch
+import de.vikueb.dlrglernen.domain.document.WholeDocument
 import de.vikueb.dlrglernen.domain.document.selectPassages
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
@@ -212,6 +214,121 @@ class CardChatViewModelTest {
             viewModel.send("Seitenlage?")
 
             assertThat(tutor.requests.single().passages).isEmpty()
+        }
+
+    @Test
+    fun askingTheWholeDocumentShowsItsCostFirst() =
+        runTest {
+            sourceDocuments.put(deck, "San A", "a".repeat(300_000))
+            val viewModel = viewModel()
+
+            viewModel.offerWholeDocument()
+
+            val offer = viewModel.content.wholeDocumentOffer as WholeDocumentOffer.Ready
+            assertThat(offer.chars).isEqualTo(300_000)
+            assertThat(offer.documents).isEqualTo(1)
+            assertThat(offer.provider).isEqualTo(AiProvider.ANTHROPIC)
+            val haiku = AiSelection(AiProvider.ANTHROPIC, AiModelChoice.FAST)
+            assertThat(
+                offer.first,
+            ).isEqualTo(ModelPricing.euroRange(WholeDocument.estimate(300_000, cached = true, followUp = false), haiku))
+            assertThat(
+                offer.followUp,
+            ).isEqualTo(ModelPricing.euroRange(WholeDocument.estimate(300_000, cached = true, followUp = true), haiku))
+            assertThat(viewModel.content.wholeDocument).isFalse()
+
+            viewModel.dismissWholeDocumentOffer()
+            assertThat(viewModel.content.wholeDocumentOffer).isNull()
+            viewModel.send("Was steht drin?")
+            assertThat(tutor.requests.single().wholeDocument).isFalse()
+        }
+
+    @Test
+    fun withGeminiEveryQuestionCostsTheSame() =
+        runTest {
+            secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
+            settings.setProvider(AiProvider.GEMINI)
+            sourceDocuments.put(deck, "San A", "a".repeat(300_000))
+            val viewModel = viewModel()
+
+            viewModel.offerWholeDocument()
+
+            val offer = viewModel.content.wholeDocumentOffer as WholeDocumentOffer.Ready
+            assertThat(offer.provider).isEqualTo(AiProvider.GEMINI)
+            assertThat(offer.first).isEqualTo(offer.followUp)
+        }
+
+    @Test
+    fun afterConfirmingEveryQuestionTakesTheWholeDocumentUntilTurnedOff() =
+        runTest {
+            sourceDocuments.put(deck, "San A", "Seite eins.", "Seite zwei.")
+            sourceDocuments.put(deck, "Notizen", "Eigene Notiz.")
+            val viewModel = viewModel()
+            viewModel.offerWholeDocument()
+            assertThat((viewModel.content.wholeDocumentOffer as WholeDocumentOffer.Ready).documents).isEqualTo(2)
+
+            viewModel.acceptWholeDocument()
+            assertThat(viewModel.content.wholeDocument).isTrue()
+            assertThat(viewModel.content.wholeDocumentOffer).isNull()
+            viewModel.send("Fasse zusammen.")
+            tutor.send(AiEvent.Completed("Zusammenfassung.", truncated = false))
+
+            val request = tutor.requests.single()
+            assertThat(request.wholeDocument).isTrue()
+            assertThat(request.passages.map { it.text }).containsExactly("Seite eins.", "Seite zwei.", "Eigene Notiz.").inOrder()
+            assertThat(stored().last().passages?.map { it.documentName }).containsExactly("San A", "Notizen").inOrder()
+
+            viewModel.stopWholeDocument()
+            viewModel.send("Und sonst?")
+            assertThat(tutor.requests.last().wholeDocument).isFalse()
+            assertThat(tutor.requests.last().passages).isEmpty()
+        }
+
+    @Test
+    fun aDocumentTooLargeForOneRequestIsRefused() =
+        runTest {
+            val page = "a".repeat(1_000_000)
+            sourceDocuments.put(deck, "Riesig", page, page, page)
+            val viewModel = viewModel()
+
+            viewModel.offerWholeDocument()
+
+            val offer = viewModel.content.wholeDocumentOffer as WholeDocumentOffer.TooLarge
+            assertThat(offer.tokens).isEqualTo(1_000_000)
+            assertThat(offer.maxTokens).isEqualTo(WholeDocument.MAX_TOKENS)
+            viewModel.acceptWholeDocument()
+            assertThat(viewModel.content.wholeDocument).isFalse()
+        }
+
+    @Test
+    fun withoutADocumentThereIsNothingToOfferAndAFailedLoadIsReported() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.offerWholeDocument()
+            assertThat(viewModel.content.wholeDocumentOffer).isNull()
+
+            sourceDocuments.put(deck, "San A", "Text.")
+            sourceDocuments.failing = true
+            viewModel.offerWholeDocument()
+            assertThat(viewModel.content.wholeDocumentOffer).isNull()
+            assertThat(viewModel.content.notice).isEqualTo(ChatNotice.DOCUMENT_FAILED)
+        }
+
+    @Test
+    fun aDocumentThatCannotBeLoadedWhenAskingReturnsTheQuestion() =
+        runTest {
+            sourceDocuments.put(deck, "San A", "Text.")
+            val viewModel = viewModel()
+            viewModel.offerWholeDocument()
+            viewModel.acceptWholeDocument()
+            sourceDocuments.failing = true
+
+            viewModel.send("Fasse zusammen.")
+
+            assertThat(tutor.requests).isEmpty()
+            assertThat(viewModel.content.notice).isEqualTo(ChatNotice.DOCUMENT_FAILED)
+            assertThat(viewModel.content.pending).isNull()
+            assertThat(viewModel.input).isEqualTo("Fasse zusammen.")
         }
 
     @Test
