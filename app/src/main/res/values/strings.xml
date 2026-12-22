@@ -274,6 +274,11 @@
 
     <!-- Study options, practice and exam -->
     <string name="deck_practice">Trotzdem üben</string>
+    <string name="deck_options">Lernoptionen</string>
+    <string name="options_loading">Lernoptionen werden geladen …</string>
+    <string name="options_load_failed">Lernoptionen konnten nicht geladen werden.</string>
+    <string name="options_multiple_choice_only">Nur Multiple Choice (%d)</string>
+    <string name="options_multiple_choice_only_body">Gilt für Lernen und Üben.</string>
     <string name="practice_banner">Übungsmodus – zählt nicht für den Lernplan</string>
     <string name="practice_progress" tools:ignore="PluralsCandidate">Karte %1$d von %2$d</string>
     <string name="practice_retry">Wiederholung</string>
@@ -285,6 +290,11 @@
     <string name="practice_nothing">Hier gibt es nichts zu üben.</string>
     <string name="practice_continue">Weiter üben</string>
     <string name="exam_no_questions">Dieses Deck hat keine Multiple-Choice-Fragen.</string>
+    <string name="exam_title">Prüfungssimulation</string>
+    <string name="exam_body">Zufällige Multiple-Choice-Fragen ohne Rückmeldung, Auswertung am Ende. Zählt nicht für den Lernplan.</string>
+    <string name="exam_size_label">Anzahl Fragen</string>
+    <string name="exam_size_all">Alle (%d)</string>
+    <string name="exam_start">Prüfung starten</string>
     <string name="exam_top_title">Prüfung</string>
     <string name="exam_progress" tools:ignore="PluralsCandidate">Frage %1$d von %2$d</string>
     <string name="exam_exact_rule">Zählt nur, wenn genau die richtigen Antworten gewählt sind.</string>

@@ -233,10 +233,17 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       Zugang“ (nicht wiederholbar, führt zur Modellwahl); Wartezeiten bei „Zu viele Anfragen“ auf 60 s begrenzt, der
       Knopf zählt herunter („Erneut versuchen (12 s)“) und wird danach immer aktiv
 - [x] F.6 CLAUDE.md: Emulator für interaktive Tests mit Fenster und `-gpu host`
-- [ ] F.7 Prüfungsmodus (nur Multiple Choice): Filter „Nur Multiple Choice“ beim Lernen und Üben. Spezifikation:
-      `docs/design/practice-and-exam.md`
-- [ ] F.8 Trotzdem üben (freies Üben ohne Einfluss auf die Planung), auch wenn ein Deck für heute erledigt ist –
-      Entscheidung des Nutzers offen
+- [x] F.7 Nur Multiple Choice: Schalter „Nur Multiple Choice (125)“ in den Lernoptionen (nur bei Decks mit MC- und
+      anderen Karten), gilt für Lernen (FSRS plant dann nur die MC-Karten, Zahlen im Sheet folgen dem Filter) und Üben.
+      Spezifikation: `docs/design/practice-and-exam.md`
+- [x] F.8 Trotzdem üben: auf der Deck-Karte statt „Lernen“, sobald nichts mehr fällig ist, und in den Lernoptionen.
+      Runden à 20 Karten (zuerst RELEARNING, dann Karten mit Fehlern, dann nach Fälligkeit, neue zuletzt), „Gewusst /
+      Nicht gewusst“ bzw. MC automatisch, verpasste Karten kommen einmal wieder, Banner „Übungsmodus – zählt nicht für
+      den Lernplan“. Speichert nichts: kein Review, keine Fälligkeit, nicht in der Statistik
 - [ ] F.9 MC-Anteil beim Erstellen aus Dokumenten einstellbar
 - [ ] F.10 Dokument-Suche im Chat (lokaler Volltextindex über das hochgeladene Dokument, Konzept offen)  Konzept + Entscheidungen: `docs/design/phase8-document-search.md`.
-- [ ] F.11 Prüfungssimulation (zufällige MC-Fragen, Auswertung am Ende, ohne Einfluss auf die Planung)
+- [x] F.11 Prüfungssimulation in den Lernoptionen: 10 / 20 / 30 / Alle MC-Fragen (Vorauswahl 30), zufällig, ohne
+      Rückmeldung, Zurück/Weiter, Abgeben mit Rückfrage; Ergebnis „24 von 30 richtig (80 %)“ mit den falschen Antworten
+      (Lösung, Erklärung, Hinweise) und „Falsche Antworten üben“. Mehrfachantworten zählen nur exakt, keine
+      Bestanden-Aussage, kein Timer, kein Einfluss auf Lernplan und Statistik; übersteht Drehen und Prozesstod
+      (SavedStateHandle), Zurück fragt nach

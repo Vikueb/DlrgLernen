@@ -9,6 +9,7 @@ import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.DeckSummary
+import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.session.DailyCounts
 import de.vikueb.dlrglernen.domain.session.ObserveDeckOverviews
 import de.vikueb.dlrglernen.domain.session.StudyItem
@@ -59,6 +60,7 @@ class DecksViewModelTest {
             { keyLoss },
             main.dispatcher,
             clock,
+            reviews,
             messages,
             exporter,
         )
@@ -75,6 +77,36 @@ class DecksViewModelTest {
                 assertThat(content.syncing).isTrue()
             }
         }
+
+    @Test
+    fun theStudyOptionsCountAllCardsAndMultipleChoiceOnly() {
+        val multipleChoice = card("mc", MultipleChoice("Welche?", listOf("x", "y"), setOf(0)))
+        reviews.items.value = listOf(StudyItem(card("a"), null), StudyItem(multipleChoice, null))
+        reviews.studied = DailyCounts(newCards = 19)
+        val viewModel = viewModel()
+        assertThat(viewModel.options.value).isNull()
+
+        viewModel.openOptions(item())
+
+        val loaded = viewModel.options.value as DeckOptionsState.Loaded
+        assertThat(loaded.deck).isEqualTo(item())
+        assertThat(loaded.options.all.new).isEqualTo(1)
+        assertThat(loaded.options.multipleChoice.new).isEqualTo(1)
+        assertThat(loaded.options.multipleChoiceCards).isEqualTo(1)
+        assertThat(loaded.options.activeCards).isEqualTo(2)
+        assertThat(reviews.studiedSinceCalls).contains(Instant.parse("2026-12-19T23:00:00Z"))
+
+        viewModel.closeOptions()
+        assertThat(viewModel.options.value).isNull()
+    }
+
+    @Test
+    fun studyOptionsThatCannotBeLoadedSaySo() {
+        reviews.failLoading = true
+        val viewModel = viewModel()
+        viewModel.openOptions(item())
+        assertThat(viewModel.options.value).isEqualTo(DeckOptionsState.Failed(item()))
+    }
 
     @Test
     fun passesMessagesOnUntilShown() {
@@ -230,6 +262,7 @@ class DecksViewModelTest {
                     { error("keystore unavailable") },
                     main.dispatcher,
                     clock,
+                    reviews,
                     messages,
                     exporter,
                 )

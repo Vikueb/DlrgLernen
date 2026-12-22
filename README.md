@@ -15,6 +15,10 @@ Unterlagen neue Karten erstellen lassen. Das ist freiwillig: Ohne Schlüssel fun
 |---|---|---|---|
 | ![Chat zu einer Karte](docs/screenshots/chat_light.png) | ![Einstellungen](docs/screenshots/settings_light.png) | ![Import](docs/screenshots/import_light.png) | ![Karten aus Dokument erstellen](docs/screenshots/generate_light.png) |
 
+| Lernoptionen | Trotzdem üben | Prüfungssimulation | Prüfungsergebnis |
+|---|---|---|---|
+| ![Lernoptionen eines Decks](docs/screenshots/deck_options_light.png) | ![Übungsmodus](docs/screenshots/practice_light.png) | ![Frage der Prüfungssimulation](docs/screenshots/exam_light.png) | ![Ergebnis mit falschen Antworten](docs/screenshots/exam_result_light.png) |
+
 Alle Bilder, auch im dunklen Design: [`docs/screenshots/`](docs/screenshots/).
 
 **Inhalt:** [Funktionen](#funktionen) · [Installation](#installation) ·
@@ -28,6 +32,14 @@ Alle Bilder, auch im dunklen Design: [`docs/screenshots/`](docs/screenshots/).
 Schwierige Karten kommen bald wieder, sichere erst nach Tagen oder Wochen. Neben Frage-Antwort-Karten gibt es
 Multiple-Choice-Karten, bei denen du deine Auswahl mit „Prüfen“ kontrollierst. Unter „Statistik“ siehst du, wie viel
 du gelernt hast, deine Serie (Tage in Folge) und was in den nächsten 7 Tagen fällig wird.
+
+**Trotzdem üben und Prüfungssimulation.** Ist ein Deck für heute erledigt, übst du mit „Trotzdem üben“ weiter: in
+Runden zu 20 Karten, zuerst die, die dir zuletzt schwergefallen sind, mit „Gewusst“ / „Nicht gewusst“. Unter
+„Lernoptionen“ an jedem Deck kannst du außerdem nur die Multiple-Choice-Fragen lernen oder üben und eine
+Prüfungssimulation starten: 10, 20, 30 oder alle Multiple-Choice-Fragen in zufälliger Reihenfolge, ohne Rückmeldung,
+mit Auswertung am Ende („24 von 30 richtig (80 %)“) und den falschen Antworten samt Lösung. Bei Fragen mit mehreren
+richtigen Antworten zählt nur die genau richtige Auswahl. Üben und Prüfungen ändern deinen Wiederholungsplan nicht
+und zählen nicht in der Statistik.
 
 **Mitgeliefert: Sanitätsausbildung A.** 434 Karten (davon 125 Multiple Choice) auf Grundlage der
 Teilnehmerunterlage „Sanitätsausbildung A“ (3. Auflage, Oktober 2021), mit Kapitel und Seite als Quelle an jeder

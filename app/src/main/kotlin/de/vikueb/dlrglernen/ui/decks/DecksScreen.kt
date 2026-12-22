@@ -80,6 +80,8 @@ fun DecksScreen(
     message: DeckMessage?,
     onMessageShown: (DeckMessage) -> Unit,
     management: DeckManagement,
+    options: DeckOptionsState?,
+    optionsActions: DeckOptionsActions,
 ) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<DeckDialog?>(null) }
@@ -107,6 +109,7 @@ fun DecksScreen(
             state,
             DeckActions(
                 onStart,
+                optionsActions::openOptions,
                 onBrowse,
                 menu =
                     object : DeckMenu {
@@ -125,6 +128,16 @@ fun DecksScreen(
         )
     }
     dialog?.let { DeckDialogHost(it, management, onDismiss = { dialog = null }) }
+    options?.let { opened ->
+        DeckOptionsSheet(
+            opened,
+            onStart = {
+                optionsActions.closeOptions()
+                onStart(opened.deck.id, it)
+            },
+            onDismiss = optionsActions::closeOptions,
+        )
+    }
     if (adding) {
         AddDeckSheet(
             onImportFile = {
@@ -315,6 +328,7 @@ private fun DeckItems(
                 deck,
                 onStudy = { actions.start(deck.id, DeckStart.Study()) },
                 onPractice = { actions.start(deck.id, DeckStart.Practice()) },
+                onOptions = { actions.options(deck) },
                 onBrowse = actions.browse?.let { { it(deck.id) } },
                 menu = actions.menu,
             )
@@ -359,6 +373,7 @@ private val FAB_CLEARANCE = 88.dp
 
 private class DeckActions(
     val start: (DeckId, DeckStart) -> Unit,
+    val options: (DeckItem) -> Unit,
     val browse: ((DeckId) -> Unit)?,
     val menu: DeckMenu,
 )

@@ -3,6 +3,7 @@ package de.vikueb.dlrglernen.ui.decks
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -47,7 +48,8 @@ interface DeckMenu {
 
 /**
  * A deck with today's counts and progress; only its buttons are clickable: „Lernen“ ([onStudy]), or „Trotzdem üben“
- * ([onPractice]) once nothing is left for today. [onBrowse] null hides "Karten". The
+ * ([onPractice]) once nothing is left for today, and „Lernoptionen“ ([onOptions]: filter, practice, exam) for a deck
+ * with cards. The buttons wrap with large fonts. [onBrowse] null hides "Karten". The
  * overflow menu ([menu]) offers the export for every deck; renaming, the category and deleting only for the user's own
  * decks (bundled decks come from the app).
  */
@@ -56,6 +58,7 @@ fun DeckCard(
     deck: DeckItem,
     onStudy: () -> Unit,
     onPractice: () -> Unit,
+    onOptions: () -> Unit,
     onBrowse: (() -> Unit)?,
     modifier: Modifier = Modifier,
     menu: DeckMenu? = null,
@@ -104,8 +107,9 @@ fun DeckCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s, Alignment.End)) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s, Alignment.End)) {
             onBrowse?.let { TextButton(onClick = it, enabled = deck.cardCount > 0) { Text(stringResource(R.string.deck_browse)) } }
+            if (deck.cardCount > 0) TextButton(onClick = onOptions) { Text(stringResource(R.string.deck_options)) }
             if (deck.canStudy || deck.cardCount == 0) {
                 Button(onClick = onStudy, enabled = deck.canStudy) { Text(stringResource(R.string.deck_study)) }
             } else {

@@ -134,6 +134,7 @@ object HiltAppScreens : AppScreens {
         val viewModel: DecksViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
         val message by viewModel.message.collectAsStateWithLifecycle()
+        val options by viewModel.options.collectAsStateWithLifecycle()
         LifecycleResumeEffect(viewModel) {
             viewModel.refresh()
             onPauseOrDispose {}
@@ -151,6 +152,8 @@ object HiltAppScreens : AppScreens {
             message = message,
             onMessageShown = viewModel::messageShown,
             management = viewModel,
+            options = options,
+            optionsActions = viewModel,
         )
     }
 

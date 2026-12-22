@@ -10,15 +10,22 @@ import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.TextField
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
+import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import de.vikueb.dlrglernen.domain.session.ObserveDeckOverviews
+import de.vikueb.dlrglernen.domain.session.startOfDay
+import de.vikueb.dlrglernen.domain.session.startOfNextDay
+import de.vikueb.dlrglernen.domain.session.studyOptions
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.KeyLossSignal
 import de.vikueb.dlrglernen.time.Ticker
 import de.vikueb.dlrglernen.ui.retryOnRefresh
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
@@ -67,11 +74,13 @@ class DecksViewModel
         bundledDeckSync: BundledDeckSync,
         private val keyLoss: Lazy<KeyLossSignal>,
         @param:IoDispatcher private val io: CoroutineDispatcher,
-        clock: Clock,
+        private val clock: Clock,
+        private val reviews: ReviewRepository,
         private val messages: DeckMessages,
         private val exporter: DeckExporter,
     ) : ViewModel(),
-        DeckManagement {
+        DeckManagement,
+        DeckOptionsActions {
         /** A confirmation to show once (e.g. after an import). */
         val message: StateFlow<DeckMessage?> = messages.message
 
@@ -91,6 +100,42 @@ class DecksViewModel
                 decksUiState(overviews, sync, losses, clock.instant(), clock.zone)
             }.retryOnRefresh(refreshes, DecksUiState.LoadFailed, DecksUiState.SettingUp, "Cannot load the deck list")
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), DecksUiState.SettingUp)
+
+        private val mutableOptions = MutableStateFlow<DeckOptionsState?>(null)
+
+        /** The open sheet „Lernoptionen“, or null. */
+        val options: StateFlow<DeckOptionsState?> = mutableOptions.asStateFlow()
+        private var optionsJob: Job? = null
+
+        /** Opens the sheet for [deck] and counts what it offers now, with the same plan as studying. */
+        override fun openOptions(deck: DeckItem) {
+            optionsJob?.cancel()
+            mutableOptions.value = DeckOptionsState.Loading(deck)
+            optionsJob =
+                viewModelScope.launch {
+                    mutableOptions.value =
+                        suspendRunCatching {
+                            val now = clock.instant()
+                            val studied = reviews.studiedSince(deck.id, startOfDay(now, clock.zone))
+                            val options =
+                                studyOptions(
+                                    reviews.studyItems(deck.id),
+                                    now,
+                                    studiedToday = studied,
+                                    startOfNextDay = startOfNextDay(now, clock.zone),
+                                )
+                            DeckOptionsState.Loaded(deck, options)
+                        }.getOrElse {
+                            Timber.e(it, "Cannot load the study options")
+                            DeckOptionsState.Failed(deck)
+                        }
+                }
+        }
+
+        override fun closeOptions() {
+            optionsJob?.cancel()
+            mutableOptions.value = null
+        }
 
         /** Recounts now, e.g. when the screen is shown again after midnight; retries after a failure. */
         fun refresh() {

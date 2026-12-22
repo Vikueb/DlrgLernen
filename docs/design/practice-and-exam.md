@@ -21,7 +21,8 @@ Inhalt max. 600 dp) gelten weiter.
 
 ## Einstieg: Deck-Karte und Lernoptionen
 
-Deck-Karte (Aktionen rechtsbündig, umbrechend als `FlowRow`, damit sie bei 200 % Schrift nicht abgeschnitten werden):
+Deck-Karte (Aktionen rechtsbündig, umbrechend als `FlowRow`, damit sie bei 200 % Schrift nicht abgeschnitten werden;
+„Trotzdem üben“ rutscht schon bei 100 % in eine zweite Zeile, das ist gewollt):
 
 | Knopf | Wann | Wirkung |
 |---|---|---|
@@ -30,7 +31,8 @@ Deck-Karte (Aktionen rechtsbündig, umbrechend als `FlowRow`, damit sie bei 200 
 | `Button` „Lernen“ | etwas fällig/neu | reguläres Lernen (alle Karten) |
 | `FilledTonalButton` „Trotzdem üben“ | Deck hat Karten, nichts fällig | Üben (alle Karten) |
 
-Sheet „Lernoptionen“ (`ModalBottomSheet`, Inhalt scrollt):
+Sheet „Lernoptionen“ (`ModalBottomSheet`, Inhalt scrollt; der Inhalt ist als `DeckOptionsContent` eigenständig, damit
+Tests und Screenshots ihn ohne Sheet-Fenster zeigen):
 
 1. Überschrift „Lernoptionen“ (Heading), darunter der Deck-Titel.
 2. `Switch`-Zeile „Nur Multiple Choice (125)“ (ganze Zeile `toggleable`, Rolle Switch). Nur sichtbar, wenn das
