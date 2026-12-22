@@ -18,6 +18,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import okhttp3.HttpUrl
 import okhttp3.Response
 import java.time.Duration
 
@@ -55,14 +56,20 @@ internal class GeminiDeckGenerator(
         /** Files that were already processed when the upload finished. */
         private val active = mutableSetOf<String>()
 
-        override suspend fun upload(pdf: GenerationSource.Pdf): String {
+        /** The session [beginUpload] started; the file exists only once [upload] has finalized it. */
+        private var uploadUrl: HttpUrl? = null
+
+        override suspend fun beginUpload(pdf: GenerationSource.Pdf) {
             // The private copy's random name is sent, never the user's file name.
-            val uploadUrl =
+            uploadUrl =
                 http.startUpload(key, pdf.file.length(), pdf.file.name).await(io) { response ->
                     if (!response.isSuccessful) throw GeminiFailure(response.geminiError())
                     http.uploadUrl(response.header(UPLOAD_URL_HEADER)) ?: throw GeminiFailure(AiError.Unknown)
                 }
-            val file = http.upload(uploadUrl, pdf.file).await(io) { it.file() }
+        }
+
+        override suspend fun upload(pdf: GenerationSource.Pdf): String {
+            val file = http.upload(checkNotNull(uploadUrl), pdf.file).await(io) { it.file() }
             val name = file.string("name")?.takeIf(GeminiHttp::isFileName) ?: throw GeminiFailure(AiError.Unknown)
             if (file.string("state") == ACTIVE) active += name
             return name

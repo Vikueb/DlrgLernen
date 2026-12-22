@@ -67,6 +67,9 @@ internal sealed interface ChunkAnswer {
  * are thrown and mapped with [errorOf].
  */
 internal interface GenerationBackend {
+    /** Prepares the upload of [pdf] without creating a file yet (cancellable); by default nothing is needed. */
+    suspend fun beginUpload(pdf: GenerationSource.Pdf) = Unit
+
     /** Uploads [pdf] and returns its id. Called without cancellation: the id must reach [delete]. */
     suspend fun upload(pdf: GenerationSource.Pdf): String
 
@@ -121,6 +124,7 @@ private suspend fun FlowCollector<GenerationEvent>.generatePdf(
     emit(GenerationEvent.Uploading)
     val fileId =
         try {
+            backend.beginUpload(source)
             // Cancelling therefore waits for the upload's answer (bounded by the client's timeouts).
             withContext(NonCancellable) { backend.upload(source) }
         } catch (e: CancellationException) {
