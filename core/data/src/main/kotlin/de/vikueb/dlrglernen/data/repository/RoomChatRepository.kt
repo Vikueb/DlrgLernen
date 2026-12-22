@@ -4,6 +4,7 @@ import de.vikueb.dlrglernen.data.db.ChatMessageEntity
 import de.vikueb.dlrglernen.data.db.DatabaseAccess
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.domain.ai.UntrustedText
+import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
@@ -46,6 +47,7 @@ internal class RoomChatRepository
             question: String,
             answer: String,
             answerStatus: ChatMessage.Status,
+            passages: List<PassageRef>?,
         ) {
             require(!UntrustedText.isBlank(question) && !UntrustedText.isBlank(answer)) { "question and answer must not be blank" }
             db.transaction {
@@ -63,7 +65,14 @@ internal class RoomChatRepository
                             createdAt = now,
                             status = ChatMessage.Status.COMPLETE,
                         ),
-                        ChatMessageEntity(cardRowId = rowId, role = Role.ASSISTANT, text = storedAnswer, createdAt = now, status = status),
+                        ChatMessageEntity(
+                            cardRowId = rowId,
+                            role = Role.ASSISTANT,
+                            text = storedAnswer,
+                            createdAt = now,
+                            status = status,
+                            passageRefs = passages,
+                        ),
                     ),
                 )
                 chatDao().prune(rowId, ChatLimits.MAX_STORED_MESSAGES)

@@ -18,3 +18,25 @@ internal val MIGRATION_2_3 =
             db.execSQL("ALTER TABLE decks ADD COLUMN category TEXT NOT NULL DEFAULT 'SONSTIGES'")
         }
     }
+
+/** Decks get source documents for the chat's document search; answers remember the passages they used. */
+internal val MIGRATION_3_4 =
+    object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `source_documents` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`deckId` TEXT NOT NULL, `name` TEXT NOT NULL, `kind` TEXT NOT NULL, `pageCount` INTEGER, " +
+                    "`charCount` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, " +
+                    "FOREIGN KEY(`deckId`) REFERENCES `decks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_source_documents_deckId` ON `source_documents` (`deckId`)")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `source_passages` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`documentId` INTEGER NOT NULL, `ordinal` INTEGER NOT NULL, `pageIndex` INTEGER, `pageLabel` TEXT, " +
+                    "`text` TEXT NOT NULL, " +
+                    "FOREIGN KEY(`documentId`) REFERENCES `source_documents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_source_passages_documentId` ON `source_passages` (`documentId`)")
+            db.execSQL("ALTER TABLE chat_messages ADD COLUMN passageRefs TEXT")
+        }
+    }

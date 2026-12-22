@@ -1,6 +1,7 @@
 package de.vikueb.dlrglernen.domain.repository
 
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
+import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.DeckId
@@ -33,6 +34,7 @@ interface ChatRepository {
      * Stores a question and the answer to it, both stamped with the current time. Only exchanges with an answer are
      * stored; both must contain visible text. Keeps at most [ChatLimits.MAX_STORED_MESSAGES] messages per card,
      * removing the oldest. An answer longer than [ChatLimits.MAX_ANSWER_CHARS] is cut and stored as truncated.
+     * [passages] are stored with the answer (see [ChatMessage.passages]).
      */
     suspend fun appendExchange(
         deckId: DeckId,
@@ -40,6 +42,7 @@ interface ChatRepository {
         question: String,
         answer: String,
         answerStatus: ChatMessage.Status,
+        passages: List<PassageRef>? = null,
     )
 
     suspend fun clear(

@@ -203,3 +203,45 @@ internal interface ChatDao : CardRowLookup {
     @Query("DELETE FROM chat_messages")
     suspend fun clearAll()
 }
+
+/** A passage with the name of its document, for search and prompts. */
+internal data class PassageRow(
+    val id: Long,
+    val documentId: Long,
+    val documentName: String,
+    val ordinal: Int,
+    val pageIndex: Int?,
+    val pageLabel: String?,
+    val text: String,
+)
+
+@Dao
+internal interface SourceDocumentDao {
+    @Query("SELECT * FROM source_documents WHERE deckId = :deckId ORDER BY id")
+    fun observeDocuments(deckId: String): Flow<List<SourceDocumentEntity>>
+
+    @Query("SELECT * FROM source_documents WHERE deckId = :deckId ORDER BY id")
+    suspend fun documents(deckId: String): List<SourceDocumentEntity>
+
+    @Insert
+    suspend fun insert(document: SourceDocumentEntity): Long
+
+    @Insert
+    suspend fun insertPassages(passages: List<SourcePassageEntity>)
+
+    @Query("DELETE FROM source_documents WHERE deckId = :deckId AND id = :id")
+    suspend fun delete(
+        deckId: String,
+        id: Long,
+    )
+
+    @Query(
+        """
+        SELECT p.id, p.documentId, d.name AS documentName, p.ordinal, p.pageIndex, p.pageLabel, p.text
+        FROM source_passages p JOIN source_documents d ON d.id = p.documentId
+        WHERE d.deckId = :deckId
+        ORDER BY d.id, p.ordinal
+        """,
+    )
+    suspend fun passages(deckId: String): List<PassageRow>
+}
