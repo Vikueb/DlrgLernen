@@ -27,6 +27,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import java.time.Clock
 import java.time.Duration
+import kotlin.random.Random
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -51,6 +52,10 @@ object AppModule {
 
     @Provides
     fun scheduler() = FsrsScheduler()
+
+    /** For drawing exam questions; tests pass a seeded one. */
+    @Provides
+    fun random(): Random = Random.Default
 
     @Provides
     fun deckFormat() = DeckFormat()

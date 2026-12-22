@@ -14,9 +14,12 @@ import de.vikueb.dlrglernen.ui.browser.CardDetailScreen
 import de.vikueb.dlrglernen.ui.browser.CardDetailViewModel
 import de.vikueb.dlrglernen.ui.chat.CardChatScreen
 import de.vikueb.dlrglernen.ui.chat.CardChatViewModel
+import de.vikueb.dlrglernen.ui.decks.DeckStart
 import de.vikueb.dlrglernen.ui.decks.DecksScreen
 import de.vikueb.dlrglernen.ui.decks.DecksViewModel
 import de.vikueb.dlrglernen.ui.decks.rememberDeckExportPicker
+import de.vikueb.dlrglernen.ui.exam.ExamScreen
+import de.vikueb.dlrglernen.ui.exam.ExamViewModel
 import de.vikueb.dlrglernen.ui.generate.GenerateNavigation
 import de.vikueb.dlrglernen.ui.generate.GenerateScreen
 import de.vikueb.dlrglernen.ui.generate.GenerateViewModel
@@ -24,6 +27,8 @@ import de.vikueb.dlrglernen.ui.importing.ImportScreen
 import de.vikueb.dlrglernen.ui.importing.ImportViewModel
 import de.vikueb.dlrglernen.ui.importing.rememberDeckFilePicker
 import de.vikueb.dlrglernen.ui.importing.rememberSourcePicker
+import de.vikueb.dlrglernen.ui.practice.PracticeScreen
+import de.vikueb.dlrglernen.ui.practice.PracticeViewModel
 import de.vikueb.dlrglernen.ui.settings.ApiKeyScreen
 import de.vikueb.dlrglernen.ui.settings.ApiKeyViewModel
 import de.vikueb.dlrglernen.ui.settings.SettingsScreen
@@ -37,7 +42,7 @@ import de.vikueb.dlrglernen.ui.study.StudyViewModel
 interface AppScreens {
     @Composable
     fun Decks(
-        onStudy: (DeckId) -> Unit,
+        onStart: (DeckId, DeckStart) -> Unit,
         onBrowse: (DeckId) -> Unit,
         onOpenApiKey: () -> Unit,
         onImport: (String) -> Unit,
@@ -63,8 +68,23 @@ interface AppScreens {
     @Composable
     fun Study(
         deckId: String,
+        multipleChoiceOnly: Boolean,
         onBack: () -> Unit,
         onOpenChat: (CardId) -> Unit,
+    )
+
+    @Composable
+    fun Practice(
+        route: PracticeRoute,
+        onBack: () -> Unit,
+        onOpenChat: (CardId) -> Unit,
+    )
+
+    @Composable
+    fun Exam(
+        route: ExamRoute,
+        onBack: () -> Unit,
+        onPracticeWrong: (List<CardId>) -> Unit,
     )
 
     @Composable
@@ -105,7 +125,7 @@ interface AppScreens {
 object HiltAppScreens : AppScreens {
     @Composable
     override fun Decks(
-        onStudy: (DeckId) -> Unit,
+        onStart: (DeckId, DeckStart) -> Unit,
         onBrowse: (DeckId) -> Unit,
         onOpenApiKey: () -> Unit,
         onImport: (String) -> Unit,
@@ -120,7 +140,7 @@ object HiltAppScreens : AppScreens {
         }
         DecksScreen(
             state,
-            onStudy,
+            onStart,
             onBrowse,
             onAcknowledgeKeyLoss = viewModel::acknowledgeKeyLoss,
             onRetry = viewModel::refresh,
@@ -166,12 +186,38 @@ object HiltAppScreens : AppScreens {
     @Composable
     override fun Study(
         deckId: String,
+        multipleChoiceOnly: Boolean,
         onBack: () -> Unit,
         onOpenChat: (CardId) -> Unit,
     ) {
-        val viewModel = hiltViewModel<StudyViewModel, StudyViewModel.Factory> { it.create(deckId) }
+        val viewModel = hiltViewModel<StudyViewModel, StudyViewModel.Factory> { it.create(deckId, multipleChoiceOnly) }
         val state by viewModel.state.collectAsStateWithLifecycle()
         StudyScreen(state, viewModel, onBack, onOpenChat)
+    }
+
+    @Composable
+    override fun Practice(
+        route: PracticeRoute,
+        onBack: () -> Unit,
+        onOpenChat: (CardId) -> Unit,
+    ) {
+        val viewModel =
+            hiltViewModel<PracticeViewModel, PracticeViewModel.Factory> {
+                it.create(route.deckId, route.multipleChoiceOnly, route.cards)
+            }
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        PracticeScreen(state, viewModel, onBack, onOpenChat)
+    }
+
+    @Composable
+    override fun Exam(
+        route: ExamRoute,
+        onBack: () -> Unit,
+        onPracticeWrong: (List<CardId>) -> Unit,
+    ) {
+        val viewModel = hiltViewModel<ExamViewModel, ExamViewModel.Factory> { it.create(route.deckId, route.questions) }
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        ExamScreen(state, viewModel, onBack, onPracticeWrong)
     }
 
     @Composable

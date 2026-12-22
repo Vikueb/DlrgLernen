@@ -79,7 +79,7 @@ Lernen (`countStudyCards`), einmal für alle Karten und einmal nur für MC-Karte
   verloren.“ – „Abbrechen“ (Fehlerfarbe) / „Weiter prüfen“. Auf dem Ergebnis geht Zurück direkt.
 - **Ergebnis:** Überschrift „24 von 30 richtig (80 %)“ (Prozent kaufmännisch gerundet), „Zählt nicht für den
   Lernplan.“, `Button` „Falsche Antworten üben (6)“ (nur wenn es falsche gibt), dann „Falsche Antworten“ als
-  Liste: je Frage „Frage 4“, die Frage mit markierten Optionen wie im Lernmodus nach „Prüfen“ (richtige Antworten,
+  Liste (Reihenfolge der Prüfung): je Frage die Frage mit markierten Optionen wie im Lernmodus nach „Prüfen“ (richtige Antworten,
   eigene falsche Wahl, Erklärung) bzw. „Nicht beantwortet“, darunter Hinweise (`ContentFlagBanners`) und Quelle.
   Alles richtig: „Alles richtig beantwortet.“ Am Ende „Zurück zur Übersicht“.
 - **Zustand übersteht Drehen und Prozesstod:** gezogene Karten-IDs, Antworten, aktuelle Frage und „abgegeben“

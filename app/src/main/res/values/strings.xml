@@ -272,6 +272,42 @@
     <string name="study_finished_nothing">Hier gibt es gerade nichts zu lernen.</string>
     <string name="study_back_to_overview">Zurück zur Übersicht</string>
 
+    <!-- Study options, practice and exam -->
+    <string name="deck_practice">Trotzdem üben</string>
+    <string name="practice_banner">Übungsmodus – zählt nicht für den Lernplan</string>
+    <string name="practice_progress" tools:ignore="PluralsCandidate">Karte %1$d von %2$d</string>
+    <string name="practice_retry">Wiederholung</string>
+    <string name="practice_knew">Gewusst</string>
+    <string name="practice_not_knew">Nicht gewusst</string>
+    <string name="practice_next">Weiter</string>
+    <string name="practice_round_title">Runde geschafft</string>
+    <string name="practice_round_result" tools:ignore="PluralsCandidate">%1$d von %2$d auf Anhieb gewusst</string>
+    <string name="practice_nothing">Hier gibt es nichts zu üben.</string>
+    <string name="practice_continue">Weiter üben</string>
+    <string name="exam_no_questions">Dieses Deck hat keine Multiple-Choice-Fragen.</string>
+    <string name="exam_top_title">Prüfung</string>
+    <string name="exam_progress" tools:ignore="PluralsCandidate">Frage %1$d von %2$d</string>
+    <string name="exam_exact_rule">Zählt nur, wenn genau die richtigen Antworten gewählt sind.</string>
+    <string name="exam_previous">Zurück</string>
+    <string name="exam_next">Weiter</string>
+    <string name="exam_submit">Abgeben</string>
+    <string name="exam_submit_title">Prüfung abgeben?</string>
+    <string name="exam_submit_body">Danach kannst du nichts mehr ändern.</string>
+    <plurals name="exam_submit_unanswered">
+        <item quantity="one">%d Frage ist unbeantwortet und zählt als falsch.</item>
+        <item quantity="other">%d Fragen sind unbeantwortet und zählen als falsch.</item>
+    </plurals>
+    <string name="exam_discard_title">Prüfung abbrechen?</string>
+    <string name="exam_discard_body">Deine Antworten gehen verloren.</string>
+    <string name="exam_discard_confirm">Abbrechen</string>
+    <string name="exam_discard_keep">Weiter prüfen</string>
+    <string name="exam_score" tools:ignore="PluralsCandidate">%1$d von %2$d richtig (%3$d %%)</string>
+    <string name="exam_not_counted">Zählt nicht für den Lernplan.</string>
+    <string name="exam_practice_wrong">Falsche Antworten üben (%d)</string>
+    <string name="exam_wrong_heading">Falsche Antworten</string>
+    <string name="exam_all_correct">Alles richtig beantwortet.</string>
+    <string name="exam_unanswered">Nicht beantwortet</string>
+
     <!-- Card browser -->
     <string name="browser_title">Karten</string>
     <string name="browser_search_hint">Karten durchsuchen</string>

@@ -101,7 +101,7 @@ fun StudyScreen(
             StudyUiState.LoadFailed -> ErrorState(stringResource(R.string.study_load_failed), modifier, action = back)
 
             // A new card starts unturned at the top, with fresh scroll and animation state.
-            is Studying -> key(state.card.id) { CardContent(state, actions, modifier) }
+            is Studying -> key(state.card.id) { StudyCardContent(state.card, state.phase, actions::reveal, actions::toggle, modifier) }
 
             is StudyUiState.Finished -> Finished(state, onBack, modifier)
         }
@@ -131,18 +131,6 @@ private fun SaveErrorSnackbar(
     }
 }
 
-/** Opens the card chat; a dot marks an existing chat. */
-@Composable
-private fun ChatAction(
-    hasChat: Boolean,
-    onClick: () -> Unit,
-) = IconButton(onClick = onClick) {
-    val description = stringResource(if (hasChat) R.string.chat_open_has_history else R.string.chat_title)
-    BadgedBox(badge = { if (hasChat) Badge() }) {
-        Icon(painterResource(R.drawable.ic_chat), contentDescription = description)
-    }
-}
-
 @Composable
 private fun SessionProgress(state: Studying) {
     val progress = pluralStringResource(R.plurals.study_progress, state.total, state.reviewed, state.total)
@@ -157,36 +145,6 @@ private fun SessionProgress(state: Studying) {
 }
 
 @Composable
-private fun CardContent(
-    state: Studying,
-    actions: StudyActions,
-    modifier: Modifier,
-) = Column(
-    modifier
-        .fillMaxSize()
-        .verticalScroll(rememberScrollState())
-        .contentWidth()
-        .padding(Spacing.l),
-    verticalArrangement = Arrangement.spacedBy(Spacing.m),
-) {
-    val card = state.card
-    // Keyboard and TalkBack users land on the new question, read as a heading.
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    val question = Modifier.focusRequester(focus).focusable().semantics { heading() }
-    when (val content = card.content) {
-        is QuestionAnswer -> FlipCard(content.question, content.answer, state.phase.revealed, actions::reveal, questionModifier = question)
-        is MultipleChoice -> MultipleChoiceQuestion(content, state.phase, actions::toggle, questionModifier = question)
-    }
-    if (state.phase.revealed) {
-        ContentFlagBanners(card.contentFlags)
-        card.sourceReference?.let { SourceReference(it) }
-    } else if (card.contentFlags.any { it.severity == ContentFlag.Severity.WARNING }) {
-        IconNote(R.drawable.ic_warning, stringResource(R.string.study_flag_teaser))
-    }
-}
-
-@Composable
 private fun StudyActionBar(
     state: Studying,
     actions: StudyActions,
@@ -195,14 +153,7 @@ private fun StudyActionBar(
     if (state.phase.revealed) {
         RatingBar(state.intervals, enabled = !state.saving, onRate = actions::rate, modifier = modifier)
     } else {
-        val multipleChoice = state.phase is StudyPhase.Choosing
-        Button(
-            onClick = actions::reveal,
-            enabled = (state.phase as? StudyPhase.Choosing)?.selected?.isNotEmpty() ?: true,
-            modifier = modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(if (multipleChoice) R.string.study_check else R.string.study_show_answer))
-        }
+        RevealButton(state.phase, actions::reveal, modifier)
     }
 }
 

@@ -26,8 +26,6 @@ import de.vikueb.dlrglernen.ui.format.description
 import de.vikueb.dlrglernen.ui.format.shortText
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
-private const val LARGE_FONT_SCALE = 1.5f
-
 // A 360 dp phone leaves 328 dp between the screen margins, enough for one row.
 private val NARROW_WIDTH = 328.dp
 

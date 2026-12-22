@@ -38,7 +38,10 @@ class StudyViewModelTest {
 
     private val chats = FakeChatRepository()
 
-    private fun viewModel(rawDeckId: String) = StudyViewModel(rawDeckId, decks, reviews, chats, FsrsScheduler(), clock)
+    private fun viewModel(
+        rawDeckId: String,
+        multipleChoiceOnly: Boolean = false,
+    ) = StudyViewModel(rawDeckId, multipleChoiceOnly, decks, reviews, chats, FsrsScheduler(), clock)
 
     private val StudyViewModel.studying get() = state.value as Studying
 
@@ -203,6 +206,22 @@ class StudyViewModelTest {
         viewModel.toggle(1)
         viewModel.reveal()
         assertThat(viewModel.studying.phase).isEqualTo(StudyPhase.Checked(setOf(0, 1)))
+    }
+
+    @Test
+    fun theMultipleChoiceFilterPlansOnlyMultipleChoiceCards() {
+        val multipleChoice = card("mc", MultipleChoice("Welche?", listOf("x", "y"), setOf(1)))
+        reviews.items.value = listOf(StudyItem(card("a"), null), StudyItem(multipleChoice, null))
+        val viewModel = viewModel(DECK_ID.value, multipleChoiceOnly = true)
+
+        assertThat(viewModel.studying.card).isEqualTo(multipleChoice)
+        assertThat(viewModel.studying.remaining).isEqualTo(1)
+        viewModel.toggle(1)
+        viewModel.reveal()
+        viewModel.rate(Rating.EASY)
+
+        assertThat(reviews.saved).hasSize(1)
+        assertThat(viewModel.state.value).isInstanceOf(StudyUiState.Finished::class.java)
     }
 
     @Test

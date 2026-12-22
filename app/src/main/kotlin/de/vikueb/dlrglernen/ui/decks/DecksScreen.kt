@@ -69,7 +69,7 @@ import de.vikueb.dlrglernen.ui.theme.Spacing
 @Composable
 fun DecksScreen(
     state: DecksUiState,
-    onStudy: (DeckId) -> Unit,
+    onStart: (DeckId, DeckStart) -> Unit,
     onBrowse: ((DeckId) -> Unit)?,
     onAcknowledgeKeyLoss: () -> Unit,
     onRetry: () -> Unit,
@@ -106,7 +106,7 @@ fun DecksScreen(
         DecksContent(
             state,
             DeckActions(
-                onStudy,
+                onStart,
                 onBrowse,
                 menu =
                     object : DeckMenu {
@@ -313,7 +313,8 @@ private fun DeckItems(
         items(section.decks, key = { it.id.value }) { deck ->
             DeckCard(
                 deck,
-                onStudy = { actions.study(deck.id) },
+                onStudy = { actions.start(deck.id, DeckStart.Study()) },
+                onPractice = { actions.start(deck.id, DeckStart.Practice()) },
                 onBrowse = actions.browse?.let { { it(deck.id) } },
                 menu = actions.menu,
             )
@@ -357,7 +358,7 @@ private fun SyncPartialBanner() =
 private val FAB_CLEARANCE = 88.dp
 
 private class DeckActions(
-    val study: (DeckId) -> Unit,
+    val start: (DeckId, DeckStart) -> Unit,
     val browse: ((DeckId) -> Unit)?,
     val menu: DeckMenu,
 )

@@ -14,6 +14,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.ui.decks.DeckStart
 import de.vikueb.dlrglernen.ui.navigation.ApiKeyRoute
 import de.vikueb.dlrglernen.ui.navigation.AppNavigationScaffold
 import de.vikueb.dlrglernen.ui.navigation.AppScreens
@@ -21,9 +23,11 @@ import de.vikueb.dlrglernen.ui.navigation.CardBrowserRoute
 import de.vikueb.dlrglernen.ui.navigation.CardChatRoute
 import de.vikueb.dlrglernen.ui.navigation.CardDetailRoute
 import de.vikueb.dlrglernen.ui.navigation.DecksRoute
+import de.vikueb.dlrglernen.ui.navigation.ExamRoute
 import de.vikueb.dlrglernen.ui.navigation.GenerateRoute
 import de.vikueb.dlrglernen.ui.navigation.HiltAppScreens
 import de.vikueb.dlrglernen.ui.navigation.ImportRoute
+import de.vikueb.dlrglernen.ui.navigation.PracticeRoute
 import de.vikueb.dlrglernen.ui.navigation.SettingsRoute
 import de.vikueb.dlrglernen.ui.navigation.StatsRoute
 import de.vikueb.dlrglernen.ui.navigation.StudyRoute
@@ -44,7 +48,7 @@ fun DlrgLernenRoot(
         NavHost(navController, startDestination = DecksRoute) {
             composable<DecksRoute> { entry ->
                 screens.Decks(
-                    onStudy = { entry.whenResumed { navController.navigate(StudyRoute(it.value)) } },
+                    onStart = { deck, start -> entry.whenResumed { navController.navigate(start.route(deck)) } },
                     onBrowse = { entry.whenResumed { navController.navigate(CardBrowserRoute(it.value)) } },
                     onOpenApiKey = { entry.whenResumed { navController.navigate(ApiKeyRoute) } },
                     // The picker's result arrives before the list is resumed again.
@@ -77,11 +81,29 @@ fun DlrgLernenRoot(
             }
             composable<ApiKeyRoute> { entry -> screens.ApiKey(onBack = { entry.whenResumed { navController.navigateUp() } }) }
             composable<StudyRoute> { entry ->
-                val deckId = entry.toRoute<StudyRoute>().deckId
+                val route = entry.toRoute<StudyRoute>()
+                val deckId = route.deckId
                 screens.Study(
                     deckId,
+                    route.multipleChoiceOnly,
                     onBack = { entry.whenResumed { navController.navigateUp() } },
                     onOpenChat = { entry.whenResumed { navController.navigate(CardChatRoute(deckId, it.value)) } },
+                )
+            }
+            composable<PracticeRoute> { entry ->
+                val route = entry.toRoute<PracticeRoute>()
+                screens.Practice(
+                    route,
+                    onBack = { entry.whenResumed { navController.navigateUp() } },
+                    onOpenChat = { entry.whenResumed { navController.navigate(CardChatRoute(route.deckId, it.value)) } },
+                )
+            }
+            composable<ExamRoute> { entry ->
+                val route = entry.toRoute<ExamRoute>()
+                screens.Exam(
+                    route,
+                    onBack = { entry.whenResumed { navController.navigateUp() } },
+                    onPracticeWrong = { entry.whenResumed { navController.navigate(PracticeRoute(route.deckId, it)) } },
                 )
             }
             composable<CardBrowserRoute> { entry ->
@@ -114,6 +136,14 @@ fun DlrgLernenRoot(
         }
     }
 }
+
+/** The destination that starts [deck] this way. */
+private fun DeckStart.route(deck: DeckId): Any =
+    when (this) {
+        is DeckStart.Study -> StudyRoute(deck.value, multipleChoiceOnly)
+        is DeckStart.Practice -> PracticeRoute(deck.value, multipleChoiceOnly)
+        is DeckStart.Exam -> ExamRoute(deck.value, questions)
+    }
 
 /** Switches tabs keeping each tab's state; back from any tab leads to the decks. */
 private fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) =

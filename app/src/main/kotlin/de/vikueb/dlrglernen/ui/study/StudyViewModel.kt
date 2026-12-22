@@ -16,6 +16,7 @@ import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import de.vikueb.dlrglernen.domain.session.DailyLimits
 import de.vikueb.dlrglernen.domain.session.StudyItem
+import de.vikueb.dlrglernen.domain.session.multipleChoiceOnly
 import de.vikueb.dlrglernen.domain.session.planStudySession
 import de.vikueb.dlrglernen.domain.session.startOfDay
 import de.vikueb.dlrglernen.domain.session.startOfNextDay
@@ -41,12 +42,14 @@ import kotlin.time.toKotlinDuration
 /**
  * One study session of a deck: shows the next card of the plan, saves each rating right away and plans again, so
  * short learning steps come back within the session. Leaving loses nothing: an unrated card simply stays due.
+ * With [multipleChoiceOnly] only the multiple-choice cards are planned; the others simply stay due.
  */
 @HiltViewModel(assistedFactory = StudyViewModel.Factory::class)
 class StudyViewModel
     @AssistedInject
     constructor(
         @Assisted deckId: String,
+        @Assisted private val multipleChoiceOnly: Boolean,
         private val decks: DeckRepository,
         private val reviews: ReviewRepository,
         private val chats: ChatRepository,
@@ -57,7 +60,10 @@ class StudyViewModel
         /** Takes the route's raw id (a value class would break Dagger's generated names); validated here. */
         @AssistedFactory
         interface Factory {
-            fun create(deckId: String): StudyViewModel
+            fun create(
+                deckId: String,
+                multipleChoiceOnly: Boolean,
+            ): StudyViewModel
         }
 
         /** Null for an invalid route id: shown as not found, so nothing below [load] is reached. */
@@ -124,7 +130,7 @@ class StudyViewModel
                 if (summary == null) {
                     mutableState.value = StudyUiState.NotFound
                 } else {
-                    items = reviews.studyItems(deckId)
+                    items = reviews.studyItems(deckId).let { if (multipleChoiceOnly) it.multipleChoiceOnly() else it }
                     showNext(summary.title)
                 }
             }
