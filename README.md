@@ -47,10 +47,11 @@ Karte. Weitere Lehrgänge können später dazukommen; mitgelieferte Decks werden
 Lernstand bleibt dabei erhalten.
 
 **Fragen zur Unterlage.** Hänge an ein Deck deine Unterlage an (Deck-Menü „Unterlage hinzufügen“: PDF ab Android 15,
-Text- oder Markdown-Datei; beim Erstellen aus einem Dokument wird es automatisch behalten). Im Chat zur Karte schaltest
-du mit „Unterlage“ ein, dass passende Stellen mitgeschickt werden; die App sucht sie auf dem Gerät, und unter der
-Antwort steht, welche Stellen verwendet wurden („Verwendete Stellen: S. 22, S. 23“). Mit „Ganze Unterlage fragen …“ im
-Chat-Menü geht stattdessen die ganze Unterlage mit jeder Frage mit; vorher zeigt die App die geschätzten Kosten. Die
+Text- oder Markdown-Datei; beim Erstellen aus einem Dokument wird es automatisch behalten). Im Chat zur Karte wählst
+du dann über dem Eingabefeld, was mitgeht: „Nur Karte“ (Voreinstellung), „Passende Stellen“ (die App sucht sie auf dem
+Gerät, und unter der Antwort steht, welche verwendet wurden: „Verwendete Stellen: S. 22, S. 23“) oder „Ganze
+Unterlage“ (die ganze Unterlage geht mit jeder Frage mit; vorher zeigt die App die geschätzten Kosten). Eine Zeile
+darunter sagt jeweils, was gesendet wird. Die
 Teilnehmerunterlage San A liegt der App nicht bei: Hänge deine eigene PDF an.
 
 **Hinweise auf veraltete Inhalte.** Wo die Unterlage nicht mehr dem aktuellen Stand entspricht (z. B. nach den
@@ -153,9 +154,9 @@ Textmenge ab. Beim Chat wird mit jeder Frage auch der bisherige Verlauf der Kart
 lange Chats kosten pro Frage also mehr. Vor dem Erstellen aus einem Dokument zeigt die App eine grobe Schätzung als
 Euro-Spanne. Zur Größenordnung, nach dieser Schätzung (Preise Stand Dezember 2026): eine PDF mit 20 Seiten etwa
 0,30–0,90 € mit Sonnet, eine PDF mit 80 Seiten etwa 1,30–3,70 € mit Sonnet und etwa das Doppelte mit Opus. Die
-tatsächlichen Kosten können abweichen. Mit eingeschalteter „Unterlage“ kommen je Frage bis zu ≈ 2 400 Tokens an
+tatsächlichen Kosten können abweichen. Mit „Passende Stellen“ kommen je Frage bis zu ≈ 2 400 Tokens an
 Stellen hinzu, die neu berechnet werden; Karte und bisheriger Verlauf kommen bei Anthropic weiter aus dem Cache, wenn
-du innerhalb von 5 Minuten weiterfragst. „Ganze Unterlage fragen“ mit der San-A-Unterlage (≈ 166 000 Zeichen) kostet
+du innerhalb von 5 Minuten weiterfragst. „Ganze Unterlage“ mit der San-A-Unterlage (≈ 166 000 Zeichen) kostet
 nach der Schätzung der App mit Sonnet etwa 0,20–0,50 € für die erste Frage und höchstens etwa 0,10 € für jede weitere,
 solange du innerhalb einer Stunde weiterfragst (Anthropic hält die Unterlage so lange im Cache). Wechselst du danach
 Anbieter oder Modell oder ändert sich die Unterlage, fragt die App vor dem Senden erneut. Bei Google kostet jede Frage
@@ -187,7 +188,7 @@ der Schlüssel steht dabei nur im Header, nie in der Adresse):
 |---|---|---|
 | **Frage zur Karte:** die Karte (Frage, Antwort bzw. Antwortmöglichkeiten, Erklärung, Quelle, Hinweise), deine Frage und bis zu 20 frühere Nachrichten des Chats zu dieser Karte. Keine Namen, keine Kontodaten, kein Lernstand. | Nur wenn du eine Frage absendest. | Anthropic (`api.anthropic.com`) |
 | **Aus Dokument erstellen:** das ganze gewählte Dokument. Eine PDF wird über die Dateischnittstelle von Anthropic unter einem zufälligen Dateinamen (nicht deinem) hochgeladen und nach dem Durchlauf gelöscht; als Sicherheitsnetz läuft sie nach 24 Stunden ab. Text wird abschnittsweise direkt in den Anfragen gesendet. | Nur nachdem du auf dem Bildschirm mit dem Datenschutzhinweis „Karten erstellen“ tippst. | Anthropic (`api.anthropic.com`) |
-| **Unterlage im Chat:** mit eingeschaltetem „Unterlage“ bis zu 5 passende Stellen deiner Unterlage (zusammen höchstens 6 000 Zeichen) zur jeweiligen Frage, mit Seitenangabe und Dokumentname. Bei „Ganze Unterlage fragen“ der ganze gespeicherte Text aller Unterlagen des Decks mit jeder Frage. Die Suche selbst läuft auf dem Gerät. | Nur wenn „Unterlage“ eingeschaltet ist bzw. nachdem du „Ganze Unterlage senden“ bestätigt hast, und du eine Frage absendest. | Der gewählte Anbieter (Anthropic oder Google) |
+| **Unterlage im Chat:** mit „Passende Stellen“ bis zu 5 passende Stellen deiner Unterlage (zusammen höchstens 6 000 Zeichen) zur jeweiligen Frage, mit Seitenangabe und Dokumentname. Bei „Ganze Unterlage“ der ganze gespeicherte Text aller Unterlagen des Decks mit jeder Frage. Die Suche selbst läuft auf dem Gerät. | Nur wenn „Passende Stellen“ gewählt ist bzw. nachdem du „Ganze Unterlage senden“ bestätigt hast, und du eine Frage absendest. | Der gewählte Anbieter (Anthropic oder Google) |
 | **Schlüssel prüfen:** nur dein API-Schlüssel zur Anmeldung, keine Inhalte. | Wenn du „Prüfen und speichern“ oder „Prüfen“ tippst. | Anthropic (`api.anthropic.com`) |
 | **Frage zur Karte mit Google Gemini:** dieselben Inhalte wie bei Anthropic. Die App bittet Google per Anfrage, sie nicht in den Protokollen deines Projekts zu speichern (`store: false`). | Nur wenn Google Gemini als Anbieter gewählt ist und du eine Frage absendest. | Google (`generativelanguage.googleapis.com`) |
 | **Schlüssel prüfen bei Google:** nur dein API-Schlüssel, keine Inhalte (die App fragt die Liste der Modelle ab). | Wenn Google Gemini gewählt ist und du „Prüfen und speichern“ oder „Prüfen“ tippst. | Google (`generativelanguage.googleapis.com`) |

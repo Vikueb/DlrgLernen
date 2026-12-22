@@ -144,11 +144,11 @@ Seiten (Regeln, nur geprüfte Stellen anzeigen); Speicher bis 3 MiB je Deck; Mig
   Lesen ≈ 0,2–0,3 s, „Guedeltubus“ findet S. 22.
 - **8.4:** `TutorRequest.passages`/`wholeDocument` (validiert), `<unterlage dokument="…"><stelle seite="…">`, Regeln nur mit
   Stellen; ohne Stellen bitgleicher Prompt (Hash-Test), Fake-Server-Tests für Anthropic und Gemini.
-- **8.5:** Chip „Unterlage“ (aus, pro Chat), „Verwendete Stellen“ aufklappbar mit Dokument und Auszug, Hinweis ohne
+- **8.5:** Chip „Unterlage“ (aus, pro Chat; später ersetzt, siehe „Auswahl im Chat“), „Verwendete Stellen“ aufklappbar mit Dokument und Auszug, Hinweis ohne
   Treffer, Datenschutztexte.
 - **8.7:** „Ganze Unterlage fragen …“ im Chat-Menü: Dialog mit Umfang, Anbieter und Euro-Spanne (Anthropic: erste Frage
   schreibt den Cache mit 1 h TTL, weitere lesen ihn; Gemini: jede Frage voll, eigene Preise). Über ≈ 978 800 Tokens
-  (1 M Kontext − Antwort, Verlauf, Prompt; 2,5 Zeichen/Token) lehnt der Dialog ab und verweist auf „Unterlage“. Danach
+  (1 M Kontext − Antwort, Verlauf, Prompt; 2,5 Zeichen/Token) lehnt der Dialog ab und verweist auf „Passende Stellen“. Danach
   Chip „Ganze Unterlage“ mit ✕ zum Beenden. Die Zustimmung gilt nur für Anbieter, Modell und Umfang, die der Dialog
   nannte; ändert sich eins davon, geht die Frage zurück ins Eingabefeld und der Dialog kommt erneut.
 
@@ -167,6 +167,22 @@ Seiten (Regeln, nur geprüfte Stellen anzeigen); Speicher bis 3 MiB je Deck; Mig
 - Ligaturen nur bei PDFs, Bindestrich vor „und/oder/bis/sowie“ bleibt, lange Zeilen sind keine Seitenzahlen.
 - Golden Set: zusätzlich 7 zurückgehaltene Fragen (nach dem Tuning geschrieben, nie zum Tuning benutzt): **71 % (5/7)**;
   Fehlgriffe „Insektenstich im Mund“ (S. 55) und „Rautekgriff“ (Kompositum, S. 75/76).
+
+**Auswahl im Chat (nach dem Live-Test 2026-12-22):** Chip „Unterlage“, Chip „Ganze Unterlage“ und der Menüeintrag
+„Ganze Unterlage fragen …“ waren schwer auseinanderzuhalten (es sah so aus, als ginge keine Frage ohne Unterlage mehr).
+Ersetzt durch eine Einfachauswahl direkt über dem Eingabefeld, nur wenn das Deck eine Unterlage hat
+(`SingleChoiceSegmentedButtonRow`): „Nur Karte“ (Karten-Symbol, Voreinstellung in jedem Chat), „Passende Stellen“
+(Lupe), „Ganze Unterlage“ (Dokument). Darunter eine Zeile, was gesendet wird, mit Anbieter: „Gesendet an Anthropic:
+Karte und Frage“ / „… Karte, Frage und bis zu 5 passende Stellen“ / „… Karte, Frage und die ganze Unterlage (≈ N
+Tokens)“; sie ersetzt bei Decks mit Unterlage den bisherigen Datenschutzhinweis und steht dauerhaft da. „Ganze
+Unterlage“ öffnet den Kosten-Dialog; Abbrechen lässt das vorige Segment gewählt, Zustimmungsregeln unverändert; fällt
+die Zustimmung weg (Anbieter, Modell, Umfang), springt die Auswahl auf das vorige Segment zurück und der Dialog kommt
+vor dem Senden erneut. Symbol über dem Namen, damit drei Namen in eine Zeile passen; ab Schriftgröße 1,5 nur Symbole
+(Name bleibt Inhaltsbeschreibung), Zielgröße ≥ 48 dp. TalkBack liest eine Optionsgruppe („Passende Stellen,
+ausgewählt, 2 von 3“). Ohne Unterlage keine Auswahl: Der Hinweis „Keine Unterlage – im Deck-Menü hinzufügen“ steht nur
+im leeren Chat unter dem Datenschutzhinweis (einmal sichtbar, belegt im laufenden Chat keinen Platz). Das Chat-Menü
+enthält nur noch „Verlauf löschen“. Screenshots: `chat_document`, `chat_whole_document`,
+`chat_document_scope_large_font` (Schriftgröße 2).
 
 **Abweichungen vom Konzept:**
 
