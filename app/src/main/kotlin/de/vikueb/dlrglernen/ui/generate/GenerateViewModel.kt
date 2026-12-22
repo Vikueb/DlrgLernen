@@ -192,6 +192,7 @@ class GenerateViewModel
                 }
             val model = suspendRunCatching { aiSettings.model(AiProvider.ANTHROPIC).first() }.getOrDefault(AiModelChoice.DEFAULT)
             val hasKey = suspendRunCatching { secretStore.hasApiKey(AiProvider.ANTHROPIC).first() }.getOrDefault(false)
+            val provider = suspendRunCatching { aiSettings.provider.first() }.getOrDefault(AiProvider.DEFAULT)
             val choices =
                 suspendRunCatching { decks.observeSummaries().first() }
                     .getOrDefault(emptyList())
@@ -212,6 +213,7 @@ class GenerateViewModel
                     chunks = estimate.chunks,
                     hasKey = hasKey,
                     decks = choices,
+                    anthropicActive = provider == AiProvider.ANTHROPIC,
                 ).also { setup = it }
         }
 

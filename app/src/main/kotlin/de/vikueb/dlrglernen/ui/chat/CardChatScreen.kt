@@ -241,7 +241,7 @@ private fun LazyListScope.chatItems(
         item(key = "pending question") { UserMessage(pending.question, item) }
         item(key = "pending answer") { PendingAnswer(pending, item) }
     }
-    state.error?.let { error -> item(key = "error") { ErrorBanner(error, actions::retry, navigation, item) } }
+    state.error?.let { error -> item(key = "error") { ErrorBanner(error, state.provider, actions::retry, navigation, item) } }
 }
 
 /** A hidden, polite live region: what happened to the last question. */

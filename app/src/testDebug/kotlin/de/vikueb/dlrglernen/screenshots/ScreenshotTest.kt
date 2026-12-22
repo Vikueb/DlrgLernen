@@ -5,6 +5,7 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import de.vikueb.dlrglernen.ai.EuroRange
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.browse.CardFilter
 import de.vikueb.dlrglernen.domain.importing.ImportTarget
 import de.vikueb.dlrglernen.domain.merge.ImportStrategy
@@ -140,6 +141,21 @@ class ScreenshotTest {
     fun settings() =
         capture("settings") {
             SettingsScreen("0.1.0", SettingsUiState(chatCount = 3), mockk(relaxed = true), onOpenApiKey = {})
+        }
+
+    @Test
+    fun settingsWithGemini() =
+        capture("settings_gemini") {
+            SettingsScreen(
+                "0.1.0",
+                SettingsUiState(
+                    provider = AiProvider.GEMINI,
+                    keySuffixes = mapOf(AiProvider.ANTHROPIC to "AB12", AiProvider.GEMINI to "GE34"),
+                    chatCount = 3,
+                ),
+                mockk(relaxed = true),
+                onOpenApiKey = {},
+            )
         }
 
     @Test

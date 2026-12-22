@@ -363,7 +363,6 @@
 
     <!-- Settings -->
     <string name="settings_section_ai">AI-Assistent</string>
-    <string name="settings_api_key">API-Schlüssel</string>
     <string name="settings_section_appearance">Darstellung</string>
     <string name="settings_theme">Design</string>
     <string name="settings_theme_system">Folgt der Systemeinstellung (hell/dunkel).</string>
@@ -378,6 +377,22 @@
     <string name="settings_api_key_none">Nicht hinterlegt</string>
     <string name="settings_api_key_stored">Hinterlegt · %1$s</string>
     <string name="settings_model_title">Modell</string>
+    <string name="settings_provider_title">Anbieter</string>
+    <string name="settings_provider_key_none">Kein Schlüssel hinterlegt</string>
+    <string name="settings_provider_key_stored">Schlüssel hinterlegt · %1$s</string>
+    <string name="settings_api_key_for">API-Schlüssel für %1$s</string>
+    <string name="settings_gemini_title">Datennutzung bei Google</string>
+    <string name="settings_gemini_body">In der kostenlosen Stufe darf Google deine Fragen und die Antworten zur Verbesserung seiner Produkte nutzen; auch Menschen können sie lesen. Im EWR, in der Schweiz und im Vereinigten Königreich gilt das laut Google nicht. Mit aktivierter Abrechnung nutzt Google sie nicht dafür. Karten aus Dokumenten erstellen geht derzeit nur mit Anthropic.</string>
+    <string name="provider_anthropic">Anthropic (Claude)</string>
+    <string name="provider_gemini">Google Gemini</string>
+    <string name="provider_org_anthropic">Anthropic</string>
+    <string name="provider_org_gemini">Google</string>
+    <string name="model_balanced_title_gemini">Ausgewogen (Gemini Helium)</string>
+    <string name="model_balanced_desc_gemini">Gute Erklärungen, zügig. Mittlere Kosten, auch in der kostenlosen Stufe.</string>
+    <string name="model_thorough_title_gemini">Gründlich (Gemini 4 Neon)</string>
+    <string name="model_thorough_desc_gemini">Für knifflige Fragen. Höchste Kosten, nur mit aktivierter Abrechnung.</string>
+    <string name="model_fast_title_gemini">Schnell (Gemini 3.5 Flash-Lite)</string>
+    <string name="model_fast_desc_gemini">Kurze Antworten, sehr schnell. Geringste Kosten, auch in der kostenlosen Stufe.</string>
     <string name="model_balanced_title">Ausgewogen (Sonnet)</string>
     <string name="model_balanced_desc">Gute Erklärungen, zügig. Mittlere Kosten.</string>
     <string name="model_thorough_title">Gründlich (Opus)</string>
@@ -398,18 +413,20 @@
     <string name="key_loss_to_settings">Zu den Einstellungen</string>
 
     <!-- API key -->
-    <string name="api_key_title">API-Schlüssel</string>
+    <string name="api_key_title">API-Schlüssel – %1$s</string>
     <string name="api_key_none_title">Kein Schlüssel hinterlegt</string>
     <string name="api_key_none_body">Ohne Schlüssel funktioniert alles außer dem AI-Chat und „Aus Dokument erstellen“.</string>
     <string name="api_key_masked">sk-ant-…%1$s</string>
+    <string name="api_key_masked_gemini">…%1$s</string>
     <string name="api_key_masked_description">Gespeicherter Schlüssel, endet auf %1$s</string>
     <string name="api_key_unchecked">Hinterlegt, noch nicht geprüft</string>
     <string name="api_key_valid">Geprüft – funktioniert</string>
     <string name="api_key_invalid_title">Schlüssel wurde abgelehnt</string>
-    <string name="api_key_invalid_body">Anthropic akzeptiert diesen Schlüssel nicht mehr. Ersetze oder lösche ihn.</string>
+    <string name="api_key_invalid_body">%1$s akzeptiert diesen Schlüssel nicht mehr. Ersetze oder lösche ihn.</string>
     <string name="api_key_verifying">Schlüssel wird geprüft …</string>
     <string name="api_key_field_label">API-Schlüssel</string>
     <string name="api_key_field_placeholder">sk-ant-…</string>
+    <string name="api_key_field_placeholder_gemini">AIza… oder AQ.…</string>
     <string name="api_key_show">Schlüssel anzeigen</string>
     <string name="api_key_hide">Schlüssel verbergen</string>
     <string name="api_key_paste">Einfügen</string>
@@ -419,8 +436,10 @@
     <string name="api_key_save_unchecked">Ohne Prüfung speichern</string>
     <string name="api_key_error_format">Das sieht nicht wie ein Anthropic-API-Schlüssel aus (beginnt mit „sk-ant-“).</string>
     <string name="api_key_error_rejected">Anthropic hat diesen Schlüssel abgelehnt.</string>
+    <string name="api_key_error_format_gemini">Das sieht nicht wie ein Gemini-API-Schlüssel aus (beginnt mit „AIza“ oder „AQ.“).</string>
+    <string name="api_key_error_rejected_gemini">Google hat diesen Schlüssel abgelehnt. Ein gerade erstellter Schlüssel ist manchmal erst nach etwa einer Minute aktiv.</string>
     <string name="api_key_error_network">Keine Verbindung – der Schlüssel konnte nicht geprüft werden.</string>
-    <string name="api_key_error_server">Anthropic ist gerade nicht erreichbar – der Schlüssel konnte nicht geprüft werden.</string>
+    <string name="api_key_error_server">%1$s ist gerade nicht erreichbar – der Schlüssel konnte nicht geprüft werden.</string>
     <string name="api_key_error_save">Der Schlüssel konnte nicht gespeichert werden. Bitte versuch es erneut.</string>
     <string name="api_key_delete_title">API-Schlüssel löschen?</string>
     <string name="api_key_delete_body">Der AI-Chat ist danach nicht mehr verfügbar, bis du einen neuen Schlüssel hinterlegst. Deine Chat-Verläufe bleiben erhalten.</string>
@@ -428,9 +447,12 @@
     <string name="api_key_saved_clipboard_cleared">Schlüssel gespeichert. Die Zwischenablage wurde geleert.</string>
     <string name="api_key_howto_title">So bekommst du einen Schlüssel</string>
     <string name="api_key_howto_body">Melde dich in der Claude Console (platform.claude.com) an, lege auf der Seite „API keys“ mit „Create key“ einen Schlüssel an und füge ihn hier ein. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert.</string>
+    <string name="api_key_howto_body_gemini">Melde dich in Google AI Studio (aistudio.google.com) an, öffne die Seite „API Keys“, tippe auf „Create API key“ und füge den Schlüssel hier ein. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert.</string>
     <string name="api_key_cost_title">Kosten</string>
+    <string name="api_key_cost_body_gemini">Ohne Abrechnung nutzt du die kostenlose Stufe von Google mit niedrigen Limits; das Modell „Gründlich“ gibt es dort nicht. Mit aktivierter Abrechnung wird jede Frage über dein Google-Cloud-Konto abgerechnet, meist Bruchteile eines Cents bis wenige Cent. Die App selbst kostet nichts und verdient daran nichts.</string>
     <string name="api_key_cost_body">Du nutzt deinen eigenen Schlüssel: Jede Frage wird über dein Anthropic-Konto abgerechnet, meist nur wenige Cent. Die App selbst kostet nichts und verdient daran nichts.</string>
     <string name="api_key_privacy_title">Datenschutz</string>
+    <string name="api_key_privacy_body_gemini">Beim Chat werden die Karte (Frage, Antwort, Quelle) und deine Fragen an Google gesendet, keine Kontodaten, Namen oder Lernstände. In der kostenlosen Stufe darf Google sie zur Verbesserung seiner Produkte nutzen und von Menschen lesen lassen – außer im EWR, in der Schweiz und im Vereinigten Königreich. Mit aktivierter Abrechnung nutzt Google sie nicht dafür und speichert sie nur befristet zur Missbrauchserkennung. Gib keine personenbezogenen Daten ein.</string>
     <string name="api_key_privacy_body">Beim Chat werden die Karte (Frage, Antwort, Quelle) und deine Fragen an Anthropic gesendet, bei „Aus Dokument erstellen“ das gewählte Dokument – erst wenn du die Erstellung startest. Es werden keine Kontodaten, Namen oder Lernstände übertragen.</string>
 
     <!-- Card chat -->
@@ -459,7 +481,7 @@
     <string name="chat_send">Senden</string>
     <string name="chat_stop">Antwort stoppen</string>
     <string name="chat_scroll_to_end">Zum Ende</string>
-    <string name="chat_privacy_note">Karte und Frage werden an Anthropic gesendet.</string>
+    <string name="chat_privacy_note">Karte und Frage werden an %1$s gesendet.</string>
     <string name="chat_typing">AI schreibt …</string>
     <string name="chat_done">Antwort fertig</string>
     <string name="chat_stopped">Antwort abgebrochen</string>
@@ -476,13 +498,13 @@
     <string name="chat_clear_failed">Verlauf konnte nicht gelöscht werden.</string>
     <string name="chat_to_settings">Zu den Einstellungen</string>
     <string name="chat_no_key_title">API-Schlüssel fehlt</string>
-    <string name="chat_no_key_body">Hinterlege deinen Anthropic-API-Schlüssel, um Fragen zu stellen.</string>
+    <string name="chat_no_key_body">Hinterlege deinen API-Schlüssel für %1$s, um Fragen zu stellen.</string>
     <string name="chat_error_unauthorized_title">Schlüssel abgelehnt</string>
-    <string name="chat_error_unauthorized_body">Anthropic hat deinen API-Schlüssel abgelehnt. Prüfe ihn in den Einstellungen.</string>
+    <string name="chat_error_unauthorized_body">%1$s hat deinen API-Schlüssel abgelehnt. Prüfe ihn in den Einstellungen.</string>
     <string name="chat_error_forbidden_title">Zugriff verweigert</string>
-    <string name="chat_error_forbidden_body">Dein API-Schlüssel darf diese Anfrage nicht stellen, z. B. wegen einer Einschränkung deines Anthropic-Kontos. Prüfe ihn in der Anthropic-Konsole.</string>
+    <string name="chat_error_forbidden_body">Dein API-Schlüssel darf diese Anfrage nicht stellen, z. B. wegen einer Einschränkung oder fehlenden Abrechnung deines Kontos bei %1$s. Prüfe ihn dort.</string>
     <string name="chat_error_model_title">Modell nicht verfügbar</string>
-    <string name="chat_error_model_body">Das gewählte Modell steht deinem Anthropic-Konto nicht zur Verfügung. Wähle in den Einstellungen ein anderes Modell.</string>
+    <string name="chat_error_model_body">Das gewählte Modell steht deinem Konto bei %1$s nicht zur Verfügung. Wähle in den Einstellungen ein anderes Modell.</string>
     <string name="chat_error_rate_limit_title">Zu viele Anfragen</string>
     <plurals name="chat_error_rate_limit_body">
         <item quantity="one">Bitte warte %d Sekunde und versuch es dann erneut.</item>
@@ -494,13 +516,13 @@
     <string name="chat_error_offline_title">Keine Verbindung</string>
     <string name="chat_error_offline_body">Prüfe deine Internetverbindung und versuch es erneut.</string>
     <string name="chat_error_billing_title">Kein Guthaben</string>
-    <string name="chat_error_billing_body">Dein Anthropic-Konto hat kein ausreichendes Guthaben.</string>
+    <string name="chat_error_billing_body">Dein Konto bei %1$s hat kein ausreichendes Guthaben.</string>
     <string name="chat_error_refusal_title">Keine Antwort</string>
     <string name="chat_error_refusal_body">Die AI hat diese Frage nicht beantwortet. Formuliere sie gern anders.</string>
     <string name="chat_error_empty_title">Leere Antwort</string>
     <string name="chat_error_empty_body">Die AI hat keine Antwort geliefert. Versuch es noch einmal.</string>
     <string name="chat_error_invalid_title">Anfrage abgelehnt</string>
-    <string name="chat_error_invalid_body">Anthropic hat die Anfrage als ungültig abgelehnt. Formuliere die Frage anders oder lösche den Verlauf dieser Karte.</string>
+    <string name="chat_error_invalid_body">%1$s hat die Anfrage als ungültig abgelehnt. Formuliere die Frage anders oder lösche den Verlauf dieser Karte.</string>
     <string name="chat_error_too_large_title">Anfrage zu groß</string>
     <string name="chat_error_too_large_body">Die Anfrage ist zu groß. Lösche den Verlauf dieser Karte und versuch es erneut.</string>
     <string name="chat_error_unknown_title">Etwas ist schiefgelaufen</string>
@@ -530,6 +552,8 @@
     </plurals>
     <string name="generate_cost_note">Grobe Schätzung, Preise Stand %1$s. Anthropic rechnet in US-Dollar ab; die tatsächlichen Kosten können abweichen.</string>
     <string name="generate_privacy">Das Dokument wird zur Erstellung an Anthropic gesendet; hochgeladene PDFs werden danach wieder gelöscht. Lade nur Material hoch, das du weitergeben darfst, und keine personenbezogenen Daten.</string>
+    <string name="generate_provider_title">Kartenerstellung derzeit nur mit Anthropic</string>
+    <string name="generate_provider_body">Wechsle in den Einstellungen zu Anthropic, um Karten aus Dokumenten zu erstellen. Der Chat zu Karten funktioniert auch mit Google Gemini.</string>
     <string name="generate_no_key_body">Hinterlege deinen Anthropic-API-Schlüssel, um Karten zu erstellen.</string>
     <string name="generate_start">Karten erstellen</string>
     <string name="generate_unusable_title">Dokument nicht verwendbar</string>

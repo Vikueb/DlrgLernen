@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.font.FontWeight
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
@@ -254,6 +255,31 @@ class CardChatScreenTest {
                 if (it == action) node.assertExists() else node.assertDoesNotExist()
             }
         }
+    }
+
+    @Test
+    fun textsNameTheActiveProvider() {
+        show(empty.copy(provider = AiProvider.GEMINI))
+        compose.onNodeWithText("Karte und Frage werden an Google gesendet.").assertIsDisplayed()
+    }
+
+    @Test
+    fun withoutAKeyItAsksForTheActiveProvidersKey() {
+        show(empty.copy(provider = AiProvider.GEMINI, hasKey = false))
+        compose.onNodeWithText("Hinterlege deinen API-Schlüssel für Google, um Fragen zu stellen.").assertIsDisplayed()
+    }
+
+    @Test
+    fun errorsNameTheActiveProvider() {
+        show(
+            empty.copy(
+                provider = AiProvider.GEMINI,
+                pending = PendingExchange("Q", "", AnswerState.FAILED),
+                error = ChatError(AiError.Unauthorized),
+            ),
+        )
+        scrollTo("Schlüssel abgelehnt")
+        compose.onNodeWithText("Google hat deinen API-Schlüssel abgelehnt.", substring = true, useUnmergedTree = true).assertExists()
     }
 
     @Test

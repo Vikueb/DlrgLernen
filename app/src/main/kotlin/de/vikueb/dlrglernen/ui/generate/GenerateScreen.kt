@@ -44,6 +44,7 @@ import de.vikueb.dlrglernen.ai.EuroRange
 import de.vikueb.dlrglernen.ai.ModelPricing
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.ui.chat.ErrorAction
 import de.vikueb.dlrglernen.ui.chat.action
@@ -156,7 +157,9 @@ private fun SetupContent(
         DocumentSection(state.document, navigation.onChooseOther)
         TargetSection(state, actions)
         ModelSection(state.model, actions::setModel)
-        if (state.hasKey) {
+        if (!state.anthropicActive) {
+            ProviderBanner(navigation.onOpenModelChoice)
+        } else if (state.hasKey) {
             CostBanner(state.cost, state.chunks)
             IconNote(R.drawable.ic_info, stringResource(R.string.generate_privacy))
             Button(onClick = actions::start, enabled = state.canStart, modifier = Modifier.align(Alignment.End)) {
@@ -233,7 +236,13 @@ private fun ModelSection(
 ) = Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
     Text(stringResource(R.string.generate_model), style = MaterialTheme.typography.titleSmall)
     AiModelChoice.entries.forEach { choice ->
-        RadioRow(stringResource(choice.title), choice == model, stringResource(choice.description)) { onSelect(choice) }
+        RadioRow(
+            stringResource(choice.title(AiProvider.ANTHROPIC)),
+            choice == model,
+            stringResource(choice.description(AiProvider.ANTHROPIC)),
+        ) {
+            onSelect(choice)
+        }
     }
 }
 
@@ -277,6 +286,14 @@ private fun CostBanner(
 
 /** Euros with two decimals and a comma, as "1,00". */
 internal fun euros(cents: Long): String = "%d,%02d".format(cents / 100, cents % 100)
+
+/** The card generation needs Anthropic (5b.3 brings Gemini); the way out is the provider choice in the settings. */
+@Composable
+private fun ProviderBanner(onOpenSettings: () -> Unit) =
+    Banner(R.drawable.ic_info, MaterialTheme.colorScheme.secondaryContainer, title = stringResource(R.string.generate_provider_title)) {
+        Text(stringResource(R.string.generate_provider_body), style = MaterialTheme.typography.bodyMedium)
+        TextButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.chat_to_settings)) }
+    }
 
 @Composable
 private fun NoKeyBanner(onOpenApiKey: () -> Unit) =
@@ -335,7 +352,7 @@ private fun PausedContent(
         Modifier.contentWidth().semantics { liveRegion = LiveRegionMode.Polite },
         title = state.error.title(),
     ) {
-        Text(state.error.body(), style = MaterialTheme.typography.bodyMedium)
+        Text(state.error.body(AiProvider.ANTHROPIC), style = MaterialTheme.typography.bodyMedium)
         if (state.reupload) Text(stringResource(R.string.generate_retry_reupload), style = MaterialTheme.typography.bodySmall)
         PauseActions(state, actions)
     }
@@ -378,7 +395,7 @@ private fun FailedContent(
     ErrorState(
         state.error.title(),
         Modifier.weight(1f),
-        body = state.error.body(),
+        body = state.error.body(AiProvider.ANTHROPIC),
         action = toSettings?.let { StateAction(stringResource(R.string.chat_to_settings), it) },
     )
     if (state.cards > 0) {

@@ -65,6 +65,7 @@ class GenerateScreenTest {
         hasKey: Boolean = true,
         title: String = "San A Skript",
         target: GenerateTarget = GenerateTarget.NewDeck,
+        anthropicActive: Boolean = true,
     ) = GenerateUiState.Setup(
         DocumentInfo("San A Skript.pdf", pages = 82),
         title,
@@ -75,6 +76,7 @@ class GenerateScreenTest {
         5,
         hasKey,
         listOf(sanA),
+        anthropicActive,
     )
 
     private val qa = Card(CardId("x.a"), QuestionAnswer("Wann ist der Notruf zu wählen?", "Sofort"), Provenance.AI)
@@ -134,6 +136,16 @@ class GenerateScreenTest {
         compose.onNodeWithText("Geschätzt", substring = true).assertDoesNotExist()
         scrollTo("Zu den Einstellungen").performClick()
         assertThat(navigated).containsExactly("key")
+    }
+
+    @Test
+    fun withAnotherProviderItExplainsThatOnlyAnthropicCreatesCards() {
+        show(setup(anthropicActive = false))
+        scrollTo("Kartenerstellung derzeit nur mit Anthropic")
+        compose.onNodeWithText("Karten erstellen").assertDoesNotExist()
+        compose.onNodeWithText("API-Schlüssel fehlt").assertDoesNotExist()
+        scrollTo("Zu den Einstellungen").performClick()
+        assertThat(navigated).containsExactly("models")
     }
 
     @Test

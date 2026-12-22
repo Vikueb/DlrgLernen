@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.ui.components.Banner
 import de.vikueb.dlrglernen.ui.components.IconNote
@@ -161,6 +162,7 @@ private fun PulsingDots() {
 @Composable
 internal fun ErrorBanner(
     error: ChatError,
+    provider: AiProvider,
     onRetry: () -> Unit,
     navigation: ErrorNavigation,
     modifier: Modifier,
@@ -170,7 +172,7 @@ internal fun ErrorBanner(
     modifier.semantics(mergeDescendants = true) {},
     title = error.error.title(),
 ) {
-    Text(error.error.body(), style = MaterialTheme.typography.bodyMedium)
+    Text(error.error.body(provider), style = MaterialTheme.typography.bodyMedium)
     when (error.error.action) {
         ErrorAction.RETRY -> {
             Button(onClick = onRetry, enabled = error.retryEnabled, modifier = Modifier.align(Alignment.End)) {
