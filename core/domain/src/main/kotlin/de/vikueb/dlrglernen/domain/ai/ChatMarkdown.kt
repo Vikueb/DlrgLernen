@@ -47,19 +47,31 @@ data class ChatMarkdown(
 /** Links shown below one answer. */
 const val MAX_CHAT_LINKS = 5
 
-/** Anthropic's own hosts; an answer may link to these. */
-private val ANTHROPIC_HOSTS = setOf("console.anthropic.com", "platform.claude.com", "docs.anthropic.com", "www.anthropic.com")
+/** The AI providers' own hosts; an answer may link to these. */
+private val PROVIDER_HOSTS =
+    setOf(
+        "console.anthropic.com",
+        "platform.claude.com",
+        "docs.anthropic.com",
+        "www.anthropic.com",
+        "aistudio.google.com",
+        "ai.google.dev",
+        "gemini.google.com",
+    )
+
+/** Words a host posing as an AI provider would contain. */
+private val PROVIDER_WORDS = listOf("anthropic", "claude", "gemini", "aistudio")
 
 /**
- * A host naming Anthropic or Claude that is not one of [ANTHROPIC_HOSTS]: a manipulated answer could use it to phish
- * for the API key ("enter your key at console-anthropic.com").
+ * A host naming Anthropic, Claude, Gemini or AI Studio that is not one of [PROVIDER_HOSTS]: a manipulated answer
+ * could use it to phish for the API key ("enter your key at console-anthropic.com").
  */
-private fun SourceLink.mimicsAnthropic() = host !in ANTHROPIC_HOSTS && ("anthropic" in host || "claude" in host)
+private fun SourceLink.mimicsProvider() = host !in PROVIDER_HOSTS && PROVIDER_WORDS.any { it in host }
 
 /**
  * Parses the safe Markdown subset of the card chat. AI answers are untrusted, so everything outside the subset stays
  * literal text: HTML, tables, quotes, bare URLs. Links keep only their text inline; their URL is collected into
- * [ChatMarkdown.links] if it is a valid [SourceLink] and does not pose as Anthropic (at most [MAX_CHAT_LINKS],
+ * [ChatMarkdown.links] if it is a valid [SourceLink] and does not pose as an AI provider (at most [MAX_CHAT_LINKS],
  * distinct). Images show their alt
  * text. Incomplete markup (e.g. while streaming) stays literal, an unclosed code or deviation block runs to the end.
  */
@@ -297,7 +309,7 @@ private class InlineParser(
 
     private fun collect(url: String) {
         if (links.size < MAX_CHAT_LINKS && SourceLink.violation(url) == null) {
-            SourceLink(url).takeIf { it !in links && !it.mimicsAnthropic() }?.let(links::add)
+            SourceLink(url).takeIf { it !in links && !it.mimicsProvider() }?.let(links::add)
         }
     }
 

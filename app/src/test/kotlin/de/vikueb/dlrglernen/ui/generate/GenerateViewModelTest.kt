@@ -3,6 +3,7 @@ package de.vikueb.dlrglernen.ui.generate
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.generation.DeckGenerator
 import de.vikueb.dlrglernen.domain.generation.GenerationEvent
 import de.vikueb.dlrglernen.domain.generation.GenerationRequest
@@ -46,6 +47,7 @@ class GenerateViewModelTest {
     private val decks = FakeDeckRepository()
     private val generator = FakeGenerator()
     private val secrets = FakeSecretStore(TEST_KEY)
+    private val settings = FakeAiSettings(AiModelChoice.BALANCED)
     private val messages = DeckMessages()
     private var read: SourceReadResult = SourceReadResult.Read(SourceDocument.Pdf("San A Skript.pdf", File("unused.pdf"), 82))
 
@@ -55,7 +57,7 @@ class GenerateViewModelTest {
             { read },
             generator,
             decks,
-            FakeAiSettings(AiModelChoice.BALANCED),
+            settings,
             secrets,
             messages,
             { name, date -> "Aus $name am $date" },
@@ -93,6 +95,19 @@ class GenerateViewModelTest {
         assertThat(viewModel.setup.chunks).isEqualTo(chunkText(text)!!.size)
         viewModel.setModel(AiModelChoice.FAST)
         assertThat(viewModel.setup.chunks).isEqualTo(chunkText(text)!!.size)
+    }
+
+    @Test
+    fun withGeminiActiveNothingIsGeneratedButAnthropicsModelIsShown() {
+        settings.provider.value = AiProvider.GEMINI
+        settings.models.value = mapOf(AiProvider.ANTHROPIC to AiModelChoice.FAST, AiProvider.GEMINI to AiModelChoice.THOROUGH)
+        val viewModel = viewModel()
+
+        assertThat(viewModel.setup.anthropicActive).isFalse()
+        assertThat(viewModel.setup.model).isEqualTo(AiModelChoice.FAST)
+        assertThat(viewModel.setup.canStart).isFalse()
+        viewModel.start()
+        assertThat(generator.requests).isEmpty()
     }
 
     @Test

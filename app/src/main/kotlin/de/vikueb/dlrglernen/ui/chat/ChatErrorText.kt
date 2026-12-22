@@ -6,6 +6,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.ui.settings.text
 
 /** What the user can do about a failed question. */
 enum class ErrorAction {
@@ -98,8 +100,9 @@ val AiError.action: ErrorAction get() = texts().action
 @Composable
 fun AiError.title(): String = stringResource(texts().title)
 
+/** The body, naming the company behind [provider] where the text needs it (e.g. "Google hat deinen Schlüssel …"). */
 @Composable
-fun AiError.body(): String {
+fun AiError.body(provider: AiProvider): String {
     val seconds =
         (this as? AiError.RateLimited)
             ?.retryAfter
@@ -109,6 +112,6 @@ fun AiError.body(): String {
     return if (seconds != null) {
         pluralStringResource(R.plurals.chat_error_rate_limit_body, seconds, seconds)
     } else {
-        stringResource(texts().body)
+        stringResource(texts().body, stringResource(provider.text.organization))
     }
 }

@@ -40,13 +40,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.ui.components.Banner
 import de.vikueb.dlrglernen.ui.components.ConfirmDeleteDialog
 import de.vikueb.dlrglernen.ui.components.TopLevelScaffold
 import de.vikueb.dlrglernen.ui.components.contentWidth
 import de.vikueb.dlrglernen.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
-/** The settings overview: API key status, model choice, deleting all chats, theme, version and disclaimer. */
+/**
+ * The settings overview: AI provider with its key status, the active provider's key and model, deleting all chats,
+ * theme, version and disclaimer.
+ */
 @Composable
 fun SettingsScreen(
     versionName: String,
@@ -72,8 +77,19 @@ fun SettingsScreen(
                 .contentWidth(),
         ) {
             Section(R.string.settings_section_ai)
-            ApiKeyItem(state.keySuffix, onOpenApiKey)
-            ModelChoice(state.model, actions::selectModel)
+            ProviderChoice(state, actions::selectProvider)
+            if (state.provider == AiProvider.GEMINI) {
+                Banner(
+                    R.drawable.ic_info,
+                    MaterialTheme.colorScheme.secondaryContainer,
+                    Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s),
+                    title = stringResource(R.string.settings_gemini_title),
+                ) {
+                    Text(stringResource(R.string.settings_gemini_body), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            ApiKeyItem(state.provider, state.keySuffix, onOpenApiKey)
+            ModelChoice(state.provider, state.model, actions::selectModel)
             DeleteAllChatsItem(state.chatCount, actions::deleteAllChats)
             Section(R.string.settings_section_appearance)
             Item(stringResource(R.string.settings_theme), stringResource(R.string.settings_theme_system))
@@ -89,47 +105,94 @@ fun SettingsScreen(
     }
 }
 
+/** A stored key as the UI shows it, e.g. "sk-ant-…AB12". */
+@Composable
+fun maskedKey(
+    provider: AiProvider,
+    suffix: String,
+): String = stringResource(provider.text.maskedKey, suffix)
+
 @Composable
 private fun ApiKeyItem(
+    provider: AiProvider,
     keySuffix: String?,
     onOpen: () -> Unit,
 ) = ListItem(
     supportingContent = {
         Text(
-            keySuffix?.let { stringResource(R.string.settings_api_key_stored, stringResource(R.string.api_key_masked, it)) }
+            keySuffix?.let { stringResource(R.string.settings_api_key_stored, maskedKey(provider, it)) }
                 ?: stringResource(R.string.settings_api_key_none),
         )
     },
     trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
     modifier = Modifier.clickable(role = Role.Button, onClick = onOpen),
-) { Text(stringResource(R.string.settings_api_key)) }
+) { Text(stringResource(R.string.settings_api_key_for, stringResource(provider.text.name))) }
+
+@Composable
+private fun ProviderChoice(
+    state: SettingsUiState,
+    onSelect: (AiProvider) -> Unit,
+) = RadioGroup(
+    R.string.settings_provider_title,
+    AiProvider.entries.map { provider ->
+        val suffix = state.keySuffixes[provider]
+        RadioOption(
+            stringResource(provider.text.name),
+            suffix?.let { stringResource(R.string.settings_provider_key_stored, maskedKey(provider, it)) }
+                ?: stringResource(R.string.settings_provider_key_none),
+            provider == state.provider,
+        ) { onSelect(provider) }
+    },
+)
 
 @Composable
 private fun ModelChoice(
+    provider: AiProvider,
     selected: AiModelChoice,
     onSelect: (AiModelChoice) -> Unit,
+) = RadioGroup(
+    R.string.settings_model_title,
+    AiModelChoice.entries.map { choice ->
+        RadioOption(stringResource(choice.title(provider)), stringResource(choice.description(provider)), choice == selected) {
+            onSelect(choice)
+        }
+    },
+)
+
+private class RadioOption(
+    val title: String,
+    val description: String,
+    val selected: Boolean,
+    val onSelect: () -> Unit,
+)
+
+/** A titled group of radio rows, each row selectable as a whole (at least 56 dp high). */
+@Composable
+private fun RadioGroup(
+    @StringRes title: Int,
+    options: List<RadioOption>,
 ) {
     Text(
-        stringResource(R.string.settings_model_title),
+        stringResource(title),
         style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.padding(start = Spacing.l, end = Spacing.l, top = Spacing.m).semantics { heading() },
     )
     Column(Modifier.selectableGroup()) {
-        AiModelChoice.entries.forEach { choice ->
+        options.forEach { option ->
             Row(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
-                    .selectable(selected = choice == selected, role = Role.RadioButton) { onSelect(choice) }
+                    .selectable(selected = option.selected, role = Role.RadioButton, onClick = option.onSelect)
                     .padding(horizontal = Spacing.l, vertical = Spacing.s),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.m),
             ) {
-                RadioButton(selected = choice == selected, onClick = null)
+                RadioButton(selected = option.selected, onClick = null)
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(choice.title), style = MaterialTheme.typography.bodyLarge)
+                    Text(option.title, style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        stringResource(choice.description),
+                        option.description,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

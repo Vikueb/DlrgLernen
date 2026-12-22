@@ -66,14 +66,43 @@ class SettingsScreenTest {
     fun apiKeyRowShowsWhetherAKeyIsStoredAndOpensTheKeyScreen() {
         show(SettingsUiState())
         compose.onNodeWithText("Nicht hinterlegt").assertIsDisplayed()
-        compose.onNodeWithText("API-Schlüssel").performClick()
+        compose.onNodeWithText("API-Schlüssel für Anthropic (Claude)").performScrollTo().performClick()
         assertThat(calls).containsExactly("api key")
     }
 
     @Test
     fun storedKeyShowsOnlyItsSuffix() {
         show(SettingsUiState(keySuffixes = mapOf(AiProvider.ANTHROPIC to "AB12")))
-        compose.onNodeWithText("Hinterlegt · sk-ant-…AB12").assertIsDisplayed()
+        compose.onNodeWithText("Hinterlegt · sk-ant-…AB12").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun providerChoiceShowsEachKeyAndSwitchesTheProvider() {
+        show(SettingsUiState(keySuffixes = mapOf(AiProvider.GEMINI to "GE34")))
+        val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        compose.onNodeWithText("Anbieter").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        compose.onNode(radio and hasText("Anthropic (Claude)")).assertIsSelected()
+        compose.onNode(radio and hasText("Google Gemini")).assertIsNotSelected()
+        compose.onNodeWithText("Schlüssel hinterlegt · …GE34").assertIsDisplayed()
+        compose.onNodeWithText("Kein Schlüssel hinterlegt").assertIsDisplayed()
+        compose.onNodeWithText("Datennutzung bei Google").assertDoesNotExist()
+
+        compose.onNode(radio and hasText("Google Gemini")).performClick()
+        assertThat(calls).containsExactly("provider GEMINI")
+    }
+
+    @Test
+    fun withGeminiTheKeyModelsAndDataUseAreGooglesOwn() {
+        show(SettingsUiState(provider = AiProvider.GEMINI, keySuffixes = mapOf(AiProvider.GEMINI to "GE34")))
+        val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        compose.onNodeWithText("Datennutzung bei Google").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Karten aus Dokumenten erstellen geht derzeit nur mit Anthropic", substring = true).assertExists()
+        compose.onNodeWithText("API-Schlüssel für Google Gemini").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Hinterlegt · …GE34").assertIsDisplayed()
+        compose.onNode(radio and hasText("Ausgewogen (Gemini Helium)")).performScrollTo().assertIsSelected()
+        compose.onNode(radio and hasText("Gründlich (Gemini 4 Neon)")).performScrollTo().assertIsNotSelected()
+        compose.onNodeWithText("Für knifflige Fragen. Höchste Kosten, nur mit aktivierter Abrechnung.").assertExists()
+        compose.onNode(radio and hasText("Schnell (Gemini 3.5 Flash-Lite)")).performScrollTo().assertIsNotSelected()
     }
 
     @Test

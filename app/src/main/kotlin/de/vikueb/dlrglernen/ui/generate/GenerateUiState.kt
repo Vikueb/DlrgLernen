@@ -55,9 +55,11 @@ sealed interface GenerateUiState {
         val chunks: Int,
         val hasKey: Boolean,
         val decks: List<DeckChoice>,
+        /** Only Anthropic generates cards so far; with another active provider the start is blocked. */
+        val anthropicActive: Boolean = true,
     ) : GenerateUiState {
         val titleValid: Boolean get() = target != GenerateTarget.NewDeck || TextField.TITLE.violation(title.trim()) == null
-        val canStart: Boolean get() = hasKey && titleValid
+        val canStart: Boolean get() = anthropicActive && hasKey && titleValid
     }
 
     data object Uploading : GenerateUiState

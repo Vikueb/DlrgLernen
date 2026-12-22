@@ -29,12 +29,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.domain.ai.UntrustedText
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
 import de.vikueb.dlrglernen.ui.components.Banner
 import de.vikueb.dlrglernen.ui.components.IconNote
 import de.vikueb.dlrglernen.ui.components.contentWidth
+import de.vikueb.dlrglernen.ui.settings.text
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
 @Composable
@@ -53,20 +55,27 @@ internal fun BottomBar(
     ) {
         // A running answer can always be stopped, even if the key was deleted meanwhile.
         if (!state.hasKey && !state.streaming) {
-            NoKeyBanner(onOpenSettings)
+            NoKeyBanner(state.provider, onOpenSettings)
         } else {
-            if (state.messages.isEmpty()) IconNote(R.drawable.ic_info, stringResource(R.string.chat_privacy_note))
+            if (state.messages.isEmpty()) {
+                IconNote(R.drawable.ic_info, stringResource(R.string.chat_privacy_note, stringResource(state.provider.text.organization)))
+            }
             InputRow(input, state.streaming, actions)
         }
     }
 }
 
 @Composable
-private fun NoKeyBanner(onOpenSettings: () -> Unit) =
-    Banner(R.drawable.ic_key, MaterialTheme.colorScheme.secondaryContainer, title = stringResource(R.string.chat_no_key_title)) {
-        Text(stringResource(R.string.chat_no_key_body), style = MaterialTheme.typography.bodyMedium)
-        Button(onClick = onOpenSettings, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.chat_to_settings)) }
-    }
+private fun NoKeyBanner(
+    provider: AiProvider,
+    onOpenSettings: () -> Unit,
+) = Banner(R.drawable.ic_key, MaterialTheme.colorScheme.secondaryContainer, title = stringResource(R.string.chat_no_key_title)) {
+    Text(
+        stringResource(R.string.chat_no_key_body, stringResource(provider.text.organization)),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    Button(onClick = onOpenSettings, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.chat_to_settings)) }
+}
 
 @Composable
 private fun InputRow(

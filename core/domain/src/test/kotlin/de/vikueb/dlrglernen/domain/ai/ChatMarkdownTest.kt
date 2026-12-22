@@ -133,6 +133,26 @@ class ChatMarkdownTest {
     }
 
     @Test
+    fun geminiLookalikesShowOnlyTheirTextButGooglesHostsAreKept() {
+        val lookalikes =
+            listOf(
+                "https://aistudio-google.com/apikey",
+                "https://gemini-api.help/keys",
+                "https://aistudio.google.com.evil.example/",
+                "https://GEMINI.support/",
+            )
+        val official =
+            listOf(
+                "https://aistudio.google.com/apikey",
+                "https://ai.google.dev/gemini-api/terms",
+                "https://gemini.google.com/",
+            )
+        val parsed = parseChatMarkdown((lookalikes + official).joinToString(" ") { "[k]($it)" })
+
+        assertThat(parsed.links.map { it.url }).containsExactlyElementsIn(official).inOrder()
+    }
+
+    @Test
     fun atMostFiveDistinctLinks() {
         val text = (1..7).joinToString(" ") { "[l$it](https://a$it.de)" } + " [again](https://a1.de)"
 

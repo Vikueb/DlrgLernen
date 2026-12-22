@@ -61,7 +61,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.ai.AiProvider
-import de.vikueb.dlrglernen.domain.model.SourceLink
 import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.ui.components.BackTopAppBar
 import de.vikueb.dlrglernen.ui.components.Banner
@@ -74,11 +73,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
-/** Where keys are created; shown as its host only. */
-private val CONSOLE_KEYS = SourceLink("https://platform.claude.com/keys/api-keys")
-
 /**
- * Stores, checks, replaces and deletes the API key. The window is secure (no screenshots) while shown. A typed key
+ * Stores, checks, replaces and deletes the active provider's API key; only texts and links differ per provider. The window is secure (no screenshots) while shown. A typed key
  * lives only in the entry field: not saveable, gone on recreation, cleared when the field leaves.
  */
 @Composable
@@ -89,9 +85,10 @@ fun ApiKeyScreen(
 ) {
     SecureWindow()
     val snackbar = remember { SnackbarHostState() }
-    Messages(state.message, snackbar, rememberCoroutineScope(), actions)
+    val text = state.provider.text
+    Messages(state.message, stringResource(text.organization), snackbar, rememberCoroutineScope(), actions)
     Scaffold(
-        topBar = { BackTopAppBar(stringResource(R.string.api_key_title), onBack) },
+        topBar = { BackTopAppBar(stringResource(R.string.api_key_title, stringResource(text.name)), onBack) },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         // While loading (a moment) nothing is shown, so the entry does not flash up before a stored key.
@@ -107,20 +104,20 @@ fun ApiKeyScreen(
             ) {
                 StatusCard(state, actions)
                 if (state.entryVisible) KeyEntryField(state.provider, state.entry, state.replacing, actions)
-                HowTo()
+                HowTo(text)
                 Banner(
                     R.drawable.ic_info,
                     MaterialTheme.colorScheme.secondaryContainer,
                     title = stringResource(R.string.api_key_cost_title),
                 ) {
-                    Text(stringResource(R.string.api_key_cost_body), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(text.cost), style = MaterialTheme.typography.bodyMedium)
                 }
                 Banner(
                     R.drawable.ic_info,
                     MaterialTheme.colorScheme.secondaryContainer,
                     title = stringResource(R.string.api_key_privacy_title),
                 ) {
-                    Text(stringResource(R.string.api_key_privacy_body), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(text.privacy), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -130,6 +127,7 @@ fun ApiKeyScreen(
 @Composable
 private fun Messages(
     message: ApiKeyMessage?,
+    organization: String,
     snackbar: SnackbarHostState,
     scope: CoroutineScope,
     actions: ApiKeyActions,
@@ -143,6 +141,7 @@ private fun Messages(
                 ApiKeyMessage.CHECK_FAILED_SERVER -> R.string.api_key_error_server
                 ApiKeyMessage.CLIPBOARD_CLEARED -> R.string.api_key_saved_clipboard_cleared
             },
+            organization,
         )
     // Shown from the screen's scope: this composable leaves as soon as the message is marked as shown.
     LaunchedEffect(message) {
@@ -179,7 +178,7 @@ private fun StatusCard(
                     Text(stringResource(R.string.api_key_none_title), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.api_key_none_body), style = MaterialTheme.typography.bodyMedium)
                 } else {
-                    StoredKey(suffix, state.check)
+                    StoredKey(state.provider, suffix, state.check)
                 }
                 if (state.entry == KeyEntry.Verifying || (suffix != null && state.check == StoredKeyCheck.VERIFYING)) Verifying()
                 if (suffix != null) StoredKeyActions(state, actions)
@@ -190,12 +189,13 @@ private fun StatusCard(
 
 @Composable
 private fun StoredKey(
+    provider: AiProvider,
     suffix: String,
     check: StoredKeyCheck,
 ) {
     val description = stringResource(R.string.api_key_masked_description, suffix.toList().joinToString(" "))
     Text(
-        stringResource(R.string.api_key_masked, suffix),
+        maskedKey(provider, suffix),
         style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.semantics { contentDescription = description },
     )
@@ -217,7 +217,10 @@ private fun StoredKey(
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.semantics { heading() },
             )
-            Text(stringResource(R.string.api_key_invalid_body), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.api_key_invalid_body, stringResource(provider.text.organization)),
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }
@@ -285,10 +288,11 @@ private fun KeyEntryField(
         if (key == null) formatError = true else actions.verifyAndSave(key)
     }
 
+    val text = provider.text
     val error =
         when {
-            formatError -> R.string.api_key_error_format
-            failure != null -> failure.message
+            formatError -> stringResource(text.keyFormatError)
+            failure != null -> stringResource(failure.message(text), stringResource(text.organization))
             else -> null
         }
     InterceptPlatformTextInput(NoPersonalizedLearning) {
@@ -298,7 +302,7 @@ private fun KeyEntryField(
             enabled = !verifying,
             inputTransformation = InputTransformation.maxLengthTrim(MAX_INPUT_CHARS),
             label = { Text(stringResource(R.string.api_key_field_label)) },
-            placeholder = { Text(stringResource(R.string.api_key_field_placeholder)) },
+            placeholder = { Text(stringResource(text.keyPlaceholder)) },
             trailingIcon = {
                 IconButton(onClick = { visible = !visible }) {
                     Icon(
@@ -307,7 +311,7 @@ private fun KeyEntryField(
                     )
                 }
             },
-            supportingText = error?.let { { Text(stringResource(it)) } },
+            supportingText = error?.let { { Text(it) } },
             isError = error != null,
             textObfuscationMode = if (visible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
@@ -356,23 +360,23 @@ private object NoPersonalizedLearning : PlatformTextInputInterceptor {
         )
 }
 
-private val EntryError.message: Int
-    get() =
-        when (this) {
-            EntryError.REJECTED -> R.string.api_key_error_rejected
-            EntryError.NETWORK -> R.string.api_key_error_network
-            EntryError.SERVER -> R.string.api_key_error_server
-            EntryError.SAVE_FAILED -> R.string.api_key_error_save
-        }
+/** The message for this error; texts with a `%1$s` take the provider's organization. */
+private fun EntryError.message(text: ProviderText): Int =
+    when (this) {
+        EntryError.REJECTED -> text.keyRejected
+        EntryError.NETWORK -> R.string.api_key_error_network
+        EntryError.SERVER -> R.string.api_key_error_server
+        EntryError.SAVE_FAILED -> R.string.api_key_error_save
+    }
 
 @Composable
-private fun HowTo() =
+private fun HowTo(text: ProviderText) =
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Text(
             stringResource(R.string.api_key_howto_title),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.semantics { heading() },
         )
-        Text(stringResource(R.string.api_key_howto_body), style = MaterialTheme.typography.bodyMedium)
-        SourceLinkButton(CONSOLE_KEYS)
+        Text(stringResource(text.howTo), style = MaterialTheme.typography.bodyMedium)
+        SourceLinkButton(text.keysPage)
     }

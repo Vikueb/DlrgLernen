@@ -27,10 +27,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.core.view.children
 import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.security.ApiKey
+import de.vikueb.dlrglernen.testing.TEST_GEMINI_KEY
 import de.vikueb.dlrglernen.testing.TEST_KEY
 import de.vikueb.dlrglernen.ui.setThemed
 import de.vikueb.dlrglernen.ui.theme.DlrgTheme
@@ -99,6 +102,35 @@ class ApiKeyScreenTest {
         compose.onNodeWithContentDescription("Schlüssel anzeigen").performClick()
         field().assert(obfuscated(false))
         compose.onNodeWithContentDescription("Schlüssel verbergen").assertExists()
+    }
+
+    @Test
+    fun geminiHasItsOwnTitleFormatLinkAndDataUseNotice() {
+        show(ApiKeyUiState(provider = AiProvider.GEMINI, keySuffix = "GE34", loading = false))
+        compose.onNodeWithText("API-Schlüssel – Google Gemini").assertIsDisplayed()
+        compose.onNodeWithText("…GE34").assertIsDisplayed()
+        compose.onNodeWithText("Quelle öffnen · aistudio.google.com").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("In der kostenlosen Stufe darf Google sie zur Verbesserung", substring = true).performScrollTo()
+        compose.onNodeWithText("sk-ant", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aGeminiKeyIsCheckedInItsOwnFormat() {
+        show(ApiKeyUiState(provider = AiProvider.GEMINI, loading = false))
+        field().performTextInput(TEST_KEY.value)
+        compose.onNodeWithText("Prüfen und speichern").performClick()
+        compose.onNodeWithText("Das sieht nicht wie ein Gemini-API-Schlüssel aus", substring = true).assertIsDisplayed()
+
+        field().performTextClearance()
+        field().performTextInput(TEST_GEMINI_KEY.value)
+        compose.onNodeWithText("Prüfen und speichern").performClick()
+        assertThat(actions.calls.filter { it.startsWith("verify") }).hasSize(1)
+    }
+
+    @Test
+    fun aRejectedGeminiKeyMentionsTheActivationDelay() {
+        show(ApiKeyUiState(provider = AiProvider.GEMINI, entry = KeyEntry.Failed(EntryError.REJECTED), loading = false))
+        compose.onNodeWithText("Google hat diesen Schlüssel abgelehnt", substring = true).assertIsDisplayed()
     }
 
     @Test
