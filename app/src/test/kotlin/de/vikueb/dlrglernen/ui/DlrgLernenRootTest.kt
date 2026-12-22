@@ -14,7 +14,10 @@ import androidx.lifecycle.Lifecycle
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.ui.decks.DeckStart
 import de.vikueb.dlrglernen.ui.navigation.AppScreens
+import de.vikueb.dlrglernen.ui.navigation.ExamRoute
+import de.vikueb.dlrglernen.ui.navigation.PracticeRoute
 import de.vikueb.dlrglernen.ui.theme.DlrgTheme
 import org.junit.Rule
 import org.junit.Test
@@ -62,6 +65,38 @@ class DlrgLernenRootTest {
         compose.onNodeWithText("back").performClick()
         compose.onNodeWithText("decks screen").assertIsDisplayed()
         compose.onNodeWithText("Statistik").assertIsDisplayed()
+    }
+
+    @Test
+    fun theMultipleChoiceFilterReachesStudyAndPractice() {
+        show()
+        compose.onNodeWithText("study mc").performClick()
+        compose.onNodeWithText("studying san-a mc").assertIsDisplayed()
+        compose.onNodeWithText("back").performClick()
+
+        compose.onNodeWithText("practise mc").performClick()
+        compose.onNodeWithText("practising san-a true ").assertIsDisplayed()
+        compose.onNodeWithText("Statistik").assertDoesNotExist()
+        compose.onNodeWithText("chat c1").performClick()
+        compose.onNodeWithText("chat san-a c1").assertIsDisplayed()
+        pressBack()
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+    }
+
+    @Test
+    fun theWrongAnswersOfAnExamArePractisedAndBackReturnsToTheResult() {
+        show()
+        compose.onNodeWithText("exam").performClick()
+        compose.onNodeWithText("exam san-a 20").assertIsDisplayed()
+        compose.onNodeWithText("Statistik").assertDoesNotExist()
+        compose.onNodeWithText("practise wrong").performClick()
+        compose.onNodeWithText("practising san-a false c1, c2").assertIsDisplayed()
+
+        pressBack()
+        compose.onNodeWithText("exam san-a 20").assertIsDisplayed()
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
     }
 
     @Test
@@ -235,7 +270,7 @@ class DlrgLernenRootTest {
 
         @Composable
         override fun Decks(
-            onStudy: (DeckId) -> Unit,
+            onStart: (DeckId, DeckStart) -> Unit,
             onBrowse: (DeckId) -> Unit,
             onOpenApiKey: () -> Unit,
             onImport: (String) -> Unit,
@@ -245,8 +280,11 @@ class DlrgLernenRootTest {
             Text("decks screen")
             Button(onClick = { onImport("content://docs/1") }) { Text("import file") }
             Button(onClick = { onGenerate("content://docs/9") }) { Text("generate file") }
-            Button(onClick = { onStudy(DeckId("san-a")) }) { Text("study san-a") }
-            Button(onClick = { repeat(2) { onStudy(DeckId("san-a")) } }) { Text("study san-a twice") }
+            Button(onClick = { onStart(DeckId("san-a"), DeckStart.Study()) }) { Text("study san-a") }
+            Button(onClick = { repeat(2) { onStart(DeckId("san-a"), DeckStart.Study()) } }) { Text("study san-a twice") }
+            Button(onClick = { onStart(DeckId("san-a"), DeckStart.Study(multipleChoiceOnly = true)) }) { Text("study mc") }
+            Button(onClick = { onStart(DeckId("san-a"), DeckStart.Practice(multipleChoiceOnly = true)) }) { Text("practise mc") }
+            Button(onClick = { onStart(DeckId("san-a"), DeckStart.Exam(questions = 20)) }) { Text("exam") }
             Button(onClick = { onBrowse(DeckId("san-a")) }) { Text("browse san-a") }
             Button(onClick = onOpenApiKey) { Text("key from decks") }
         }
@@ -254,12 +292,35 @@ class DlrgLernenRootTest {
         @Composable
         override fun Study(
             deckId: String,
+            multipleChoiceOnly: Boolean,
             onBack: () -> Unit,
             onOpenChat: (CardId) -> Unit,
         ) = Column {
-            Text("studying $deckId")
+            Text("studying $deckId" + if (multipleChoiceOnly) " mc" else "")
             Button(onClick = onBack) { Text("back") }
             Button(onClick = { onOpenChat(CardId("c1")) }) { Text("chat c1") }
+        }
+
+        @Composable
+        override fun Practice(
+            route: PracticeRoute,
+            onBack: () -> Unit,
+            onOpenChat: (CardId) -> Unit,
+        ) = Column {
+            Text("practising ${route.deckId} ${route.multipleChoiceOnly} ${route.cards.joinToString { it.value }}")
+            Button(onClick = onBack) { Text("back") }
+            Button(onClick = { onOpenChat(CardId("c1")) }) { Text("chat c1") }
+        }
+
+        @Composable
+        override fun Exam(
+            route: ExamRoute,
+            onBack: () -> Unit,
+            onPracticeWrong: (List<CardId>) -> Unit,
+        ) = Column {
+            Text("exam ${route.deckId} ${route.questions}")
+            Button(onClick = onBack) { Text("back") }
+            Button(onClick = { onPracticeWrong(listOf(CardId("c1"), CardId("c2"))) }) { Text("practise wrong") }
         }
 
         @Composable

@@ -1,5 +1,6 @@
 package de.vikueb.dlrglernen.ui.navigation
 
+import de.vikueb.dlrglernen.domain.model.CardId
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -14,10 +15,37 @@ data object SettingsRoute
 @Serializable
 data object ApiKeyRoute
 
-/** Ids travel as plain strings and are validated again when read ([de.vikueb.dlrglernen.domain.model.DeckId]). */
+/**
+ * Ids travel as plain strings and are validated again when read ([de.vikueb.dlrglernen.domain.model.DeckId]).
+ * [multipleChoiceOnly]: the filter „Nur Multiple Choice“.
+ */
 @Serializable
 data class StudyRoute(
     val deckId: String,
+    val multipleChoiceOnly: Boolean = false,
+)
+
+/**
+ * Free practice of a deck; [cardIds] (comma-separated, untrusted) limits it to these cards in this order, empty
+ * practises the whole deck.
+ */
+@Serializable
+data class PracticeRoute(
+    val deckId: String,
+    val multipleChoiceOnly: Boolean = false,
+    val cardIds: String = "",
+) {
+    constructor(deckId: String, cards: List<CardId>) : this(deckId, cardIds = cards.joinToString(",") { it.value })
+
+    /** The valid ids among [cardIds]; invalid ones are dropped. */
+    val cards: List<CardId> get() = cardIds.split(',').mapNotNull(CardId::parseOrNull)
+}
+
+/** An exam simulation of [questions] random multiple-choice cards (all, if the deck has fewer). */
+@Serializable
+data class ExamRoute(
+    val deckId: String,
+    val questions: Int,
 )
 
 @Serializable

@@ -11,6 +11,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,7 +46,8 @@ interface DeckMenu {
 }
 
 /**
- * A deck with today's counts and progress; only its buttons are clickable. [onBrowse] null hides "Karten". The
+ * A deck with today's counts and progress; only its buttons are clickable: „Lernen“ ([onStudy]), or „Trotzdem üben“
+ * ([onPractice]) once nothing is left for today. [onBrowse] null hides "Karten". The
  * overflow menu ([menu]) offers the export for every deck; renaming, the category and deleting only for the user's own
  * decks (bundled decks come from the app).
  */
@@ -53,6 +55,7 @@ interface DeckMenu {
 fun DeckCard(
     deck: DeckItem,
     onStudy: () -> Unit,
+    onPractice: () -> Unit,
     onBrowse: (() -> Unit)?,
     modifier: Modifier = Modifier,
     menu: DeckMenu? = null,
@@ -103,7 +106,11 @@ fun DeckCard(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s, Alignment.End)) {
             onBrowse?.let { TextButton(onClick = it, enabled = deck.cardCount > 0) { Text(stringResource(R.string.deck_browse)) } }
-            Button(onClick = onStudy, enabled = deck.canStudy) { Text(stringResource(R.string.deck_study)) }
+            if (deck.canStudy || deck.cardCount == 0) {
+                Button(onClick = onStudy, enabled = deck.canStudy) { Text(stringResource(R.string.deck_study)) }
+            } else {
+                FilledTonalButton(onClick = onPractice) { Text(stringResource(R.string.deck_practice)) }
+            }
         }
     }
 }

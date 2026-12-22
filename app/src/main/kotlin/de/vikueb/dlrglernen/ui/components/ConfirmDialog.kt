@@ -9,7 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import de.vikueb.dlrglernen.R
 
-/** Asks before deleting something: [confirm] (in the error colour) runs [onConfirm], "Abbrechen" only dismisses. */
+/**
+ * Asks before deleting or discarding something: [confirm] (in the error colour) runs [onConfirm], [dismiss]
+ * ("Abbrechen" by default) only dismisses.
+ */
 @Composable
 fun ConfirmDeleteDialog(
     title: String,
@@ -17,6 +20,7 @@ fun ConfirmDeleteDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     confirm: String = stringResource(R.string.action_delete),
+    dismiss: String = stringResource(R.string.action_cancel),
 ) = AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(title) },
@@ -30,5 +34,5 @@ fun ConfirmDeleteDialog(
             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
         ) { Text(confirm) }
     },
-    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    dismissButton = { TextButton(onClick = onDismiss) { Text(dismiss) } },
 )

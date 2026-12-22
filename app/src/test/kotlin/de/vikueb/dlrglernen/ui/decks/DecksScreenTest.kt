@@ -57,7 +57,7 @@ class DecksScreenTest {
             DeckCategory.SANITAETSWESEN,
             Deck.Origin.BUNDLED,
         )
-    private val studied = mutableListOf<DeckId>()
+    private val started = mutableListOf<Pair<DeckId, DeckStart>>()
     private val browsed = mutableListOf<DeckId>()
     private var acknowledged = 0
     private var retried = 0
@@ -80,7 +80,7 @@ class DecksScreenTest {
     ) {
         DecksScreen(
             state,
-            onStudy = { studied += it },
+            onStart = { deck, start -> started += deck to start },
             onBrowse = { browsed += it },
             onAcknowledgeKeyLoss = { acknowledged++ },
             onRetry = { retried++ },
@@ -294,7 +294,7 @@ class DecksScreenTest {
 
         compose.onNodeWithText("Lernen").assertIsEnabled().performClick()
         compose.onNodeWithText("Karten").performClick()
-        assertThat(studied).containsExactly(sanA.id)
+        assertThat(started).containsExactly(sanA.id to DeckStart.Study())
         assertThat(browsed).containsExactly(sanA.id)
     }
 
@@ -302,7 +302,9 @@ class DecksScreenTest {
     fun deckWithNothingToStudyShowsWhenTheNextCardIsDue() {
         show(DecksUiState.Content(listOf(sanA.copy(due = 0, new = 0))))
         compose.onNodeWithText("Für heute erledigt\nNächste Karte in 45 min").assertIsDisplayed()
-        compose.onNodeWithText("Lernen").assertIsNotEnabled()
+        compose.onNodeWithText("Lernen").assertDoesNotExist()
+        compose.onNodeWithText("Trotzdem üben").performClick()
+        assertThat(started).containsExactly(sanA.id to DeckStart.Practice())
     }
 
     @Test
@@ -310,6 +312,7 @@ class DecksScreenTest {
         show(DecksUiState.Content(listOf(sanA.copy(due = 0, new = 0, seen = 0, cardCount = 0))))
         compose.onNodeWithText("Keine Karten").assertIsDisplayed()
         compose.onNodeWithText("Lernen").assertIsNotEnabled()
+        compose.onNodeWithText("Trotzdem üben").assertDoesNotExist()
         compose.onNodeWithText("Karten").assertIsNotEnabled()
     }
 

@@ -42,7 +42,8 @@ import de.vikueb.dlrglernen.ui.theme.Spacing
 
 /**
  * The question with its options: radio buttons for one correct answer, checkboxes for several; marked once checked.
- * The result line is a persistent live region, so TalkBack reads it when it appears.
+ * The result line is a persistent live region (unless not [announced], as in a list of several), so TalkBack reads
+ * it when it appears.
  */
 @Composable
 fun MultipleChoiceQuestion(
@@ -51,6 +52,7 @@ fun MultipleChoiceQuestion(
     onToggle: (Int) -> Unit,
     modifier: Modifier = Modifier,
     questionModifier: Modifier = Modifier,
+    announced: Boolean = true,
 ) = Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
     Text(content.question, style = MaterialTheme.typography.titleLarge, modifier = questionModifier)
     if (content.hasSeveralAnswers) Text(stringResource(R.string.study_mc_multiple), style = MaterialTheme.typography.bodyMedium)
@@ -60,7 +62,7 @@ fun MultipleChoiceQuestion(
             is StudyPhase.Checked -> phase.selected
             else -> emptySet()
         }
-    Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+    Box(if (announced) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier) {
         if (phase.revealed) {
             Text(
                 stringResource(if (selected == content.correctIndices) R.string.study_mc_correct else R.string.study_mc_wrong),

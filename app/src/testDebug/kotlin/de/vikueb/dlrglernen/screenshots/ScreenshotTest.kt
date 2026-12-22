@@ -7,6 +7,8 @@ import de.vikueb.dlrglernen.ai.EuroRange
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.browse.CardFilter
+import de.vikueb.dlrglernen.domain.exam.ExamAnswer
+import de.vikueb.dlrglernen.domain.exam.scoreExam
 import de.vikueb.dlrglernen.domain.importing.ImportTarget
 import de.vikueb.dlrglernen.domain.merge.ImportStrategy
 import de.vikueb.dlrglernen.domain.merge.MergeSummary
@@ -18,6 +20,7 @@ import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.ImportedDeck
+import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import de.vikueb.dlrglernen.domain.model.Rating
@@ -34,6 +37,8 @@ import de.vikueb.dlrglernen.ui.chat.CardChatUiState
 import de.vikueb.dlrglernen.ui.decks.DeckItem
 import de.vikueb.dlrglernen.ui.decks.DecksScreen
 import de.vikueb.dlrglernen.ui.decks.DecksUiState
+import de.vikueb.dlrglernen.ui.exam.ExamScreen
+import de.vikueb.dlrglernen.ui.exam.ExamUiState
 import de.vikueb.dlrglernen.ui.format.Interval
 import de.vikueb.dlrglernen.ui.format.NextDue
 import de.vikueb.dlrglernen.ui.generate.DeckChoice
@@ -46,6 +51,8 @@ import de.vikueb.dlrglernen.ui.importing.ImportScreen
 import de.vikueb.dlrglernen.ui.importing.ImportUiState
 import de.vikueb.dlrglernen.ui.importing.MergeOption
 import de.vikueb.dlrglernen.ui.importing.StoredDeckInfo
+import de.vikueb.dlrglernen.ui.practice.PracticeScreen
+import de.vikueb.dlrglernen.ui.practice.PracticeUiState
 import de.vikueb.dlrglernen.ui.settings.SettingsScreen
 import de.vikueb.dlrglernen.ui.settings.SettingsUiState
 import de.vikueb.dlrglernen.ui.stats.StatsScreen
@@ -76,7 +83,7 @@ class ScreenshotTest {
         capture("decks") {
             DecksScreen(
                 DecksUiState.Content(listOf(sanA, rsSilber, ownDeck)),
-                onStudy = {},
+                onStart = { _, _ -> },
                 onBrowse = {},
                 onAcknowledgeKeyLoss = {},
                 onRetry = {},
@@ -100,6 +107,47 @@ class ScreenshotTest {
                 mockk(relaxed = true),
                 onBack = {},
                 onOpenChat = {},
+            )
+        }
+
+    @Test
+    fun practice() =
+        capture("practice") {
+            PracticeScreen(
+                PracticeUiState.Practicing("Sanitätsausbildung A", recovery, StudyPhase.Checked(setOf(0, 2)), position = 4, roundSize = 20),
+                mockk(relaxed = true),
+                onBack = {},
+                onOpenChat = {},
+            )
+        }
+
+    @Test
+    fun examQuestion() =
+        capture("exam") {
+            ExamScreen(
+                ExamUiState.Answering("Sanitätsausbildung A", recovery, index = 6, total = 30, selected = setOf(0), unanswered = 24),
+                mockk(relaxed = true),
+                onBack = {},
+                onPracticeWrong = {},
+            )
+        }
+
+    // Taller, so the first wrong answer with its explanation fits.
+    @Test
+    @Config(qualifiers = "w360dp-h1100dp-xhdpi")
+    fun examResult() =
+        capture("exam_result") {
+            val right = List(23) { ExamAnswer(recovery.copy(id = CardId("ok$it")), setOf(0, 2)) }
+            ExamScreen(
+                ExamUiState.Result(
+                    "Sanitätsausbildung A",
+                    scoreExam(
+                        listOf(ExamAnswer(recovery, setOf(0, 1))) + right + ExamAnswer(recovery.copy(id = CardId("open")), emptySet()),
+                    ),
+                ),
+                mockk(relaxed = true),
+                onBack = {},
+                onPracticeWrong = {},
             )
         }
 
@@ -277,6 +325,19 @@ class ScreenshotTest {
                                 ),
                         ),
                     ),
+            )
+
+        val recovery =
+            Card(
+                CardId("san-a.k03.014"),
+                MultipleChoice(
+                    "Woran erkennst du, dass eine Person bewusstlos ist?",
+                    listOf("Sie reagiert nicht auf Ansprechen", "Sie atmet schnell", "Sie reagiert nicht auf Anfassen", "Sie ist blass"),
+                    setOf(0, 2),
+                    explanation = "Bewusstlos ist, wer weder auf lautes Ansprechen noch auf Anfassen reagiert.",
+                ),
+                Provenance.AUTHOR,
+                sourceReference = "Kapitel 3 – Bewusstlosigkeit, S. 21",
             )
 
         fun Card.question() = (content as QuestionAnswer).question
