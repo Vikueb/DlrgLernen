@@ -123,10 +123,10 @@ class CardChatViewModelTest {
             val viewModel = viewModel()
             assertThat(viewModel.content.hasDocument).isFalse()
 
-            viewModel.setUseDocument(true)
+            viewModel.selectDocumentScope(DocumentScope.PASSAGES)
             viewModel.send("Wie groß ist der Guedeltubus?")
 
-            assertThat(viewModel.content.useDocument).isFalse()
+            assertThat(viewModel.content.scope).isNotEqualTo(DocumentScope.PASSAGES)
             assertThat(tutor.requests.single().passages).isEmpty()
         }
 
@@ -136,7 +136,7 @@ class CardChatViewModelTest {
             sourceDocuments.put(deck, "San A", "Die stabile Seitenlage bei Bewusstlosigkeit.", "Der Guedeltubus hält die Atemwege frei.")
             val viewModel = viewModel()
             assertThat(viewModel.content.hasDocument).isTrue()
-            assertThat(viewModel.content.useDocument).isFalse()
+            assertThat(viewModel.content.scope).isEqualTo(DocumentScope.CARD)
 
             viewModel.send("Wofür ist der Guedeltubus?")
             tutor.send(AiEvent.Completed("Für freie Atemwege.", truncated = false))
@@ -150,7 +150,7 @@ class CardChatViewModelTest {
         runTest {
             sourceDocuments.put(deck, "San A", "Die stabile Seitenlage bei Bewusstlosigkeit.", "Der Guedeltubus hält die Atemwege frei.")
             val viewModel = viewModel()
-            viewModel.setUseDocument(true)
+            viewModel.selectDocumentScope(DocumentScope.PASSAGES)
 
             viewModel.send("Wofür ist der Guedeltubus?")
 
@@ -166,7 +166,7 @@ class CardChatViewModelTest {
             assertThat(stored().first().passages).isNull()
 
             viewModel.send("Und die Seitenlage?")
-            assertThat(viewModel.content.useDocument).isTrue()
+            assertThat(viewModel.content.scope).isEqualTo(DocumentScope.PASSAGES)
             assertThat(
                 tutor.requests
                     .last()
@@ -180,7 +180,7 @@ class CardChatViewModelTest {
         runTest {
             sourceDocuments.put(deck, "San A", "Die stabile Seitenlage bei Bewusstlosigkeit.")
             val viewModel = viewModel()
-            viewModel.setUseDocument(true)
+            viewModel.selectDocumentScope(DocumentScope.PASSAGES)
 
             viewModel.send("Wie funktioniert ein Vergaser?")
             tutor.send(AiEvent.Completed("Das steht nicht in der Unterlage.", truncated = false))
@@ -194,7 +194,7 @@ class CardChatViewModelTest {
         runTest {
             sourceDocuments.put(deck, "San A", "Die stabile Seitenlage bei Bewusstlosigkeit.")
             val viewModel = viewModel()
-            viewModel.setUseDocument(true)
+            viewModel.selectDocumentScope(DocumentScope.PASSAGES)
             sourceDocuments.failing = true
 
             viewModel.send("Seitenlage?")
@@ -208,8 +208,8 @@ class CardChatViewModelTest {
         runTest {
             sourceDocuments.put(deck, "San A", "Die stabile Seitenlage bei Bewusstlosigkeit.")
             val viewModel = viewModel()
-            viewModel.setUseDocument(true)
-            viewModel.setUseDocument(false)
+            viewModel.selectDocumentScope(DocumentScope.PASSAGES)
+            viewModel.selectDocumentScope(DocumentScope.CARD)
 
             viewModel.send("Seitenlage?")
 
@@ -222,7 +222,7 @@ class CardChatViewModelTest {
             sourceDocuments.put(deck, "San A", "a".repeat(300_000))
             val viewModel = viewModel()
 
-            viewModel.offerWholeDocument()
+            viewModel.selectDocumentScope(DocumentScope.WHOLE)
 
             val offer = viewModel.content.wholeDocumentOffer as WholeDocumentOffer.Ready
             assertThat(offer.chars).isEqualTo(300_000)
@@ -235,7 +235,7 @@ class CardChatViewModelTest {
             assertThat(
                 offer.followUp,
             ).isEqualTo(ModelPricing.euroRange(WholeDocument.estimate(300_000, cached = true, followUp = true), haiku))
-            assertThat(viewModel.content.wholeDocument).isFalse()
+            assertThat(viewModel.content.scope).isNotEqualTo(DocumentScope.WHOLE)
 
             viewModel.dismissWholeDocumentOffer()
             assertThat(viewModel.content.wholeDocumentOffer).isNull()
@@ -251,7 +251,7 @@ class CardChatViewModelTest {
             sourceDocuments.put(deck, "San A", "a".repeat(300_000))
             val viewModel = viewModel()
 
-            viewModel.offerWholeDocument()
+            viewModel.selectDocumentScope(DocumentScope.WHOLE)
 
             val offer = viewModel.content.wholeDocumentOffer as WholeDocumentOffer.Ready
             assertThat(offer.selection.provider).isEqualTo(AiProvider.GEMINI)
@@ -264,11 +264,11 @@ class CardChatViewModelTest {
             sourceDocuments.put(deck, "San A", "Seite eins.", "Seite zwei.")
             sourceDocuments.put(deck, "Notizen", "Eigene Notiz.")
             val viewModel = viewModel()
-            viewModel.offerWholeDocument()
+            viewModel.selectDocumentScope(DocumentScope.WHOLE)
             assertThat((viewModel.content.wholeDocumentOffer as WholeDocumentOffer.Ready).documents).isEqualTo(2)
 
             viewModel.acceptWholeDocument()
-            assertThat(viewModel.content.wholeDocument).isTrue()
+            assertThat(viewModel.content.scope).isEqualTo(DocumentScope.WHOLE)
             assertThat(viewModel.content.wholeDocumentOffer).isNull()
             viewModel.send("Fasse zusammen.")
             tutor.send(AiEvent.Completed("Zusammenfassung.", truncated = false))
@@ -278,7 +278,7 @@ class CardChatViewModelTest {
             assertThat(request.passages.map { it.text }).containsExactly("Seite eins.", "Seite zwei.", "Eigene Notiz.").inOrder()
             assertThat(stored().last().passages?.map { it.documentName }).containsExactly("San A", "Notizen").inOrder()
 
-            viewModel.stopWholeDocument()
+            viewModel.selectDocumentScope(DocumentScope.CARD)
             viewModel.send("Und sonst?")
             assertThat(tutor.requests.last().wholeDocument).isFalse()
             assertThat(tutor.requests.last().passages).isEmpty()
@@ -288,10 +288,57 @@ class CardChatViewModelTest {
         sourceDocuments.put(deck, "San A", "Seite eins.", "Seite zwei.")
         secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
         return viewModel().apply {
-            offerWholeDocument()
+            selectDocumentScope(DocumentScope.WHOLE)
             acceptWholeDocument()
         }
     }
+
+    @Test
+    fun cancellingTheWholeDocumentKeepsThePreviousChoice() =
+        runTest {
+            sourceDocuments.put(deck, "San A", "Seite eins.")
+            val viewModel = viewModel()
+            viewModel.selectDocumentScope(DocumentScope.PASSAGES)
+
+            viewModel.selectDocumentScope(DocumentScope.WHOLE)
+            assertThat(viewModel.content.wholeDocumentOffer).isNotNull()
+            assertThat(viewModel.content.scope).isEqualTo(DocumentScope.PASSAGES)
+            viewModel.dismissWholeDocumentOffer()
+
+            assertThat(viewModel.content.scope).isEqualTo(DocumentScope.PASSAGES)
+        }
+
+    @Test
+    fun theWholeDocumentModeKnowsItsTokens() =
+        runTest {
+            sourceDocuments.put(deck, "San A", "a".repeat(1_000))
+            val viewModel = viewModel()
+            assertThat(viewModel.content.wholeDocumentTokens).isNull()
+
+            viewModel.selectDocumentScope(DocumentScope.WHOLE)
+            viewModel.acceptWholeDocument()
+
+            assertThat(viewModel.content.scope).isEqualTo(DocumentScope.WHOLE)
+            assertThat(viewModel.content.wholeDocumentTokens).isEqualTo(400)
+        }
+
+    @Test
+    fun aDroppedConsentFallsBackToThePreviousChoice() =
+        runTest {
+            sourceDocuments.put(deck, "San A", "Die stabile Seitenlage.")
+            secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
+            val viewModel = viewModel()
+            viewModel.selectDocumentScope(DocumentScope.PASSAGES)
+            viewModel.selectDocumentScope(DocumentScope.WHOLE)
+            viewModel.acceptWholeDocument()
+
+            settings.setProvider(AiProvider.GEMINI)
+            viewModel.send("Seitenlage?")
+
+            assertThat(tutor.requests).isEmpty()
+            assertThat(viewModel.content.scope).isEqualTo(DocumentScope.PASSAGES)
+            assertThat(viewModel.content.wholeDocumentOffer).isNotNull()
+        }
 
     @Test
     fun aSwitchToAnotherProviderAsksAgainInsteadOfSending() =
@@ -302,7 +349,7 @@ class CardChatViewModelTest {
             viewModel.send("Fasse zusammen.")
 
             assertThat(tutor.requests).isEmpty()
-            assertThat(viewModel.content.wholeDocument).isFalse()
+            assertThat(viewModel.content.scope).isNotEqualTo(DocumentScope.WHOLE)
             val offer = viewModel.content.wholeDocumentOffer as WholeDocumentOffer.Ready
             assertThat(offer.selection.provider).isEqualTo(AiProvider.GEMINI)
             assertThat(viewModel.input).isEqualTo("Fasse zusammen.")
@@ -343,10 +390,10 @@ class CardChatViewModelTest {
             val stored = sourceDocuments.documents.value.getValue(deck)
 
             sourceDocuments.documents.value = emptyMap()
-            assertThat(viewModel.content.wholeDocument).isFalse()
+            assertThat(viewModel.content.scope).isNotEqualTo(DocumentScope.WHOLE)
             sourceDocuments.documents.value = mapOf(deck to stored)
 
-            assertThat(viewModel.content.wholeDocument).isFalse()
+            assertThat(viewModel.content.scope).isNotEqualTo(DocumentScope.WHOLE)
         }
 
     @Test
@@ -355,7 +402,7 @@ class CardChatViewModelTest {
             sourceDocuments.put(deck, "San A", "Seitenlage.")
             search = DocumentSearch { deckId, _ -> List(9) { sourceDocuments.passages(deckId).single() } }
             val viewModel = viewModel()
-            viewModel.setUseDocument(true)
+            viewModel.selectDocumentScope(DocumentScope.PASSAGES)
 
             viewModel.send("Seitenlage?")
 
@@ -370,25 +417,25 @@ class CardChatViewModelTest {
             sourceDocuments.put(deck, "Riesig", page, page, page)
             val viewModel = viewModel()
 
-            viewModel.offerWholeDocument()
+            viewModel.selectDocumentScope(DocumentScope.WHOLE)
 
             val offer = viewModel.content.wholeDocumentOffer as WholeDocumentOffer.TooLarge
             assertThat(offer.tokens).isEqualTo(1_200_000)
             assertThat(offer.maxTokens).isEqualTo(WholeDocument.MAX_TOKENS)
             viewModel.acceptWholeDocument()
-            assertThat(viewModel.content.wholeDocument).isFalse()
+            assertThat(viewModel.content.scope).isNotEqualTo(DocumentScope.WHOLE)
         }
 
     @Test
     fun withoutADocumentThereIsNothingToOfferAndAFailedLoadIsReported() =
         runTest {
             val viewModel = viewModel()
-            viewModel.offerWholeDocument()
+            viewModel.selectDocumentScope(DocumentScope.WHOLE)
             assertThat(viewModel.content.wholeDocumentOffer).isNull()
 
             sourceDocuments.put(deck, "San A", "Text.")
             sourceDocuments.failing = true
-            viewModel.offerWholeDocument()
+            viewModel.selectDocumentScope(DocumentScope.WHOLE)
             assertThat(viewModel.content.wholeDocumentOffer).isNull()
             assertThat(viewModel.content.notice).isEqualTo(ChatNotice.DOCUMENT_FAILED)
         }
@@ -398,7 +445,7 @@ class CardChatViewModelTest {
         runTest {
             sourceDocuments.put(deck, "San A", "Text.")
             val viewModel = viewModel()
-            viewModel.offerWholeDocument()
+            viewModel.selectDocumentScope(DocumentScope.WHOLE)
             viewModel.acceptWholeDocument()
             sourceDocuments.failing = true
 

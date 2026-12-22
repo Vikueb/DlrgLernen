@@ -20,8 +20,8 @@ sealed interface CardChatUiState {
      * answer failed or is not stored yet; [error] explains the last failure. [status] is announced to TalkBack;
      * [notice] is a one-off message for the snackbar; [stopNote] briefly confirms a stopped answer at the input.
      * [provider] answers the next question; [hasKey] says whether a key is stored for it. [hasDocument] says whether
-     * the deck has a document; [useDocument] whether the next question takes its matching passages along,
-     * [wholeDocument] whether it takes the whole document. [wholeDocumentOffer] asks before the whole document is used.
+     * the deck has a document; [scope] says what of it goes with the next question ([wholeDocumentTokens]: the
+     * document's rough size in whole mode). [wholeDocumentOffer] asks before the whole document is used.
      */
     data class Content(
         val card: Card,
@@ -34,8 +34,8 @@ sealed interface CardChatUiState {
         val provider: AiProvider = AiProvider.DEFAULT,
         val stopNote: StopNote? = null,
         val hasDocument: Boolean = false,
-        val useDocument: Boolean = false,
-        val wholeDocument: Boolean = false,
+        val scope: DocumentScope = DocumentScope.CARD,
+        val wholeDocumentTokens: Long? = null,
         val wholeDocumentOffer: WholeDocumentOffer? = null,
     ) : CardChatUiState {
         val streaming: Boolean get() = pending?.state == AnswerState.STREAMING
@@ -83,6 +83,9 @@ data class ChatError(
 
 /** What the hidden status line tells TalkBack. */
 enum class ChatStatus { IDLE, TYPING, DONE, STOPPED, FAILED }
+
+/** What of the deck's document goes with a question; [CARD] (nothing of it) for every new chat. */
+enum class DocumentScope { CARD, PASSAGES, WHOLE }
 
 /** One-off messages, shown once as a snackbar. */
 enum class ChatNotice { HISTORY_CLEARED, CLEAR_FAILED, DOCUMENT_FAILED }

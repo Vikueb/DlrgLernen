@@ -7,7 +7,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -305,44 +307,85 @@ class CardChatScreenTest {
         }
     }
 
+    private fun SemanticsNodeInteraction.assertTouchHeightIsAtLeast(min: androidx.compose.ui.unit.Dp) =
+        apply {
+            val height = with(compose.density) { fetchSemanticsNode().touchBoundsInRoot.height.toDp() }
+            assertThat(height.value).isAtLeast(min.value - 0.5f)
+        }
+
+    private fun segment(label: String) = compose.onNode(hasContentDescription(label) and hasClickAction())
+
     @Test
-    fun withoutADocumentTheChipIsOffDisabledAndSaysWhereToAddOne() {
+    fun withoutADocumentThereIsNoSelectorJustAHintInANewChat() {
         show(empty)
 
-        compose
-            .onNode(hasText("Unterlage") and hasClickAction())
-            .assertIsNotEnabled()
-            .assertIsNotSelected()
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, SemanticsRole.Button))
-        compose.onNodeWithText("Keine Unterlage – im Deck-Menü hinzufügen").assertIsDisplayed()
+        segment("Nur Karte").assertDoesNotExist()
+        compose.onNodeWithText("Karte und Frage werden an Anthropic gesendet.").assertIsDisplayed()
+        compose.onNodeWithText("Keine Unterlage – im Deck-Menü hinzufügen", substring = true).assertIsDisplayed()
     }
 
     @Test
-    fun theDocumentChipTurnsTheDocumentOnAndOff() {
+    fun withADocumentThreeSegmentsFormARadioGroupWithNurKarteFirst() {
         show(empty.copy(hasDocument = true))
-        val chip = compose.onNode(hasText("Unterlage") and hasClickAction())
-        chip
-            .assertIsEnabled()
-            .assertIsNotSelected()
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Aus"))
-            .assertTouchHeightIsEqualTo(48.dp)
-        compose.onNodeWithText("Keine Unterlage – im Deck-Menü hinzufügen").assertDoesNotExist()
 
-        chip.performClick()
-        assertThat(actions.calls).containsExactly("use document true")
+        listOf("Nur Karte", "Passende Stellen", "Ganze Unterlage").forEachIndexed { index, label ->
+            segment(label)
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, SemanticsRole.RadioButton))
+                .assert(
+                    SemanticsMatcher("column $index of 3") {
+                        val info = it.config.getOrNull(SemanticsProperties.CollectionItemInfo)
+                        info != null && info.columnIndex == index && info.columnSpan == 1 && info.rowIndex == 0
+                    },
+                ).assertTouchHeightIsAtLeast(48.dp)
+        }
+        segment("Nur Karte").assertIsSelected()
+        segment("Passende Stellen").assertIsNotSelected()
+        compose
+            .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
+            .assert(
+                SemanticsMatcher("one row of 3") {
+                    it.config.getOrNull(SemanticsProperties.CollectionInfo).let { info -> info?.rowCount == 1 && info.columnCount == 3 }
+                },
+            )
+        compose.onNodeWithText("Gesendet an Anthropic: Karte und Frage").assertIsDisplayed()
+        compose.onNodeWithText("Keine Unterlage", substring = true).assertDoesNotExist()
     }
 
     @Test
-    fun anActiveDocumentChipSaysThatPassagesAreSent() {
-        show(empty.copy(hasDocument = true, useDocument = true, provider = AiProvider.GEMINI))
+    fun eachSegmentSelectsItsScope() {
+        show(empty.copy(hasDocument = true))
 
-        compose
-            .onNode(hasText("Unterlage") and hasClickAction())
-            .assertIsSelected()
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "An"))
-            .performClick()
-        assertThat(actions.calls).containsExactly("use document false")
-        compose.onNodeWithText("Karte, Frage und passende Stellen der Unterlage werden an Google gesendet.").assertIsDisplayed()
+        segment("Passende Stellen").performClick()
+        segment("Ganze Unterlage").performClick()
+        segment("Nur Karte").performClick()
+
+        assertThat(actions.calls).containsExactly("scope PASSAGES", "scope WHOLE", "scope CARD").inOrder()
+    }
+
+    @Test
+    fun theLineSaysWhatIsSentInEachScope() {
+        show(empty.copy(hasDocument = true, scope = DocumentScope.PASSAGES, provider = AiProvider.GEMINI))
+        segment("Passende Stellen").assertIsSelected()
+        compose.onNodeWithText("Gesendet an Google: Karte, Frage und bis zu 5 passende Stellen").assertIsDisplayed()
+    }
+
+    @Test
+    fun theWholeScopeNamesTheDocumentsSize() {
+        show(empty.copy(hasDocument = true, scope = DocumentScope.WHOLE, wholeDocumentTokens = 66_412))
+        segment("Ganze Unterlage").assertIsSelected()
+        compose.onNodeWithText("Gesendet an Anthropic: Karte, Frage und die ganze Unterlage (≈ 66.412 Tokens)").assertIsDisplayed()
+    }
+
+    @Test
+    fun atLargeFontTheSegmentsShowIconsAndKeepTheirNames() {
+        show(empty.copy(hasDocument = true), fontScale = 2f)
+
+        listOf(
+            "Nur Karte",
+            "Passende Stellen",
+            "Ganze Unterlage",
+        ).forEach { segment(it).assertIsDisplayed().assertTouchHeightIsAtLeast(48.dp) }
+        compose.onNodeWithText("Passende Stellen").assertDoesNotExist()
     }
 
     @Test
@@ -511,12 +554,11 @@ class CardChatScreenTest {
     }
 
     @Test
-    fun theWholeDocumentIsOfferedInTheMenuWithADocument() {
-        show(empty.copy(hasDocument = true))
+    fun theMenuNoLongerOffersTheWholeDocument() {
+        show(empty.copy(hasDocument = true, messages = history))
         compose.onNodeWithContentDescription("Weitere Optionen").performClick()
-        compose.onNodeWithText("Verlauf löschen").assertDoesNotExist()
-        compose.onNodeWithText("Ganze Unterlage fragen …").performClick()
-        assertThat(actions.calls).containsExactly("offer whole")
+        compose.onNodeWithText("Verlauf löschen").assertIsDisplayed()
+        compose.onNodeWithText("Ganze Unterlage fragen …").assertDoesNotExist()
     }
 
     @Test
@@ -574,24 +616,10 @@ class CardChatScreenTest {
         show(empty.copy(hasDocument = true, wholeDocumentOffer = WholeDocumentOffer.TooLarge(1_048_576, 978_808)))
 
         compose.onNodeWithText("Unterlage zu groß").assertIsDisplayed()
-        compose.onNodeWithText("„Unterlage“", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("„Passende Stellen“", substring = true).assertIsDisplayed()
         compose.onNode(hasText("Ganze Unterlage senden")).assertDoesNotExist()
         compose.onNode(hasText("OK") and hasAnyAncestor(isDialog())).performClick()
         assertThat(actions.calls).containsExactly("dismiss whole")
-    }
-
-    @Test
-    fun theWholeDocumentModeIsShownAtTheInputAndCanBeLeft() {
-        show(empty.copy(hasDocument = true, wholeDocument = true, provider = AiProvider.GEMINI))
-
-        compose.onNodeWithText("Karte, Frage und die ganze Unterlage werden mit jeder Frage an Google gesendet.").assertIsDisplayed()
-        compose.onNode(hasText("Unterlage") and hasClickAction()).assertDoesNotExist()
-        compose
-            .onNode(hasText("Ganze Unterlage") and hasClickAction())
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, SemanticsRole.Button))
-            .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick))
-        compose.onNodeWithContentDescription("Ganze Unterlage nicht mehr senden").performClick()
-        assertThat(actions.calls).containsExactly("stop whole")
     }
 
     @Test
@@ -731,12 +759,8 @@ class CardChatScreenTest {
             calls += "retry loading"
         }
 
-        override fun setUseDocument(use: Boolean) {
-            calls += "use document $use"
-        }
-
-        override fun offerWholeDocument() {
-            calls += "offer whole"
+        override fun selectDocumentScope(scope: DocumentScope) {
+            calls += "scope $scope"
         }
 
         override fun acceptWholeDocument() {
@@ -745,10 +769,6 @@ class CardChatScreenTest {
 
         override fun dismissWholeDocumentOffer() {
             calls += "dismiss whole"
-        }
-
-        override fun stopWholeDocument() {
-            calls += "stop whole"
         }
 
         override fun noticeShown() {

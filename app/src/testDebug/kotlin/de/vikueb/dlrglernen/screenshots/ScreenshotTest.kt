@@ -4,7 +4,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import de.vikueb.dlrglernen.ai.EuroRange
@@ -42,6 +45,7 @@ import de.vikueb.dlrglernen.ui.browser.CardRow
 import de.vikueb.dlrglernen.ui.browser.CardStatus
 import de.vikueb.dlrglernen.ui.chat.CardChatScreen
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState
+import de.vikueb.dlrglernen.ui.chat.DocumentScope
 import de.vikueb.dlrglernen.ui.decks.DeckItem
 import de.vikueb.dlrglernen.ui.decks.DeckOptionsContent
 import de.vikueb.dlrglernen.ui.decks.DeckOptionsState
@@ -269,7 +273,7 @@ class ScreenshotTest {
                     ),
                     hasKey = true,
                     hasDocument = true,
-                    useDocument = true,
+                    scope = DocumentScope.PASSAGES,
                 ),
                 input = "",
                 actions = mockk(relaxed = true),
@@ -282,7 +286,14 @@ class ScreenshotTest {
     fun chatWithWholeDocument() =
         capture("chat_whole_document") {
             CardChatScreen(
-                CardChatUiState.Content(stroke, emptyList(), hasKey = true, hasDocument = true, wholeDocument = true),
+                CardChatUiState.Content(
+                    stroke,
+                    emptyList(),
+                    hasKey = true,
+                    hasDocument = true,
+                    scope = DocumentScope.WHOLE,
+                    wholeDocumentTokens = 66_412,
+                ),
                 input = "",
                 actions = mockk(relaxed = true),
                 onBack = {},
@@ -317,6 +328,21 @@ class ScreenshotTest {
         }
 
     /** Captures [content] as `<name>_light.png` and `<name>_dark.png`. */
+    @Test
+    fun chatDocumentScopeAtLargeFont() =
+        capture("chat_document_scope_large_font") {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                CardChatScreen(
+                    CardChatUiState.Content(stroke, emptyList(), hasKey = true, hasDocument = true, scope = DocumentScope.PASSAGES),
+                    input = "",
+                    actions = mockk(relaxed = true),
+                    onBack = {},
+                    onOpenSettings = {},
+                )
+            }
+        }
+
     private fun capture(
         name: String,
         content: @Composable () -> Unit,
