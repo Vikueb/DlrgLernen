@@ -268,6 +268,36 @@ class CardChatViewModelTest {
         }
 
     @Test
+    fun stoppingConfirmsItBrieflyAtTheInput() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            viewModel.stop()
+            runCurrent()
+            assertThat(viewModel.content.stopNote).isEqualTo(StopNote.QUESTION_RETURNED)
+
+            advanceTimeBy(STOP_NOTE_MILLIS - 1)
+            assertThat(viewModel.content.stopNote).isEqualTo(StopNote.QUESTION_RETURNED)
+            advanceTimeBy(2)
+            assertThat(viewModel.content.stopNote).isNull()
+        }
+
+    @Test
+    fun stoppingWithTextConfirmsThatTheTextIsKeptAndTheNextQuestionHidesTheNote() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.send("Warum?")
+            tutor.send(AiEvent.Delta("Weil"))
+            viewModel.stop()
+            runCurrent()
+            assertThat(viewModel.content.stopNote).isEqualTo(StopNote.ANSWER_KEPT)
+
+            viewModel.send("Und?")
+            runCurrent()
+            assertThat(viewModel.content.stopNote).isNull()
+        }
+
+    @Test
     fun aRefusalDiscardsThePartialTextAndReturnsTheQuestion() =
         runTest {
             val viewModel = viewModel()

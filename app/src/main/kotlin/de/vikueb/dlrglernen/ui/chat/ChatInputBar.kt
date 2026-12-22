@@ -25,7 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
@@ -60,10 +63,29 @@ internal fun BottomBar(
             if (state.messages.isEmpty()) {
                 IconNote(R.drawable.ic_info, stringResource(R.string.chat_privacy_note, stringResource(state.provider.text.organization)))
             }
+            state.stopNote?.let { StopNoteBanner(it) }
             InputRow(input, state.streaming, actions)
         }
     }
 }
+
+/** Confirms a stopped answer right at the input, for a few seconds; it announces itself (and replaces the status). */
+@Composable
+private fun StopNoteBanner(note: StopNote) =
+    Banner(
+        R.drawable.ic_stop,
+        MaterialTheme.colorScheme.tertiaryContainer,
+        title = stringResource(R.string.chat_stopped),
+        modifier =
+            Modifier.semantics(mergeDescendants = true) {
+                liveRegion = LiveRegionMode.Polite
+            },
+    ) {
+        Text(
+            stringResource(if (note == StopNote.ANSWER_KEPT) R.string.chat_stopped_kept else R.string.chat_stopped_returned),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
 
 @Composable
 private fun NoKeyBanner(

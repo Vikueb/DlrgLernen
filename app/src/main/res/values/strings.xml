@@ -486,6 +486,8 @@
     <string name="chat_typing">AI schreibt …</string>
     <string name="chat_done">Antwort fertig</string>
     <string name="chat_stopped">Antwort abgebrochen</string>
+    <string name="chat_stopped_returned">Deine Frage steht wieder im Eingabefeld.</string>
+    <string name="chat_stopped_kept">Der Text bis hierhin bleibt erhalten.</string>
     <string name="chat_incomplete">Antwort unvollständig</string>
     <string name="chat_truncated">Antwort wurde gekürzt.</string>
     <string name="chat_deviation_title">Mögliche Abweichung von aktuellen Leitlinien</string>
