@@ -153,11 +153,13 @@ Textmenge ab. Beim Chat wird mit jeder Frage auch der bisherige Verlauf der Kart
 lange Chats kosten pro Frage also mehr. Vor dem Erstellen aus einem Dokument zeigt die App eine grobe Schätzung als
 Euro-Spanne. Zur Größenordnung, nach dieser Schätzung (Preise Stand Dezember 2026): eine PDF mit 20 Seiten etwa
 0,30–0,90 € mit Sonnet, eine PDF mit 80 Seiten etwa 1,30–3,70 € mit Sonnet und etwa das Doppelte mit Opus. Die
-tatsächlichen Kosten können abweichen. Mit eingeschalteter „Unterlage“ kostet eine Frage nur wenig mehr (bis
-zu ≈ 2 000 Tokens zusätzlich). „Ganze Unterlage fragen“ mit der San-A-Unterlage (≈ 166 000 Zeichen) kostet nach der
-Schätzung der App mit Sonnet etwa 0,20–0,40 € für die erste Frage und höchstens etwa 0,10 € für jede weitere, solange
-du innerhalb einer Stunde weiterfragst (Anthropic hält die Unterlage so lange im Cache); bei Google kostet jede Frage
-den vollen Preis.
+tatsächlichen Kosten können abweichen. Mit eingeschalteter „Unterlage“ kommen je Frage bis zu ≈ 2 400 Tokens an
+Stellen hinzu, die neu berechnet werden; Karte und bisheriger Verlauf kommen bei Anthropic weiter aus dem Cache, wenn
+du innerhalb von 5 Minuten weiterfragst. „Ganze Unterlage fragen“ mit der San-A-Unterlage (≈ 166 000 Zeichen) kostet
+nach der Schätzung der App mit Sonnet etwa 0,20–0,50 € für die erste Frage und höchstens etwa 0,10 € für jede weitere,
+solange du innerhalb einer Stunde weiterfragst (Anthropic hält die Unterlage so lange im Cache). Wechselst du danach
+Anbieter oder Modell oder ändert sich die Unterlage, fragt die App vor dem Senden erneut. Bei Google kostet jede Frage
+den vollen Preis. Die App rechnet mit 2,5 Zeichen je Token.
 
 Bei Google Gemini ist die kostenlose Stufe gratis, aber begrenzt. Mit Abrechnung kostet eine Million Token laut
 [Preisliste](https://aistudio.google.com/docs/pricing) (Stand Dezember 2026) Eingabe/Ausgabe 0,30/2,50 US-Dollar
