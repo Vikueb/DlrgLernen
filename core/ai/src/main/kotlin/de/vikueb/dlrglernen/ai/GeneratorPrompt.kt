@@ -13,17 +13,28 @@ internal const val GENERATION_MAX_OUTPUT_TOKENS = 32_000L
 
 /**
  * The prompt and output schema of the card generation. The rules come from `generation-rules.md` (shared with the
- * Claude skill, TODO 5b.5); its line [CARD_MIX_PLACEHOLDER] is filled with the run's [CardMix] ([cardMixRule]). Document
- * text is untrusted and escaped into a `<dokument>` block, a PDF is referenced as a document. The schema has no `id`,
- * `provenance` or `links`: the model cannot set them, and it is the same for every [CardMix].
+ * Claude skill, TODO 5b.5); its line [CARD_MIX_PLACEHOLDER] is filled with the run's [CardMix] ([cardMixRule], from
+ * `card-mix-rules.txt`, also shared). Document text is untrusted and escaped into a `<dokument>` block, a PDF is
+ * referenced as a document. The schema has no `id`, `provenance` or `links`: the model cannot set them, and it is the
+ * same for every [CardMix].
  */
 internal object GeneratorPrompt {
     const val CARD_MIX_PLACEHOLDER = "{{kartenart}}"
 
-    val RULES: String =
-        // An absolute path: R8 may move this class to another package in release builds.
-        checkNotNull(GeneratorPrompt::class.java.getResourceAsStream("/de/vikueb/dlrglernen/ai/generation-rules.md")) {
-            "generation rules missing"
+    val RULES: String = resource("generation-rules.md")
+
+    /** One line `NAME: rule` per [CardMix] in `card-mix-rules.txt` (shared with the skill), `#` starts a comment. */
+    private val CARD_MIX_RULES: Map<CardMix, String> =
+        resource("card-mix-rules.txt")
+            .lines()
+            .filter { it.isNotBlank() && !it.startsWith("#") }
+            .associate { CardMix.valueOf(it.substringBefore(": ")) to it.substringAfter(": ") }
+            .also { rules -> check(rules.keys == CardMix.entries.toSet()) { "card mix rules incomplete" } }
+
+    // An absolute path: R8 may move this class to another package in release builds.
+    private fun resource(name: String): String =
+        checkNotNull(GeneratorPrompt::class.java.getResourceAsStream("/de/vikueb/dlrglernen/ai/$name")) {
+            "$name missing"
         }.use { it.readBytes().toString(Charsets.UTF_8) }
 
     private val INTRO =
@@ -37,13 +48,7 @@ internal object GeneratorPrompt {
     fun system(mix: CardMix): String = INTRO + "\n\n" + RULES.replace(CARD_MIX_PLACEHOLDER, cardMixRule(mix))
 
     /** The rule on the card types of a run. */
-    fun cardMixRule(mix: CardMix): String =
-        when (mix) {
-            CardMix.MIXED -> "Etwa ein Drittel der Karten Multiple Choice (`mc`), die übrigen Frage/Antwort (`qa`)."
-            CardMix.MOSTLY_MC -> "Etwa vier von fünf Karten Multiple Choice (`mc`) wie in der Prüfung, die übrigen Frage/Antwort (`qa`)."
-            CardMix.ONLY_MC -> "Ausschließlich Multiple Choice (`mc`): Erstelle keine Karte vom Typ `qa`."
-            CardMix.ONLY_QA -> "Ausschließlich Frage/Antwort (`qa`): Erstelle keine Karte vom Typ `mc`."
-        }
+    fun cardMixRule(mix: CardMix): String = CARD_MIX_RULES.getValue(mix)
 
     /** The instruction for a PDF chunk, after the (cached) document. */
     fun pdfInstruction(pages: IntRange): String =

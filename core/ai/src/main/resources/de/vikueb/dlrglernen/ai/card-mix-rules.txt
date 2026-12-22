@@ -1,0 +1,6 @@
+# Regel je Kartenart (CardMix) für die Zeile {{kartenart}} in generation-rules.md: eine Zeile „NAME: Regel“ je Art.
+# Gilt für die Kartenerstellung in der App und für den Claude-Skill (scripts/build_skill.py). Es gibt sie nur hier.
+MIXED: Etwa ein Drittel der Karten Multiple Choice (`mc`), die übrigen Frage/Antwort (`qa`).
+MOSTLY_MC: Etwa vier von fünf Karten Multiple Choice (`mc`) wie in der Prüfung, die übrigen Frage/Antwort (`qa`).
+ONLY_MC: Ausschließlich Multiple Choice (`mc`): Erstelle keine Karte vom Typ `qa`.
+ONLY_QA: Ausschließlich Frage/Antwort (`qa`): Erstelle keine Karte vom Typ `mc`.
