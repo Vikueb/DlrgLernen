@@ -233,8 +233,10 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       Zugang“ (nicht wiederholbar, führt zur Modellwahl); Wartezeiten bei „Zu viele Anfragen“ auf 60 s begrenzt, der
       Knopf zählt herunter („Erneut versuchen (12 s)“) und wird danach immer aktiv
 - [x] F.6 CLAUDE.md: Emulator für interaktive Tests mit Fenster und `-gpu host`
-- [ ] F.7 Prüfungsmodus (nur Multiple Choice) – Entscheidung des Nutzers offen
+- [ ] F.7 Prüfungsmodus (nur Multiple Choice): Filter „Nur Multiple Choice“ beim Lernen und Üben. Spezifikation:
+      `docs/design/practice-and-exam.md`
 - [ ] F.8 Trotzdem üben (freies Üben ohne Einfluss auf die Planung), auch wenn ein Deck für heute erledigt ist –
       Entscheidung des Nutzers offen
 - [ ] F.9 MC-Anteil beim Erstellen aus Dokumenten einstellbar
 - [ ] F.10 Dokument-Suche im Chat (lokaler Volltextindex über das hochgeladene Dokument, Konzept offen)  Konzept + Entscheidungen: `docs/design/phase8-document-search.md`.
+- [ ] F.11 Prüfungssimulation (zufällige MC-Fragen, Auswertung am Ende, ohne Einfluss auf die Planung)
