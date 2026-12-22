@@ -13,6 +13,7 @@ import de.vikueb.dlrglernen.ai.ModelPricing
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.generation.DeckGenerator
@@ -271,7 +272,15 @@ class GenerateViewModel
                     is SourceDocument.Pdf -> GenerationSource.Pdf(doc.file, doc.pageCount)
                     is SourceDocument.Text -> GenerationSource.Text(doc.text)
                 }
-            val request = GenerationRequest(source, id, settings.model, cards.toList(), firstChunk, settings.cardMix)
+            val request =
+                GenerationRequest(
+                    source,
+                    id,
+                    AiSelection(AiProvider.ANTHROPIC, settings.model),
+                    cards.toList(),
+                    firstChunk,
+                    settings.cardMix,
+                )
             mutableState.value = GenerateUiState.Running(firstChunk + 1, settings.chunks, cards.size, null)
             run =
                 viewModelScope.launch {

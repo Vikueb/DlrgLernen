@@ -32,8 +32,11 @@ data class TokenEstimate(
 /** System prompt, rules, schema and chunk instruction of one request (rough). */
 const val PROMPT_TOKENS = 3_000L
 
-/** Upper end of a PDF page: 1 500–3 000 text tokens plus up to 1 568 image tokens (docs "PDF support"). */
-private const val TOKENS_PER_PDF_PAGE = 4_500L
+/**
+ * Upper end of a PDF page for Claude: 1 500–3 000 text tokens plus up to 1 568 image tokens (docs "PDF support");
+ * other providers count pages differently and pass their own value.
+ */
+const val TOKENS_PER_PDF_PAGE = 4_500L
 
 /** Cards and thinking per page (or page equivalent of text). */
 private const val OUTPUT_TOKENS_PER_PAGE = 1_200L
@@ -52,13 +55,16 @@ private const val CHARS_PER_PAGE = 3_000
 
 /**
  * A local estimate of the tokens a run will cost (docs/design/phase5-import-ui.md §3.2), without any request: a
- * PDF is part of every chunk's request, written to the 1-hour prompt cache by the first and read from it by the others;
- * text sends each chunk only once.
+ * PDF of [pdfPageTokens] per page is part of every chunk's request, written to the prompt cache by the first and read
+ * from it by the others; text sends each chunk only once.
  */
-fun estimateGeneration(size: SourceSize): TokenEstimate =
+fun estimateGeneration(
+    size: SourceSize,
+    pdfPageTokens: Long = TOKENS_PER_PDF_PAGE,
+): TokenEstimate =
     when (size) {
         is SourceSize.Pdf -> {
-            val document = size.pages * TOKENS_PER_PDF_PAGE
+            val document = size.pages * pdfPageTokens
             val chunks = pdfChunks(size.pages).size
             TokenEstimate(
                 chunks = chunks,

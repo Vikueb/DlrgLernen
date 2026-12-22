@@ -91,19 +91,28 @@ internal fun errorResponse(
 internal val NOW: Instant = Instant.parse("2026-12-21T12:00:00Z")
 
 internal class FakePendingUploads : PendingUploads {
-    val times = mutableMapOf<String, Instant?>()
+    private val byProvider = AiProvider.entries.associateWith { mutableMapOf<String, Instant?>() }
 
-    override suspend fun all(): Map<String, Instant?> = times.toMap()
+    /** Anthropic's ids. */
+    val times: MutableMap<String, Instant?> get() = byProvider.getValue(AiProvider.ANTHROPIC)
+
+    val geminiTimes: MutableMap<String, Instant?> get() = byProvider.getValue(AiProvider.GEMINI)
+
+    override suspend fun all(provider: AiProvider): Map<String, Instant?> = byProvider.getValue(provider).toMap()
 
     override suspend fun add(
+        provider: AiProvider,
         id: String,
         uploadedAt: Instant,
     ) {
-        times[id] = uploadedAt
+        byProvider.getValue(provider)[id] = uploadedAt
     }
 
-    override suspend fun remove(id: String) {
-        times -= id
+    override suspend fun remove(
+        provider: AiProvider,
+        id: String,
+    ) {
+        byProvider.getValue(provider) -= id
     }
 }
 

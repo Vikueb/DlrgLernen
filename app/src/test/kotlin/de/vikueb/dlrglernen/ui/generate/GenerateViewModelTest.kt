@@ -195,7 +195,7 @@ class GenerateViewModelTest {
         viewModel.start()
         val request = generator.requests.single()
         assertThat(request.deckId.value).startsWith("san-a-skript-")
-        assertThat(request.model).isEqualTo(AiModelChoice.BALANCED)
+        assertThat(request.selection.model).isEqualTo(AiModelChoice.BALANCED)
 
         generator.send(GenerationEvent.Uploading)
         assertThat(viewModel.state.value).isEqualTo(GenerateUiState.Uploading)
