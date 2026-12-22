@@ -49,7 +49,7 @@ Lernstand bleibt dabei erhalten.
 **Fragen zur Unterlage.** Hänge an ein Deck deine Unterlage an (Deck-Menü „Unterlage hinzufügen“: PDF ab Android 15,
 Text- oder Markdown-Datei; beim Erstellen aus einem Dokument wird es automatisch behalten). Im Chat zur Karte wählst
 du dann über dem Eingabefeld, was mitgeht: „Nur Karte“ (Voreinstellung), „Passende Stellen“ (die App sucht sie auf dem
-Gerät, und unter der Antwort steht, welche verwendet wurden: „Verwendete Stellen: S. 22, S. 23“) oder „Ganze
+Gerät, auch über gängige Abkürzungen und Synonyme wie „Reanimation“ für „HLW“, und unter der Antwort steht, welche verwendet wurden: „Verwendete Stellen: S. 22, S. 23“) oder „Ganze
 Unterlage“ (die ganze Unterlage geht mit jeder Frage mit; vorher zeigt die App die geschätzten Kosten). Eine Zeile
 darunter sagt, was die Wahl an der Antwort ändert; eine zweite, kleinere Zeile sagt, was an welchen Anbieter geht. Keine
 der Optionen sucht im Internet. Die

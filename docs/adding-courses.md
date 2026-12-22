@@ -54,6 +54,11 @@ Steuerzeichen, Links) und prüft, dass jeder Flag mit Quellenangabe mindestens e
 Emulator starten und den Lernsatz einmal durchblättern (Reihenfolge laut `CLAUDE.md`: erst bauen, Gradle stoppen,
 dann Emulator).
 
+Für die Stellensuche im Chat („Passende Stellen“) gibt es eine Synonym- und Abkürzungsliste:
+`core/domain/src/main/resources/de/vikueb/dlrglernen/domain/document/synonyms.txt` (Format im Dateikopf: eine Gruppe je
+Zeile, Wörter durch Komma, das Wort der Unterlage zuerst). Fachbegriffe eines neuen Lehrgangs, die Lernende anders
+nennen als die Unterlage, dort ergänzen und mit Fragen im Golden Set (`SanAGoldenSetTest`) prüfen.
+
 ## 4. Bestehenden Lernsatz aktualisieren
 
 - Karten-`id`s beibehalten: Lernstand und Chats hängen an der Kennung. Neue Karten bekommen neue Kennungen.

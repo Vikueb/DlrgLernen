@@ -1,6 +1,6 @@
 # Phase 8 – Fragen zur Unterlage im Karten-Chat (Dokumentsuche)
 
-Status: **Umgesetzt 2026-12-22 (8.1–8.5 und 8.7, Abschnitt 8); 8.6 offen.** Entscheidungen in Abschnitt 7. Ergänzt `phase4-ai-ui.md` (Chat),
+Status: **Umgesetzt 2026-12-22 (8.1–8.5 und 8.7, Abschnitt 8), 8.6 am 2026-12-23.** Entscheidungen in Abschnitt 7. Ergänzt `phase4-ai-ui.md` (Chat),
 `phase5-import-ui.md` (Dokumente) und `phase5b-providers.md` (Anbieter); deren Grundsätze gelten weiter (untrusted
 Inhalte, kein Schlüssel im UiState, ein Prompt über `TutorPrompt` für alle Anbieter).
 
@@ -114,7 +114,7 @@ Gemini-Adapter bleiben unverändert. Suche im `CardChatViewModel` über Port `Do
 | 8.3 Unterlage aufnehmen | bei Erstellung, Deck-Menü, PDF-Text, Seitenlabels | TXT/MD/PDF mit Seiten in der DB; Scan-Hinweis; Gerätetest mit San-A-PDF |
 | 8.4 Prompt | `passages`, `<unterlage>`, Regeln | Escaping-Tests; ohne Stellen bitgleicher Prompt; Fake-Server beider Anbieter |
 | 8.5 Chat-UI | Chip, „Verwendete Stellen“, Texte | Compose-Tests, Screenshots hell/dunkel, Live-Test beide Anbieter |
-| 8.6 (optional) Synonyme | Abkürzungs-/Synonymliste bei der Erstellung | nur wenn das Golden Set messbar besser wird |
+| 8.6 (optional) Synonyme | Abkürzungs-/Synonymliste, nur bei der Suchanfrage (Index unverändert) | nur wenn das Golden Set messbar besser wird |
 | 8.7 (optional) | San-A-Text als Asset; „Ganze Unterlage fragen“ mit Kostenanzeige | nur nach Entscheidung |
 
 ## 6. Risiken
@@ -221,5 +221,19 @@ ausdrücklicher Wahl und mit Kostenhinweis; bisher sucht keine Option im Interne
 - Kein Screenshot des Unterlagen-Dialogs und des Kosten-Dialogs (eigene Fenster, Roborazzi erfasst sie nicht);
   abgedeckt durch Compose-Tests.
 
-**Offen:** 8.6 (Synonyme); Live-Test mit echten Schlüsseln beider Anbieter; Geräte unter Android 15 nur per
+**8.6 Synonyme (2026-12-23):** `SearchSynonyms` mit der Liste `core/domain/src/main/resources/de/vikueb/dlrglernen/domain/document/synonyms.txt`
+(39 Gruppen; Format im Dateikopf: eine Gruppe je Zeile, Komma-getrennt, Wort der Unterlage zuerst). Nur die Anfrage
+wird erweitert, der Index bleibt gleich. Wörter laufen durch dieselbe `GermanTerms`-Normalisierung; Mehrwortbegriffe
+treffen nur zusammenhängend; je Gruppe höchstens 4 Ergänzungen; ein Wort gehört zu höchstens einer Gruppe (beim Laden
+geprüft). Ergänzte Wörter wiegen 0,5 des Ausgangsworts (`GermanTerms.weightedTerms` nimmt das Maximum, die
+Ergänzungen fallen beim 32-Begriffe-Limit zuerst weg). Vor der Liste 11 neue Fragen in anderen Worten als die Unterlage
+geschrieben (`SYNONYM_HELD_OUT`, Seiten am Handbuch geprüft). Golden Set vorher → nachher: abgestimmt 97 % (36/37) →
+97 % (36/37), zurückgehalten 71 % (5/7) → 86 % (6/7), Synonym-Fragen 27 % (3/11) → 82 % (9/11). Gewicht: 0,25 und
+0,4 bringen nur 73 % bei den Synonym-Fragen (unter 0,5 entscheidet ein Synonym der Frage nicht über einen Treffer, siehe
+`selectPassages`), 0,7 und 1,0 kosten eine Frage des abgestimmten Sets („Sauerstoffinhalation“, S. 26). Ehrlichkeit:
+Die Liste entstand mit Kenntnis der neuen Fragen und der Wortwahl der Unterlage; „Rautekgriff“ (vorher ein
+zurückgehaltener Fehlgriff) steht in der Liste, die 86 % sind dort also nicht mehr unabhängig. Fehlgriffe nachher:
+„Stroke“ (S. 50, „Symptome“ zieht woandershin), „Hypothermie“ (S. 73, findet die Nachbarseiten der Unterlage).
+
+**Offen:** Live-Test mit echten Schlüsseln beider Anbieter; Geräte unter Android 15 nur per
 Unit-Test (Hinweis) geprüft.
