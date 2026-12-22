@@ -22,6 +22,10 @@ Screenshots (Roborazzi, Robolectric): `app/src/testDebug/.../screenshots/Screens
 ansehen und mitcommitten. Prüfen: `./gradlew testDebugUnitTest -Proborazzi.test.verify=true` (CI hängt das an
 `build`; Differenzbilder unter `app/build/outputs/roborazzi/`). Ohne Flag laufen die Tests, vergleichen aber nicht.
 
+Claude-Skill (`skills/dlrg-lernsatz/`): Nach Änderungen an `generation-rules.md`, `card-mix-rules.txt`, den
+Kartenart-/Bereichs-Texten in `strings.xml` oder `docs/deck-format.schema.json` `python3 scripts/build_skill.py`
+ausführen und die neu erzeugten Skill-Dateien samt ZIP mitcommitten; `checkSkill` (Teil von `build`) erzwingt das.
+
 Release: `assembleRelease` mit R8; Version nur in `build-logic/.../AppRelease.kt` (`AppVersion`); signiert nur mit
 den Umgebungsvariablen `DLRG_KEYSTORE_FILE`, `DLRG_KEYSTORE_PASSWORD`, `DLRG_KEY_ALIAS`, `DLRG_KEY_PASSWORD`.
 

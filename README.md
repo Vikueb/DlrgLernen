@@ -179,6 +179,37 @@ Dann kann auch ein Fehler oder ein verlorener Schlüssel nicht mehr kosten als d
 falsche Hände geraten ist, löschst du in der Console. Bei Google legst du ein Budget in der Google-Cloud-Abrechnung
 fest, und Google empfiehlt, den Schlüssel in AI Studio auf die Gemini API zu beschränken.
 
+## Lernsatz mit Claude erstellen (ohne API-Key)
+
+Aus eigenen Lehrgangsunterlagen (PDF oder Text) kannst du auch außerhalb der App mit Claude einen Lernsatz erstellen –
+über dein Claude-Abo, ohne API-Schlüssel. Dafür gibt es den Skill „dlrg-lernsatz“. Claude hält sich an dieselben
+Regeln wie „Aus Dokument erstellen“ in der App, markiert veraltete Inhalte (z. B. nach den ERC-Leitlinien 2025) mit
+Hinweisen und nur selbst geprüften Quellen-Links und prüft die Datei mit denselben Regeln wie der Import, bevor du sie
+bekommst. Die Unterlage geht dabei an Anthropic, unter den Bedingungen deines Claude-Kontos.
+
+**Skill besorgen:** die Datei `dlrg-lernsatz.zip`. Sobald es eine veröffentlichte Version gibt, hängt sie unter
+„Releases“ neben der APK. Bis dahin finden Mitwirkende sie im Repository unter
+[`skills/dlrg-lernsatz.zip`](skills/dlrg-lernsatz.zip).
+
+**claude.ai**
+1. In den Einstellungen unter „Funktionen“ die Codeausführung einschalten („Code execution and file creation“ bzw.
+   „Dateien erstellen und bearbeiten“). Ohne sie funktionieren Skills nicht.
+2. Die ZIP-Datei unverändert (nicht entpackt) als Skill hochladen und einschalten. Wo das Menü liegt, hängt von der
+   Oberfläche ab („Anpassen“ → „Skills“ oder „Plugins“ → „Hinzufügen“); Anleitung:
+   [Using Skills in Claude](https://support.claude.com/en/articles/12512180-using-skills-in-claude).
+
+**Claude Code:** `unzip dlrg-lernsatz.zip -d ~/.claude/skills/`, danach `/dlrg-lernsatz` aufrufen.
+
+**So geht's**
+1. Unterlage hochladen und z. B. schreiben: „Erstelle daraus einen DLRG-Lernsatz.“
+2. Claude fragt nach Titel, Bereich und Kartenart (dieselbe Auswahl wie in der App) und liefert eine Datei
+   `<name>.json`.
+3. In der App: „Deck hinzufügen“ → „Deck-Datei importieren“ → Datei wählen. Für eine neue Fassung eines vorhandenen
+   Lernsatzes beim Import „Updaten“ wählen – Lernstand und Chats bleiben erhalten.
+
+Die App prüft jede Datei beim Import noch einmal. Lernsätze aus Teilnehmerunterlagen sind nur für dein eigenes
+Lernen gedacht.
+
 ## Datenschutz
 
 - **Kein Konto, kein Tracking.** Die App braucht keine Anmeldung und enthält keine Werbung, keine Analyse- und keine
@@ -300,6 +331,8 @@ Gemeinsame Build-Logik liegt in `build-logic/` (Convention Plugins).
   [`docs/deck-format.schema.json`](docs/deck-format.schema.json)
 - Mitgelieferte Decks: `app/src/main/assets/decks/`
 - Neuen Lehrgang ergänzen: [`docs/adding-courses.md`](docs/adding-courses.md)
+- Claude-Skill zum Erstellen von Lernsätzen: [`skills/dlrg-lernsatz/`](skills/dlrg-lernsatz/), Aufbau und Pflege in
+  [`docs/design/skill-deck-creation.md`](docs/design/skill-deck-creation.md)
 - Geprüfte Quellen-Links der Hinweise: [`docs/sources/`](docs/sources/), eingetragen mit `scripts/add_flag_links.py`
 - Design-Spezifikationen: [`docs/design/`](docs/design/)
 
