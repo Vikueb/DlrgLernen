@@ -13,7 +13,8 @@ Inhalt max. 600 dp) gelten weiter.
 - **Nur Multiple Choice** ist ein Filter für das reguläre Lernen und für das Üben. Im regulären Lernen werden dann
   nur die MC-Karten geplant (gleiche Tageslimits, gleiche FSRS-Bewertung); die Planung dieser Karten bleibt also
   korrekt, die übrigen Karten bleiben einfach fällig. Der Schalter ist nicht gespeichert (gilt bis zum Schließen der
-  Lernoptionen).
+  Lernoptionen). Beim Lernen steht „Nur Multiple Choice“ unter dem Deck-Titel; am Ende zusätzlich „Andere Karten sind
+  noch fällig.“, wenn ohne Filter jetzt noch etwas zu lernen wäre.
 - **Prüfungssimulation:** zufällige MC-Karten (aktive Karten des Decks), ohne Sofort-Rückmeldung, Auswertung erst
   nach „Abgeben“. Keine Bestanden/Nicht-bestanden-Aussage (offizielle Schwellen sind unbekannt). Kein Timer.
   Eine MC-Frage mit mehreren richtigen Antworten zählt nur als richtig, wenn **genau** die richtigen Antworten
@@ -41,8 +42,10 @@ Tests und Screenshots ihn ohne Sheet-Fenster zeigen):
    Filter. Deaktiviert, wenn nichts fällig ist.
 4. `FilledTonalButton` „Trotzdem üben“, darunter „Übungsmodus – zählt nicht für den Lernplan“.
 5. Trenner, Überschrift „Prüfungssimulation“, Text „Zufällige Multiple-Choice-Fragen ohne Rückmeldung, Auswertung
-   am Ende. Zählt nicht für den Lernplan.“ Darunter „Anzahl Fragen“ als `FilterChip`s in einer `FlowRow`
-   (`selectableGroup`): 10 · 20 · 30 · „Alle (125)“; nur Größen kleiner als die Zahl der MC-Karten, „Alle“ immer.
+   am Ende. Zählt nicht für den Lernplan.“ Darunter „Anzahl Fragen (verfügbar: 125)“ als
+   `SingleChoiceSegmentedButtonRow` (Rolle RadioButton, nicht Checkbox wie bei Filter-Chips): 10 · 20 · 30 · „Alle“;
+   nur Größen kleiner als die Zahl der MC-Karten, „Alle“ immer (die Zahl steht in der Beschriftung, damit „Alle“ in
+   das Segment passt).
    Vorauswahl 30, bzw. „Alle“, wenn es höchstens 30 MC-Karten gibt. `OutlinedButton` „Prüfung starten“. Ohne
    MC-Karten stattdessen „Dieses Deck hat keine Multiple-Choice-Fragen.“
 6. Während die Zahlen geladen werden: Fortschrittsbalken; Fehler: „Lernoptionen konnten nicht geladen werden“.
@@ -52,11 +55,12 @@ Lernen (`countStudyCards`), einmal für alle Karten und einmal nur für MC-Karte
 
 ## Trotzdem üben (`PracticeRoute`)
 
-- **Reihenfolge** (`practiceOrder`, `:core:domain`): zuerst Karten, die gerade neu gelernt werden müssen
-  (Phase RELEARNING), dann Karten mit Fehlern (`lapses > 0`), dann übrige gesehene Karten – jeweils nach Fälligkeit
+- **Reihenfolge** (`practiceOrder`, `:core:domain`): zuerst Karten in Lernschritten (Phase LEARNING oder
+  RELEARNING), dann Karten mit Fehlern (`lapses > 0`), dann übrige gesehene Karten – jeweils nach Fälligkeit
   (früheste zuerst); zuletzt neue Karten in Deck-Reihenfolge. Archivierte Karten nie.
 - **Runden** (`PracticeSession`): 20 Karten je Runde. Eine nicht gewusste Karte kommt in derselben Runde **einmal**
-  wieder (drei Karten später bzw. am Ende); beim zweiten Fehler nicht noch einmal. Ende der Runde: „Runde geschafft“,
+  wieder (drei Karten später bzw. am Ende); beim zweiten Fehler nicht noch einmal, und auch nicht, wenn sie die letzte Karte
+  der Runde war (sie käme sofort wieder). Ende der Runde: „Runde geschafft“,
   „15 von 20 auf Anhieb gewusst“, „Weiter üben“ (nächste 20 der Reihenfolge, nur wenn noch Karten übrig sind),
   „Zurück zur Übersicht“.
 - **Bildschirm:** wie der Lernmodus (dieselbe Kartendarstellung, Hinweise, Quelle, Chat), oben unter dem
@@ -65,32 +69,43 @@ Lernen (`countStudyCards`), einmal für alle Karten und einmal nur für MC-Karte
   - Frage-Antwort: vor dem Umdrehen „Antwort zeigen“, danach „Nicht gewusst“ (`OutlinedButton`) und „Gewusst“
     (`Button`), nebeneinander, bei Schriftgröße ≥ 1,5 untereinander.
   - Multiple Choice: „Prüfen“ wie gehabt (automatisch bewertet), danach „Weiter“.
-- „Falsche Antworten üben“ aus der Prüfung startet das Üben mit genau diesen Karten (Reihenfolge der Prüfung).
+- „Falsche Antworten üben“ aus der Prüfung startet das Üben mit genau diesen Karten (Reihenfolge der Prüfung), über
+  eine eigene Route `PracticeCardsRoute(deckId, cardIds)`; `PracticeRoute(deckId, multipleChoiceOnly)` übt das Deck.
 - Der Übungsstand lebt im ViewModel (übersteht Drehen), nicht den Prozesstod – es geht nichts verloren.
 
 ## Prüfungssimulation (`ExamRoute`)
 
 - **Ziehen** (`sampleExam`, injizierbares `Random`): die gewählte Zahl zufälliger aktiver MC-Karten, höchstens alle.
-- **Frage-Bildschirm:** TopAppBar „Prüfung“ + Deck-Titel, Fortschritt „Frage 3 von 30“, dieselbe
-  MC-Darstellung wie im Lernmodus, aber nie aufgelöst. Bei mehreren richtigen Antworten zusätzlich „Zählt nur,
-  wenn genau die richtigen Antworten gewählt sind.“ Unten „Zurück“ (`OutlinedButton`, auf Frage 1 deaktiviert) und
-  „Weiter“ bzw. auf der letzten Frage „Abgeben“.
-- **Abgeben** fragt nach: „Prüfung abgeben?“ / „Danach kannst du nichts mehr ändern.“ plus ggf. „2 Fragen sind
+- **Frage-Bildschirm:** TopAppBar „Prüfung“ + Deck-Titel und Aktion „Abgeben“ (auf jeder Frage außer der letzten),
+  Fortschritt „Frage 3 von 30“, dieselbe MC-Darstellung wie im Lernmodus, aber nie aufgelöst. Bei mehreren
+  richtigen Antworten steht über den Optionen „Mehrere Antworten sind richtig. Es zählt nur, wenn genau die richtigen
+  gewählt sind.“ Unten „Vorherige Frage“ (`OutlinedButton`, auf Frage 1 deaktiviert; nicht „Zurück“, das ist der
+  Pfeil oben) und „Weiter“ bzw. auf der letzten Frage „Abgeben“.
+- **Abgeben** fragt nach (aus der TopAppBar wie unten): „Prüfung abgeben?“ / „Danach kannst du nichts mehr ändern.“ plus ggf. „2 Fragen sind
   unbeantwortet und zählen als falsch.“
 - **Zurück** (Systemgeste oder Pfeil) während der Prüfung fragt: „Prüfung abbrechen?“ / „Deine Antworten gehen
-  verloren.“ – „Abbrechen“ (Fehlerfarbe) / „Weiter prüfen“. Auf dem Ergebnis geht Zurück direkt.
-- **Ergebnis:** Überschrift „24 von 30 richtig (80 %)“ (Prozent kaufmännisch gerundet), „Zählt nicht für den
+  verloren.“ – „Prüfung beenden“ (Fehlerfarbe) / „Weiter prüfen“. Auf dem Ergebnis geht Zurück direkt.
+- **Ergebnis:** Überschrift „24 von 30 richtig (80 %)“ (Prozent kaufmännisch gerundet; bekommt nach dem Abgeben
+  den Fokus, TalkBack liest sie vor), „Zählt nicht für den
   Lernplan.“, `Button` „Falsche Antworten üben (6)“ (nur wenn es falsche gibt), dann „Falsche Antworten“ als
-  Liste (Reihenfolge der Prüfung): je Frage die Frage mit markierten Optionen wie im Lernmodus nach „Prüfen“ (richtige Antworten,
-  eigene falsche Wahl, Erklärung) bzw. „Nicht beantwortet“, darunter Hinweise (`ContentFlagBanners`) und Quelle.
+  Liste (Reihenfolge der Prüfung): je Frage die Frage (als Überschrift) mit markierten Optionen wie im Lernmodus nach
+  „Prüfen“ (richtige Antworten, eigene falsche Wahl, Erklärung; ohne die Zeile „Nicht ganz richtig“) bzw. „Nicht beantwortet“, darunter Hinweise (`ContentFlagBanners`) und Quelle.
   Alles richtig: „Alles richtig beantwortet.“ Am Ende „Zurück zur Übersicht“.
-- **Zustand übersteht Drehen und Prozesstod:** gezogene Karten-IDs, Antworten, aktuelle Frage und „abgegeben“
-  liegen im `SavedStateHandle`; nach dem Neustart werden die Karten per ID neu geladen (eine inzwischen gelöschte
-  Karte fällt heraus).
+- **Zustand übersteht Drehen und Prozesstod:** gezogene Karten-IDs, Antworten, die ID der aktuellen Frage und
+  „abgegeben“ liegen im `SavedStateHandle`; nach dem Neustart werden die Karten per ID neu geladen. Eine inzwischen
+  gelöschte Karte fällt heraus, die aktuelle Frage bleibt dieselbe; gespeicherte Auswahlen, deren Option es nicht mehr
+  gibt, fallen weg. Sind alle Karten weg: „Die Fragen dieser Prüfung gibt es nicht mehr.“
+- Eine Route mit 0 oder weniger Fragen fragt eine Frage.
+
+## Gemeinsame Teile
+
+- Regeln einer MC-Frage (`hasSeveralAnswers`, `isAnsweredBy`, `toggle`) gehören zu `MultipleChoice` in `:core:domain`.
+- Fortschritt (`LabeledProgress`): der Balken zeigt die vor der aktuellen Karte erledigten Karten (die erste beginnt
+  leer), in Lernen, Üben und Prüfung gleich. Laden/Deck fehlt/Ladefehler: `SessionStatusView`.
 
 ## Barrierefreiheit
 
 - Banner und Ergebnis-Überschrift sind Text, nicht nur Farbe; Überschriften mit `heading()`.
-- Die Ergebniszeile einer MC-Frage im Lernen/Üben bleibt Live-Region; in der Ergebnisliste der Prüfung nicht
-  (sonst würden alle auf einmal angesagt).
-- Alle Knöpfe ≥ 48 dp, Chips mit `selectableGroup`, Switch-Zeile als eine Einheit.
+- Die Ergebniszeile einer MC-Frage im Lernen/Üben bleibt Live-Region; in der Ergebnisliste der Prüfung fehlt sie
+  (`showVerdict = false`), die Fragen sind dort Überschriften.
+- Alle Knöpfe ≥ 48 dp, Fragenzahl als Segmente mit Rolle RadioButton, Switch-Zeile als eine Einheit.
