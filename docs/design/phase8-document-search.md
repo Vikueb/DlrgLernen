@@ -1,6 +1,6 @@
 # Phase 8 – Fragen zur Unterlage im Karten-Chat (Dokumentsuche)
 
-Status: **Konzept, Entscheidungen getroffen 2026-12-22 (Abschnitt 7).** Ergänzt `phase4-ai-ui.md` (Chat),
+Status: **Umgesetzt 2026-12-22 (8.1–8.5 und 8.7, Abschnitt 8); 8.6 offen.** Entscheidungen in Abschnitt 7. Ergänzt `phase4-ai-ui.md` (Chat),
 `phase5-import-ui.md` (Dokumente) und `phase5b-providers.md` (Anbieter); deren Grundsätze gelten weiter (untrusted
 Inhalte, kein Schlüssel im UiState, ein Prompt über `TutorPrompt` für alle Anbieter).
 
@@ -131,3 +131,39 @@ Seiten (Regeln, nur geprüfte Stellen anzeigen); Speicher bis 3 MiB je Deck; Mig
    bis zur Rechteklärung).
 3. Unterlage nur auf Wunsch: Chip „Unterlage“ standardmäßig **aus**, pro Chat einschaltbar (überlebt Rotation).
 4. Knopf „Ganze Unterlage fragen“ (Option c) mit Kostenanzeige vorher, als eigener Schritt 8.7 nach 8.5.
+
+## 8. Umsetzung (2026-12-22)
+
+- **8.1:** `GermanTerms` (CISTEM, Umlautfaltung, Stoppwörter, Bindestrich-Komposita), `splitPassages`, `Bm25Index`,
+  `selectPassages`. Golden Set mit 37 echten San-A-Fragen: **97 % (36/37)** richtige Seite unter den ersten 4 (einziger
+  Fehlgriff: „Wie viel Händedesinfektionsmittel nehme ich?“, S. 65). Suche ≈ 1 ms, Indexaufbau 1 MiB ≈ 200 ms (JVM).
+- **8.2:** Room v4 (`source_documents`, `source_passages`, `chat_messages.passageRefs`), `MIGRATION_3_4` mit Test,
+  CASCADE am Deck; mitgelieferte Decks behalten beim Update ihre Unterlagen. Export unverändert.
+- **8.3:** Unterlage bei der Erstellung behalten und über das Deck-Menü („Unterlage hinzufügen“/„Unterlage
+  entfernen“, auch für San A). Gerätetest (API 37) mit der echten San-A-PDF: 82 Seiten, 80 gedruckte Seitenzahlen,
+  Lesen ≈ 0,2–0,3 s, „Guedeltubus“ findet S. 22.
+- **8.4:** `TutorRequest.passages`/`wholeDocument` (validiert), `<unterlage dokument="…"><stelle seite="…">`, Regeln nur mit
+  Stellen; ohne Stellen bitgleicher Prompt (Hash-Test), Fake-Server-Tests für Anthropic und Gemini.
+- **8.5:** Chip „Unterlage“ (aus, pro Chat), „Verwendete Stellen“ aufklappbar mit Dokument und Auszug, Hinweis ohne
+  Treffer, Datenschutztexte.
+- **8.7:** „Ganze Unterlage fragen …“ im Chat-Menü: Dialog mit Umfang, Anbieter und Euro-Spanne (Anthropic: erste Frage
+  schreibt den Cache mit 1 h TTL, weitere lesen ihn; Gemini: jede Frage voll, eigene Preise). Über ≈ 978 800 Tokens
+  (1 M Kontext − Antwort, Verlauf, Prompt; 3 Zeichen/Token) lehnt der Dialog ab und verweist auf „Unterlage“. Danach
+  Chip „Ganze Unterlage“ mit ✕ zum Beenden.
+
+**Abweichungen vom Konzept:**
+
+- Seitenzahl-Heuristik erkennt auch Zahlen neben dem Kolumnentitel („22 Sanitätsausbildung A“), wie sie
+  `getTextContents()` bei San A liefert; aus der PDF-Extraktion getrennte „fi“/„fl“-Ligaturen werden zusammengefügt.
+- Das Attribut `seite` trägt die ganze Fundstelle („S. 32“, „PDF-S. 5“, „Abschnitt 3“), die AI zitiert sie wörtlich.
+- Limits zählen Zeichen, nicht Bytes. Kartentext hilft nur beim Ranking längerer Fragen, nicht beim Filtern.
+- `PassageRef` speichert zusätzlich Dokumentname und einen Auszug (≤ 160 Zeichen), damit „Verwendete Stellen“ ohne
+  Nachladen aufklappt. Antworten mit ganzer Unterlage speichern je Dokument eine Referenz „ganze Unterlage“.
+- Golden-Set-Test liest die San-A-PDF zur Testzeit mit `pdftotext` (CI installiert poppler-utils; ohne pdftotext wird
+  der Test übersprungen), kein Text im Repo oder in der App.
+- Beim Import „Ersetzen“ bleiben die Unterlagen des Decks erhalten; kein Fortschrittsanzeiger beim Hinzufügen.
+- Kein Screenshot des Unterlagen-Dialogs und des Kosten-Dialogs (eigene Fenster, Roborazzi erfasst sie nicht);
+  abgedeckt durch Compose-Tests.
+
+**Offen:** 8.6 (Synonyme); Live-Test mit echten Schlüsseln beider Anbieter; Geräte unter Android 15 nur per
+Unit-Test (Hinweis) geprüft.
