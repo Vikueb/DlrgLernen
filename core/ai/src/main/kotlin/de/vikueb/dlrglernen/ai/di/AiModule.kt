@@ -10,6 +10,11 @@ import de.vikueb.dlrglernen.ai.AnthropicDeckGenerator
 import de.vikueb.dlrglernen.ai.AnthropicKeyVerifier
 import de.vikueb.dlrglernen.ai.AnthropicUploads
 import de.vikueb.dlrglernen.ai.ApiKeyVerifier
+import de.vikueb.dlrglernen.ai.GeminiCardTutor
+import de.vikueb.dlrglernen.ai.GeminiHttp
+import de.vikueb.dlrglernen.ai.GeminiKeyVerifier
+import de.vikueb.dlrglernen.ai.ProviderCardTutor
+import de.vikueb.dlrglernen.ai.ProviderKeyVerifier
 import de.vikueb.dlrglernen.domain.ai.CardTutor
 import de.vikueb.dlrglernen.domain.generation.DeckGenerator
 import de.vikueb.dlrglernen.domain.generation.PendingUploads
@@ -22,7 +27,11 @@ import java.time.Clock
 @InstallIn(SingletonComponent::class)
 internal object AiModule {
     @Provides
-    fun cardTutor(secretStore: SecretStore): CardTutor = AnthropicCardTutor(secretStore, AnthropicClients())
+    fun cardTutor(secretStore: SecretStore): CardTutor =
+        ProviderCardTutor(
+            anthropic = AnthropicCardTutor(secretStore, AnthropicClients()),
+            gemini = GeminiCardTutor(secretStore, GeminiHttp(), Dispatchers.IO),
+        )
 
     @Provides
     fun uploads(
@@ -41,5 +50,9 @@ internal object AiModule {
     ): DeckGenerator = AnthropicDeckGenerator(secretStore, AnthropicClients.forGeneration(), uploads, Dispatchers.IO)
 
     @Provides
-    fun apiKeyVerifier(): ApiKeyVerifier = AnthropicKeyVerifier(AnthropicClients.forVerification(), Dispatchers.IO)
+    fun apiKeyVerifier(): ApiKeyVerifier =
+        ProviderKeyVerifier(
+            anthropic = AnthropicKeyVerifier(AnthropicClients.forVerification(), Dispatchers.IO),
+            gemini = GeminiKeyVerifier(GeminiHttp.forVerification(), Dispatchers.IO),
+        )
 }

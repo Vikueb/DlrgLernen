@@ -255,5 +255,6 @@ class ApiKeyViewModelTest {
             }
             assertThat(secrets.key(AiProvider.GEMINI).value).isNull()
             assertThat(secrets.key.value).isEqualTo(TEST_KEY)
+            assertThat(verifier.providers).containsExactly(AiProvider.GEMINI)
         }
 }

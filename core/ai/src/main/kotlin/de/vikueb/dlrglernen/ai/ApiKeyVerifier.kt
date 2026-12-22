@@ -2,24 +2,34 @@ package de.vikueb.dlrglernen.ai
 
 import com.anthropic.models.models.ModelListParams
 import de.vikueb.dlrglernen.domain.ai.AiError
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.security.ApiKey
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.runInterruptible
+import java.io.IOException
 
 /** Checks an API key before it is stored. */
 fun interface ApiKeyVerifier {
-    /** Null if Anthropic accepts [key], else why not (e.g. [AiError.Unauthorized] or [AiError.Offline]). */
+    /** Null if [provider] accepts [key], else why not (e.g. [AiError.Unauthorized] or [AiError.Offline]). */
+    suspend fun verify(
+        provider: AiProvider,
+        key: ApiKey,
+    ): AiError?
+}
+
+/** One provider's key check; [ProviderKeyVerifier] picks it. */
+internal fun interface KeyCheck {
     suspend fun verify(key: ApiKey): AiError?
 }
 
 /**
- * Verifies a key by listing one model (`GET /v1/models?limit=1`): authenticated, but free of tokens. It does not
- * detect missing credit, which only shows on a message request.
+ * Verifies an Anthropic key by listing one model (`GET /v1/models?limit=1`): authenticated, but free of tokens. It
+ * does not detect missing credit, which only shows on a message request.
  */
 internal class AnthropicKeyVerifier(
     private val clients: AnthropicClients,
     private val ioDispatcher: CoroutineDispatcher,
-) : ApiKeyVerifier {
+) : KeyCheck {
     override suspend fun verify(key: ApiKey): AiError? =
         runInterruptible(ioDispatcher) {
             val client = clients.create(key)
@@ -31,6 +41,30 @@ internal class AnthropicKeyVerifier(
                 e.toAiError()
             } finally {
                 client.close()
+            }
+        }
+}
+
+/**
+ * Verifies a Gemini key by listing one model (`GET /v1beta/models?pageSize=1`, key in the header): free of tokens. It
+ * does not detect a missing billing account, which only shows on a request to a paid-only model.
+ */
+internal class GeminiKeyVerifier(
+    private val http: GeminiHttp,
+    private val ioDispatcher: CoroutineDispatcher,
+) : KeyCheck {
+    override suspend fun verify(key: ApiKey): AiError? =
+        runInterruptible(ioDispatcher) {
+            try {
+                http.listOneModel(key).execute().use { response ->
+                    if (response.isSuccessful) {
+                        null
+                    } else {
+                        geminiError(response.code, errorObject(response.body?.string()), response.header("Retry-After"))
+                    }
+                }
+            } catch (_: IOException) {
+                AiError.Offline
             }
         }
 }

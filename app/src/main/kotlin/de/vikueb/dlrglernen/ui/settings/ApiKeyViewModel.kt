@@ -27,7 +27,7 @@ import javax.inject.Inject
 
 /** What the API key screen can ask its view model to do. Keys only pass through; they are never kept. */
 interface ApiKeyActions {
-    /** Stores [key] only if Anthropic accepts it. */
+    /** Stores [key] only if the provider accepts it. */
     fun verifyAndSave(key: ApiKey)
 
     /** Stores [key] without a check, e.g. offline. */
@@ -131,7 +131,13 @@ class ApiKeyViewModel
 
         private suspend fun provider(): AiProvider = providers.first()
 
-        private suspend fun check(key: ApiKey): AiError? = suspendRunCatching { verifier.verify(key) }.getOrElse { AiError.Unknown }
+        private suspend fun check(key: ApiKey): AiError? =
+            suspendRunCatching {
+                verifier.verify(
+                    provider(),
+                    key,
+                )
+            }.getOrElse { AiError.Unknown }
 
         private suspend fun save(
             key: ApiKey,

@@ -62,7 +62,7 @@ class AnthropicCardTutorTest {
         assertThat(body).contains("\"fallbacks\":\"default\"")
         assertThat(body).contains("\"stream\":true")
         assertThat(body).contains("\"effort\":\"medium\"")
-        assertThat(body).contains("\"max_tokens\":${AnthropicCardTutor.MAX_OUTPUT_TOKENS}")
+        assertThat(body).contains("\"max_tokens\":$TUTOR_MAX_OUTPUT_TOKENS")
         assertThat(body).contains("<karte>")
         assertThat(body).contains("Lehrgangsmaterial")
         assertThat(body).contains("\"cache_control\":{\"type\":\"ephemeral\"}")

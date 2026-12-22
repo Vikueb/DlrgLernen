@@ -35,28 +35,46 @@ internal fun Throwable.toAiError(): AiError =
 
 private fun AnthropicServiceException.toAiError(): AiError {
     val type = type().orElse(null)
-    val status = statusCode()
     val spendLimit = errorCode().orElse(null) in SPEND_LIMIT_CODES
     return when {
-        spendLimit || type == ErrorType.BILLING_ERROR || status == PAYMENT_REQUIRED -> AiError.Billing
-        type == ErrorType.AUTHENTICATION_ERROR || status == UNAUTHORIZED -> AiError.Unauthorized
-        type == ErrorType.PERMISSION_ERROR || status == FORBIDDEN -> AiError.Forbidden
-        type == ErrorType.NOT_FOUND_ERROR || status == NOT_FOUND -> AiError.ModelUnavailable
-        type == ErrorType.RATE_LIMIT_ERROR || status == TOO_MANY_REQUESTS -> AiError.RateLimited(retryAfter())
-        type?.asString() == "request_too_large" || status == PAYLOAD_TOO_LARGE -> AiError.RequestTooLarge
-        type in SERVER_TYPES || status >= SERVER_ERRORS -> AiError.Overloaded
-        type == ErrorType.INVALID_REQUEST_ERROR || status == BAD_REQUEST -> AiError.InvalidRequest
-        else -> AiError.Unknown
+        spendLimit || type == ErrorType.BILLING_ERROR -> AiError.Billing
+        type == ErrorType.AUTHENTICATION_ERROR -> AiError.Unauthorized
+        type == ErrorType.PERMISSION_ERROR -> AiError.Forbidden
+        type == ErrorType.NOT_FOUND_ERROR -> AiError.ModelUnavailable
+        type == ErrorType.RATE_LIMIT_ERROR -> AiError.RateLimited(retryAfter())
+        type?.asString() == "request_too_large" -> AiError.RequestTooLarge
+        type in SERVER_TYPES -> AiError.Overloaded
+        else -> httpStatusError(statusCode()) { retryAfter() }
     }
 }
 
+/**
+ * The [AiError] for an HTTP error [status] alone, shared by all providers once their own error details are checked.
+ * [retryAfter] is asked only for a 429.
+ */
+internal fun httpStatusError(
+    status: Int,
+    retryAfter: () -> Duration?,
+): AiError =
+    when {
+        status == PAYMENT_REQUIRED -> AiError.Billing
+        status == UNAUTHORIZED -> AiError.Unauthorized
+        status == FORBIDDEN -> AiError.Forbidden
+        status == NOT_FOUND -> AiError.ModelUnavailable
+        status == TOO_MANY_REQUESTS -> AiError.RateLimited(retryAfter())
+        status == PAYLOAD_TOO_LARGE -> AiError.RequestTooLarge
+        status >= SERVER_ERRORS -> AiError.Overloaded
+        status == BAD_REQUEST -> AiError.InvalidRequest
+        else -> AiError.Unknown
+    }
+
 private val SERVER_TYPES = setOf(ErrorType.OVERLOADED_ERROR, ErrorType.API_ERROR, ErrorType.TIMEOUT_ERROR)
 
-/** The `retry-after` header in seconds; HTTP dates and nonsense are ignored. */
-private fun AnthropicServiceException.retryAfter(): Duration? =
-    headers()
-        .values("retry-after")
-        .firstOrNull()
+private fun AnthropicServiceException.retryAfter(): Duration? = retryAfterSeconds(headers().values("retry-after").firstOrNull())
+
+/** A `retry-after` header value in seconds; HTTP dates and nonsense are ignored. */
+internal fun retryAfterSeconds(header: String?): Duration? =
+    header
         ?.trim()
         ?.toLongOrNull()
         ?.takeIf { it >= 0 }
