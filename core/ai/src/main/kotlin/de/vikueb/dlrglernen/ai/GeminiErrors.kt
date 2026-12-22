@@ -16,18 +16,27 @@ private val RETRY_DELAY = Regex("(\\d{1,9})(?:\\.(\\d{1,9}))?s")
  * The [AiError] for a Google API error ([httpStatus] and the parsed `error` object, if any). Classified by HTTP
  * status, `status`, `ErrorInfo.reason` and the free-tier quotas in `QuotaFailure`; the message is never inspected (its wording may change) nor
  * passed on (it is untrusted and may echo the key). A 400 with `API_KEY_INVALID` is Google's answer to a wrong key.
+ * [refersToFile]: the request referenced an uploaded file.
  */
 internal fun geminiError(
     httpStatus: Int,
     error: JsonObject?,
     retryAfterHeader: String? = null,
+    refersToFile: Boolean = false,
 ): AiError {
     val details = error?.array("details").orEmpty().mapNotNull { it as? JsonObject }
     val reasons = details.mapNotNull { it.string("reason") }
     return when {
         "API_KEY_INVALID" in reasons -> AiError.Unauthorized
+
         error?.string("status") == "FAILED_PRECONDITION" -> AiError.Forbidden
+
         details.quotaViolations().any { it.isClosedFreeTier() } -> AiError.PaidTierRequired
+
+        // A request with an uploaded file the key may not read: the file is gone (expired or deleted), unless Google
+        // names a key problem. A real key problem fails the re-upload of the retry anyway.
+        refersToFile && httpStatus == FORBIDDEN && reasons.none { it.startsWith("API_KEY_") } -> AiError.DocumentUnavailable
+
         else -> httpStatusError(httpStatus) { details.retryDelay() ?: retryAfterSeconds(retryAfterHeader) }
     }
 }
@@ -36,7 +45,10 @@ internal fun geminiError(
  * The [AiError] for this unsuccessful response. Its body is read only if smaller than 64 KiB; a larger one is not
  * Google's error format, and the HTTP status is enough.
  */
-internal fun Response.geminiError(): AiError = geminiError(code, body?.source()?.smallJsonObject()?.obj("error"), header("Retry-After"))
+internal fun Response.geminiError(refersToFile: Boolean = false): AiError =
+    geminiError(code, body?.source()?.smallJsonObject()?.obj("error"), header("Retry-After"), refersToFile)
+
+private const val FORBIDDEN = 403
 
 /** The violations of a `google.rpc.QuotaFailure` detail (sent with a 429 `RESOURCE_EXHAUSTED`). */
 private fun List<JsonObject>.quotaViolations(): List<JsonObject> =

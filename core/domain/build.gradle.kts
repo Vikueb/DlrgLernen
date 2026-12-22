@@ -21,3 +21,10 @@ tasks.named<Test>("test") {
     inputs.file(handbook).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("sanAPdf", handbook.absolutePath)
 }
+
+tasks.named<Test>("test") {
+    // SkillFixturesParityTest reads the golden deck files that the Claude skill's check script is tested against.
+    val fixtures = rootProject.file("skills/fixtures")
+    inputs.dir(fixtures).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("skillFixtures", fixtures.absolutePath)
+}

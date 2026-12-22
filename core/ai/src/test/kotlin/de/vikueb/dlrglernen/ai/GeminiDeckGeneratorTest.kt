@@ -350,6 +350,31 @@ class GeminiDeckGeneratorTest {
     }
 
     @Test
+    fun aRefusedAccessToTheFileInAChunkMeansItIsGoneButAKeyProblemStaysForbidden() {
+        // Expected for an expired or deleted file (to confirm in the live test): re-upload on retry.
+        server.enqueue(uploadStarted())
+        server.enqueue(fileUploaded("files/abc-123"))
+        server.enqueue(geminiError(403, "PERMISSION_DENIED"))
+        server.enqueue(json("{}"))
+        assertThat(generate(request(pdf())).last()).isEqualTo(GenerationEvent.ChunkFailed(0, AiError.DocumentUnavailable))
+        requests()
+
+        server.enqueue(uploadStarted())
+        server.enqueue(fileUploaded("files/abc-123"))
+        server.enqueue(geminiError(403, "PERMISSION_DENIED", reason = "API_KEY_SERVICE_BLOCKED"))
+        server.enqueue(json("{}"))
+        assertThat(generate(request(pdf())).last()).isEqualTo(GenerationEvent.ChunkFailed(0, AiError.Forbidden))
+        requests()
+
+        // Without a file, a 403 is about the key or project.
+        server.enqueue(geminiError(403, "PERMISSION_DENIED"))
+        assertThat(generate(request(GenerationSource.Text("Text"))).last()).isEqualTo(GenerationEvent.ChunkFailed(0, AiError.Forbidden))
+        // And so is one on the upload itself.
+        server.enqueue(geminiError(403, "PERMISSION_DENIED"))
+        assertThat(generate(request(pdf())).last()).isEqualTo(GenerationEvent.Failed(AiError.Forbidden))
+    }
+
+    @Test
     fun cancellingDuringTheUploadStillDeletesTheUploadedFile() {
         lateinit var run: Job
         server.dispatcher =

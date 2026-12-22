@@ -101,7 +101,7 @@ internal class GeminiDeckGenerator(
             http
                 .streamGenerateContent(key, request.selection.model.geminiModelId, requestBody(request, chunk, fileId))
                 .await(io) { response ->
-                    if (!response.isSuccessful) throw GeminiFailure(response.geminiError())
+                    if (!response.isSuccessful) throw GeminiFailure(response.geminiError(refersToFile = chunk is GenerationChunk.Pages))
                     val answer = GeminiJsonAnswer()
                     val events = SseEvents(checkNotNull(response.body).source())
                     while (!answer.done) answer.accept(events.next() ?: break)
