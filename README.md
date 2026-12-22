@@ -2,7 +2,7 @@
 
 Eine Android-App zum Lernen mit Karteikarten für DLRG-Lehrgänge. Die App plant für dich, welche Karten du wann
 wiederholst, und weist auf Inhalte hin, die nicht mehr dem aktuellen Stand entsprechen. Wenn du möchtest, kannst du
-mit einem eigenen API-Schlüssel eine AI (Claude von Anthropic) zu einzelnen Karten befragen oder aus deinen
+mit einem eigenen API-Schlüssel eine AI (Claude von Anthropic oder Google Gemini) zu einzelnen Karten befragen oder aus deinen
 Unterlagen neue Karten erstellen lassen. Das ist freiwillig: Ohne Schlüssel funktioniert alles andere, auch offline.
 
 > Die App ist eine Lernhilfe und ersetzt keine Ausbildung. Im Notfall 112.
@@ -81,11 +81,19 @@ GitHub-Seite des Projekts unter „Releases“.
 ## AI-Funktionen und API-Schlüssel
 
 Die AI-Funktionen sind **freiwillig**. Lernen, Statistik, Hinweise, Import und Export funktionieren ohne Schlüssel und
-ohne Internet. Nur „Frage zur Karte“ und „Aus Dokument erstellen“ brauchen einen API-Schlüssel von Anthropic. Du
-nutzt deinen eigenen Schlüssel und bezahlst die Nutzung direkt bei Anthropic; die App selbst kostet nichts und
-verdient daran nichts.
+ohne Internet. Nur „Frage zur Karte“ und „Aus Dokument erstellen“ brauchen einen API-Schlüssel. Du nutzt deinen
+eigenen Schlüssel und bezahlst die Nutzung direkt beim Anbieter; die App selbst kostet nichts und verdient daran
+nichts.
 
-**Schlüssel besorgen**
+**Anbieter:** Unter „Einstellungen“ → „Anbieter“ wählst du, wer antwortet. Für jeden Anbieter speichert die App einen
+eigenen Schlüssel und ein eigenes Modell; beim Wechsel bleibt der andere Schlüssel erhalten.
+
+| Anbieter | Frage zur Karte | Aus Dokument erstellen | Schlüssel von |
+|---|---|---|---|
+| Anthropic (Claude) – Voreinstellung | ja | ja | [platform.claude.com](https://platform.claude.com/) |
+| Google Gemini | ja | noch nicht (geplant) | [aistudio.google.com](https://aistudio.google.com/apikey) |
+
+**Schlüssel von Anthropic besorgen**
 
 1. In der Claude Console von Anthropic anmelden oder ein Konto anlegen:
    [platform.claude.com](https://platform.claude.com/) (früher console.anthropic.com).
@@ -93,18 +101,28 @@ verdient daran nichts.
    keine API-Nutzung; das API-Guthaben ist davon getrennt.
 3. Auf der Seite „API keys“ mit „Create key“ einen Schlüssel anlegen und kopieren. Er beginnt mit `sk-ant-` und wird nur einmal angezeigt.
 
-**Schlüssel eintragen:** In der App „Einstellungen“ → „AI-Assistent“ → „API-Schlüssel“, Schlüssel einfügen und
-„Prüfen und speichern“ tippen. Beim Prüfen fragt die App bei Anthropic nach, ob der Schlüssel funktioniert. Der
+**Schlüssel von Google Gemini besorgen**
+
+1. In [Google AI Studio](https://aistudio.google.com/apikey) mit einem Google-Konto anmelden (laut Google ab 18 Jahren).
+2. Auf der Seite „API Keys“ mit „Create API key“ einen Schlüssel anlegen und kopieren. Er beginnt mit `AIza` oder
+   `AQ.`. Ein neuer Schlüssel ist manchmal erst nach etwa einer Minute aktiv.
+3. Ohne Abrechnung nutzt du die kostenlose Stufe mit niedrigen Limits (siehe [Rate limits](https://aistudio.google.com/docs/rate-limits)). Für das Modell
+   „Gründlich“ und für bessere Datenschutzbedingungen (siehe [Datenschutz](#datenschutz)) aktivierst du in AI Studio
+   die Abrechnung über ein Google-Cloud-Konto.
+
+**Schlüssel eintragen:** In der App „Einstellungen“ → „AI-Assistent“ den Anbieter wählen, dann „API-Schlüssel für …“,
+Schlüssel einfügen und „Prüfen und speichern“ tippen. Beim Prüfen fragt die App beim Anbieter nach, ob der Schlüssel
+funktioniert. Der
 Schlüssel wird verschlüsselt und nur auf diesem Gerät gespeichert (mit einem Schlüssel aus dem Android Keystore). Nach
 dem Speichern zeigt die App nur noch die letzten Zeichen, und er wird nicht protokolliert. Steht der Schlüssel noch in der Zwischenablage, leert die App sie nach dem Speichern. Auf derselben Seite kannst du ihn ersetzen oder löschen.
 
-**Modell wählen:** Unter „Einstellungen“ → „Modell“:
+**Modell wählen:** Unter „Einstellungen“ → „Modell“, getrennt für jeden Anbieter:
 
-| Auswahl | Beschreibung in der App |
-|---|---|
-| Ausgewogen (Sonnet) – Voreinstellung | Gute Erklärungen, zügig. Mittlere Kosten. |
-| Gründlich (Opus) | Für knifflige Fragen. Höchste Kosten. |
-| Schnell (Haiku) | Kurze Antworten, sehr schnell. Geringste Kosten. |
+| Auswahl | Anthropic | Google Gemini | Beschreibung in der App |
+|---|---|---|---|
+| Ausgewogen – Voreinstellung | Sonnet | Gemini Helium | Gute Erklärungen, zügig. Mittlere Kosten. |
+| Gründlich | Opus | Gemini 4 Neon (nur mit Abrechnung) | Für knifflige Fragen. Höchste Kosten. |
+| Schnell | Haiku | Gemini 3.5 Flash-Lite | Kurze Antworten, sehr schnell. Geringste Kosten. |
 
 **Kosten:** Anthropic rechnet jede Anfrage in US-Dollar über dein Konto ab; die Höhe hängt vom Modell und von der
 Textmenge ab. Beim Chat wird mit jeder Frage auch der bisherige Verlauf der Karte mitgeschickt (bis zu 20 Nachrichten),
@@ -113,9 +131,15 @@ Euro-Spanne. Zur Größenordnung, nach dieser Schätzung (Preise Stand Dezember 
 0,30–0,90 € mit Sonnet, eine PDF mit 80 Seiten etwa 1,30–3,70 € mit Sonnet und etwa das Doppelte mit Opus. Die
 tatsächlichen Kosten können abweichen.
 
+Bei Google Gemini ist die kostenlose Stufe gratis, aber begrenzt. Mit Abrechnung kostet eine Million Token laut
+[Preisliste](https://aistudio.google.com/docs/pricing) (Stand Dezember 2026) Eingabe/Ausgabe 0,30/2,50 US-Dollar
+(Flash-Lite), 1,50/7,50 (Helium) und 3,00/15,00 (4 Neon). Eine Chat-Frage kostet damit meist Bruchteile eines Cents bis
+wenige Cent.
+
 **Tipp:** Lade nur ein kleines Guthaben auf und lege in den Einstellungen der Claude Console ein Ausgabenlimit fest.
 Dann kann auch ein Fehler oder ein verlorener Schlüssel nicht mehr kosten als dieses Limit. Einen Schlüssel, der in
-falsche Hände geraten ist, löschst du in der Console.
+falsche Hände geraten ist, löschst du in der Console. Bei Google legst du ein Budget in der Google-Cloud-Abrechnung
+fest, und Google empfiehlt, den Schlüssel in AI Studio auf die Gemini API zu beschränken.
 
 ## Datenschutz
 
@@ -126,15 +150,18 @@ falsche Hände geraten ist, löschst du in der Console.
   und von der Übertragung auf ein neues Gerät aus. Das heißt auch: Bei einem Gerätewechsel oder nach dem
   Deinstallieren sind sie weg. Eigene Decks kannst du vorher exportieren, den Lernstand nicht.
 
-**Was verlässt das Gerät, wann, an wen** (Verbindungen zu Anthropic laufen nur verschlüsselt über HTTPS):
+**Was verlässt das Gerät, wann, an wen** (Verbindungen zu Anthropic und Google laufen nur verschlüsselt über HTTPS;
+der Schlüssel steht dabei nur im Header, nie in der Adresse):
 
 | Was | Wann | An wen |
 |---|---|---|
 | **Frage zur Karte:** die Karte (Frage, Antwort bzw. Antwortmöglichkeiten, Erklärung, Quelle, Hinweise), deine Frage und bis zu 20 frühere Nachrichten des Chats zu dieser Karte. Keine Namen, keine Kontodaten, kein Lernstand. | Nur wenn du eine Frage absendest. | Anthropic (`api.anthropic.com`) |
 | **Aus Dokument erstellen:** das ganze gewählte Dokument. Eine PDF wird über die Dateischnittstelle von Anthropic unter einem zufälligen Dateinamen (nicht deinem) hochgeladen und nach dem Durchlauf gelöscht; als Sicherheitsnetz läuft sie nach 24 Stunden ab. Text wird abschnittsweise direkt in den Anfragen gesendet. | Nur nachdem du auf dem Bildschirm mit dem Datenschutzhinweis „Karten erstellen“ tippst. | Anthropic (`api.anthropic.com`) |
 | **Schlüssel prüfen:** nur dein API-Schlüssel zur Anmeldung, keine Inhalte. | Wenn du „Prüfen und speichern“ oder „Prüfen“ tippst. | Anthropic (`api.anthropic.com`) |
+| **Frage zur Karte mit Google Gemini:** dieselben Inhalte wie bei Anthropic. Die App bittet Google per Anfrage, sie nicht in den Protokollen deines Projekts zu speichern (`store: false`). | Nur wenn Google Gemini als Anbieter gewählt ist und du eine Frage absendest. | Google (`generativelanguage.googleapis.com`) |
+| **Schlüssel prüfen bei Google:** nur dein API-Schlüssel, keine Inhalte (die App fragt die Liste der Modelle ab). | Wenn Google Gemini gewählt ist und du „Prüfen und speichern“ oder „Prüfen“ tippst. | Google (`generativelanguage.googleapis.com`) |
 | **Aufräumen:** eine Löschanfrage mit den Kennungen liegengebliebener PDFs, keine Inhalte. | Beim App-Start, nur falls eine frühere Erstellung eine PDF nicht löschen konnte (z. B. weil die App beendet wurde). | Anthropic (`api.anthropic.com`) |
-| **Quellen-Links:** der Aufruf der Webseite. Die Seite sieht dabei, wie bei jedem Link, deine IP-Adresse. | Nur wenn du „Quelle öffnen“ oder einen Link unter einer AI-Antwort tippst; der Link öffnet sich in deinem Browser. Links aus AI-Antworten sind als „Von der KI vorgeschlagen – ungeprüft“ gekennzeichnet; Links auf Seiten, die sich als Anthropic oder Claude ausgeben, zeigt die App nicht an. | Die verlinkte Webseite (z. B. doi.org, erc.edu) |
+| **Quellen-Links:** der Aufruf der Webseite. Die Seite sieht dabei, wie bei jedem Link, deine IP-Adresse. | Nur wenn du „Quelle öffnen“ oder einen Link unter einer AI-Antwort tippst; der Link öffnet sich in deinem Browser. Links aus AI-Antworten sind als „Von der KI vorgeschlagen – ungeprüft“ gekennzeichnet; Links auf Seiten, die sich als Anthropic, Claude, Gemini oder AI Studio ausgeben, zeigt die App nicht an. | Die verlinkte Webseite (z. B. doi.org, erc.edu) |
 
 **Sonst nichts:** keine Analyse, keine Absturzberichte, kein Cloud-Backup. Ohne AI-Funktionen und Quellen-Links baut
 die App keine Verbindung auf.
@@ -143,6 +170,20 @@ Lade nur Material hoch, das du weitergeben darfst, und keine personenbezogenen D
 nach seinen eigenen Bedingungen, abgerechnet über dein eigenes Anthropic-Konto. Wie lange Anthropic Daten aufbewahrt,
 steht in [API and data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) und in der
 [Datenschutzerklärung von Anthropic](https://www.anthropic.com/legal/privacy).
+
+**Google Gemini** unterscheidet laut den [Gemini API Additional Terms of Service](https://aistudio.google.com/docs/terms)
+zwischen kostenloser und bezahlter Nutzung:
+
+| | Kostenlose Stufe (ohne Abrechnung) | Mit aktivierter Abrechnung |
+|---|---|---|
+| Nutzung zur Produktverbesserung | Ja: Google nutzt Eingaben und Antworten zur Verbesserung seiner Produkte und des maschinellen Lernens. | Nein. |
+| Menschliche Prüfung | Ja: Menschen können Eingaben und Antworten lesen und annotieren. Google rät, keine vertraulichen oder personenbezogenen Daten zu senden. | Nein, nur befristete Speicherung zur Erkennung von Missbrauch. |
+| Ausnahme | Im EWR, in der Schweiz und im Vereinigten Königreich gelten laut Google auch für die kostenlose Stufe die Bedingungen der bezahlten Nutzung. | – |
+| Weitere Bedingungen | – | Verarbeitung nach Googles [Data Processing Addendum](https://cloud.google.com/terms/data-processing-addendum). |
+
+Dazu kommen die [Datenschutzerklärung von Google](https://policies.google.com/privacy) und die Regeln zur
+[Protokollierung](https://aistudio.google.com/docs/logs-policy). Die App zeigt den Hinweis zur Datennutzung bei der
+Auswahl von Google Gemini und auf der Schlüsselseite.
 
 Die App fordert nur die Berechtigung „Internet“ an. Dateien wählst du selbst über die Android-Dateiauswahl aus; die
 App hat keinen allgemeinen Zugriff auf deinen Speicher.
@@ -203,8 +244,8 @@ Major · 10 000 + Minor · 100 + Patch). Signiert wird nur, wenn die Umgebungsva
 | `:app` | Compose-UI (Material 3), Navigation, Hilt-Wiring |
 | `:core:domain` | reines Kotlin: Modelle, FSRS, Lernplanung, Merge-Strategien, Deck-Format, AI-Port |
 | `:core:data` | Room + SQLCipher, Repositories, mitgelieferte Decks |
-| `:core:ai` | Anbindung an die Anthropic-API (Streaming, Prompts, Structured Outputs, Fehler-Mapping) |
-| `:core:security` | Android Keystore, verschlüsselte Speicherung des API-Keys |
+| `:core:ai` | Anbindung an die Anthropic-API (Streaming, Prompts, Structured Outputs, Fehler-Mapping) und an die Gemini-API (Chat über REST/SSE mit OkHttp) |
+| `:core:security` | Android Keystore, verschlüsselte Speicherung eines API-Keys pro Anbieter |
 
 Gemeinsame Build-Logik liegt in `build-logic/` (Convention Plugins).
 

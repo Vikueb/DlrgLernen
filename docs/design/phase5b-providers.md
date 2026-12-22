@@ -212,7 +212,8 @@ empfohlen. Keine eigene Rechtsbewertung in der App.
    - „Google Gemini“ – Supporting: Schlüsselzustand („Schlüssel hinterlegt · …AB12“ / „Kein Schlüssel“).
 2. Bei Gemini darunter ein `Banner` (`secondaryContainer`, `ic_info`) „Datennutzung bei Google“: kurz die kostenlose
    Stufe (§1.7) und „Kartenerstellung aus Dokumenten geht derzeit nur mit Anthropic.“
-3. `ListItem` „API-Schlüssel“ mit Anbietername im Supporting-Text → `ApiKeyRoute` (verwaltet den Schlüssel des
+3. `ListItem` „API-Schlüssel für Anthropic (Claude)“ bzw. „… für Google Gemini“, Supporting: Schlüsselzustand →
+   `ApiKeyRoute` (verwaltet den Schlüssel des
    **aktiven** Anbieters; Route ohne Parameter, Aufrufe aus Chat und Erstellen bleiben unverändert).
 4. „Modell“: dieselben drei Stufen und Wörter für jeden Anbieter, Modellname in Klammern, Beschreibung je Anbieter:
    - Anthropic wie bisher.
@@ -230,7 +231,7 @@ Aufbau, `SecureWindow`, nicht speicherbares Secure-Feld, `IME_FLAG_NO_PERSONALIZ
 
 | | Anthropic | Google Gemini |
 |---|---|---|
-| Titel | „API-Schlüssel – Anthropic“ | „API-Schlüssel – Google Gemini“ |
+| Titel | „API-Schlüssel – Anthropic (Claude)“ | „API-Schlüssel – Google Gemini“ |
 | Platzhalter | „sk-ant-…“ | „AIza… oder AQ.…“ |
 | Maskiert | „sk-ant-…AB12“ | „…AB12“ |
 | Formatfehler | wie bisher | „Das sieht nicht wie ein Gemini-API-Schlüssel aus (beginnt mit „AIza“ oder „AQ.“).“ |
