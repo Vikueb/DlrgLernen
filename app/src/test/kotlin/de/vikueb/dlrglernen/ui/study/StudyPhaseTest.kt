@@ -30,16 +30,12 @@ class StudyPhaseTest {
 
     @Test
     fun singleChoiceReplacesMultipleChoiceTogglesAndCheckedIsLocked() {
-        assertThat(Choosing(setOf(0)).toggle(1, multiple = false)).isEqualTo(Choosing(setOf(1)))
-        assertThat(Choosing(setOf(0)).toggle(1, multiple = true)).isEqualTo(Choosing(setOf(0, 1)))
-        assertThat(Choosing(setOf(0, 1)).toggle(0, multiple = true)).isEqualTo(Choosing(setOf(1)))
-        assertThat(Checked(setOf(0)).toggle(1, multiple = true)).isEqualTo(Checked(setOf(0)))
-        assertThat(Question.toggle(1, multiple = false)).isEqualTo(Question)
-    }
-
-    @Test
-    fun severalAnswersWhenMoreThanOneOptionIsCorrect() {
-        assertThat(MultipleChoice("F", listOf("a", "b"), setOf(0)).hasSeveralAnswers).isFalse()
-        assertThat(MultipleChoice("F", listOf("a", "b"), setOf(0, 1)).hasSeveralAnswers).isTrue()
+        val single = MultipleChoice("F", listOf("a", "b"), setOf(0))
+        val several = MultipleChoice("F", listOf("a", "b"), setOf(0, 1))
+        assertThat(Choosing(setOf(0)).toggle(1, single)).isEqualTo(Choosing(setOf(1)))
+        assertThat(Choosing(setOf(0)).toggle(1, several)).isEqualTo(Choosing(setOf(0, 1)))
+        assertThat(Choosing(setOf(0, 1)).toggle(0, several)).isEqualTo(Choosing(setOf(1)))
+        assertThat(Checked(setOf(0)).toggle(1, several)).isEqualTo(Checked(setOf(0)))
+        assertThat(Question.toggle(1, QuestionAnswer("F", "A"))).isEqualTo(Question)
     }
 }

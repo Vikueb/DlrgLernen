@@ -19,8 +19,6 @@ import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import de.vikueb.dlrglernen.domain.session.multipleChoiceOnly
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.ui.exam.ExamUiState.Answering
-import de.vikueb.dlrglernen.ui.study.StudyPhase
-import de.vikueb.dlrglernen.ui.study.hasSeveralAnswers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -82,8 +80,7 @@ class ExamViewModel
 
         override fun toggle(option: Int) {
             val answering = mutableState.value as? Answering ?: return
-            val toggled = StudyPhase.Choosing(answering.selected).toggle(option, answering.content.hasSeveralAnswers)
-            answers = answers.toMutableList().also { it[position] = (toggled as StudyPhase.Choosing).selected }
+            answers = answers.toMutableList().also { it[position] = answering.content.toggle(answering.selected, option) }
             save()
             show()
         }
@@ -131,7 +128,7 @@ class ExamViewModel
         private fun restoreOrDraw(available: List<Card>) {
             val savedIds = savedState.get<ArrayList<String>>(CARDS)
             if (savedIds == null) {
-                cards = sampleExam(available, questions, random)
+                cards = sampleExam(available, questions.coerceAtLeast(1), random)
                 answers = cards.map { emptySet() }
                 position = 0
             } else {

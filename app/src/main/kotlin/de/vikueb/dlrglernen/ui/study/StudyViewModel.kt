@@ -9,7 +9,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.vikueb.dlrglernen.domain.fsrs.FsrsScheduler
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
-import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.Rating
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
@@ -96,11 +95,7 @@ class StudyViewModel
 
         override fun reveal() = updateStudying { it.copy(phase = it.phase.reveal()) }
 
-        override fun toggle(option: Int) =
-            updateStudying {
-                val severalAnswers = (it.card.content as? MultipleChoice)?.hasSeveralAnswers ?: false
-                it.copy(phase = it.phase.toggle(option, severalAnswers))
-            }
+        override fun toggle(option: Int) = updateStudying { it.copy(phase = it.phase.toggle(option, it.card.content)) }
 
         override fun rate(rating: Rating) {
             val studying = mutableState.value as? Studying ?: return

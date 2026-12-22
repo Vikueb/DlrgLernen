@@ -59,6 +59,13 @@ class ExamViewModelTest {
     }
 
     @Test
+    fun aRouteWithoutQuestionsAsksOne() {
+        assertThat(viewModel(size = 0).answering.total).isEqualTo(1)
+        saved.keys().forEach { saved.remove<Any>(it) }
+        assertThat(viewModel(size = -3).answering.total).isEqualTo(1)
+    }
+
+    @Test
     fun selectionsStayWhenGoingBackAndForth() {
         val viewModel = viewModel()
         viewModel.toggle(1)
