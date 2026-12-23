@@ -11,7 +11,9 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
@@ -446,6 +448,17 @@ class DecksScreenTest {
         compose.onNodeWithText("Karten").performClick()
         assertThat(started).containsExactly(sanA.id to DeckStart.Study())
         assertThat(browsed).containsExactly(sanA.id)
+    }
+
+    // Several decks each have "Karten", "Lernoptionen" and "Lernen": TalkBack reads the deck with the button, the
+    // visible label first (ATF DuplicateSpeakableTextCheck; Voice Access still matches the visible label).
+    @Test
+    fun deckButtonsAreReadWithTheirDeck() {
+        show(DecksUiState.Content(listOf(sanA, swim.copy(due = 0, new = 0))))
+        listOf("Karten: San A", "Lernoptionen: San A", "Lernen: San A", "Karten: Schwimmabzeichen", "Trotzdem üben: Schwimmabzeichen")
+            .forEach { compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription(it)) }
+        compose.onNodeWithContentDescription("Lernen: San A").performClick()
+        assertThat(started).containsExactly(sanA.id to DeckStart.Study())
     }
 
     @Test
