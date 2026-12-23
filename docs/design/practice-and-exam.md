@@ -16,7 +16,9 @@ Inhalt max. 600 dp) gelten weiter.
   Lernoptionen). Beim Lernen steht „Nur Multiple Choice“ unter dem Deck-Titel; am Ende zusätzlich „Andere Karten sind
   noch fällig.“, wenn ohne Filter jetzt noch etwas zu lernen wäre.
 - **Prüfungssimulation:** zufällige MC-Karten (aktive Karten des Decks), ohne Sofort-Rückmeldung, Auswertung erst
-  nach „Abgeben“. Keine Bestanden/Nicht-bestanden-Aussage (offizielle Schwellen sind unbekannt). Kein Timer.
+  nach „Abgeben“. Bestanden/Nicht bestanden nur, wenn das Deck eine Bestehensgrenze hat (optionales Feld
+  `deck.passPercent`, siehe `docs/deck-format.md`; offizielle Schwellen je Lehrgang, kein mitgeliefertes Deck setzt
+  sie bisher, die AI-Erstellung nie). Kein Timer.
   Eine MC-Frage mit mehreren richtigen Antworten zählt nur als richtig, wenn **genau** die richtigen Antworten
   gewählt sind; unbeantwortete Fragen zählen als falsch. Beides steht in der Oberfläche.
 
@@ -85,6 +87,13 @@ Lernen (`countStudyCards`), einmal für alle Karten und einmal nur für MC-Karte
   unbeantwortet und zählen als falsch.“
 - **Zurück** (Systemgeste oder Pfeil) während der Prüfung fragt: „Prüfung abbrechen?“ / „Deine Antworten gehen
   verloren.“ – „Prüfung beenden“ (Fehlerfarbe) / „Weiter prüfen“. Auf dem Ergebnis geht Zurück direkt.
+- **Bestehensgrenze (nur wenn das Deck eine hat):** ganz oben ein `Banner` – bestanden: `secondaryContainer`, Icon
+  Haken, „Bestanden“; nicht bestanden: `errorContainer`, Icon Kreuz, „Nicht bestanden“ (dieselbe Farbbedeutung wie
+  „Richtig“/„Falsch“ bei den Optionen) – darunter „Bestehensgrenze: 70 %“. Aussage steht als Text, nicht nur in Farbe
+  und Icon; das Banner ist ein zusammengefasster Überschrift-Knoten und bekommt statt der Punktzahl den Fokus
+  („Bestanden, Bestehensgrenze: 70 %“). Bestanden heißt `richtig × 100 ≥ Grenze × Fragen` (exakt, nicht die
+  gerundete Prozentzahl: 69,5 % wird als „70 %“ angezeigt, besteht eine 70-%-Grenze aber nicht). Ohne Grenze bleibt
+  das Ergebnis unverändert. Screenshots `exam_result_passed`, `exam_result_failed`.
 - **Ergebnis:** Überschrift „24 von 30 richtig (80 %)“ (Prozent kaufmännisch gerundet; bekommt nach dem Abgeben
   den Fokus, TalkBack liest sie vor), „Zählt nicht für den
   Lernplan.“, `Button` „Falsche Antworten üben (6)“ (nur wenn es falsche gibt), dann „Falsche Antworten“ als

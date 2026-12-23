@@ -200,6 +200,27 @@ class ScreenshotTest {
         }
 
     @Test
+    fun examResultPassed() =
+        capture("exam_result_passed") {
+            ExamScreen(examResult(right = 17, of = 20, passPercent = 70), mockk(relaxed = true), onBack = {}, onPracticeWrong = {})
+        }
+
+    @Test
+    fun examResultFailed() =
+        capture("exam_result_failed") {
+            ExamScreen(examResult(right = 12, of = 20, passPercent = 70), mockk(relaxed = true), onBack = {}, onPracticeWrong = {})
+        }
+
+    private fun examResult(
+        right: Int,
+        of: Int,
+        passPercent: Int,
+    ): ExamUiState.Result {
+        val answers = List(of) { ExamAnswer(recovery.copy(id = CardId("q$it")), if (it < right) setOf(0, 2) else setOf(0, 1)) }
+        return ExamUiState.Result("Sanitätsausbildung A", scoreExam(answers), passPercent)
+    }
+
+    @Test
     fun browserWithFilter() =
         capture("browser") {
             CardBrowserScreen(

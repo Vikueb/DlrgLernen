@@ -44,6 +44,7 @@ import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.exam.ExamAnswer
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.ui.components.BackTopAppBar
+import de.vikueb.dlrglernen.ui.components.Banner
 import de.vikueb.dlrglernen.ui.components.ButtonPair
 import de.vikueb.dlrglernen.ui.components.ConfirmDeleteDialog
 import de.vikueb.dlrglernen.ui.components.ContentFlagBanners
@@ -218,13 +219,16 @@ private fun Result(
         ) {
             item {
                 // Keyboard and TalkBack users land on the score once the exam is submitted.
+                // With a pass mark, the verdict comes first and gets the focus instead.
                 val focus = remember { FocusRequester() }
                 LaunchedEffect(Unit) { focus.requestFocus() }
+                val focusTarget = Modifier.focusRequester(focus).focusable()
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    state.passPercent?.let { mark -> PassVerdict(state.passed == true, mark, focusTarget) }
                     Text(
                         stringResource(R.string.exam_score, result.correct, result.total, result.percent),
                         style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.focusRequester(focus).focusable().semantics { heading() },
+                        modifier = (if (state.passPercent == null) focusTarget else Modifier).semantics { heading() },
                     )
                     Text(
                         stringResource(R.string.exam_not_counted),
@@ -252,6 +256,30 @@ private fun Result(
             }
             item { OutlinedButton(onClick = onBack, Modifier.fillMaxWidth()) { Text(stringResource(R.string.study_back_to_overview)) } }
         }
+    }
+}
+
+/**
+ * „Bestanden“/„Nicht bestanden“ with the deck's pass mark, said in words and icon, not only in color; read as one
+ * heading („Bestanden, Bestehensgrenze: 70 %“).
+ */
+@Composable
+private fun PassVerdict(
+    passed: Boolean,
+    passPercent: Int,
+    modifier: Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Banner(
+        icon = if (passed) R.drawable.ic_check else R.drawable.ic_close,
+        containerColor = if (passed) colors.secondaryContainer else colors.errorContainer,
+        modifier = modifier.semantics(mergeDescendants = true) { heading() },
+    ) {
+        Text(
+            stringResource(if (passed) R.string.exam_passed else R.string.exam_failed),
+            style = MaterialTheme.typography.titleLarge,
+        )
+        Text(stringResource(R.string.exam_pass_mark, passPercent), style = MaterialTheme.typography.bodyMedium)
     }
 }
 

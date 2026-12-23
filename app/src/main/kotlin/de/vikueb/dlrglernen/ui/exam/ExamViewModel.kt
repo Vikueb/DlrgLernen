@@ -71,6 +71,7 @@ class ExamViewModel
         val state: StateFlow<ExamUiState> = mutableState.asStateFlow()
 
         private var deckTitle = ""
+        private var passPercent: Int? = null
         private var answers: List<ExamAnswer> = emptyList()
         private var position = 0
 
@@ -112,6 +113,7 @@ class ExamViewModel
                     return@suspendRunCatching
                 }
                 deckTitle = summary.title
+                passPercent = summary.passPercent
                 val available =
                     reviews
                         .studyItems(summary.id)
@@ -177,7 +179,7 @@ class ExamViewModel
 
         private fun state(): ExamUiState =
             if (savedState.get<Boolean>(SUBMITTED) == true) {
-                ExamUiState.Result(deckTitle, scoreExam(answers))
+                ExamUiState.Result(deckTitle, scoreExam(answers), passPercent)
             } else {
                 Answering(deckTitle, answers[position], position, answers.size, answers.count { !it.answered })
             }
