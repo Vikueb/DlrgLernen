@@ -208,6 +208,18 @@ class CardChatScreenTest {
         compose.onNode(status and hasContentDescription("Antwort fertig")).assertExists()
     }
 
+    // An empty label made the idle status node a nameless focus stop (ATF SpeakableTextPresentCheck).
+    @Test
+    fun anIdleChatHasNoEmptyStatusNode() {
+        var state by mutableStateOf<CardChatUiState>(empty)
+        compose.setThemed { CardChatScreen(state, "", actions, onBack = {}, onOpenSettings = {}) }
+        val status = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        compose.onNode(status and SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).assertDoesNotExist()
+
+        compose.runOnIdle { state = empty.copy(pending = PendingExchange("Warum?"), status = ChatStatus.TYPING) }
+        compose.onNode(status and hasContentDescription("AI schreibt …")).assertExists()
+    }
+
     @Test
     fun aStoppedAnswerIsConfirmedAtTheInputAsALiveRegion() {
         show(empty.copy(status = ChatStatus.STOPPED, stopNote = StopNote.QUESTION_RETURNED))

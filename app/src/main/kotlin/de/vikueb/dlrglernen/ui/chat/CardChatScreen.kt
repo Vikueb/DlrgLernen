@@ -286,11 +286,12 @@ private fun StatusAnnouncement(state: Content) {
                     .orEmpty()
             }
         }
-    // Draws nothing; no alpha(0f), which would hide it from TalkBack too.
+    // Draws nothing; no alpha(0f), which would hide it from TalkBack too. Without a status it has no label at all:
+    // an empty one would be a nameless focus stop.
     Box(
         Modifier.size(1.dp).semantics {
             liveRegion = LiveRegionMode.Polite
-            contentDescription = text
+            if (text.isNotEmpty()) contentDescription = text
         },
     )
 }
