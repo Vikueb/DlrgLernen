@@ -9,6 +9,7 @@ import de.vikueb.dlrglernen.domain.generation.GenerationEvent
 import de.vikueb.dlrglernen.domain.generation.GenerationRequest
 import de.vikueb.dlrglernen.domain.generation.GenerationSource
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
@@ -48,6 +49,7 @@ class ChunkedGenerationTest {
             asked += chunk
             return when (val answer = answers.removeFirst()) {
                 is AiError -> throw AiFailure(answer)
+                is ChunkAnswer -> answer
                 else -> ChunkAnswer.Json(answer as String)
             }
         }
@@ -110,6 +112,53 @@ class ChunkedGenerationTest {
             val started = events.filterIsInstance<GenerationEvent.ChunkStarted>().map { it.index }
             assertThat(started).containsExactly(0, 0, 1, 1, 1, 1).inOrder()
             assertThat(events.last()).isEqualTo(GenerationEvent.Finished())
+        }
+
+    @Test
+    fun aTransientErrorInAHalfRetriesOnlyThatHalfNotTheTruncatedAnswerBefore() =
+        runTest {
+            val backend =
+                FakeBackend(
+                    ChunkAnswer.Truncated,
+                    """{"cards": [${qa("Erste Hälfte?")}]}""",
+                    AiError.Overloaded,
+                    """{"cards": [${qa("Zweite Hälfte?")}]}""",
+                )
+
+            val events =
+                flow {
+                    runGeneration(request(GenerationSource.Text("Erster Absatz.\n\nZweiter Absatz.")), backend, noJitter)
+                }.toList()
+
+            // Each request is paid for: the truncated whole and the first half are not asked again.
+            assertThat(backend.asked).hasSize(4)
+            assertThat(backend.asked[3]).isEqualTo(backend.asked[2])
+            assertThat(events).contains(GenerationEvent.ChunkRetrying(0, AiError.Overloaded, Duration.ofSeconds(5)))
+            val done = events.filterIsInstance<GenerationEvent.ChunkDone>().single()
+            assertThat(done.cards.map { (it.content as QuestionAnswer).question }).containsExactly("Erste Hälfte?", "Zweite Hälfte?")
+            assertThat(done.incomplete).isFalse()
+            assertThat(events.last()).isEqualTo(GenerationEvent.Finished())
+        }
+
+    @Test
+    fun aHalfThatKeepsFailingFailsTheChunkAfterItsOwnAttempts() =
+        runTest {
+            val backend =
+                FakeBackend(
+                    ChunkAnswer.Truncated,
+                    AiError.Overloaded,
+                    AiError.Overloaded,
+                    AiError.Overloaded,
+                    AiError.Overloaded,
+                )
+
+            val events =
+                flow {
+                    runGeneration(request(GenerationSource.Text("Erster Absatz.\n\nZweiter Absatz.")), backend, noJitter)
+                }.toList()
+
+            assertThat(backend.asked).hasSize(5)
+            assertThat(events.last()).isEqualTo(GenerationEvent.ChunkFailed(0, AiError.Overloaded))
         }
 
     @Test

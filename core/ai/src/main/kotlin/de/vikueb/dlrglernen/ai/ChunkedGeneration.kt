@@ -171,23 +171,23 @@ private suspend fun FlowCollector<GenerationEvent>.generateChunks(
     val known = request.known.toMutableList()
     for (index in request.firstChunk until chunks.size) {
         val chunk = chunks[index]
-        var attempt = 0
-        var outcome: ChunkOutcome
-        while (true) {
-            emit(GenerationEvent.ChunkStarted(index, chunks.size, chunk.pages))
-            outcome =
-                try {
-                    generateChunk(request, chunk, known) { backend.ask(it, fileId) }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    ChunkOutcome.Failed(backend.errorOf(e).forChunk(chunk))
+        emit(GenerationEvent.ChunkStarted(index, chunks.size, chunk.pages))
+        val outcome =
+            try {
+                generateChunk(request, chunk, known) { part ->
+                    askRetrying({ backend.ask(part, fileId) }, retry, { backend.errorOf(it).forChunk(chunk) }) { error, wait ->
+                        emit(GenerationEvent.ChunkRetrying(index, error, wait))
+                        delay(wait.toMillis())
+                        emit(GenerationEvent.ChunkStarted(index, chunks.size, chunk.pages))
+                    }
                 }
-            val error = (outcome as? ChunkOutcome.Failed)?.error ?: break
-            val wait = retry.waitBefore(attempt++, error) ?: break
-            emit(GenerationEvent.ChunkRetrying(index, error, wait))
-            delay(wait.toMillis())
-        }
+            } catch (e: ChunkFailure) {
+                ChunkOutcome.Failed(e.error)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ChunkOutcome.Failed(backend.errorOf(e).forChunk(chunk))
+            }
         when (outcome) {
             is ChunkOutcome.Failed -> {
                 emit(GenerationEvent.ChunkFailed(index, outcome.error))
@@ -216,6 +216,37 @@ private suspend fun FlowCollector<GenerationEvent>.generateChunks(
 /** A 404 for a request with an uploaded document means the file is gone (expired), not the model. */
 private fun AiError.forChunk(chunk: GenerationChunk): AiError =
     if (this == AiError.ModelUnavailable && chunk is GenerationChunk.Pages) AiError.DocumentUnavailable else this
+
+/**
+ * Asks once, and again after a transient error (§5.10) as [retry] allows, after [waiting] for it. Only this request is
+ * repeated, not the answers of its chunk before it (each was paid for, e.g. a truncated one). An interrupted answer
+ * ([AiError.Offline]) is retried as well: its tokens are paid either way, and a manual retry would cost the same.
+ * Out of attempts, the chunk fails ([ChunkFailure]).
+ */
+private suspend fun askRetrying(
+    ask: suspend () -> ChunkAnswer,
+    retry: TransientRetry,
+    errorOf: (Exception) -> AiError,
+    waiting: suspend (AiError, Duration) -> Unit,
+): ChunkAnswer {
+    var attempt = 0
+    while (true) {
+        val error =
+            try {
+                return ask()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                errorOf(e)
+            }
+        waiting(error, retry.waitBefore(attempt++, error) ?: throw ChunkFailure(error))
+    }
+}
+
+/** A request of the chunk failed for good. */
+private class ChunkFailure(
+    val error: AiError,
+) : Exception()
 
 /**
  * One chunk. A truncated answer is retried once in smaller parts ([GenerationChunk.halves]); a part that is truncated
@@ -277,9 +308,9 @@ private sealed interface ChunkOutcome {
 }
 
 /**
- * Automatic retries of a chunk after a transient error (docs/design/phase5b-providers.md §5.10): the free tiers'
+ * Automatic retries of a request after a transient error (docs/design/phase5b-providers.md §5.10): the free tiers'
  * per-minute limits are hit by every longer document, and waiting a little is all it takes. At most [attempts] per
- * chunk, after the server's hint or [backoff]; a hint longer than [maxWait] pauses the run instead. [jitter] keeps
+ * request, after the server's hint or [backoff]; a hint longer than [maxWait] pauses the run instead. [jitter] keeps
  * devices from retrying in step.
  */
 internal class TransientRetry(
