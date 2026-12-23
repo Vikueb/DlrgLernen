@@ -158,10 +158,11 @@ object ModelPricing {
     fun generationRange(
         size: SourceSize,
         selection: AiSelection,
+        fromChunk: Int = 0,
     ): EuroRange {
         val pages = pdfPageTokenRange(selection.provider)
-        val low = euroRange(estimateGeneration(size, pages.first), selection)
-        val high = if (pages.first == pages.last) low else euroRange(estimateGeneration(size, pages.last), selection)
+        val low = euroRange(estimateGeneration(size, pages.first, fromChunk), selection)
+        val high = if (pages.first == pages.last) low else euroRange(estimateGeneration(size, pages.last, fromChunk), selection)
         return EuroRange(low.minCents, high.maxCents)
     }
 

@@ -17,6 +17,7 @@ import de.vikueb.dlrglernen.ui.chat.CardChatViewModel
 import de.vikueb.dlrglernen.ui.decks.DeckStart
 import de.vikueb.dlrglernen.ui.decks.DecksScreen
 import de.vikueb.dlrglernen.ui.decks.DecksViewModel
+import de.vikueb.dlrglernen.ui.decks.JobOfferViewModel
 import de.vikueb.dlrglernen.ui.decks.rememberDeckExportPicker
 import de.vikueb.dlrglernen.ui.decks.rememberDocumentAttachPicker
 import de.vikueb.dlrglernen.ui.exam.ExamScreen
@@ -24,6 +25,7 @@ import de.vikueb.dlrglernen.ui.exam.ExamViewModel
 import de.vikueb.dlrglernen.ui.generate.GenerateNavigation
 import de.vikueb.dlrglernen.ui.generate.GenerateScreen
 import de.vikueb.dlrglernen.ui.generate.GenerateViewModel
+import de.vikueb.dlrglernen.ui.generate.RESUME_JOB_URI
 import de.vikueb.dlrglernen.ui.importing.ImportScreen
 import de.vikueb.dlrglernen.ui.importing.ImportViewModel
 import de.vikueb.dlrglernen.ui.importing.rememberDeckFilePicker
@@ -141,6 +143,8 @@ object HiltAppScreens : AppScreens {
         val options by viewModel.options.collectAsStateWithLifecycle()
         val documents by viewModel.documents.collectAsStateWithLifecycle()
         val addingDocument by viewModel.addingDocument.collectAsStateWithLifecycle()
+        val offer: JobOfferViewModel = hiltViewModel()
+        val job by offer.job.collectAsStateWithLifecycle()
         LifecycleResumeEffect(viewModel) {
             viewModel.refresh()
             onPauseOrDispose {}
@@ -164,6 +168,9 @@ object HiltAppScreens : AppScreens {
             documentActions = viewModel,
             onAddDocument = rememberDocumentAttachPicker(viewModel::addDocument),
             addingDocument = addingDocument,
+            job = job,
+            onResumeJob = { onGenerate(RESUME_JOB_URI) },
+            onDiscardJob = offer::discard,
         )
     }
 

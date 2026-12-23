@@ -17,7 +17,7 @@ import de.vikueb.dlrglernen.ui.importing.SaveState
 import de.vikueb.dlrglernen.ui.importing.SourceReadResult
 
 /** Why a picked document cannot be used (shown in place of the setup, no request is made). */
-enum class SourceProblem { TOO_LARGE, TOO_MANY_PAGES, ENCRYPTED, NOT_SUPPORTED, NOT_UTF8, UNREADABLE, TOO_LONG }
+enum class SourceProblem { TOO_LARGE, TOO_MANY_PAGES, ENCRYPTED, NOT_SUPPORTED, NOT_UTF8, UNREADABLE, TOO_LONG, JOB_GONE }
 
 /** The explanation of the problem. */
 val SourceProblem.text: Int
@@ -30,6 +30,7 @@ val SourceProblem.text: Int
             SourceProblem.NOT_UTF8 -> R.string.generate_not_utf8
             SourceProblem.UNREADABLE -> R.string.file_unreadable_body
             SourceProblem.TOO_LONG -> R.string.generate_too_long
+            SourceProblem.JOB_GONE -> R.string.generate_job_gone
         }
 
 /** Why a read document cannot be used. */
@@ -92,6 +93,24 @@ sealed interface GenerateUiState {
         val titleValid: Boolean get() = target != GenerateTarget.NewDeck || TextField.TITLE.violation(title.trim()) == null
         val canStart: Boolean get() = hasKey && titleValid
     }
+
+    /**
+     * A stored job (F.13) can be continued at chunk [nextChunk] (0-based) of [chunks] with the settings it was started
+     * with; [cards] were made so far, [cost] is the estimate of the remaining chunks. Nothing was sent yet.
+     */
+    data class Resume(
+        val document: DocumentInfo,
+        val deckTitle: String,
+        val existingDeck: Boolean,
+        val nextChunk: Int,
+        val chunks: Int,
+        val cards: Int,
+        val model: AiModelChoice,
+        val provider: AiProvider,
+        val cardMix: CardMix,
+        val cost: EuroRange,
+        val hasKey: Boolean,
+    ) : GenerateUiState
 
     data object Uploading : GenerateUiState
 

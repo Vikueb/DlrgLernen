@@ -9,7 +9,10 @@ import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.generation.DeckGenerator
 import de.vikueb.dlrglernen.domain.generation.GenerationEvent
+import de.vikueb.dlrglernen.domain.generation.GenerationJob
 import de.vikueb.dlrglernen.domain.generation.GenerationRequest
+import de.vikueb.dlrglernen.domain.generation.JobDocument
+import de.vikueb.dlrglernen.domain.generation.JobProgress
 import de.vikueb.dlrglernen.domain.generation.MAX_GENERATED_CARDS
 import de.vikueb.dlrglernen.domain.generation.SourceSize
 import de.vikueb.dlrglernen.domain.generation.chunkText
@@ -23,6 +26,7 @@ import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import de.vikueb.dlrglernen.testing.FakeAiSettings
 import de.vikueb.dlrglernen.testing.FakeDeckRepository
+import de.vikueb.dlrglernen.testing.FakeGenerationJobStore
 import de.vikueb.dlrglernen.testing.FakeSecretStore
 import de.vikueb.dlrglernen.testing.MainDispatcherRule
 import de.vikueb.dlrglernen.testing.MutableClock
@@ -59,9 +63,28 @@ class GenerateViewModelTest {
     private val attached = mutableListOf<Pair<DeckId, String>>()
     private var attachResult = AttachResult.ATTACHED
 
-    private fun viewModel() =
+    private val jobs = FakeGenerationJobStore()
+
+    /** Bytes are the document's name (or text); a PDF comes back with a fresh copy. */
+    private val files =
+        object : JobDocumentFiles {
+            override suspend fun bytes(document: SourceDocument) =
+                when (document) {
+                    is SourceDocument.Pdf -> "pdf:${document.name}".toByteArray()
+                    is SourceDocument.Text -> document.text.toByteArray()
+                }
+
+            override suspend fun restore(
+                info: JobDocument,
+                bytes: ByteArray,
+            ) =
+                info.pages?.let { SourceDocument.Pdf(info.name, File("restored.pdf"), it) }
+                    ?: SourceDocument.Text(info.name, bytes.decodeToString())
+        }
+
+    private fun viewModel(uri: String = "content://docs/1") =
         GenerateViewModel(
-            "content://docs/1",
+            uri,
             { read },
             generator,
             decks,
@@ -71,6 +94,8 @@ class GenerateViewModelTest {
             { name, date -> "Aus $name am $date" },
             MutableClock(Instant.parse("2026-12-21T10:00:00Z")),
             { id, document -> attachResult.also { attached += id to document.name } },
+            jobs,
+            files,
         )
 
     private val GenerateViewModel.setup get() = state.value as GenerateUiState.Setup
@@ -354,6 +379,8 @@ class GenerateViewModelTest {
                 { name, date -> "Aus $name am $date" },
                 MutableClock(Instant.parse("2026-12-21T10:00:00Z")),
                 { _, _ -> AttachResult.ATTACHED },
+                jobs,
+                files,
             )
 
         viewModel.load("content://docs/2")
@@ -544,6 +571,186 @@ class GenerateViewModelTest {
         viewModel.start()
         generator.send(GenerationEvent.ChunkDone(0, cards.toList(), 0, 0), GenerationEvent.Finished())
         return viewModel
+    }
+
+    @Test
+    fun startingStoresAResumableJobThatEachChunkExtends() {
+        settings.provider.value = AiProvider.GEMINI
+        secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
+        val viewModel = viewModel()
+        viewModel.setCategory(DeckCategory.SANITAETSWESEN)
+        viewModel.setCardMix(CardMix.MOSTLY_MC)
+        viewModel.start()
+
+        val job = jobs.stored.value!!
+        assertThat(job.deckId).isEqualTo(generator.requests.single().deckId)
+        assertThat(job.title).isEqualTo("San A Skript")
+        assertThat(job.category).isEqualTo(DeckCategory.SANITAETSWESEN)
+        assertThat(job.existing).isNull()
+        assertThat(job.selection).isEqualTo(AiSelection(AiProvider.GEMINI, AiModelChoice.BALANCED))
+        assertThat(job.cardMix).isEqualTo(CardMix.MOSTLY_MC)
+        assertThat(job.document).isEqualTo(JobDocument("San A Skript.pdf", pages = 82))
+        assertThat(job.chunks).isEqualTo(5)
+        assertThat(job.createdAt).isEqualTo(Instant.parse("2026-12-21T10:00:00Z"))
+        assertThat(jobs.document!!.decodeToString()).isEqualTo("pdf:San A Skript.pdf")
+
+        generator.send(
+            GenerationEvent.ChunkDone(0, listOf(qa("A?")), 1, 0, incomplete = true),
+            GenerationEvent.ChunkSkipped(1, 21..40),
+            GenerationEvent.ChunkFailed(2, AiError.Unauthorized),
+        )
+
+        assertThat(jobs.stored.value!!.progress)
+            .isEqualTo(JobProgress(2, listOf(qa("A?")), rejected = 1, skipped = listOf(21..40), incomplete = listOf(1)))
+        // A final error keeps the job: it can be continued once the key works again.
+        assertThat(jobs.stored.value).isNotNull()
+    }
+
+    @Test
+    fun savingOrDiscardingDeletesTheJob() {
+        val saved = reviewing(qa("A?"))
+        assertThat(
+            jobs.stored.value!!
+                .progress.nextChunk,
+        ).isEqualTo(5)
+        saved.save()
+        assertThat(jobs.stored.value).isNull()
+
+        val discarded = viewModel()
+        discarded.start()
+        assertThat(jobs.stored.value).isNotNull()
+        discarded.discard()
+        assertThat(jobs.stored.value).isNull()
+    }
+
+    @Test
+    fun aJobThatCannotBeStoredDoesNotStopTheRun() {
+        jobs.failing = true
+        val viewModel = viewModel()
+        viewModel.start()
+        generator.send(GenerationEvent.ChunkDone(0, listOf(qa("A?")), 0, 0))
+        assertThat(generator.requests).hasSize(1)
+        assertThat((viewModel.state.value as GenerateUiState.Running).cards).isEqualTo(1)
+    }
+
+    private fun storedJob(
+        nextChunk: Int = 2,
+        existing: DeckId? = null,
+    ) = GenerationJob(
+        DeckId("san-a-skript"),
+        "San A Skript",
+        DeckCategory.SANITAETSWESEN,
+        existing,
+        existing?.let { "San A" },
+        AiSelection(AiProvider.GEMINI, AiModelChoice.FAST),
+        CardMix.ONLY_MC,
+        JobDocument("San A Skript.pdf", pages = 82),
+        chunks = 5,
+        JobProgress(nextChunk, listOf(qa("A?", "san-a-skript")), rejected = 1, skipped = listOf(21..40)),
+        Instant.parse("2026-12-20T10:00:00Z"),
+    ).also {
+        jobs.stored.value = it
+        jobs.document = "pdf".toByteArray()
+    }
+
+    @Test
+    fun aStoredJobIsOfferedWithItsSettingsAndTheCostOfTheRemainingChunksOnly() {
+        secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
+        storedJob()
+
+        val viewModel = viewModel(RESUME_JOB_URI)
+
+        val fast = AiSelection(AiProvider.GEMINI, AiModelChoice.FAST)
+        assertThat(viewModel.state.value).isEqualTo(
+            GenerateUiState.Resume(
+                DocumentInfo("San A Skript.pdf", pages = 82),
+                deckTitle = "San A Skript",
+                existingDeck = false,
+                nextChunk = 2,
+                chunks = 5,
+                cards = 1,
+                model = AiModelChoice.FAST,
+                provider = AiProvider.GEMINI,
+                cardMix = CardMix.ONLY_MC,
+                cost = ModelPricing.generationRange(SourceSize.Pdf(82), fast, fromChunk = 2),
+                hasKey = true,
+            ),
+        )
+        assertThat(generator.requests).isEmpty()
+    }
+
+    @Test
+    fun resumingContinuesAtTheStoredChunkWithTheCardsSoFar() {
+        secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
+        storedJob(existing = DeckId("san-a"))
+        val viewModel = viewModel(RESUME_JOB_URI)
+
+        viewModel.resume()
+
+        val request = generator.requests.single()
+        assertThat(request.firstChunk).isEqualTo(2)
+        assertThat(request.deckId).isEqualTo(DeckId("san-a-skript"))
+        assertThat(request.known.map { it.question }).containsExactly("A?")
+        assertThat(request.selection).isEqualTo(AiSelection(AiProvider.GEMINI, AiModelChoice.FAST))
+        assertThat(request.cardMix).isEqualTo(CardMix.ONLY_MC)
+
+        generator.send(GenerationEvent.ChunkDone(2, listOf(qa("B?")), 0, 0))
+        assertThat(
+            jobs.stored.value!!
+                .progress.nextChunk,
+        ).isEqualTo(3)
+        assertThat(
+            jobs.stored.value!!
+                .progress.cards
+                .map { it.question },
+        ).containsExactly("A?", "B?").inOrder()
+        generator.send(GenerationEvent.Finished())
+        assertThat(viewModel.review.cards.map { it.question }).containsExactly("A?", "B?").inOrder()
+        assertThat(viewModel.review.rejected).isEqualTo(1)
+        assertThat(viewModel.review.skipped).containsExactly(21..40)
+    }
+
+    @Test
+    fun aResumedJobForAnExistingDeckIsAddedToIt() {
+        secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
+        decks.decks[DeckId("san-a")] = Deck(DeckId("san-a"), "San A", "", 1, Deck.Origin.BUNDLED, listOf(qa("Alt?", "san-a")))
+        storedJob(nextChunk = 5, existing = DeckId("san-a"))
+
+        val viewModel = viewModel(RESUME_JOB_URI)
+        viewModel.save()
+        assertThat((viewModel.state.value as GenerateUiState.Review).confirmation?.deckTitle).isEqualTo("San A")
+    }
+
+    @Test
+    fun aCompleteJobGoesStraightToTheReviewAndReviewingWorksBeforeResuming() {
+        storedJob(nextChunk = 5)
+        assertThat(viewModel(RESUME_JOB_URI).review.cards.map { it.question }).containsExactly("A?")
+
+        storedJob(nextChunk = 2)
+        val early = viewModel(RESUME_JOB_URI)
+        early.reviewSoFar()
+        assertThat(early.review.cards.map { it.question }).containsExactly("A?")
+    }
+
+    @Test
+    fun withoutTheProvidersKeyAResumeCannotStartAndDiscardingDeletesTheJob() {
+        storedJob()
+        val viewModel = viewModel(RESUME_JOB_URI)
+        assertThat((viewModel.state.value as GenerateUiState.Resume).hasKey).isFalse()
+        viewModel.resume()
+        assertThat(generator.requests).isEmpty()
+
+        viewModel.discard()
+        assertThat(jobs.stored.value).isNull()
+        assertThat(viewModel.state.value).isEqualTo(GenerateUiState.Done)
+    }
+
+    @Test
+    fun aJobThatIsGoneSaysSo() {
+        assertThat(viewModel(RESUME_JOB_URI).state.value).isEqualTo(GenerateUiState.Unusable(SourceProblem.JOB_GONE))
+        storedJob()
+        jobs.document = null
+        assertThat(viewModel(RESUME_JOB_URI).state.value).isEqualTo(GenerateUiState.Unusable(SourceProblem.JOB_GONE))
     }
 
     private class FakeGenerator : DeckGenerator {

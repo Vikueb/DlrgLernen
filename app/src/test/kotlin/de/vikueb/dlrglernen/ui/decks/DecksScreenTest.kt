@@ -31,6 +31,7 @@ import androidx.compose.ui.test.swipeUp
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.document.SourceDocumentInfo
 import de.vikueb.dlrglernen.domain.document.SourceKind
+import de.vikueb.dlrglernen.domain.generation.JobSummary
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
@@ -147,7 +148,30 @@ class DecksScreenTest {
             documentActions = documentActions,
             onAddDocument = { addedDocuments += it },
             addingDocument = addingDocument,
+            job = job,
+            onResumeJob = { jobCalls += "resume" },
+            onDiscardJob = { jobCalls += "discard" },
         )
+    }
+
+    private var job: JobSummary? = null
+    private val jobCalls = mutableListOf<String>()
+
+    @Test
+    fun anInterruptedGenerationIsOfferedToResumeOrDiscardAfterAsking() {
+        job = JobSummary("San A Skript", nextChunk = 2, chunks = 5, cards = 12)
+        show(DecksUiState.Empty)
+        compose.onNodeWithText("Erstellung unterbrochen").assertIsDisplayed()
+        compose.onNodeWithText("„San A Skript“: 2 von 5 Abschnitten fertig, 12 Karten bisher.").assertIsDisplayed()
+        compose.onNodeWithText("Fortsetzen").performClick()
+
+        compose.onNodeWithText("Verwerfen").performClick()
+        compose.onNodeWithText("Erstellung verwerfen?").assertIsDisplayed()
+        compose.onNodeWithText("Abbrechen").performClick()
+        compose.onNodeWithText("Verwerfen").performClick()
+        compose.onAllNodesWithText("Verwerfen").onLast().performClick()
+
+        assertThat(jobCalls).containsExactly("resume", "discard").inOrder()
     }
 
     private val management = RecordingManagement()

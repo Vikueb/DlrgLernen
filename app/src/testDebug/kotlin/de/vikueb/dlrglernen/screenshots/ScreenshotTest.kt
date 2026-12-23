@@ -17,6 +17,8 @@ import de.vikueb.dlrglernen.domain.browse.CardFilter
 import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.exam.ExamAnswer
 import de.vikueb.dlrglernen.domain.exam.scoreExam
+import de.vikueb.dlrglernen.domain.generation.CardMix
+import de.vikueb.dlrglernen.domain.generation.JobSummary
 import de.vikueb.dlrglernen.domain.importing.ImportTarget
 import de.vikueb.dlrglernen.domain.merge.ImportStrategy
 import de.vikueb.dlrglernen.domain.merge.MergeSummary
@@ -382,6 +384,53 @@ class ScreenshotTest {
                 ),
                 mockk(relaxed = true),
                 GenerateNavigation(onBack = {}, onDone = {}, onOpenApiKey = {}, onOpenModelChoice = {}, onChooseOther = {}),
+            )
+        }
+
+    /** A stored, interrupted generation (F.13): fixed settings, the cost of the remaining chunks. */
+    @Test
+    @Config(qualifiers = "w360dp-h1000dp-xhdpi")
+    fun generationResume() =
+        capture("generate_resume") {
+            GenerateScreen(
+                GenerateUiState.Resume(
+                    DocumentInfo("Skript Rettungsschwimmen.pdf", pages = 48),
+                    deckTitle = "Skript Rettungsschwimmen",
+                    existingDeck = false,
+                    nextChunk = 1,
+                    chunks = 3,
+                    cards = 14,
+                    model = AiModelChoice.BALANCED,
+                    provider = AiProvider.GEMINI,
+                    cardMix = CardMix.MIXED,
+                    cost = EuroRange(20, 60),
+                    hasKey = true,
+                ),
+                mockk(relaxed = true),
+                GenerateNavigation(onBack = {}, onDone = {}, onOpenApiKey = {}, onOpenModelChoice = {}, onChooseOther = {}),
+            )
+        }
+
+    /** The deck list offering an interrupted generation. */
+    @Test
+    fun decksWithInterruptedGeneration() =
+        capture("decks_job") {
+            DecksScreen(
+                DecksUiState.Content(listOf(sanA, rsSilber, ownDeck)),
+                onStart = { _, _ -> },
+                onBrowse = {},
+                onAcknowledgeKeyLoss = {},
+                onRetry = {},
+                onOpenApiKey = {},
+                onImportFile = {},
+                onGenerateFile = {},
+                onExport = {},
+                message = null,
+                onMessageShown = {},
+                management = mockk(relaxed = true),
+                options = null,
+                optionsActions = mockk(relaxed = true),
+                job = JobSummary("Skript Rettungsschwimmen", nextChunk = 1, chunks = 3, cards = 14),
             )
         }
 
