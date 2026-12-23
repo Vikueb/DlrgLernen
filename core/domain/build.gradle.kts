@@ -16,9 +16,10 @@ tasks.named<Test>("test") {
 }
 
 tasks.named<Test>("test") {
-    // SanAGoldenSetTest measures the document search on the San A handbook (text extracted at test time).
+    // SanAGoldenSetTest measures the document search on the San A handbook (text extracted at test time). The PDF is
+    // not in Git (DLRG copyright), only on the maintainer's machine; inputs.files tolerates its absence, the test skips.
     val handbook = rootProject.file("material/sanitaetswesen/san-a/TeilnehmerunterlageSan_A_2021.pdf")
-    inputs.file(handbook).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(handbook).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("sanAPdf", handbook.absolutePath)
 }
 

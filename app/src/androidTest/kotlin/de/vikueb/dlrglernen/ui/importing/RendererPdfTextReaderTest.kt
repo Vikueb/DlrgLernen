@@ -16,6 +16,7 @@ import de.vikueb.dlrglernen.domain.document.SourcePassage
 import de.vikueb.dlrglernen.domain.document.printedPageLabels
 import de.vikueb.dlrglernen.domain.document.selectPassages
 import de.vikueb.dlrglernen.domain.document.splitPassages
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -49,16 +50,21 @@ class RendererPdfTextReaderTest {
     }
 }
 
-/** The whole way of the San A handbook on a device: text per page, printed page numbers, search. */
+/**
+ * The whole way of the San A handbook on a device: text per page, printed page numbers, search. The PDF is not in Git
+ * (DLRG copyright); without it on the maintainer's machine the test APK lacks it and the test is skipped.
+ */
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
 class SanAHandbookOnDeviceTest {
     @Test
     fun theHandbookIsReadWithItsPagesAndFound() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val assets = instrumentation.context.assets
+        assumeTrue("the San A handbook is not in this test APK", HANDBOOK in assets.list("").orEmpty())
         val file = File(instrumentation.targetContext.cacheDir, "san-a.pdf")
-        instrumentation.context.assets
-            .open("TeilnehmerunterlageSan_A_2021.pdf")
+        assets
+            .open(HANDBOOK)
             .use { input -> file.outputStream().use(input::copyTo) }
 
         val started = System.nanoTime()
@@ -79,5 +85,9 @@ class SanAHandbookOnDeviceTest {
         assertThat(labels.count { it != null }).isAtLeast(70)
         assertThat(found.map { it.pageLabel }).contains("22")
         file.delete()
+    }
+
+    private companion object {
+        const val HANDBOOK = "TeilnehmerunterlageSan_A_2021.pdf"
     }
 }

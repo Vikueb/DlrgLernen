@@ -21,6 +21,7 @@ android {
     }
     buildFeatures.buildConfig = true
     // The device test of the PDF text reader uses the real San A handbook; it is only in the test APK, never in the app.
+    // The PDF is not in Git (DLRG copyright): without it locally, the folder is missing and the test is skipped.
     sourceSets.named("androidTest") { assets.directories.add(rootProject.file("material/sanitaetswesen/san-a").path) }
 }
 
