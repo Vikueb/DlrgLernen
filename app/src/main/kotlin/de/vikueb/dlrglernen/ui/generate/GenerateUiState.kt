@@ -17,7 +17,7 @@ import de.vikueb.dlrglernen.ui.importing.SaveState
 import de.vikueb.dlrglernen.ui.importing.SourceReadResult
 
 /** Why a picked document cannot be used (shown in place of the setup, no request is made). */
-enum class SourceProblem { TOO_LARGE, TOO_MANY_PAGES, ENCRYPTED, NOT_SUPPORTED, NOT_UTF8, UNREADABLE, TOO_LONG, JOB_GONE }
+enum class SourceProblem { TOO_LARGE, TOO_MANY_PAGES, ENCRYPTED, NOT_SUPPORTED, NOT_UTF8, UNREADABLE, TOO_LONG, JOB_GONE, JOB_UNREADABLE }
 
 /** The explanation of the problem. */
 val SourceProblem.text: Int
@@ -31,6 +31,7 @@ val SourceProblem.text: Int
             SourceProblem.UNREADABLE -> R.string.file_unreadable_body
             SourceProblem.TOO_LONG -> R.string.generate_too_long
             SourceProblem.JOB_GONE -> R.string.generate_job_gone
+            SourceProblem.JOB_UNREADABLE -> R.string.generate_job_unreadable
         }
 
 /** Why a read document cannot be used. */

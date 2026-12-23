@@ -478,7 +478,10 @@ versuchen“. Auch ein Fehler vor dem ersten Abschnitt (Upload) zählte gegen Ab
      kein Klartext außerhalb des Caches der laufenden Sitzung. Höchstens 32 MiB (Grenze der Auswahl).
    - Höchstens **ein** Auftrag: ein neuer Start ersetzt den alten. „Verwerfen“ löscht Zeilen und Datei. Nach
      **7 Tagen** verfällt ein Auftrag (beim nächsten Lesen gelöscht). Nach dem Speichern der Karten wird er gelöscht.
-   - Ist die Entschlüsselung unmöglich (Schlüsselverlust), wird der Auftrag verworfen.
+   - Ist die Entschlüsselung unmöglich (Schlüsselverlust), wird der Auftrag verworfen; ebenso, wenn das Dokument
+     nach einem App-Update in eine andere Zahl von Abschnitten zerfällt (der Fortschritt zeigte sonst auf andere
+     Seiten). Scheitert das Lesen nur gerade (z. B. kein Platz für die PDF-Kopie), bleibt der Auftrag erhalten und
+     der Hinweis sagt das.
 4. *Angebot*: die Deck-Liste zeigt oben eine Karte „Erstellung unterbrochen – ‚Titel‘ · x von y Abschnitten ·
    n Karten“ mit **Fortsetzen** und **Verwerfen** (Verwerfen mit Bestätigung). Fortsetzen öffnet „Aus Dokument
    erstellen“ im Zustand *Fortsetzen*: Dokument, Ziel, Modell und Kartenart (fest, wie gestartet), Kostenschätzung
