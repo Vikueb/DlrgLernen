@@ -54,8 +54,7 @@ private const val MIN_SCORE = 0.5
  * best passage on the anchor page (the page of the card's source), all within [PassageBudget.maxChars], in document
  * order. Words of [synonyms] in the query bring their synonyms at a lower weight. For a longer question only its own
  * terms, their synonyms and the previous question's terms decide whether a passage matches; the card's terms only help
- * to rank. The anchor passage must share a term with question or card. Empty if nothing
- * matches.
+ * to rank. The anchor passage must share a term with question or card. Empty if nothing matches.
  */
 fun selectPassages(
     index: Bm25Index,
