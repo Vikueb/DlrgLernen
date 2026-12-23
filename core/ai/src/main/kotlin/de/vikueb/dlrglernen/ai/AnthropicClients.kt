@@ -49,10 +49,12 @@ internal class AnthropicClients(
 
         /**
          * For the card generation: an upload of up to 32 MiB on a mobile connection, and answers of up to 32 000 tokens
-         * (thinking included) that may take many minutes.
+         * (thinking included) that may take many minutes. Its requests are not retried by the SDK: the generation
+         * retries each one itself, counted and shown ([TransientRetry]).
          */
         fun forGeneration() =
             AnthropicClients(
+                maxRetries = 0,
                 timeout =
                     Timeout
                         .builder()

@@ -454,10 +454,13 @@ versuchen“. Auch ein Fehler vor dem ersten Abschnitt (Upload) zählte gegen Ab
    Wiederholen) bleiben Schlüssel- und Kontofehler, `PaidTierRequired`, `Refused`, `InvalidRequest`, `RequestTooLarge`,
    `Unknown`.
 2. *Automatisch warten, bevor pausiert wird* (gemeinsam in `ChunkedGeneration`, gilt für Anthropic, Gemini, OpenAI):
-   ein vorübergehender Fehler eines Abschnitts wird bis zu **3-mal** im selben Lauf wiederholt – ohne neuen Upload,
-   die Datei bleibt bestehen. Wartezeit: der Hinweis des Servers (`Retry-After`/`RetryInfo`), sonst 5 s, 10 s, 20 s;
+   eine Anfrage mit vorübergehendem Fehler wird bis zu **3-mal** im selben Lauf wiederholt – ohne neuen Upload,
+   die Datei bleibt bestehen. Wiederholt wird **nur diese Anfrage** (z. B. eine Hälfte nach einer abgeschnittenen
+   Antwort), nicht die schon bezahlten Antworten davor; auch eine unterbrochene Antwort (`Offline`) wird wiederholt,
+   ihre Tokens sind ohnehin bezahlt. Das Anthropic-SDK wiederholt Generierungsanfragen nicht zusätzlich
+   (`maxRetries` 0; der Chat behält 1, die Schlüsselprüfung 0). Wartezeit: der Hinweis des Servers (`Retry-After`/`RetryInfo`), sonst 5 s, 10 s, 20 s;
    dazu bis zu 1 s Zufall (nicht alle Geräte gleichzeitig). Ist der Hinweis länger als **60 s**, wird nicht automatisch
-   gewartet, sondern pausiert (Countdown wie bisher). Höchstens also ≈ 3 min Warten je Abschnitt; Abbrechen beendet
+   gewartet, sondern pausiert (Countdown wie bisher). Höchstens also ≈ 3 min Warten je Anfrage; Abbrechen beendet
    das Warten sofort. Ein neues Ereignis `GenerationEvent.ChunkRetrying(index, error, wait)` zeigt im Fortschritt
    „%s ausgelastet – neuer Versuch in X s“ (Countdown, `liveRegion` höflich). Upload und Warten auf `ACTIVE` werden
    nicht automatisch wiederholt (seltener; ein Fehler dort pausiert wie bisher).

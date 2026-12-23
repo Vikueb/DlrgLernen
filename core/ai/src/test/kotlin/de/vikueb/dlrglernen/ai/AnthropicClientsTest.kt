@@ -31,4 +31,15 @@ class AnthropicClientsTest {
             client.close()
         }
     }
+
+    @Test
+    fun theGenerationLeavesRetriesToItsOwnCountedWaits() {
+        // The SDK would repeat a request on top of TransientRetry, unseen and unannounced.
+        val client = AnthropicClients.forGeneration().create(TEST_KEY)
+        try {
+            assertThat(client.options().maxRetries).isEqualTo(0)
+        } finally {
+            client.close()
+        }
+    }
 }
