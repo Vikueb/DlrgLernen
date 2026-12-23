@@ -1,6 +1,7 @@
 package de.vikueb.dlrglernen.ui.generate
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -250,22 +251,31 @@ class GenerateScreenTest {
     fun anAutomaticRetryCountsDownInTheProgress() {
         compose.mainClock.autoAdvance = false
         show(GenerateUiState.Running(2, 5, 31, 21..40, AutoRetry(AiError.RateLimited(null), seconds = 3)))
-        compose.onNodeWithText("Zu viele Anfragen – neuer Versuch in 3 s").assertIsDisplayed()
+        compose.onNodeWithText("Neuer Versuch in 3 s").assertIsDisplayed()
         compose.mainClock.advanceTimeBy(1_500)
-        compose.onNodeWithText("Zu viele Anfragen – neuer Versuch in 2 s").assertIsDisplayed()
+        compose.onNodeWithText("Neuer Versuch in 2 s").assertIsDisplayed()
+    }
+
+    @Test
+    fun theReasonOfAnAutomaticRetryIsAnnouncedOnceWithoutTheTickingSeconds() {
+        show(GenerateUiState.Running(2, 5, 31, 21..40, AutoRetry(AiError.RateLimited(null), seconds = 3)))
+        compose.onNodeWithText("Zu viele Anfragen – es geht gleich weiter").assert(isPoliteLiveRegion)
+        compose.onNodeWithText("Neuer Versuch in 3 s").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
     }
 
     @Test
     fun anAutomaticRetryAfterAnOverloadSaysSo() {
         show(GenerateUiState.Running(2, 5, 31, 21..40, AutoRetry(AiError.Overloaded, seconds = 10)))
-        compose.onNodeWithText("Dienst ausgelastet – neuer Versuch in 10 s").assertIsDisplayed()
+        compose.onNodeWithText("Dienst ausgelastet – es geht gleich weiter").assertIsDisplayed()
     }
 
     @Test
     fun anAutomaticRetryWithoutAConnectionSaysSo() {
         show(GenerateUiState.Running(2, 5, 31, 21..40, AutoRetry(AiError.Offline, seconds = 20)))
-        compose.onNodeWithText("Keine Verbindung – neuer Versuch in 20 s").assertIsDisplayed()
+        compose.onNodeWithText("Keine Verbindung – es geht gleich weiter").assertIsDisplayed()
     }
+
+    private val isPoliteLiveRegion = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
 
     private fun resume(
         hasKey: Boolean = true,
@@ -298,7 +308,20 @@ class GenerateScreenTest {
         compose.onNodeWithText("Fortsetzen").performScrollTo().performClick()
         compose.onNodeWithText("Mit bisherigen Karten weiter").performScrollTo().performClick()
         compose.onNodeWithText("Verwerfen").performScrollTo().performClick()
-        assertThat(actions.calls).containsExactly("resume", "reviewSoFar", "discard").inOrder()
+        assertThat(actions.calls).containsExactly("resume", "reviewSoFar").inOrder()
+    }
+
+    @Test
+    fun discardingAStoredJobAsksFirst() {
+        show(resume())
+        compose.onNodeWithText("Verwerfen").performScrollTo().performClick()
+        compose.onNodeWithText("Erstellung verwerfen?").assertIsDisplayed()
+        compose.onNodeWithText("Abbrechen").performClick()
+        assertThat(actions.calls).isEmpty()
+
+        compose.onNodeWithText("Verwerfen").performScrollTo().performClick()
+        compose.onAllNodesWithText("Verwerfen")[1].performClick()
+        assertThat(actions.calls).containsExactly("discard")
     }
 
     @Test

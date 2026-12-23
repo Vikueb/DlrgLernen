@@ -229,7 +229,17 @@ private fun ResumeContent(
         Column(Modifier.align(Alignment.End), horizontalAlignment = Alignment.End) {
             if (state.hasKey) Button(onClick = actions::resume) { Text(stringResource(R.string.generate_resume)) }
             if (state.cards > 0) TextButton(onClick = actions::reviewSoFar) { Text(stringResource(R.string.generate_continue_with_cards)) }
-            TextButton(onClick = actions::discard) { Text(stringResource(R.string.generate_discard)) }
+            var discarding by rememberSaveable { mutableStateOf(false) }
+            TextButton(onClick = { discarding = true }) { Text(stringResource(R.string.generate_discard)) }
+            if (discarding) {
+                DiscardJobDialog(
+                    onDiscard = {
+                        discarding = false
+                        actions.discard()
+                    },
+                    onDismiss = { discarding = false },
+                )
+            }
         }
     }
 }
@@ -417,7 +427,20 @@ private fun RetryCountdown(retry: AutoRetry) {
             AiError.Offline -> R.string.generate_retry_offline
             else -> R.string.generate_retry_overloaded
         }
-    Text(stringResource(text, left), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // The reason is announced once; the ticking seconds are not (they would interrupt every second).
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            stringResource(text),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        Text(
+            stringResource(R.string.generate_retry_countdown, left),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable

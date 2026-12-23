@@ -462,7 +462,8 @@ versuchen“. Auch ein Fehler vor dem ersten Abschnitt (Upload) zählte gegen Ab
    dazu bis zu 1 s Zufall (nicht alle Geräte gleichzeitig). Ist der Hinweis länger als **60 s**, wird nicht automatisch
    gewartet, sondern pausiert (Countdown wie bisher). Höchstens also ≈ 3 min Warten je Anfrage; Abbrechen beendet
    das Warten sofort. Ein neues Ereignis `GenerationEvent.ChunkRetrying(index, error, wait)` zeigt im Fortschritt
-   „%s ausgelastet – neuer Versuch in X s“ (Countdown, `liveRegion` höflich). Upload und Warten auf `ACTIVE` werden
+   den Grund („Dienst ausgelastet – es geht gleich weiter“, `liveRegion` höflich, einmal angesagt) und darunter
+   „Neuer Versuch in X s“ (Countdown, nicht angesagt: TalkBack würde sonst jede Sekunde unterbrechen). Upload und Warten auf `ACTIVE` werden
    nicht automatisch wiederholt (seltener; ein Fehler dort pausiert wie bisher).
 3. *Fortsetzen nach Abbruch, Fehler oder Beenden der App*: ein **Auftrag** (`GenerationJob`) wird beim Start
    gespeichert und nach jedem Abschnitt fortgeschrieben:
@@ -483,8 +484,8 @@ versuchen“. Auch ein Fehler vor dem ersten Abschnitt (Upload) zählte gegen Ab
    erstellen“ im Zustand *Fortsetzen*: Dokument, Ziel, Modell und Kartenart (fest, wie gestartet), Kostenschätzung
    **nur für die restlichen Abschnitte** (PDF: das Dokument wird erneut hochgeladen und gecacht, die Ausgabe nur für die
    restlichen Seiten), Datenschutzhinweis des Anbieters; Knöpfe „Fortsetzen“, „Bisherige Karten ansehen“ (wenn
-   vorhanden), „Verwerfen“. Fehlt der Schlüssel des Anbieters, erscheint der bekannte Hinweis. Sind alle Abschnitte
-   erledigt (App während der Durchsicht beendet), geht es direkt zur Durchsicht.
+   vorhanden), „Verwerfen“ (mit derselben Bestätigung). Fehlt der Schlüssel des Anbieters, erscheint der bekannte
+   Hinweis. Sind alle Abschnitte erledigt (App während der Durchsicht beendet), geht es direkt zur Durchsicht.
 5. *Bisherige Karten übernehmen*: gibt es schon („Mit bisherigen Karten weiter“ in Pause und Fehler); bleibt so.
 
 **Nicht-Ziele**: Bearbeitungen und Auswahl in der Durchsicht werden nicht gespeichert; mehrere Aufträge; Fortsetzen
