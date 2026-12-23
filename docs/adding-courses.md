@@ -12,10 +12,12 @@ material/<bereich>/<lehrgang>/
   `verwaltung`, `sonstiges` (Liste und Bedeutung: [`deck-format.md`](deck-format.md)).
 - `<lehrgang>`: kurzer Ordnername in Kleinbuchstaben, z. B. `san-b` oder `rettungsschwimmen-silber`. Er sollte
   der späteren Deck-Kennung entsprechen.
-- Die Unterlagen (PDF o. Ä.) kommen unverändert in diesen Ordner. Das Repo ist privat; Teilnehmerunterlagen der
-  DLRG nicht öffentlich weitergeben.
+- Die Unterlagen (PDF o. Ä.) kommen unverändert in diesen Ordner, bleiben aber **nur lokal**: Das Repo ist
+  öffentlich, die Rechte an den Teilnehmerunterlagen liegen bei der DLRG. `.gitignore` schließt `material/**/*.pdf`
+  aus; andere Formate (z. B. `.docx`) nicht einchecken. Nach dem Erstellen der Karten wird die Unterlage nur noch für
+  lokale Suchqualitäts-Tests gebraucht (siehe [`material/README.md`](../material/README.md)).
 
-Beispiel: `material/sanitaetswesen/san-a/TeilnehmerunterlageSan_A_2021.pdf`.
+Beispiel (lokal): `material/sanitaetswesen/san-a/TeilnehmerunterlageSan_A_2021.pdf`.
 
 ## 2. Lernsatz-Datei erzeugen
 
@@ -57,7 +59,8 @@ dann Emulator).
 Für die Stellensuche im Chat („Passende Stellen“) gibt es eine Synonym- und Abkürzungsliste:
 `core/domain/src/main/resources/de/vikueb/dlrglernen/domain/document/synonyms.txt` (Format im Dateikopf: eine Gruppe je
 Zeile, Wörter durch Komma, das Wort der Unterlage zuerst, Unterbegriffe nach `<-`). Fachbegriffe eines neuen Lehrgangs, die Lernende anders
-nennen als die Unterlage, dort ergänzen und mit Fragen im Golden Set (`SanAGoldenSetTest`) prüfen.
+nennen als die Unterlage, dort ergänzen und mit Fragen im Golden Set (`SanAGoldenSetTest`) prüfen. Der Test braucht
+die lokale San-A-PDF und `pdftotext`; ohne sie (z. B. auf CI) wird er übersprungen.
 
 ## 4. Bestehenden Lernsatz aktualisieren
 

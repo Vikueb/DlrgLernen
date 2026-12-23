@@ -11,3 +11,6 @@ local.properties
 captures/
 .DS_Store
 __pycache__/
+
+# Source materials (e.g. DLRG participant handbooks) stay local: copyright of their owners. See material/README.md.
+material/**/*.pdf

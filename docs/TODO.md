@@ -19,7 +19,8 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
   PDFs werden als `document`-Block direkt übergeben (kein lokales PDF-Parsing nötig).
 - **Lernalgorithmus**: FSRS (aktuelle Version), rein in `:core:domain`, vollständig unit-getestet.
 - **Mitgelieferte Datensätze**: versionierte JSON-Dateien unter `app/src/main/assets/decks/`, erzeugt aus
-  den Lehrgangsmaterialien in diesem Repo (`material/<bereich>/<lehrgang>/`), mit JSON-Schema validiert.
+  den Lehrgangsmaterialien (`material/<bereich>/<lehrgang>/`, die Unterlagen selbst nur lokal, nicht in Git:
+  Urheberrecht der DLRG, siehe `material/README.md`), mit JSON-Schema validiert.
 
 ## Sicherheitskonzept (gilt für alle Features)
 
@@ -225,7 +226,8 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
 
 ## Phase 6 – Inhalte
 
-- [x] 6.1 San A: Karten aus `material/sanitaetswesen/san-a/TeilnehmerunterlageSan_A_2021.pdf` erstellen (alle Kapitel),
+- [x] 6.1 San A: Karten aus `material/sanitaetswesen/san-a/TeilnehmerunterlageSan_A_2021.pdf` (nur lokal, seit der
+      Veröffentlichung nicht mehr im Repo) erstellen (alle Kapitel),
       fachlich prüfen, Abweichungen zu aktuellen Leitlinien (ERC 2025 u. a.) als `ContentFlag` markieren
 - [x] 6.2 Prozess dokumentieren (`docs/adding-courses.md`), wie weitere Lehrgänge (Ordner `material/<bereich>/<lehrgang>/`) ergänzt werden
 - [x] 6.3 Quellen-Links für Hinweise: Feld `links` (1–3 HTTPS-URLs) in ContentFlag/Format/Schema/DB, „Quelle öffnen“ in der UI

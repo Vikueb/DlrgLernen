@@ -213,8 +213,11 @@ ausdrücklicher Wahl und mit Kostenhinweis; bisher sucht keine Option im Interne
 - Limits zählen Zeichen, nicht Bytes. Kartentext hilft nur beim Ranking längerer Fragen, nicht beim Filtern.
 - `PassageRef` speichert zusätzlich Dokumentname und einen Auszug (≤ 160 Zeichen), damit „Verwendete Stellen“ ohne
   Nachladen aufklappt. Antworten mit ganzer Unterlage speichern je Dokument eine Referenz „ganze Unterlage“.
-- Golden-Set-Test liest die San-A-PDF zur Testzeit mit `pdftotext` (CI installiert poppler-utils und schlägt ohne fehl;
-  lokal wird der Test ohne pdftotext übersprungen), kein Text im Repo oder in der App.
+- Golden-Set-Test liest die San-A-PDF zur Testzeit mit `pdftotext`, kein Text im Repo oder in der App. Seit das Repo
+  öffentlich ist (2026-12-23), ist auch die PDF nicht mehr in Git (Urheberrecht der DLRG): Sie liegt nur lokal beim
+  Maintainer, ohne sie oder ohne pdftotext wird der Test übersprungen. Das Suchqualitäts-Gate läuft damit **nur auf
+  dem Rechner des Maintainers**, nicht auf CI (CI installiert kein poppler-utils mehr). Gleiches gilt für den
+  Gerätetest `SanAHandbookOnDeviceTest`.
 - Beim Import „Ersetzen“ bleiben die Unterlagen des Decks erhalten.
 - Der Suchindex bleibt im Speicher (ein Deck), bis ein anderes Deck gesucht wird; er wird beim Schließen des Chats nicht
   freigegeben.
