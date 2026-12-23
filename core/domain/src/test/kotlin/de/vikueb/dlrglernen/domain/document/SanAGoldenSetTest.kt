@@ -7,9 +7,11 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * Search quality on the real San A participant handbook (the PDF in `material/`): its text is extracted at test time
- * with `pdftotext` (poppler), so the handbook text itself is never stored in the repository. Skipped where pdftotext
- * is missing. Each question is one a learner might ask; the search runs without the card's anchor page.
+ * Search quality on the real San A participant handbook: its text is extracted at test time with `pdftotext`
+ * (poppler), so the handbook text itself is never stored in the repository. The PDF is not in Git either (DLRG
+ * copyright): it lies only on the maintainer's machine under `material/sanitaetswesen/san-a/`. Without it, or without
+ * pdftotext, the test is skipped, so this search-quality gate runs only there, not on CI. Each question is one a
+ * learner might ask; the search runs without the card's anchor page.
  */
 class SanAGoldenSetTest {
     @Test
@@ -67,9 +69,8 @@ class SanAGoldenSetTest {
 
     private fun handbookPassages(): List<SourcePassage> {
         val pdf = File(checkNotNull(System.getProperty("sanAPdf")) { "the build passes the handbook's path" })
+        assumeTrue("the San A handbook is not on this machine (not in Git)", pdf.isFile)
         val text = extract(pdf)
-        // CI installs pdftotext: there a missing one is a broken build, not a reason to skip.
-        check(text != null || System.getenv("CI") != "true") { "pdftotext is missing on CI" }
         assumeTrue("pdftotext is not installed", text != null)
         val texts = checkNotNull(text).split('\u000C')
         val pages = texts.zip(printedPageLabels(texts)).mapIndexed { index, (page, label) -> SourcePage(index, label, page) }
