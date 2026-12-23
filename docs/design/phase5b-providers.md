@@ -1,9 +1,9 @@
-# Phase 5b – Weitere AI-Anbieter: Google Gemini (5b.1, 5b.2, 5b.3)
+# Phase 5b – Weitere AI-Anbieter: Google Gemini und OpenAI (5b.1, 5b.2, 5b.3)
 
 Gilt für TODO 5b.1 (Anbieter-Auswahl, Schlüssel je Anbieter), 5b.2 (Gemini-Adapter hinter `CardTutor`, Chat) und
 5b.3 (Kartenerstellung aus Dokumenten mit Gemini, §5). Ergänzt
 `phase4-ai-ui.md` (Schlüssel-Screen, Chat, Fehlertexte); dessen Grundsätze (Schlüssel nie im UiState, `FLAG_SECURE`,
-untrusted AI-Text) gelten unverändert für jeden Anbieter. OpenAI ist nicht Teil dieses Schnitts.
+untrusted AI-Text) gelten unverändert für jeden Anbieter. OpenAI folgt in §6 denselben Entscheidungen.
 
 Quellen (abgerufen am 22.12.2026; `ai.google.dev/gemini-api/docs/*` leitet inzwischen per 301 auf
 `aistudio.google.com/docs/*` weiter):
@@ -435,3 +435,237 @@ Upload und Warten auf `ACTIVE`), Abbruch beim Sitzungsstart sendet nichts; Reste
   **im Live-Test bestätigen**; 400 würde als `InvalidRequest` enden), ob `responseJsonSchema` das abgeleitete Schema
   ohne Änderung annimmt, wo `continuationToken` in der Antwort steht, Free-Tier-Limits bei 150 Seiten.
 - Interactions-API (§1.2), sobald `generateContent` ein Abschaltdatum bekommt.
+
+## 6. OpenAI (5b.1–5b.3)
+
+Dritter Anbieter, gleiche Ports und Lauf-Logik wie Gemini. **Ungetestet mit echtem Schlüssel**: Der Maintainer hat
+keinen OpenAI-Schlüssel; alles ist nur gegen MockWebServer geprüft (§6.10).
+
+Quellen (abgerufen am 23.12.2026; `platform.openai.com/docs/*` leitet per 301 auf `developers.openai.com/api/docs/*`
+weiter, an jede Seite lässt sich `.md` anhängen):
+
+- Modelle: <https://developers.openai.com/api/docs/models>, Einzelseiten
+  <https://developers.openai.com/api/docs/models/gpt-6-luna>, `…/gpt-6.2-sol`, `…/gpt-6.3-astra`
+- Preise: <https://developers.openai.com/api/docs/pricing>
+- Responses-API (`POST /v1/responses`): <https://developers.openai.com/api/reference/resources/responses/methods/create>,
+  Stream-Ereignisse: <https://developers.openai.com/api/reference/resources/responses/streaming-events>,
+  <https://developers.openai.com/api/docs/guides/streaming-responses>
+- Responses statt Chat Completions: <https://developers.openai.com/api/docs/guides/migrate-to-responses>
+- Strukturierte Ausgabe: <https://developers.openai.com/api/docs/guides/structured-outputs> (Abschnitt „Supported schemas“)
+- PDFs: <https://developers.openai.com/api/docs/guides/pdf-files>, Bild-Tokens:
+  <https://developers.openai.com/api/docs/guides/images-vision>
+- Files API: <https://developers.openai.com/api/reference/resources/files/methods/create>,
+  `…/files/methods/delete`
+- Prompt-Caching: <https://developers.openai.com/api/docs/guides/prompt-caching>
+- Denken: <https://developers.openai.com/api/docs/guides/reasoning>
+- Fehler: <https://developers.openai.com/api/docs/guides/error-codes>, Rate-Limits und Header:
+  <https://developers.openai.com/api/docs/guides/rate-limits>
+- Datennutzung: <https://developers.openai.com/api/docs/guides/your-data>
+- Bedingungen: <https://openai.com/policies/services-agreement/> (API für „businesses and developers“),
+  <https://openai.com/policies/row-terms-of-use/>
+- Schlüssel: <https://platform.openai.com/api-keys>, Guthaben:
+  <https://platform.openai.com/settings/organization/billing/overview>
+
+### 6.1 Endpunkt: Responses-API, REST mit OkHttp
+
+- „While Chat Completions remains supported, Responses is recommended for all new projects.“ (Migrationsleitfaden);
+  die Modellseite nennt nur die Responses-API. Entscheidung: **`POST https://api.openai.com/v1/responses`** mit
+  `"stream": true`, zustandslos (der Verlauf geht ohnehin mit), **`"store": false`** (Default ist `true`: „response
+  data will be stored for at least 30 days“).
+- **Kein `openai-java`-SDK**: wie bei Gemini (§1.6) reicht ein Endpunkt plus Files und Prüfaufruf; OkHttp und
+  kotlinx-serialization sind schon im Build, keine neue Verification-Metadata. Clients aus `RestClients`
+  (geteilt mit Gemini): keine Redirects, kein Logging, keine Retries, gleiche Timeouts.
+- Systemprompt als **`developer`-Nachricht am Anfang von `input`**, nicht als `instructions`: ab GPT-6.2 hängt die API
+  `instructions` hinter `input` an, außerhalb jedes Cache-Präfixes, und rechnet sie bei jeder Anfrage ungecacht ab
+  (Prompt-Caching-Leitfaden).
+- Keine Header `OpenAI-Organization`/`OpenAI-Project`: ein Projekt-Schlüssel gehört zu genau einem Projekt.
+
+Anfrage Chat (nur mit `kotlinx.serialization.json`-Bausteinen gebaut):
+
+```json
+{
+  "model": "gpt-6.2-sol",
+  "input": [
+    {"role": "developer", "content": [{"type": "input_text", "text": "<TutorPrompt.system>"}]},
+    {"role": "user", "content": [{"type": "input_text", "text": "<karte>…</karte>"}, {"type": "input_text", "text": "Frage 1"}]},
+    {"role": "assistant", "content": "Antwort 1"},
+    {"role": "user", "content": [{"type": "input_text", "text": "neue Frage"}]}
+  ],
+  "max_output_tokens": 8192,
+  "reasoning": {"effort": "low"},
+  "store": false,
+  "stream": true
+}
+```
+
+Karte, Escaping, Abweichungs-Marker, Verlaufsfenster, Stellen und ganze Unterlage kommen unverändert aus
+`TutorPrompt`. Frühere Antworten gehen als Text der Rolle `assistant` mit (kein `encrypted_content`, keine Reasoning-Items:
+die App speichert nur Text, wie bei Gemini).
+
+### 6.2 Modelle, Denken, Preise
+
+Laut Modellseite („Flagship models“, alle „Latest“, Responses/Chat Completions/Batch, Streaming, Structured Outputs,
+Prompt-Caching, Bild-Eingabe):
+
+| Stufe | Modell-ID | OpenAI-Beschreibung | USD je MTok Ein / Cache-Lesen / Cache-Schreiben 30 min / Aus (≤ 272 K) | > 272 K Eingabe-Tokens | `reasoning.effort` |
+|---|---|---|---|---|---|
+| FAST „Schnell“ | `gpt-6-luna` | „most efficient model for focused, high-volume tasks“ | 0,10 / 0,01 / 0,125 / 0,50 | 0,20 / 0,02 / 0,25 / 0,75 | `low` |
+| BALANCED „Ausgewogen“ | `gpt-6.2-sol` | „go-to model for everyday work“ | 2,00 / 0,10 / 2,50 / 10,00 | 4,00 / 0,20 / 5,00 / 15,00 | `low` |
+| THOROUGH „Gründlich“ | `gpt-6.3-astra` | „flagship model for your hardest projects“ | 8,00 / 0,40 / 10,00 / 40,00 | 16,00 / 0,80 / 20,00 / 60,00 | `medium` |
+
+- `gpt-6.1-terra` (1/5 USD) bleibt ungenutzt: Luna kostet so viel wie Haiku (Stufe „Schnell“ = geringste Kosten), Sol
+  so viel wie Sonnet. Astra ist doppelt so teuer wie Opus; das steht in der Modellbeschreibung.
+- Denken: Sol lehnt `none` ab, Astra kennt erst ab `low`; Luna kennt `none`…`max` (Default `medium`). Wie bei den
+  anderen Anbietern Chat `low`, gründlich `medium`, Erstellung immer `medium`. `max_output_tokens` (sichtbar + Denken)
+  8 192 im Chat, 32 000 je Abschnitt.
+- Lange Prompts: „requests with up to 272,000 input tokens, including cached input, use Short rates. Above that, Long
+  rates apply to all input and output tokens“. Die Schätzung nimmt die Preise nach `largestPromptTokens` (wie Haikus
+  Langprompt-Preis).
+- Regionale Verarbeitung (+10 %) und andere Stufen (Flex, Batch, Priority) nutzt die App nicht.
+- Mapping nur in `:core:ai` (`OpenAiModels.kt`), gespeichert wird nur die Stufe (`model_openai`).
+
+### 6.3 Schlüssel
+
+- Nur Header **`Authorization: Bearer <key>`**, nie in einer URL; Tests prüfen es.
+- Format (von OpenAI nicht dokumentiert; Projekt-Schlüssel `sk-proj-…` mit ~130–160 Zeichen, ältere `sk-…`,
+  Dienstkonten `sk-svcacct-…`; Zeichen `[A-Za-z0-9_-]`):
+  - **Eingabe (streng):** `sk-` + 20–253 Zeichen `[A-Za-z0-9_-]`, aber **nicht `sk-ant-`** (ein Anthropic-Schlüssel
+    im OpenAI-Feld bekommt den Formatfehler statt einer Ablehnung durch OpenAI).
+  - **Gespeichert (tolerant):** `sk-` + druckbares ASCII, höchstens 256 Zeichen.
+  - Eintrag `api_key_openai` (Name = Associated Data, §2).
+- **Prüfen:** `GET /v1/models` (authentifiziert, ohne Tokens, Body wird nicht gelesen). Erkennt kein fehlendes
+  Guthaben: das zeigt erst eine Anfrage (429 `insufficient_quota` → `Billing`).
+- Wo: <https://platform.openai.com/api-keys> („Create new secret key“). Ohne Guthaben (Vorauszahlung unter „Billing“)
+  lehnt die API ab; es gibt keine kostenlose Stufe.
+
+### 6.4 Strom (SSE) → `AiEvent`
+
+Ereignisse mit `event:`- und `data:`-Zeile, das JSON trägt `type`. Gelesen mit dem geteilten `SseEvents`
+(Zeile/Ereignis 1 MiB, Antwort 16 MiB). Ausgewertet:
+
+| `type` | Wirkung |
+|---|---|
+| `response.output_text.delta` | `delta` an den Text (bereinigt, `AnswerText`-Grenze); `obfuscation`-Felder werden ignoriert |
+| `response.refusal.delta` | Ablehnung: Antwort endet `Refused` (Teiltext verworfen) |
+| `response.completed` | fertig (`status` `completed`); leer → `EmptyAnswer` |
+| `response.incomplete` | `incomplete_details.reason` `max_output_tokens` → gekürzt; `content_filter` → `Refused`; sonst `Unknown` |
+| `response.failed` | `response.error.code` → §6.5 |
+| `error` | `code` → §6.5 |
+| alles andere (`created`, `in_progress`, `output_item.*`, `content_part.*`, Reasoning-Zusammenfassungen …) | ignoriert |
+
+Strom endet ohne `completed`/`incomplete`/`failed` → `Offline`; unlesbares JSON → `Unknown`. „Keep streamed text
+provisional until you receive `response.completed`“ (Streaming-Leitfaden): genau so wertet die App aus.
+
+### 6.5 Fehler → `AiError`
+
+Format `{"error": {"message", "type", "param", "code"}}`; die Meldung wird nie ausgewertet oder angezeigt.
+
+| HTTP / `code` / `type` | `AiError` |
+|---|---|
+| `code` oder `type` `insufficient_quota`, `credit_balance_exhausted`, `organization_spend_limit_exceeded`, `project_spend_limit_exceeded`, `api_key_spend_limit_exceeded`, `organization_usage_limit_exceeded` (alle 429) | `Billing` („Retrying billing, spend, or quota errors won't restore API access“) |
+| 401 (`invalid_api_key`, IP nicht freigegeben, keine Organisation) | `Unauthorized` |
+| 403 (u. a. „Country, region, or territory not supported“) | `Forbidden` |
+| 404 (`model_not_found`) | `ModelUnavailable`; mit hochgeladener Datei → `DocumentUnavailable` (geteilte Lauf-Logik) |
+| 400 `context_length_exceeded`, 413 | `RequestTooLarge` |
+| 429 `rate_limit_exceeded`/`slow_down` | `RateLimited` aus `retry-after-ms` (aufgerundet) oder `Retry-After` (Sekunden) |
+| 500, 503 `server_is_overloaded`, sonst 5xx, 408 | `Overloaded` |
+| sonst 400 (`invalid_request_error`, `invalid_json_schema`, `invalid_prompt`, …) | `InvalidRequest` |
+| Im Strom (`response.failed`/`error`): `server_error` → `Overloaded`, `rate_limit_exceeded` → `RateLimited(null)`, Billing-Codes → `Billing`, `bio_policy`/`misalignment_policy_violation`/`image_content_policy_violation` → `Refused`, `invalid_prompt`/`invalid_image*`/`image_*`/`empty_image_file`/`unsupported_image_media_type`/`failed_to_download_image` → `InvalidRequest` | |
+| sonst | `Unknown` |
+
+`PaidTierRequired` passt nicht (OpenAI hat keine kostenlose Stufe); fehlendes Guthaben ist `Billing` und hat in Chat
+und Erstellung schon einen eigenen Text („Guthaben aufgebraucht …“ mit Anbietername).
+
+### 6.6 Kartenerstellung
+
+- **Anfrage je Abschnitt**: `developer`-Nachricht `GeneratorPrompt.system(mix)`; Nutzer-Nachricht = PDF als
+  `{"type": "input_file", "file_id": …}` **vor** der Abschnittsanweisung bzw. der escapte `<dokument>`-Block und
+  `TEXT_INSTRUCTION`; `max_output_tokens` 32 000, `reasoning.effort` `medium`, `store: false`, `stream: true`,
+  `text.format` = `{"type": "json_schema", "name": "lernkarten", "strict": true, "schema": …}`.
+- **Schema**: eine Quelle (`GeneratorPrompt`). Strict mode verlangt `additionalProperties: false` in jedem Objekt
+  (schon so) und **jede Eigenschaft in `required`** („To represent an optional value, keep the key in required and allow
+  null as a value“). Abgeleitet wird `OPENAI_SCHEMA`: jede bisher optionale Eigenschaft (`source`, `tags`, `flags`,
+  `explanation`, `reference`) wird Pflicht mit `"type": [<typ>, "null"]`. `$defs`/`$ref` („Definitions are
+  supported“), `anyOf` unterhalb der Wurzel und `enum` sind erlaubt, die Wurzel ist ein Objekt. Die Kartenprüfung
+  (`readGeneratedCards`) behandelt `null` in optionalen Feldern wie ein fehlendes Feld.
+- **Ende**: `completed` → JSON; `incomplete` `max_output_tokens` oder Text über 1 Mio. Zeichen → gekürzt → einmal
+  halbieren (geteilt); `refusal`/`content_filter`/Policy-Codes → Abschnitt übersprungen; Fehler → §6.5.
+- **Caching**: automatisch ab 1 024 Tokens Präfix, Schreiben 1,25× Eingabe (30 min), Lesen 0,05× (Sol, Astra) bzw.
+  0,1× (Luna). Ein Treffer braucht einen **Breakpoint**, den auch die neue Anfrage hat; der implizite liegt am Ende der
+  letzten Nutzer-Nachricht, also hinter der wechselnden Anweisung. Deshalb `"prompt_cache_options": {"mode":
+  "explicit"}` und `"prompt_cache_breakpoint": {"mode": "explicit"}` am `input_file` (das Dokument ist der gemeinsame
+  Präfix aller Abschnitte; die Anweisung dahinter wird nicht geschrieben). Bei Text ohne Breakpoint (jeder Abschnitt
+  anders). Kein `prompt_cache_key` (für GPT-5.6+ nur zur Trennung der Abrechnung).
+- **Chat-Caching**: Modus implizit (Default), dazu ein expliziter Breakpoint am `PromptTurn.breakpoint` (wie bei
+  Anthropic: nach der ganzen Unterlage bzw. vor ausgewählten Stellen). Folgefragen zur ganzen Unterlage lesen sie aus dem
+  Cache (30 min).
+
+### 6.7 Lebenszyklus der Datei
+
+1. Erst nach „Karten erstellen“: `POST /v1/files` (multipart) mit `purpose=user_data` („use `user_data` for files
+   you plan to pass as model inputs“), `expires_after[anchor]=created_at`, `expires_after[seconds]=7200`, Dateiname =
+   Zufallsname der privaten Kopie. Ohne `expires_after` bliebe eine Datei „until manually deleted“.
+2. Upload `NonCancellable` (geteilter Rahmen), Antwort-`id` muss `file-[A-Za-z0-9_-]{1,64}` sein, sonst Abbruch
+   (`Unknown`); die id kommt nur in den Pfad `DELETE /v1/files/{id}` und in `file_id`. Kein Warten auf einen Zustand
+   (`status` ist „Deprecated“).
+3. Vermerkt in `PendingUploads` mit Anbieter (`pending_upload_ids_openai`).
+4. Löschen im `finally` (Erfolg, Fehler, Abbruch) mit `NonCancellable`; 200 oder 404 → vergessen, sonst bleibt die id.
+5. Reste beim App-Start/vor jedem Lauf mit dem OpenAI-Schlüssel (`ProviderUploadCleaner`); ids älter als 2 h nur
+   vergessen (dann hat OpenAI sie selbst gelöscht).
+6. Netz: `expires_after` 2 h – ein Lauf dauert deutlich kürzer, ein fortgesetzter Lauf lädt neu hoch.
+
+Grenzen: Datei < 50 MB je Anfrage (unsere 32 MiB liegen darunter), 512 MB je Datei.
+
+### 6.8 Kostenschätzung
+
+`pdfPageTokens(OPENAI)` = **4 000**: Text und Seitenbild werden gesendet; `detail` `auto` ist für GPT-5.6+ `high`,
+höchstens 2 500 Patches × 1,2 = 3 000 Tokens je Bild (A4 mit 150 dpi ≈ 2 574), dazu der Text. Gleiche Formel wie
+bisher (erste Anfrage schreibt den Cache, weitere lesen), Preise aus §6.2 nach Länge des größten Prompts. Caching ist
+nicht garantiert („Keys don't guarantee a hit“): die Obergrenze rechnet wie bei Gemini ohne Treffer. Beispiel
+40 Seiten mit Sol: Dokument 160 000 Tokens, 2 Abschnitte → Schreiben 0,40 USD + Lesen 0,016 USD + Anweisungen 0,012 USD + Ausgabe 48 000 Tokens 0,48 USD ≈ 0,91 USD.
+Ab ~68 Seiten gilt der Langprompt-Preis.
+
+Ganze Unterlage im Chat: wie Anthropic mit Cache (erste Frage schreibt, weitere lesen), Text „innerhalb von
+30 Minuten“; Obergrenze ohne Treffer.
+
+### 6.9 Datenschutz und Texte
+
+Laut „Your data“ und Services Agreement:
+
+- API-Daten werden nicht zum Training genutzt („unless you explicitly opt in“).
+- `/v1/responses`: mit `store: false` kein Anwendungszustand; **Missbrauchs-Logs bis zu 30 Tage** (Eingaben und
+  Antworten), länger nur bei gesetzlicher Pflicht. Zero Data Retention gibt es nur nach Freigabe für Organisationen.
+- `/v1/files`: gespeichert bis gelöscht (die App löscht sofort, Sicherheitsnetz 2 h); Dateien werden auf CSAM
+  geprüft.
+- Prompt-Cache: verschlüsselte KV-Tensoren höchstens 24 h.
+- Vertragspartner im EWR und der Schweiz: OpenAI Ireland Ltd.; die API ist für „businesses and developers“;
+  Minderjährige nur mit Zustimmung der Eltern („allow minors to use OpenAI Services without consent from their parent
+  or guardian“ ist untersagt). Kein Mindestalter 18 wie bei Google.
+
+Texte: Schlüssel-Screen (wie Anthropic, ergänzt um 30 Tage Missbrauchsprüfung und kein Training), Setup („…an OpenAI
+gesendet; hochgeladene PDFs werden danach gelöscht, spätestens nach 2 Stunden automatisch …“), Einstellungen: Hinweis
+„Datennutzung bei OpenAI“ (kein Training, bis 30 Tage Missbrauchsprüfung, Guthaben nötig) und `openai_terms` („Nutzung
+mit eigenem OpenAI-Konto; Minderjährige nur mit Zustimmung der Eltern. Gib deinen Schlüssel nicht weiter.“). Die
+Zeile „An OpenAI gesendet: …“ im Chat kommt aus `ProviderText.organization`. Neue Gegenstelle `api.anthropic.com`,
+`generativelanguage.googleapis.com` und **`api.openai.com`** (nur wenn gewählt). Links in AI-Antworten, die sich als
+OpenAI ausgeben (Host enthält „openai“ oder „chatgpt“, aber nicht genau `openai.com`, `platform.openai.com`,
+`developers.openai.com`), werden verworfen.
+
+### 6.10 Tests (MockWebServer) und offene Punkte
+
+Tests: Schlüssel nur im `Authorization`-Header und in keiner URL (Chat, Upload, Löschen, Prüfung); Redirects nicht
+gefolgt; Anfrage-Body (`developer` zuerst, Rollen, `store: false`, `stream`, `reasoning.effort` je Stufe, Schema
+strict, `input_file` vor der Anweisung mit Breakpoint, `expires_after`, `purpose`); Strom (geteilte Ereignisse über
+mehrere Lesevorgänge, Ablehnung, `incomplete`, `failed`, `error`, Abbruch ohne Ende-Ereignis, Grenzen); jede
+Fehlerzeile §6.5; Upload/Löschen/Aufräumen inkl. Abbruch; Schätzung.
+
+Offen (Live-Test mit echtem Schlüssel, **bisher keiner vorhanden**):
+
+- ob die Modelle das abgeleitete strikte Schema ohne Änderung annehmen;
+- ob `prompt_cache_breakpoint` an `input_file` angenommen wird und Folgeabschnitte Cache-Treffer haben
+  (`usage.input_tokens_details.cached_tokens`);
+- wie OpenAI eine gelöschte/abgelaufene Datei in einer Anfrage meldet (erwartet 404 → `DocumentUnavailable`; ein 400
+  endete als `InvalidRequest`);
+- welches Ende-Ereignis eine Ablehnung trägt (`refusal`-Teil in `completed` oder `incomplete` `content_filter`);
+- echte Tokenzahl je PDF-Seite (Schätzung 4 000) und Dauer eines 150-Seiten-Laufs;
+- Antwort eines neuen Kontos ohne Guthaben (erwartet 429 `insufficient_quota`).
