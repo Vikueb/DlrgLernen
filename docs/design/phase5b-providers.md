@@ -436,6 +436,65 @@ Upload und Warten auf `ACTIVE`), Abbruch beim Sitzungsstart sendet nichts; Reste
   ohne Änderung annimmt, wo `continuationToken` in der Antwort steht, Free-Tier-Limits bei 150 Seiten.
 - Interactions-API (§1.2), sobald `generateContent` ein Abschaltdatum bekommt.
 
+### 5.10 Robuste Läufe und Fortsetzen (F.13, alle Anbieter)
+
+**Live-Test 12/2026** (Gemini Helium, kostenlose Stufe, PDF mit 8 Seiten, Gemischt): der Lauf hielt viermal mit „Zu
+viele Anfragen“/„Überlastet“; beim vierten Mal gab es kein „Erneut versuchen“ mehr, alles (Setup, Modell, Kartenart,
+PDF) musste neu gewählt werden. Ein neuer Lauf ergab 28 Karten (9 MC), Seitenangaben in der Kartendetailansicht.
+
+**Ursache**: `GenerateViewModel` erlaubte je Abschnitt höchstens 3 Wiederholungen (`MAX_RETRIES`, gedacht gegen
+wiederholte Upload-Kosten); der vierte wiederholbare Fehler desselben Abschnitts wurde zu `Failed` ohne „Erneut
+versuchen“. Auch ein Fehler vor dem ersten Abschnitt (Upload) zählte gegen Abschnitt 1. Die Karten waren nur im Speicher.
+
+**Akzeptanzkriterien**
+
+1. *Vorübergehende Fehler bleiben wiederholbar*: `AiError.transient` = `RateLimited`, `Overloaded`, `Offline`. Sie
+   führen immer zu „Pausiert“ mit „Erneut versuchen“, ohne Obergrenze. Die Obergrenze 3 gilt nur noch für
+   `EmptyAnswer` und `DocumentUnavailable` (Schutz vor Endlosschleifen bei Kosten je Versuch). Endgültig (ohne
+   Wiederholen) bleiben Schlüssel- und Kontofehler, `PaidTierRequired`, `Refused`, `InvalidRequest`, `RequestTooLarge`,
+   `Unknown`.
+2. *Automatisch warten, bevor pausiert wird* (gemeinsam in `ChunkedGeneration`, gilt für Anthropic, Gemini, OpenAI):
+   ein vorübergehender Fehler eines Abschnitts wird bis zu **3-mal** im selben Lauf wiederholt – ohne neuen Upload,
+   die Datei bleibt bestehen. Wartezeit: der Hinweis des Servers (`Retry-After`/`RetryInfo`), sonst 5 s, 10 s, 20 s;
+   dazu bis zu 1 s Zufall (nicht alle Geräte gleichzeitig). Ist der Hinweis länger als **60 s**, wird nicht automatisch
+   gewartet, sondern pausiert (Countdown wie bisher). Höchstens also ≈ 3 min Warten je Abschnitt; Abbrechen beendet
+   das Warten sofort. Ein neues Ereignis `GenerationEvent.ChunkRetrying(index, error, wait)` zeigt im Fortschritt
+   „%s ausgelastet – neuer Versuch in X s“ (Countdown, `liveRegion` höflich). Upload und Warten auf `ACTIVE` werden
+   nicht automatisch wiederholt (seltener; ein Fehler dort pausiert wie bisher).
+3. *Fortsetzen nach Abbruch, Fehler oder Beenden der App*: ein **Auftrag** (`GenerationJob`) wird beim Start
+   gespeichert und nach jedem Abschnitt fortgeschrieben:
+   - Einstellungen: Titel, Kategorie, Ziel (neues Deck mit seiner id oder vorhandenes Deck mit id und Titel), Anbieter,
+     Modell, Kartenart; Dokumentname, Seiten bzw. Zeichen, Zahl der Abschnitte;
+   - Fortschritt: nächster Abschnitt, bisherige Karten (eigene Tabelle wie `cards`), verworfene/doppelte Karten,
+     übersprungene Seiten/Abschnitte, unvollständige Abschnitte; Zeitpunkt des Anlegens;
+   - Speicherung in der **SQLCipher-Datenbank** (Room v5, Tabellen `generation_jobs`, höchstens eine Zeile, und
+     `generation_job_cards`, Migration 4→5 mit exportiertem Schema und Migrationstest);
+   - das **Dokument** (PDF-Bytes bzw. Text als UTF-8) liegt verschlüsselt mit dem `Encryptor` (Tink-AEAD,
+     Keystore-gewrappt, Associated Data `generation-job-document`) in `noBackupFilesDir/generation/document.bin`;
+     kein Klartext außerhalb des Caches der laufenden Sitzung. Höchstens 32 MiB (Grenze der Auswahl).
+   - Höchstens **ein** Auftrag: ein neuer Start ersetzt den alten. „Verwerfen“ löscht Zeilen und Datei. Nach
+     **7 Tagen** verfällt ein Auftrag (beim nächsten Lesen gelöscht). Nach dem Speichern der Karten wird er gelöscht.
+   - Ist die Entschlüsselung unmöglich (Schlüsselverlust), wird der Auftrag verworfen.
+4. *Angebot*: die Deck-Liste zeigt oben eine Karte „Erstellung unterbrochen – ‚Titel‘ · x von y Abschnitten ·
+   n Karten“ mit **Fortsetzen** und **Verwerfen** (Verwerfen mit Bestätigung). Fortsetzen öffnet „Aus Dokument
+   erstellen“ im Zustand *Fortsetzen*: Dokument, Ziel, Modell und Kartenart (fest, wie gestartet), Kostenschätzung
+   **nur für die restlichen Abschnitte** (PDF: das Dokument wird erneut hochgeladen und gecacht, die Ausgabe nur für die
+   restlichen Seiten), Datenschutzhinweis des Anbieters; Knöpfe „Fortsetzen“, „Bisherige Karten ansehen“ (wenn
+   vorhanden), „Verwerfen“. Fehlt der Schlüssel des Anbieters, erscheint der bekannte Hinweis. Sind alle Abschnitte
+   erledigt (App während der Durchsicht beendet), geht es direkt zur Durchsicht.
+5. *Bisherige Karten übernehmen*: gibt es schon („Mit bisherigen Karten weiter“ in Pause und Fehler); bleibt so.
+
+**Nicht-Ziele**: Bearbeitungen und Auswahl in der Durchsicht werden nicht gespeichert; mehrere Aufträge; Fortsetzen
+mit anderem Modell.
+
+**Tests**: VM: vorübergehender Fehler nach 3 Wiederholungen weiter pausiert, `EmptyAnswer` nach 3 endgültig;
+`runGeneration`: automatische Wiederholung mit Server-Hinweis, Backoff, zu langer Hinweis → sofort pausiert, nach 3
+Versuchen pausiert, Abbrechen während des Wartens; Daten: Migration 4→5, Auftrag speichern/fortschreiben/laden/
+verwerfen, Ablauf nach 7 Tagen, Datei verschlüsselt (kein Klartext auf der Platte), Schlüsselverlust → verworfen;
+VM: Auftrag beim Start, nach jedem Abschnitt, Löschen nach dem Speichern und Verwerfen, Fortsetzen ab dem Abschnitt
+mit den bisherigen Karten, Kosten nur der restlichen Abschnitte; UI: Screenshot des Angebots in der Deck-Liste und des
+Zustands *Fortsetzen*.
+
 ## 6. OpenAI (5b.1–5b.3)
 
 Dritter Anbieter, gleiche Ports und Lauf-Logik wie Gemini. **Ungetestet mit echtem Schlüssel**: Der Maintainer hat
