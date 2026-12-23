@@ -24,6 +24,7 @@ import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.browse.CardFilter
 import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.exam.ExamAnswer
+import de.vikueb.dlrglernen.domain.exam.ExamSettings
 import de.vikueb.dlrglernen.domain.exam.scoreExam
 import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.generation.JobSummary
@@ -138,12 +139,16 @@ class ScreenshotTest {
     // The content of the bottom sheet (a sheet is a window of its own, which the capture would miss); taller, so the
     // exam section fits.
     @Test
-    @Config(qualifiers = "w360dp-h1000dp-xhdpi")
+    @Config(qualifiers = "w360dp-h1300dp-xhdpi")
     fun deckOptions() =
         capture("deck_options") {
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 DeckOptionsContent(
-                    DeckOptionsState.Loaded(sanA, StudyOptions(StudyCounts(12, 20, null), StudyCounts(4, 6, null), 125, 434)),
+                    DeckOptionsState.Loaded(
+                        sanA,
+                        StudyOptions(StudyCounts(12, 20, null), StudyCounts(4, 6, null), 125, 434),
+                        ExamSettings(20, 90),
+                    ),
                     onStart = {},
                     modifier = Modifier.padding(top = Spacing.xl),
                 )
@@ -197,6 +202,7 @@ class ScreenshotTest {
                     scoreExam(
                         listOf(ExamAnswer(recovery, setOf(0, 1))) + right + ExamAnswer(recovery.copy(id = CardId("open")), emptySet()),
                     ),
+                    passPercent = 90,
                 ),
                 mockk(relaxed = true),
                 onBack = {},

@@ -47,11 +47,15 @@ data class PracticeCardsRoute(
     val cards: List<CardId> get() = cardIds.split(',').mapNotNull(CardId::parseOrNull)
 }
 
-/** An exam simulation of [questions] random multiple-choice cards (all, if the deck has fewer). */
+/**
+ * An exam simulation of [questions] random multiple-choice cards (all, if the deck has fewer), passed with
+ * [passPercent] percent.
+ */
 @Serializable
 data class ExamRoute(
     val deckId: String,
     val questions: Int,
+    val passPercent: Int,
 )
 
 @Serializable

@@ -160,7 +160,7 @@ private fun DeckStart.route(deck: DeckId): Any =
     when (this) {
         is DeckStart.Study -> StudyRoute(deck.value, multipleChoiceOnly)
         is DeckStart.Practice -> PracticeRoute(deck.value, multipleChoiceOnly)
-        is DeckStart.Exam -> ExamRoute(deck.value, questions)
+        is DeckStart.Exam -> ExamRoute(deck.value, questions, passPercent)
     }
 
 /** Switches tabs keeping each tab's state; back from any tab leads to the decks. */

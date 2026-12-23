@@ -247,7 +247,7 @@ object HiltAppScreens : AppScreens {
         onBack: () -> Unit,
         onPracticeWrong: (List<CardId>) -> Unit,
     ) {
-        val viewModel = hiltViewModel<ExamViewModel, ExamViewModel.Factory> { it.create(route.deckId, route.questions) }
+        val viewModel = hiltViewModel<ExamViewModel, ExamViewModel.Factory> { it.create(route.deckId, route.questions, route.passPercent) }
         val state by viewModel.state.collectAsStateWithLifecycle()
         ExamScreen(state, viewModel, onBack, onPracticeWrong)
     }

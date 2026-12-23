@@ -10,13 +10,19 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.exam.ExamSettings
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
@@ -70,30 +76,102 @@ class DeckOptionsSheetTest {
         compose.onNodeWithText("Prüfung starten").assertDoesNotExist()
     }
 
+    private fun loaded(
+        exam: ExamSettings,
+        available: Int = 125,
+    ) = DeckOptionsState.Loaded(deck, mixed.copy(multipleChoiceCards = available), exam)
+
+    private fun field(label: String) = compose.onNode(hasSetTextAction() and hasText(label, substring = true))
+
+    private fun scrollToStart() = compose.onNode(hasScrollAction()).performScrollToNode(hasText("Prüfung starten"))
+
+    private fun start() = compose.onNodeWithText("Prüfung starten").performScrollTo().performClick()
+
     @Test
-    fun theExamDefaultsToThirtyQuestionsAndOffersAll() {
-        show(DeckOptionsState.Loaded(deck, mixed))
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Prüfung starten"))
+    fun theExamOffersTwentyThirtyFiftyAndAllWithTheGivenDefaults() {
+        show(loaded(ExamSettings(20, 90)))
+        scrollToStart()
         compose
-            .onNodeWithText("30")
+            .onNodeWithText("20")
             .assertIsSelected()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
-        compose.onNodeWithText("10").assertIsNotSelected()
-        compose.onNodeWithText("Prüfung starten").performClick()
+        compose.onNodeWithText("30").assertIsNotSelected()
+        compose.onNodeWithText("50").assertIsNotSelected()
+        compose.onNodeWithText("10").assertDoesNotExist()
         compose.onNodeWithText("Anzahl Fragen (verfügbar: 125)").assertIsDisplayed()
-        compose.onNodeWithText("Alle").performClick()
-        compose.onNodeWithText("Prüfung starten").performClick()
-        assertThat(started).containsExactly(DeckStart.Exam(30), DeckStart.Exam(125)).inOrder()
+        field("Eigene Anzahl").assert(hasText("20", substring = true).not())
+        field("Bestehensgrenze in %").assert(hasText("90", substring = true))
+        start()
+
+        compose.onNodeWithText("Alle").performScrollTo().performClick()
+        start()
+
+        assertThat(started).containsExactly(DeckStart.Exam(20, 90), DeckStart.Exam(125, 90)).inOrder()
     }
 
     @Test
-    fun aSmallDeckDefaultsToAllQuestions() {
-        show(DeckOptionsState.Loaded(deck, mixed.copy(multipleChoiceCards = 12)), fontScale = 2f)
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Prüfung starten"))
+    fun aCustomCountReplacesThePresetAndAPresetClearsIt() {
+        show(loaded(ExamSettings(20, 90)))
+        field("Eigene Anzahl").performScrollTo().performTextInput("4a5")
+        field("Eigene Anzahl").assert(hasText("45", substring = true))
+        compose.onNodeWithText("20").assertIsNotSelected()
+        start()
+
+        compose.onNodeWithText("30").performScrollTo().performClick()
+        field("Eigene Anzahl").assert(hasText("45", substring = true).not())
+        start()
+
+        assertThat(started).containsExactly(DeckStart.Exam(45, 90), DeckStart.Exam(30, 90)).inOrder()
+    }
+
+    @Test
+    fun anInvalidCountIsExplainedAndBlocksTheStart() {
+        show(loaded(ExamSettings(20, 90)), fontScale = 2f)
+        field("Eigene Anzahl").performScrollTo().performTextInput("200")
+
+        compose.onNodeWithText("Bitte eine Zahl eingeben, erlaubt: 1 bis 125").performScrollTo().assertIsDisplayed()
+        field("Eigene Anzahl").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
+        compose.onNodeWithText("Prüfung starten").performScrollTo().assertIsNotEnabled()
+
+        field("Eigene Anzahl").performTextReplacement("0")
+        compose.onNodeWithText("Prüfung starten").assertIsNotEnabled()
+        assertThat(started).isEmpty()
+    }
+
+    @Test
+    fun thePassMarkIsEditableFromOneToHundred() {
+        show(loaded(ExamSettings(20, 90)))
+        val mark = field("Bestehensgrenze in %")
+        mark.performScrollTo().performTextReplacement("101")
+        compose.onNodeWithText("Bitte eine Zahl eingeben, erlaubt: 1 bis 100").performScrollTo().assertIsDisplayed()
+        mark.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
+        compose.onNodeWithText("Prüfung starten").assertIsNotEnabled()
+
+        mark.performTextReplacement("75")
+        mark.performImeAction()
+        start()
+
+        assertThat(started).containsExactly(DeckStart.Exam(20, 75))
+    }
+
+    @Test
+    fun theLastSettingsOfTheDeckArePrefilled() {
+        show(loaded(ExamSettings(45, 80)))
+        field("Eigene Anzahl").performScrollTo().assert(hasText("45", substring = true))
+        field("Bestehensgrenze in %").assert(hasText("80", substring = true))
+        compose.onNodeWithText("20").assertIsNotSelected()
+        start()
+        assertThat(started).containsExactly(DeckStart.Exam(45, 80))
+    }
+
+    @Test
+    fun aSmallDeckOffersOnlyAll() {
+        show(loaded(ExamSettings(12, 90), available = 12), fontScale = 2f)
+        scrollToStart()
         compose.onNodeWithText("Alle").assertIsSelected()
         compose.onNodeWithText("20").assertDoesNotExist()
-        compose.onNodeWithText("Prüfung starten").performClick()
-        assertThat(started).containsExactly(DeckStart.Exam(12))
+        start()
+        assertThat(started).containsExactly(DeckStart.Exam(12, 90))
     }
 
     @Test

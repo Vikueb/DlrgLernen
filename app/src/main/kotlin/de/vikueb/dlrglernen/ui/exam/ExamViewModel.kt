@@ -9,6 +9,8 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.vikueb.dlrglernen.di.ExamRandom
 import de.vikueb.dlrglernen.domain.exam.ExamAnswer
+import de.vikueb.dlrglernen.domain.exam.ExamSettings
+import de.vikueb.dlrglernen.domain.exam.ExamSettingsRepository
 import de.vikueb.dlrglernen.domain.exam.sampleExam
 import de.vikueb.dlrglernen.domain.exam.scoreExam
 import de.vikueb.dlrglernen.domain.model.Card
@@ -28,6 +30,10 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import kotlin.random.Random
 
+// Both assisted arguments are Ints, so Dagger tells them apart by these names.
+private const val QUESTIONS_ARG = "questions"
+private const val PASS_PERCENT_ARG = "passPercent"
+
 /** What the exam screen can ask its view model to do. */
 interface ExamActions {
     fun toggle(option: Int)
@@ -42,18 +48,21 @@ interface ExamActions {
 
 /**
  * The exam simulation: [questions] random active multiple-choice cards of the deck, answered without feedback and
- * scored on [submit]. Nothing is saved to the schedule. The drawn cards, the answers, the position and whether it
- * was submitted live in [savedState], so the exam survives rotation and process death.
+ * scored on [submit] against [passPercent]. Starting a new exam remembers both for the deck's next exam; nothing is
+ * saved to the schedule. The drawn cards, the answers, the position and whether it was submitted live in
+ * [savedState], so the exam survives rotation and process death.
  */
 @HiltViewModel(assistedFactory = ExamViewModel.Factory::class)
 class ExamViewModel
     @AssistedInject
     constructor(
         @Assisted deckId: String,
-        @Assisted private val questions: Int,
+        @Assisted(QUESTIONS_ARG) private val questions: Int,
+        @Assisted(PASS_PERCENT_ARG) private val passPercent: Int,
         private val savedState: SavedStateHandle,
         private val decks: DeckRepository,
         private val reviews: ReviewRepository,
+        private val examSettings: ExamSettingsRepository,
         @param:ExamRandom private val random: Random,
     ) : ViewModel(),
         ExamActions {
@@ -61,7 +70,8 @@ class ExamViewModel
         interface Factory {
             fun create(
                 deckId: String,
-                questions: Int,
+                @Assisted(QUESTIONS_ARG) questions: Int,
+                @Assisted(PASS_PERCENT_ARG) passPercent: Int,
             ): ExamViewModel
         }
 
@@ -71,7 +81,6 @@ class ExamViewModel
         val state: StateFlow<ExamUiState> = mutableState.asStateFlow()
 
         private var deckTitle = ""
-        private var passPercent: Int? = null
         private var answers: List<ExamAnswer> = emptyList()
         private var position = 0
 
@@ -113,7 +122,6 @@ class ExamViewModel
                     return@suspendRunCatching
                 }
                 deckTitle = summary.title
-                passPercent = summary.passPercent
                 val available =
                     reviews
                         .studyItems(summary.id)
@@ -121,7 +129,12 @@ class ExamViewModel
                         .multipleChoiceOnly()
                         .map { it.card }
                 val restored = savedState.get<ArrayList<String>>(CARDS) != null
-                if (restored) restore(available) else draw(available)
+                if (restored) {
+                    restore(available)
+                } else {
+                    draw(available)
+                    if (answers.isNotEmpty()) remember(summary.id)
+                }
                 mutableState.value =
                     when {
                         answers.isNotEmpty() -> state()
@@ -132,6 +145,12 @@ class ExamViewModel
                 Timber.e(it, "Cannot load the exam")
                 mutableState.value = ExamUiState.LoadFailed
             }
+        }
+
+        /** Prefills the next exam of [deck]; only for a newly drawn exam, and an exam without it still runs. */
+        private suspend fun remember(deck: DeckId) {
+            suspendRunCatching { examSettings.save(deck, ExamSettings(questions.coerceAtLeast(1), passPercent)) }
+                .onFailure { Timber.w(it, "Cannot remember the exam settings") }
         }
 
         private fun draw(available: List<Card>) {

@@ -12,8 +12,9 @@ sealed interface DeckStart {
         val multipleChoiceOnly: Boolean = false,
     ) : DeckStart
 
-    /** The exam simulation with [questions] random multiple-choice cards. */
+    /** The exam simulation with [questions] random multiple-choice cards, passed with [passPercent] percent. */
     data class Exam(
         val questions: Int,
+        val passPercent: Int,
     ) : DeckStart
 }

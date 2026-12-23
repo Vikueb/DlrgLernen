@@ -306,6 +306,12 @@
     <string name="exam_body">Zufällige Multiple-Choice-Fragen ohne Rückmeldung, Auswertung am Ende. Zählt nicht für den Lernplan.</string>
     <string name="exam_size_label">Anzahl Fragen (verfügbar: %d)</string>
     <string name="exam_size_all">Alle</string>
+    <string name="exam_custom_size">Eigene Anzahl</string>
+    <string name="exam_custom_size_hint">1 bis %d</string>
+    <string name="exam_size_error">Bitte eine Zahl eingeben, erlaubt: 1 bis %d</string>
+    <string name="exam_pass_mark_label" formatted="false">Bestehensgrenze in %</string>
+    <string name="exam_pass_mark_hint">Bestanden ab diesem Anteil richtiger Antworten</string>
+    <string name="exam_pass_mark_error">Bitte eine Zahl eingeben, erlaubt: 1 bis 100</string>
     <string name="exam_start">Prüfung starten</string>
     <string name="exam_top_title">Prüfung</string>
     <string name="exam_progress" tools:ignore="PluralsCandidate">Frage %1$d von %2$d</string>

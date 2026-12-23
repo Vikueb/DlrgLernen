@@ -10,16 +10,16 @@ import kotlin.random.Random
 class ExamTest {
     @Test
     fun offersTheSizesBelowTheAvailableQuestionsPlusAll() {
-        assertThat(examSizes(125)).containsExactly(10, 20, 30, 125).inOrder()
-        assertThat(examSizes(30)).containsExactly(10, 20, 30).inOrder()
-        assertThat(examSizes(25)).containsExactly(10, 20, 25).inOrder()
+        assertThat(examSizes(125)).containsExactly(20, 30, 50, 125).inOrder()
+        assertThat(examSizes(50)).containsExactly(20, 30, 50).inOrder()
+        assertThat(examSizes(25)).containsExactly(20, 25).inOrder()
         assertThat(examSizes(5)).containsExactly(5)
         assertThat(examSizes(0)).isEmpty()
     }
 
     @Test
-    fun theDefaultIsThirtyCappedByTheAvailableQuestions() {
-        assertThat(defaultExamSize(125)).isEqualTo(30)
+    fun theDefaultIsTwentyCappedByTheAvailableQuestions() {
+        assertThat(defaultExamSize(125)).isEqualTo(20)
         assertThat(defaultExamSize(12)).isEqualTo(12)
     }
 

@@ -35,12 +35,12 @@ sealed interface ExamUiState {
         val isLast: Boolean get() = index == total - 1
     }
 
-    /** [passPercent]: the deck's optional pass mark; without it there is no verdict ([passed] null). */
+    /** [passPercent]: the pass mark chosen for this exam, which decides [passed]. */
     data class Result(
         val deckTitle: String,
         val result: ExamResult,
-        val passPercent: Int? = null,
+        val passPercent: Int,
     ) : ExamUiState {
-        val passed: Boolean? get() = passPercent?.let(result::passes)
+        val passed: Boolean get() = result.passes(passPercent)
     }
 }

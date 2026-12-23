@@ -6,15 +6,15 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /** The fixed exam sizes offered besides „Alle“. */
-val EXAM_SIZES: List<Int> = listOf(10, 20, 30)
+val EXAM_SIZES: List<Int> = listOf(20, 30, 50)
 
-private const val DEFAULT_EXAM_SIZE = 30
+private const val DEFAULT_EXAM_SIZE = 20
 private const val PERCENT = 100
 
 /** The sizes to choose from for [available] questions: the fixed sizes below it, then all of them. */
 fun examSizes(available: Int): List<Int> = if (available <= 0) emptyList() else EXAM_SIZES.filter { it < available } + available
 
-/** 30 questions, or all if there are fewer. */
+/** 20 questions, or all if there are fewer. */
 fun defaultExamSize(available: Int): Int = minOf(DEFAULT_EXAM_SIZE, available)
 
 /** [size] (at least 1) distinct random [cards] (all of them if there are fewer), in random order. */
