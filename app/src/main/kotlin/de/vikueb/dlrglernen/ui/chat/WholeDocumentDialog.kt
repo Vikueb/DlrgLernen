@@ -11,14 +11,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.ai.EuroRange
-import de.vikueb.dlrglernen.ai.ModelPricing
 import de.vikueb.dlrglernen.domain.ai.AiProvider
-import de.vikueb.dlrglernen.ui.generate.euros
+import de.vikueb.dlrglernen.ui.components.euros
+import de.vikueb.dlrglernen.ui.components.germanNumber
+import de.vikueb.dlrglernen.ui.components.pricesAsOf
 import de.vikueb.dlrglernen.ui.settings.text
 import de.vikueb.dlrglernen.ui.theme.Spacing
-import java.text.NumberFormat
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * Asks before every question takes the whole document along: what goes to whom and what it costs; or explains that
@@ -44,7 +42,7 @@ internal fun WholeDocumentDialog(
         AlertDialog(
             onDismissRequest = onDismiss,
             title = { Text(stringResource(R.string.chat_whole_too_large_title)) },
-            text = { Text(stringResource(R.string.chat_whole_too_large_body, number(offer.tokens), number(offer.maxTokens))) },
+            text = { Text(stringResource(R.string.chat_whole_too_large_body, germanNumber(offer.tokens), germanNumber(offer.maxTokens))) },
             confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.chat_whole_ok)) } },
         )
     }
@@ -58,7 +56,7 @@ private fun OfferText(offer: WholeDocumentOffer.Ready) =
             stringResource(
                 R.string.chat_whole_body,
                 documents,
-                number(offer.chars),
+                germanNumber(offer.chars),
                 stringResource(offer.selection.provider.text.organization),
             ),
         )
@@ -72,8 +70,7 @@ private fun OfferText(offer: WholeDocumentOffer.Ready) =
         if (offer.selection.provider == AiProvider.GEMINI) {
             Text(stringResource(R.string.chat_whole_gemini_free), style = MaterialTheme.typography.bodySmall)
         }
-        val asOf = ModelPricing.PRICES_AS_OF.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.GERMAN))
-        Text(stringResource(R.string.chat_whole_cost_note, asOf), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.chat_whole_cost_note, pricesAsOf()), style = MaterialTheme.typography.bodySmall)
     }
 
 /** "0,20–0,40 €", or "0,10 € oder weniger" if both ends are at the 10-cent floor. */
@@ -84,5 +81,3 @@ private fun cost(range: EuroRange): String =
     } else {
         stringResource(R.string.chat_cost_range, euros(range.minCents), euros(range.maxCents))
     }
-
-private fun number(value: Long): String = NumberFormat.getIntegerInstance(Locale.GERMAN).format(value)
