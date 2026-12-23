@@ -29,6 +29,7 @@ import de.vikueb.dlrglernen.ui.navigation.HiltAppScreens
 import de.vikueb.dlrglernen.ui.navigation.ImportRoute
 import de.vikueb.dlrglernen.ui.navigation.PracticeCardsRoute
 import de.vikueb.dlrglernen.ui.navigation.PracticeRoute
+import de.vikueb.dlrglernen.ui.navigation.PrivacyRoute
 import de.vikueb.dlrglernen.ui.navigation.SettingsRoute
 import de.vikueb.dlrglernen.ui.navigation.StatsRoute
 import de.vikueb.dlrglernen.ui.navigation.StudyRoute
@@ -78,9 +79,13 @@ fun DlrgLernenRoot(
                 screens.Stats(onGoToDecks = { entry.whenResumed { navController.navigateToTopLevel(TopLevelDestination.DECKS) } })
             }
             composable<SettingsRoute> { entry ->
-                screens.Settings(onOpenApiKey = { entry.whenResumed { navController.navigate(ApiKeyRoute) } })
+                screens.Settings(
+                    onOpenApiKey = { entry.whenResumed { navController.navigate(ApiKeyRoute) } },
+                    onOpenPrivacy = { entry.whenResumed { navController.navigate(PrivacyRoute) } },
+                )
             }
             composable<ApiKeyRoute> { entry -> screens.ApiKey(onBack = { entry.whenResumed { navController.navigateUp() } }) }
+            composable<PrivacyRoute> { entry -> screens.Privacy(onBack = { entry.whenResumed { navController.navigateUp() } }) }
             composable<StudyRoute> { entry ->
                 val route = entry.toRoute<StudyRoute>()
                 val deckId = route.deckId

@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -76,6 +77,8 @@ import de.vikueb.dlrglernen.ui.importing.MergeOption
 import de.vikueb.dlrglernen.ui.importing.StoredDeckInfo
 import de.vikueb.dlrglernen.ui.practice.PracticeScreen
 import de.vikueb.dlrglernen.ui.practice.PracticeUiState
+import de.vikueb.dlrglernen.ui.privacy.PrivacyScreen
+import de.vikueb.dlrglernen.ui.privacy.readPrivacyNotice
 import de.vikueb.dlrglernen.ui.settings.ApiKeyScreen
 import de.vikueb.dlrglernen.ui.settings.ApiKeyUiState
 import de.vikueb.dlrglernen.ui.settings.SettingsScreen
@@ -259,7 +262,7 @@ class ScreenshotTest {
     @Test
     fun settings() =
         capture("settings") {
-            SettingsScreen("0.1.0", SettingsUiState(chatCount = 3), mockk(relaxed = true), onOpenApiKey = {})
+            SettingsScreen("0.1.0", SettingsUiState(chatCount = 3), mockk(relaxed = true), onOpenApiKey = {}, onOpenPrivacy = {})
         }
 
     @Test
@@ -274,6 +277,7 @@ class ScreenshotTest {
                 ),
                 mockk(relaxed = true),
                 onOpenApiKey = {},
+                onOpenPrivacy = {},
             )
         }
 
@@ -289,6 +293,7 @@ class ScreenshotTest {
                 ),
                 mockk(relaxed = true),
                 onOpenApiKey = {},
+                onOpenPrivacy = {},
             )
         }
 
@@ -327,6 +332,13 @@ class ScreenshotTest {
                 mockk(relaxed = true),
                 onBack = {},
             )
+        }
+
+    // The bundled privacy notice (generated from docs/datenschutz.md), from the top.
+    @Test
+    fun privacy() =
+        capture("privacy") {
+            PrivacyScreen(readPrivacyNotice(LocalContext.current), onBack = {})
         }
 
     @Test

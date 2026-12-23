@@ -15,6 +15,9 @@ data object SettingsRoute
 @Serializable
 data object ApiKeyRoute
 
+@Serializable
+data object PrivacyRoute
+
 /**
  * Ids travel as plain strings and are validated again when read ([de.vikueb.dlrglernen.domain.model.DeckId]).
  * [multipleChoiceOnly]: the filter „Nur Multiple Choice“.

@@ -51,7 +51,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The settings overview: AI provider with its key status, the active provider's key and model, deleting all chats,
- * theme, version and disclaimer.
+ * theme, the privacy notice, version and disclaimer.
  */
 @Composable
 fun SettingsScreen(
@@ -59,6 +59,7 @@ fun SettingsScreen(
     state: SettingsUiState,
     actions: SettingsActions,
     onOpenApiKey: () -> Unit,
+    onOpenPrivacy: () -> Unit,
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -95,6 +96,11 @@ fun SettingsScreen(
             Section(R.string.settings_section_appearance)
             ThemeChoice(state.themeMode, actions::selectThemeMode)
             Section(R.string.settings_section_about)
+            ListItem(
+                supportingContent = { Text(stringResource(R.string.settings_privacy_supporting)) },
+                trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
+                modifier = Modifier.clickable(role = Role.Button, onClick = onOpenPrivacy),
+            ) { Text(stringResource(R.string.settings_privacy)) }
             Item(stringResource(R.string.settings_version), versionName)
             Text(
                 stringResource(R.string.disclaimer_long),

@@ -2,6 +2,8 @@ package de.vikueb.dlrglernen.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +34,8 @@ import de.vikueb.dlrglernen.ui.importing.rememberDeckFilePicker
 import de.vikueb.dlrglernen.ui.importing.rememberSourcePicker
 import de.vikueb.dlrglernen.ui.practice.PracticeScreen
 import de.vikueb.dlrglernen.ui.practice.PracticeViewModel
+import de.vikueb.dlrglernen.ui.privacy.PrivacyScreen
+import de.vikueb.dlrglernen.ui.privacy.readPrivacyNotice
 import de.vikueb.dlrglernen.ui.settings.ApiKeyScreen
 import de.vikueb.dlrglernen.ui.settings.ApiKeyViewModel
 import de.vikueb.dlrglernen.ui.settings.SettingsScreen
@@ -40,6 +44,8 @@ import de.vikueb.dlrglernen.ui.stats.StatsScreen
 import de.vikueb.dlrglernen.ui.stats.StatsViewModel
 import de.vikueb.dlrglernen.ui.study.StudyScreen
 import de.vikueb.dlrglernen.ui.study.StudyViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** The content of each destination; replaced in navigation tests so they run without Hilt. */
 interface AppScreens {
@@ -121,10 +127,16 @@ interface AppScreens {
     fun Stats(onGoToDecks: () -> Unit)
 
     @Composable
-    fun Settings(onOpenApiKey: () -> Unit)
+    fun Settings(
+        onOpenApiKey: () -> Unit,
+        onOpenPrivacy: () -> Unit,
+    )
 
     @Composable
     fun ApiKey(onBack: () -> Unit)
+
+    @Composable
+    fun Privacy(onBack: () -> Unit)
 }
 
 /** The real screens with their Hilt view models. */
@@ -288,10 +300,13 @@ object HiltAppScreens : AppScreens {
     }
 
     @Composable
-    override fun Settings(onOpenApiKey: () -> Unit) {
+    override fun Settings(
+        onOpenApiKey: () -> Unit,
+        onOpenPrivacy: () -> Unit,
+    ) {
         val viewModel: SettingsViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
-        SettingsScreen(BuildConfig.VERSION_NAME, state, viewModel, onOpenApiKey)
+        SettingsScreen(BuildConfig.VERSION_NAME, state, viewModel, onOpenApiKey, onOpenPrivacy)
     }
 
     @Composable
@@ -299,5 +314,12 @@ object HiltAppScreens : AppScreens {
         val viewModel: ApiKeyViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
         ApiKeyScreen(state, viewModel, onBack)
+    }
+
+    @Composable
+    override fun Privacy(onBack: () -> Unit) {
+        val context = LocalContext.current
+        val text by produceState<String?>(null) { value = withContext(Dispatchers.IO) { readPrivacyNotice(context) } }
+        PrivacyScreen(text, onBack)
     }
 }
