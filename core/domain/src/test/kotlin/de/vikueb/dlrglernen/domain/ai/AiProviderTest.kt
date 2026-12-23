@@ -10,15 +10,16 @@ import org.junit.Test
 class AiProviderTest {
     @Test
     fun storedNamesAreStable() {
-        assertThat(AiProvider.entries.map { it.name }).containsExactly("ANTHROPIC", "GEMINI")
+        assertThat(AiProvider.entries.map { it.name }).containsExactly("ANTHROPIC", "GEMINI", "OPENAI")
     }
 
     @Test
     fun existingInstallationsKeepAnthropic() {
         assertThat(AiProvider.DEFAULT).isEqualTo(AiProvider.ANTHROPIC)
         assertThat(AiProvider.fromStored(null)).isEqualTo(AiProvider.ANTHROPIC)
-        assertThat(AiProvider.fromStored("OPENAI")).isEqualTo(AiProvider.ANTHROPIC)
+        assertThat(AiProvider.fromStored("MISTRAL")).isEqualTo(AiProvider.ANTHROPIC)
         assertThat(AiProvider.fromStored("GEMINI")).isEqualTo(AiProvider.GEMINI)
+        assertThat(AiProvider.fromStored("OPENAI")).isEqualTo(AiProvider.OPENAI)
     }
 
     @Test

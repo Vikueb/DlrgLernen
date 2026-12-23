@@ -121,4 +121,54 @@ class GeneratorPromptTest {
         }
         assertThat(inlined).isEqualTo(restored)
     }
+
+    @Test
+    fun theOpenAiSchemaRequiresEveryPropertyAndLetsTheOptionalOnesBeNull() {
+        val strict = jsonMapper().readTree(GeneratorPrompt.STRICT_SCHEMA.toString())
+        val original = jsonMapper().valueToTree<JsonNode>(GeneratorPrompt.SCHEMA)
+        val objects = mutableListOf<Pair<JsonNode, JsonNode>>()
+
+        fun walk(
+            strictNode: JsonNode,
+            originalNode: JsonNode?,
+        ) {
+            if (strictNode.has("properties")) objects += strictNode to checkNotNull(originalNode)
+            strictNode.fieldNames().forEach { name ->
+                if (name != "properties") walk(strictNode.get(name), originalNode?.get(name))
+            }
+            if (strictNode.isArray) strictNode.forEachIndexed { index, child -> walk(child, originalNode?.get(index)) }
+            strictNode.get("properties")?.fieldNames()?.forEach {
+                walk(strictNode.get("properties").get(it), originalNode?.get("properties")?.get(it))
+            }
+        }
+        walk(strict, original)
+
+        // Root, both card kinds and the flag definition.
+        assertThat(objects).hasSize(4)
+        objects.forEach { (strictObject, originalObject) ->
+            assertThat(strictObject.get("additionalProperties").asBoolean(true)).isFalse()
+            val properties =
+                strictObject
+                    .get("properties")
+                    .fieldNames()
+                    .asSequence()
+                    .toList()
+            assertThat(strictObject.get("required").map { it.asText() }).containsExactlyElementsIn(properties).inOrder()
+            val required = originalObject.get("required").map { it.asText() }
+            properties.forEach { name ->
+                val type = strictObject.get("properties").get(name).get("type")
+                val originalType = originalObject.get("properties").get(name).get("type")
+                if (name in required) {
+                    assertThat(type).isEqualTo(originalType)
+                } else {
+                    assertThat(type.map { it.asText() }).containsExactly(originalType.asText(), "null").inOrder()
+                }
+            }
+        }
+        // Definitions and references stay; nothing else changes.
+        assertThat(strict.get("\$defs")).isNotNull()
+        assertThat(strict.toString()).contains("\"\$ref\":\"#/\$defs/flag\"")
+        val nullable = strict.toString().split("\"null\"").size - 1
+        assertThat(nullable).isEqualTo(8)
+    }
 }

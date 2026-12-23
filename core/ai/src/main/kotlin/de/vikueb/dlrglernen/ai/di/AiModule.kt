@@ -15,6 +15,11 @@ import de.vikueb.dlrglernen.ai.GeminiDeckGenerator
 import de.vikueb.dlrglernen.ai.GeminiHttp
 import de.vikueb.dlrglernen.ai.GeminiKeyVerifier
 import de.vikueb.dlrglernen.ai.GeminiUploads
+import de.vikueb.dlrglernen.ai.OpenAiCardTutor
+import de.vikueb.dlrglernen.ai.OpenAiDeckGenerator
+import de.vikueb.dlrglernen.ai.OpenAiHttp
+import de.vikueb.dlrglernen.ai.OpenAiKeyVerifier
+import de.vikueb.dlrglernen.ai.OpenAiUploads
 import de.vikueb.dlrglernen.ai.ProviderCardTutor
 import de.vikueb.dlrglernen.ai.ProviderDeckGenerator
 import de.vikueb.dlrglernen.ai.ProviderKeyVerifier
@@ -35,6 +40,7 @@ internal object AiModule {
         ProviderCardTutor(
             anthropic = AnthropicCardTutor(secretStore, AnthropicClients()),
             gemini = GeminiCardTutor(secretStore, GeminiHttp(), Dispatchers.IO),
+            openAi = OpenAiCardTutor(secretStore, OpenAiHttp(), Dispatchers.IO),
         )
 
     @Provides
@@ -52,20 +58,30 @@ internal object AiModule {
     ): GeminiUploads = GeminiUploads(secretStore, GeminiHttp.forGeneration(), pendingUploads, Dispatchers.IO, clock)
 
     @Provides
+    fun openAiUploads(
+        secretStore: SecretStore,
+        pendingUploads: PendingUploads,
+        clock: Clock,
+    ): OpenAiUploads = OpenAiUploads(secretStore, OpenAiHttp.forGeneration(), pendingUploads, Dispatchers.IO, clock)
+
+    @Provides
     fun uploadCleaner(
         anthropic: AnthropicUploads,
         gemini: GeminiUploads,
-    ): UploadCleaner = ProviderUploadCleaner(listOf(anthropic, gemini))
+        openAi: OpenAiUploads,
+    ): UploadCleaner = ProviderUploadCleaner(listOf(anthropic, gemini, openAi))
 
     @Provides
     fun deckGenerator(
         secretStore: SecretStore,
         anthropicUploads: AnthropicUploads,
         geminiUploads: GeminiUploads,
+        openAiUploads: OpenAiUploads,
     ): DeckGenerator =
         ProviderDeckGenerator(
             anthropic = AnthropicDeckGenerator(secretStore, AnthropicClients.forGeneration(), anthropicUploads, Dispatchers.IO),
             gemini = GeminiDeckGenerator(secretStore, GeminiHttp.forGeneration(), geminiUploads, Dispatchers.IO),
+            openAi = OpenAiDeckGenerator(secretStore, OpenAiHttp.forGeneration(), openAiUploads, Dispatchers.IO),
         )
 
     @Provides
@@ -73,5 +89,6 @@ internal object AiModule {
         ProviderKeyVerifier(
             anthropic = AnthropicKeyVerifier(AnthropicClients.forVerification(), Dispatchers.IO),
             gemini = GeminiKeyVerifier(GeminiHttp.forVerification(), Dispatchers.IO),
+            openAi = OpenAiKeyVerifier(OpenAiHttp.forVerification(), Dispatchers.IO),
         )
 }

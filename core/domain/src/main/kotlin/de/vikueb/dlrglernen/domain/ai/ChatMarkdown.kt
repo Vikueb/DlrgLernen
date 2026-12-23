@@ -57,6 +57,9 @@ private val PROVIDER_HOSTS =
         "aistudio.google.com",
         "ai.google.dev",
         "gemini.google.com",
+        "openai.com",
+        "platform.openai.com",
+        "developers.openai.com",
     )
 
 /**
@@ -64,7 +67,18 @@ private val PROVIDER_HOSTS =
  * `sites.google.com`, serve pages anyone can publish.
  */
 private val PROVIDER_WORDS =
-    listOf("anthropic", "claude", "gemini", "aistudio", "ai-studio", "google", "makersuite", "generativelanguage")
+    listOf(
+        "anthropic",
+        "claude",
+        "gemini",
+        "aistudio",
+        "ai-studio",
+        "google",
+        "makersuite",
+        "generativelanguage",
+        "openai",
+        "chatgpt",
+    )
 
 /**
  * A host naming an AI provider ([PROVIDER_WORDS]) that is not exactly one of [PROVIDER_HOSTS] (no subdomains): a

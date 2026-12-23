@@ -52,6 +52,7 @@ internal class DataStoreAiSettings(
                 when (this) {
                     AiProvider.ANTHROPIC -> stringPreferencesKey("model")
                     AiProvider.GEMINI -> stringPreferencesKey("model_gemini")
+                    AiProvider.OPENAI -> stringPreferencesKey("model_openai")
                 }
 
         /** A corrupt file is replaced by an empty one: the settings fall back to their defaults. */

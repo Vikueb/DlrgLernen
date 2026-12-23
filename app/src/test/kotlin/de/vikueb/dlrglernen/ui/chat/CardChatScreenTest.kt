@@ -673,6 +673,31 @@ class CardChatScreenTest {
     }
 
     @Test
+    fun withOpenAiFollowUpsAreCheaperWithinHalfAnHour() {
+        show(
+            empty.copy(
+                hasDocument = true,
+                wholeDocumentOffer =
+                    WholeDocumentOffer.Ready(
+                        166_030,
+                        1,
+                        AiSelection(AiProvider.OPENAI, AiModelChoice.BALANCED),
+                        EuroRange(20, 40),
+                        EuroRange(10, 20),
+                    ),
+            ),
+        )
+
+        compose.onNodeWithText("(1 Dokument, 166.030 Zeichen) an OpenAI", substring = true).assertIsDisplayed()
+        compose
+            .onNodeWithText(
+                "Erste Frage ca. 0,20–0,40 €, jede weitere ca. 0,10–0,20 € (solange du innerhalb von 30 Minuten weiterfragst).",
+            ).assertIsDisplayed()
+        compose.onNodeWithText("innerhalb einer Stunde", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("kostenlosen Stufe", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun aDocumentTooLargeIsRefusedWithTheWayOut() {
         show(empty.copy(hasDocument = true, wholeDocumentOffer = WholeDocumentOffer.TooLarge(1_048_576, 978_808)))
 

@@ -12,7 +12,7 @@ import kotlin.math.ceil
 
 /**
  * Prices in US dollars per million tokens. [cacheWrite] is what writing the cache costs: for Anthropic the 1-hour
- * write (2× input) the generation uses, for Gemini the write of its implicit cache.
+ * write (2× input) the generation uses, for Gemini the write of its implicit cache, for OpenAI the 30-minute write.
  */
 internal data class ModelPrice(
     val input: Double,
@@ -28,7 +28,7 @@ data class EuroRange(
 )
 
 /**
- * Local cost estimates in euros (card generation, questions with the whole document). Both providers bill in US dollars; the prices and the exchange
+ * Local cost estimates in euros (card generation, questions with the whole document). All providers bill in US dollars; the prices and the exchange
  * rate are maintained here together (no live rate, no request), see [PRICES_AS_OF].
  */
 object ModelPricing {
@@ -88,17 +88,60 @@ object ModelPricing {
             AiModelChoice.THOROUGH -> ModelPrice(input = 3.00, cacheWrite = 3.75, cacheRead = 0.15, output = 15.00)
         }
 
+    /** OpenAI bills all tokens of a request at its long-context rates above this prompt length (cached included). */
+    private const val OPENAI_LONG_PROMPT = 272_000L
+
     /**
-     * Tokens of one PDF page in a request: Claude's upper end (text plus page image), or Gemini 3/4 at the default
-     * `medium` resolution, "about … 560" (aistudio.google.com/docs/document-processing).
+     * OpenAI's standard USD per MTok as of [PRICES_AS_OF] (developers.openai.com/api/docs/pricing): input, 30-minute
+     * cache write (1.25× input), cache read, output; long-context rates for prompts over 272 000 tokens.
+     */
+    internal fun openAiPrice(
+        model: AiModelChoice,
+        promptTokens: Long,
+    ): ModelPrice {
+        val long = promptTokens > OPENAI_LONG_PROMPT
+        return when (model) {
+            AiModelChoice.FAST -> {
+                if (long) {
+                    ModelPrice(input = 0.20, cacheWrite = 0.25, cacheRead = 0.02, output = 0.75)
+                } else {
+                    ModelPrice(input = 0.10, cacheWrite = 0.125, cacheRead = 0.01, output = 0.50)
+                }
+            }
+
+            AiModelChoice.BALANCED -> {
+                if (long) {
+                    ModelPrice(input = 4.00, cacheWrite = 5.00, cacheRead = 0.20, output = 15.00)
+                } else {
+                    ModelPrice(input = 2.00, cacheWrite = 2.50, cacheRead = 0.10, output = 10.00)
+                }
+            }
+
+            AiModelChoice.THOROUGH -> {
+                if (long) {
+                    ModelPrice(input = 16.00, cacheWrite = 20.00, cacheRead = 0.80, output = 60.00)
+                } else {
+                    ModelPrice(input = 8.00, cacheWrite = 10.00, cacheRead = 0.40, output = 40.00)
+                }
+            }
+        }
+    }
+
+    /**
+     * Tokens of one PDF page in a request: Claude's upper end (text plus page image); Gemini 3/4 at the default
+     * `medium` resolution, "about … 560" (aistudio.google.com/docs/document-processing); OpenAI sends text and page
+     * image, the image at `high` detail for GPT-5.6+ up to 2 500 patches × 1.2 = 3 000 tokens
+     * (developers.openai.com/api/docs/guides/images-vision), plus the text.
      */
     fun pdfPageTokens(provider: AiProvider): Long =
         when (provider) {
             AiProvider.ANTHROPIC -> TOKENS_PER_PDF_PAGE
             AiProvider.GEMINI -> GEMINI_TOKENS_PER_PDF_PAGE
+            AiProvider.OPENAI -> OPENAI_TOKENS_PER_PDF_PAGE
         }
 
     private const val GEMINI_TOKENS_PER_PDF_PAGE = 560L
+    private const val OPENAI_TOKENS_PER_PDF_PAGE = 4_000L
 
     /** The range for generating cards from a document of [size] with [selection]. */
     fun generationRange(
@@ -121,6 +164,7 @@ object ModelPricing {
             when (selection.provider) {
                 AiProvider.ANTHROPIC -> price(selection.model, estimate.largestPromptTokens)
                 AiProvider.GEMINI -> geminiPrice(selection.model)
+                AiProvider.OPENAI -> openAiPrice(selection.model, estimate.largestPromptTokens)
             }
         return (
             estimate.inputTokens * price.input +
@@ -138,8 +182,9 @@ object ModelPricing {
 
     /**
      * [euroRange] with the prices of [selection]'s provider. Gemini's implicit cache is best effort ("no guaranteed
-     * retention window or cost savings", aistudio.google.com/docs/caching): its upper end assumes that every request
-     * misses it and writes the document again.
+     * retention window or cost savings", aistudio.google.com/docs/caching), and so is OpenAI's (cache keys "don't
+     * guarantee a hit", docs/guides/prompt-caching): their upper end assumes that every request misses it and writes
+     * the document again.
      */
     fun euroRange(
         estimate: TokenEstimate,
@@ -148,7 +193,7 @@ object ModelPricing {
         val worst =
             when (selection.provider) {
                 AiProvider.ANTHROPIC -> estimate
-                AiProvider.GEMINI -> estimate.withoutCacheHits()
+                AiProvider.GEMINI, AiProvider.OPENAI -> estimate.withoutCacheHits()
             }
         return EuroRange(roundUp(cents(estimate, selection) * LOW), roundUp(cents(worst, selection) * HIGH))
     }

@@ -24,12 +24,21 @@ fun AiModelChoice.title(provider: AiProvider): Int =
                 AiModelChoice.FAST -> R.string.model_fast_title_gemini
             }
         }
+
+        AiProvider.OPENAI -> {
+            when (this) {
+                AiModelChoice.BALANCED -> R.string.model_balanced_title_openai
+                AiModelChoice.THOROUGH -> R.string.model_thorough_title_openai
+                AiModelChoice.FAST -> R.string.model_fast_title_openai
+            }
+        }
     }
 
+/** What the tier means; OpenAI's tiers are described like Anthropic's (paid only, no free tier). */
 @StringRes
 fun AiModelChoice.description(provider: AiProvider): Int =
     when (provider) {
-        AiProvider.ANTHROPIC -> {
+        AiProvider.ANTHROPIC, AiProvider.OPENAI -> {
             when (this) {
                 AiModelChoice.BALANCED -> R.string.model_balanced_desc
                 AiModelChoice.THOROUGH -> R.string.model_thorough_desc

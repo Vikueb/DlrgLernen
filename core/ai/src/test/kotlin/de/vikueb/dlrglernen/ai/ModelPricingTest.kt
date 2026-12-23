@@ -107,4 +107,38 @@ class ModelPricingTest {
         val cents = ModelPricing.usd(sanA, sonnet) * ModelPricing.USD_TO_EUR * 100
         assertThat(ModelPricing.euroRange(sanA, sonnet).maxCents).isEqualTo((kotlin.math.ceil(cents * 1.5 / 10 - 1e-9) * 10).toLong())
     }
+
+    @Test
+    fun openAiHasItsOwnPricesWithLongContextRatesAbove272kPromptTokens() {
+        fun million(promptTokens: Long) = TokenEstimate(1, 1_000_000, 1_000_000, 1_000_000, 1_000_000, promptTokens)
+
+        fun openAi(
+            model: AiModelChoice,
+            promptTokens: Long = 272_000,
+        ) = ModelPricing.usd(million(promptTokens), AiSelection(AiProvider.OPENAI, model))
+
+        // developers.openai.com/api/docs/pricing: input, 30-minute cache write, cache read, output.
+        assertThat(openAi(AiModelChoice.FAST)).isWithin(1e-9).of(0.10 + 0.125 + 0.01 + 0.50)
+        assertThat(openAi(AiModelChoice.BALANCED)).isWithin(1e-9).of(2.00 + 2.50 + 0.10 + 10.00)
+        assertThat(openAi(AiModelChoice.THOROUGH)).isWithin(1e-9).of(8.00 + 10.00 + 0.40 + 40.00)
+        assertThat(openAi(AiModelChoice.FAST, 272_001)).isWithin(1e-9).of(0.20 + 0.25 + 0.02 + 0.75)
+        assertThat(openAi(AiModelChoice.BALANCED, 272_001)).isWithin(1e-9).of(4.00 + 5.00 + 0.20 + 15.00)
+        assertThat(openAi(AiModelChoice.THOROUGH, 272_001)).isWithin(1e-9).of(16.00 + 20.00 + 0.80 + 60.00)
+    }
+
+    @Test
+    fun generatingFromAPdfWithOpenAiCountsTextAndPageImage() {
+        val sol = AiSelection(AiProvider.OPENAI, AiModelChoice.BALANCED)
+        assertThat(ModelPricing.pdfPageTokens(AiProvider.OPENAI)).isEqualTo(4_000L)
+
+        // 40 pages, 2 chunks: the document (160 000 tokens) written once at 2.50 $, read once at 0.10 $, two
+        // instructions at 2 $ and 48 000 output tokens at 10 $ per MTok: 0.908 $. Without cache hits 1.292 $.
+        val forty = estimateGeneration(SourceSize.Pdf(40), pdfPageTokens = 4_000)
+        assertThat(ModelPricing.usd(forty, sol)).isWithin(1e-9).of(0.908)
+        assertThat(ModelPricing.generationRange(SourceSize.Pdf(40), sol)).isEqualTo(EuroRange(50, 190))
+
+        // 100 pages: 400 000 prompt tokens, every token at the long-context rates.
+        val hundred = estimateGeneration(SourceSize.Pdf(100), pdfPageTokens = 4_000)
+        assertThat(ModelPricing.usd(hundred, sol)).isWithin(1e-9).of(4.18)
+    }
 }

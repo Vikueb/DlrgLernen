@@ -100,6 +100,8 @@ internal class FakePendingUploads : PendingUploads {
 
     val geminiTimes: MutableMap<String, Instant?> get() = byProvider.getValue(AiProvider.GEMINI)
 
+    val openAiTimes: MutableMap<String, Instant?> get() = byProvider.getValue(AiProvider.OPENAI)
+
     override suspend fun all(provider: AiProvider): Map<String, Instant?> = byProvider.getValue(provider).toMap()
 
     override suspend fun add(

@@ -79,16 +79,14 @@ fun SettingsScreen(
         ) {
             Section(R.string.settings_section_ai)
             ProviderChoice(state, actions::selectProvider)
-            if (state.provider == AiProvider.GEMINI) {
+            state.provider.text.dataUse?.let { notice ->
                 Banner(
                     R.drawable.ic_info,
                     MaterialTheme.colorScheme.secondaryContainer,
                     Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s),
-                    title = stringResource(R.string.settings_gemini_title),
+                    title = stringResource(notice.title),
                 ) {
-                    Text(stringResource(R.string.settings_gemini_body), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.gemini_terms), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.settings_gemini_paid_for_others), style = MaterialTheme.typography.bodyMedium)
+                    notice.lines.forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) }
                 }
             }
             ApiKeyItem(state.provider, state.keySuffix, onOpenApiKey)

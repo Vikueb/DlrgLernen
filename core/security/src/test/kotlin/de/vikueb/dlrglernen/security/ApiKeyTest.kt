@@ -3,10 +3,12 @@ package de.vikueb.dlrglernen.security
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiProvider.ANTHROPIC
 import de.vikueb.dlrglernen.domain.ai.AiProvider.GEMINI
+import de.vikueb.dlrglernen.domain.ai.AiProvider.OPENAI
 import org.junit.Test
 
 /** Fake keys only: never a real one. */
 private val CLASSIC_GEMINI = "AIza" + "TEST000_abc-DEF".padEnd(35, '0')
+private val OPENAI_PROJECT = "sk-proj-TEST000_abc-DEF" + "0".repeat(140)
 
 class ApiKeyTest {
     @Test
@@ -87,8 +89,36 @@ class ApiKeyTest {
     }
 
     @Test
+    fun typedOpenAiKeysStartWithSkButAreNoAnthropicKeys() {
+        assertThat(ApiKey.parseInput(" $OPENAI_PROJECT\n", OPENAI)?.value).isEqualTo(OPENAI_PROJECT)
+        assertThat(ApiKey.parseInput("sk-TEST000" + "a".repeat(40), OPENAI)).isNotNull()
+        assertThat(ApiKey.parseInput("sk-svcacct-TEST000" + "a".repeat(40), OPENAI)).isNotNull()
+        assertThat(ApiKey.parseInput("sk-" + "a".repeat(20), OPENAI)).isNotNull()
+        assertThat(ApiKey.parseInput("sk-" + "a".repeat(ApiKey.MAX_LENGTH - 3), OPENAI)).isNotNull()
+        listOf(
+            "sk-" + "a".repeat(19),
+            "sk-" + "a".repeat(ApiKey.MAX_LENGTH - 2),
+            "sk-proj-abc.def" + "0".repeat(20),
+            "sk-proj-abc def" + "0".repeat(20),
+            "SK-proj-" + "0".repeat(30),
+            "sk-ant-api03-abc_DEF-123456789",
+            CLASSIC_GEMINI,
+        ).forEach { assertThat(ApiKey.parseInput(it, OPENAI)).isNull() }
+    }
+
+    @Test
+    fun openAiKeysNeedTheirPrefix() {
+        assertThat(ApiKey.parse("\t$OPENAI_PROJECT ", OPENAI)?.value).isEqualTo(OPENAI_PROJECT)
+        assertThat(ApiKey.parse("sk-" + "!".repeat(ApiKey.MAX_LENGTH - 3), OPENAI)).isNotNull()
+        listOf("sk-", "sk_abc", "pk-abc", CLASSIC_GEMINI, "sk-a b").forEach { assertThat(ApiKey.parse(it, OPENAI)).isNull() }
+        assertThat(ApiKey.parse(OPENAI_PROJECT, ANTHROPIC)).isNull()
+        assertThat(ApiKey.parse(OPENAI_PROJECT, GEMINI)).isNull()
+    }
+
+    @Test
     fun storedKeysStayReadableEvenIfTheyFailTheStricterInputCheck() {
         assertThat(ApiKey.parse("sk-ant-a!b", ANTHROPIC)).isNotNull()
         assertThat(ApiKey.parse("AIza!b", GEMINI)).isNotNull()
+        assertThat(ApiKey.parse("sk-a!b", OPENAI)).isNotNull()
     }
 }

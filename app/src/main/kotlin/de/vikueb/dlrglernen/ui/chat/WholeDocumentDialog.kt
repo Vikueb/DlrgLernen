@@ -60,9 +60,10 @@ private fun OfferText(offer: WholeDocumentOffer.Ready) =
                 stringResource(offer.selection.provider.text.organization),
             ),
         )
+        val cacheWindow = offer.selection.provider.text.cacheWindow
         Text(
-            if (offer.selection.provider == AiProvider.ANTHROPIC) {
-                stringResource(R.string.chat_whole_cost_cached, cost(offer.first), cost(offer.followUp))
+            if (cacheWindow != null) {
+                stringResource(R.string.chat_whole_cost_cached, cost(offer.first), cost(offer.followUp), stringResource(cacheWindow))
             } else {
                 stringResource(R.string.chat_whole_cost, cost(offer.first))
             },

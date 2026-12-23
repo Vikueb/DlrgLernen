@@ -18,7 +18,7 @@ value class ApiKey private constructor(
 
         /**
          * The trimmed key, or null unless it starts with a prefix of [provider] (Anthropic `sk-ant-`, Gemini `AIza` or
-         * `AQ.`) and consists of at most [MAX_LENGTH] printable ASCII characters (no whitespace or control characters).
+         * `AQ.`, OpenAI `sk-`) and consists of at most [MAX_LENGTH] printable ASCII characters (no whitespace or control characters).
          */
         fun parse(
             raw: String,
@@ -80,9 +80,25 @@ private val GEMINI_FORMAT =
             ),
     )
 
+private const val OPENAI_PREFIX = "sk-"
+
+/** Project keys (`sk-proj-…`) have about 130–160 characters; the length is not documented, this bounds typos. */
+private const val OPENAI_MIN_INPUT_REST = 20
+
+private val OPENAI_FORMAT =
+    KeyFormat(
+        stored = Regex(printableAfter(OPENAI_PREFIX)),
+        // `sk-` + letters, digits, `_` and `-` (also `sk-proj-…`, `sk-svcacct-…`); an Anthropic key is no OpenAI key.
+        input =
+            Regex(
+                "(?!$ANTHROPIC_PREFIX)$OPENAI_PREFIX[A-Za-z0-9_-]{$OPENAI_MIN_INPUT_REST,${ApiKey.MAX_LENGTH - OPENAI_PREFIX.length}}",
+            ),
+    )
+
 private val AiProvider.format: KeyFormat
     get() =
         when (this) {
             AiProvider.ANTHROPIC -> ANTHROPIC_FORMAT
             AiProvider.GEMINI -> GEMINI_FORMAT
+            AiProvider.OPENAI -> OPENAI_FORMAT
         }

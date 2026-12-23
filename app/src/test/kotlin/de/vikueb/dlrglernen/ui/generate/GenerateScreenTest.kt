@@ -192,6 +192,19 @@ class GenerateScreenTest {
     }
 
     @Test
+    fun withOpenAiTheSetupShowsOpenAisModelsPricesAndPrivacyTerms() {
+        show(setup(provider = AiProvider.OPENAI))
+        scrollTo("Ausgewogen (GPT-6.2 Sol)").assert(isSelected())
+        scrollTo("über dein OpenAI-Konto", substring = true)
+        scrollTo("OpenAIs Cache greift nicht immer", substring = true)
+        scrollTo("Das Dokument wird zur Erstellung an OpenAI gesendet", substring = true)
+        scrollTo("spätestens nach 2 Stunden automatisch", substring = true)
+        scrollTo("Minderjährige nur mit Zustimmung der Eltern", substring = true)
+        compose.onNodeWithText("Anthropic", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Google", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun withGeminiButNoGeminiKeyItAsksForThatKey() {
         show(setup(provider = AiProvider.GEMINI, hasKey = false))
         scrollTo("Hinterlege deinen API-Schlüssel für Google Gemini, um Karten zu erstellen.")
