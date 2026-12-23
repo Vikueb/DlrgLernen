@@ -289,6 +289,28 @@ class GenerateViewModelTest {
     }
 
     @Test
+    fun rateLimitsOverloadAndOfflineStayRetryableHoweverOftenTheyRecur() {
+        // Live test 12/2026: the fourth "zu viele Anfragen" of a chunk ended the run without a retry.
+        val viewModel = viewModel()
+        viewModel.start()
+        val transient = listOf(AiError.RateLimited(null), AiError.Overloaded, AiError.Offline)
+        generator.send(GenerationEvent.ChunkFailed(1, transient[0]))
+        repeat(9) {
+            assertThat(viewModel.state.value).isInstanceOf(GenerateUiState.Paused::class.java)
+            viewModel.retry()
+            generator.send(GenerationEvent.ChunkFailed(1, transient[it % 3]))
+        }
+        assertThat(viewModel.state.value).isInstanceOf(GenerateUiState.Paused::class.java)
+
+        // A failure before the first chunk (the upload) pauses too, and does not use up the chunk's retries.
+        viewModel.retry()
+        generator.send(GenerationEvent.Failed(AiError.Overloaded))
+        assertThat((viewModel.state.value as GenerateUiState.Paused).chunk).isEqualTo(1)
+        viewModel.retry()
+        assertThat(generator.requests.last().firstChunk).isEqualTo(1)
+    }
+
+    @Test
     fun aRetryAtTheCardLimitGoesToTheReviewWithoutARequest() {
         val viewModel = viewModel()
         viewModel.start()

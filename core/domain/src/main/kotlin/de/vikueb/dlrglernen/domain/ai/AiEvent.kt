@@ -29,6 +29,12 @@ sealed interface AiError {
     /** Whether sending the same request again later may succeed. */
     val retryable: Boolean get() = false
 
+    /**
+     * A passing state of the service or connection (rate limit, overload, no connection): waiting is the remedy, so
+     * it is retried automatically and always may be retried again.
+     */
+    val transient: Boolean get() = false
+
     /** No API key is stored. */
     data object MissingKey : AiError
 
@@ -64,16 +70,22 @@ sealed interface AiError {
         val retryAfter: Duration?,
     ) : AiError {
         override val retryable get() = true
+
+        override val transient get() = true
     }
 
     /** The service is overloaded or failing (HTTP 529 or 5xx). */
     data object Overloaded : AiError {
         override val retryable get() = true
+
+        override val transient get() = true
     }
 
     /** No connection, a timeout or a connection dropped mid-answer. */
     data object Offline : AiError {
         override val retryable get() = true
+
+        override val transient get() = true
     }
 
     /** The model or its safety classifiers declined to answer (`stop_reason` `refusal`). */

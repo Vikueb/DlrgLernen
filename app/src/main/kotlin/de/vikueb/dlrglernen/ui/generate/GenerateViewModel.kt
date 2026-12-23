@@ -167,6 +167,9 @@ class GenerateViewModel
         private var limitReached = false
         private var reading: Job? = null
 
+        /** Where the current run started. */
+        private var firstChunk = 0
+
         /** Retries per chunk index: each one uploads and caches a PDF again, so they are limited. */
         private val retries = mutableMapOf<Int, Int>()
 
@@ -263,6 +266,7 @@ class GenerateViewModel
         }
 
         private fun generate(firstChunk: Int) {
+            this.firstChunk = firstChunk
             val doc = document ?: return
             val settings = setup ?: return
             val id = deckId ?: return
@@ -315,7 +319,8 @@ class GenerateViewModel
                 }
 
                 is GenerationEvent.Failed -> {
-                    mutableState.value = failure(event.error, chunk = 0)
+                    // Before the run's first chunk (e.g. the upload): a retry starts there again.
+                    mutableState.value = failure(event.error, firstChunk)
                 }
 
                 is GenerationEvent.Finished -> {
@@ -330,7 +335,10 @@ class GenerateViewModel
             chunk: Int,
         ): GenerateUiState {
             val provider = setup?.provider ?: AiProvider.DEFAULT
-            return if (error.retryable && retries.getOrDefault(chunk, 0) < MAX_RETRIES) {
+            // Waiting is the remedy for a transient error, so it may always be retried; other retryable errors cost a
+            // new upload each time and are limited.
+            val retryable = error.transient || (error.retryable && retries.getOrDefault(chunk, 0) < MAX_RETRIES)
+            return if (retryable) {
                 GenerateUiState.Paused(error, chunk, cards.size, reupload = document is SourceDocument.Pdf, provider = provider)
             } else {
                 GenerateUiState.Failed(error, cards.size, provider)
@@ -510,5 +518,8 @@ class GenerateViewModel
         }
     }
 
-/** Retries of one chunk before a pause becomes a failure (each retry of a PDF uploads and caches it again). */
+/**
+ * Retries of one chunk after an error that is not transient before a pause becomes a failure (each retry of a PDF
+ * uploads and caches it again).
+ */
 private const val MAX_RETRIES = 3
