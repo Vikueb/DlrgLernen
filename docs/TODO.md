@@ -340,6 +340,15 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       weit unten): `IconButton` „+“ (Beschreibung „Deck hinzufügen“, 48 dp) rechts in der festen Titelleiste der
       Deck-Liste, bleibt beim Scrollen sichtbar; FAB und 88-dp-Abstand von F.4 entfallen; die leere Liste behält den
       sichtbaren Knopf „Deck hinzufügen“
+- [x] F.15 Automatische Accessibility-Checks statt TalkBack im Emulator (Maus/Tastatur unzuverlässig): Googles
+      Accessibility Test Framework über `roborazzi-accessibility-check` prüft jeden Zustand im `ScreenshotTest` hell und
+      dunkel (Robolectric, läuft in `build`/CI; Warnungen brechen ab). Befunde behoben: `primary` hell `#C8000F`
+      (Kontrast der Textknöpfe auf Containern), Deck-Knöpfe mit Deck-Titel („Lernen: San A“), leerer Chat-Statusknoten;
+      ein Fehlalarm (Rahmen von Textfeldern) gezielt unterdrückt. Erreichbarkeitstests (200 % Schrift) für „Karten
+      erstellen“, Chat-Eingabe, Ende der Deck-Liste und Einstellungen; Erstellen-Setup scrollt jetzt über die Tastatur
+      (`safeDrawing`). Details: `docs/design/accessibility-checks.md`
+- [ ] TalkBack-Test auf echtem Gerät offen (Wischen durch Deck-Liste, „Aus Dokument erstellen“ bis „Karten erstellen“,
+      Chat, beide Bottom Sheets mit „Menü schließen“; Sprache der Sprachausgabe auf Deutsch)
 - [x] F.16 Bottom Sheets: TalkBack las den Hintergrund (Scrim) als „Tabelle schließen“ – die deutsche Übersetzung von
       Compose UI (`close_sheet`, privat, von Material 3 für den Scrim von `ModalBottomSheet` genutzt) übersetzt „sheet“
       als Tabelle. Überschrieben in `values-de` und `values` mit „Menü schließen“ (`tools:ignore="PrivateResource"`,
