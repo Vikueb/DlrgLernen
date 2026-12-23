@@ -11,11 +11,15 @@ import dagger.hilt.components.SingletonComponent
 import de.vikueb.dlrglernen.data.db.DatabaseAccess
 import de.vikueb.dlrglernen.data.db.DatabasePassphrase
 import de.vikueb.dlrglernen.data.db.DlrgDatabase
+import de.vikueb.dlrglernen.data.repository.EncryptedJobDocument
+import de.vikueb.dlrglernen.data.repository.RoomGenerationJobStore
+import de.vikueb.dlrglernen.domain.generation.GenerationJobStore
 import de.vikueb.dlrglernen.security.Encryptor
 import de.vikueb.dlrglernen.security.KeyLossSignal
 import kotlinx.coroutines.Dispatchers
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import java.io.File
+import java.time.Clock
 import javax.inject.Singleton
 
 /** SQLCipher wiring; unit tests use an in-memory Room database instead (no SQLCipher native library there). */
@@ -43,6 +47,22 @@ internal object DatabaseModule {
             .addMigrations(*DlrgDatabase.MIGRATIONS)
             .build()
     }
+
+    /** The document of a resumable generation lives encrypted next to the database, excluded from backups. */
+    @Provides
+    @Singleton
+    fun generationJobStore(
+        @ApplicationContext context: Context,
+        access: DatabaseAccess,
+        encryptor: Encryptor,
+        clock: Clock,
+    ): GenerationJobStore =
+        RoomGenerationJobStore(
+            access,
+            EncryptedJobDocument(File(context.noBackupFilesDir, "generation/document.bin"), encryptor),
+            clock,
+            Dispatchers.IO,
+        )
 
     @Provides
     fun databaseAccess(database: Lazy<DlrgDatabase>) = DatabaseAccess(database, Dispatchers.IO)

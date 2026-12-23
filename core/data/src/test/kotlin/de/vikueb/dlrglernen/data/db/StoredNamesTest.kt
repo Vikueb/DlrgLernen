@@ -1,6 +1,9 @@
 package de.vikueb.dlrglernen.data.db
 
 import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.Deck
@@ -24,5 +27,9 @@ class StoredNamesTest {
         assertThat(Rating.entries.map { it.name }).containsExactly("AGAIN", "HARD", "GOOD", "EASY").inOrder()
         assertThat(ChatMessage.Role.entries.map { it.name }).containsExactly("USER", "ASSISTANT").inOrder()
         assertThat(ChatMessage.Status.entries.map { it.name }).containsExactly("COMPLETE", "STOPPED", "TRUNCATED").inOrder()
+        // A resumable generation job stores its provider, model and card mix.
+        assertThat(AiProvider.entries.map { it.name }).containsExactly("ANTHROPIC", "GEMINI", "OPENAI").inOrder()
+        assertThat(AiModelChoice.entries.map { it.name }).containsExactly("BALANCED", "THOROUGH", "FAST").inOrder()
+        assertThat(CardMix.entries.map { it.name }).containsExactly("MIXED", "MOSTLY_MC", "ONLY_MC", "ONLY_QA").inOrder()
     }
 }

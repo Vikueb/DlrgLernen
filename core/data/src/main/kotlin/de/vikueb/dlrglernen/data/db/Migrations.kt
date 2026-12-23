@@ -40,3 +40,25 @@ internal val MIGRATION_3_4 =
             db.execSQL("ALTER TABLE chat_messages ADD COLUMN passageRefs TEXT")
         }
     }
+
+/** A card generation can be continued later (F.13): the job and the cards it made so far. */
+internal val MIGRATION_4_5 =
+    object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `generation_jobs` (`id` INTEGER NOT NULL, `deckId` TEXT NOT NULL, " +
+                    "`title` TEXT NOT NULL, `category` TEXT NOT NULL, `existingDeckId` TEXT, `existingTitle` TEXT, " +
+                    "`provider` TEXT NOT NULL, `model` TEXT NOT NULL, `cardMix` TEXT NOT NULL, `documentName` TEXT NOT NULL, " +
+                    "`pageCount` INTEGER, `charCount` INTEGER, `chunkCount` INTEGER NOT NULL, `nextChunk` INTEGER NOT NULL, " +
+                    "`rejected` INTEGER NOT NULL, `duplicates` INTEGER NOT NULL, `skippedPages` TEXT NOT NULL, " +
+                    "`skippedSections` INTEGER NOT NULL, `incomplete` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `generation_job_cards` (`rowId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`jobId` INTEGER NOT NULL, `position` INTEGER NOT NULL, `cardId` TEXT NOT NULL, `content` TEXT NOT NULL, " +
+                    "`provenance` TEXT NOT NULL, `sourceReference` TEXT, `tags` TEXT NOT NULL, `contentFlags` TEXT NOT NULL, " +
+                    "FOREIGN KEY(`jobId`) REFERENCES `generation_jobs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_generation_job_cards_jobId` ON `generation_job_cards` (`jobId`)")
+        }
+    }

@@ -5,8 +5,11 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import de.vikueb.dlrglernen.domain.ai.AiModelChoice
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.document.SourceKind
+import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.model.CardContent
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ContentFlag
@@ -132,4 +135,54 @@ internal data class SourcePassageEntity(
     val pageIndex: Int?,
     val pageLabel: String?,
     val text: String,
+)
+
+/**
+ * The one resumable card generation (F.13); [id] is always [SINGLE]. Page ranges are stored as `1-20,41-41`,
+ * incomplete chunks as `1,3` (see the repository's mapping).
+ */
+@Entity(tableName = "generation_jobs")
+internal data class GenerationJobEntity(
+    @PrimaryKey val id: Int = SINGLE,
+    val deckId: String,
+    val title: String,
+    val category: DeckCategory,
+    val existingDeckId: String?,
+    val existingTitle: String?,
+    val provider: AiProvider,
+    val model: AiModelChoice,
+    val cardMix: CardMix,
+    val documentName: String,
+    val pageCount: Int?,
+    val charCount: Int?,
+    val chunkCount: Int,
+    val nextChunk: Int,
+    val rejected: Int,
+    val duplicates: Int,
+    val skippedPages: String,
+    val skippedSections: Int,
+    val incomplete: String,
+    val createdAt: Instant,
+) {
+    companion object {
+        const val SINGLE = 1
+    }
+}
+
+/** A card the job made so far, in the order it was made. */
+@Entity(
+    tableName = "generation_job_cards",
+    foreignKeys = [ForeignKey(GenerationJobEntity::class, ["id"], ["jobId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("jobId")],
+)
+internal data class GenerationJobCardEntity(
+    @PrimaryKey(autoGenerate = true) val rowId: Long = 0,
+    val jobId: Int = GenerationJobEntity.SINGLE,
+    val position: Int,
+    val cardId: String,
+    val content: CardContent,
+    val provenance: Provenance,
+    val sourceReference: String?,
+    val tags: List<String>,
+    val contentFlags: List<ContentFlag>,
 )
