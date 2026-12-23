@@ -30,9 +30,10 @@ fasst man Import und Export zweimal an. `formatVersion` bleibt `1` (wie bei `lin
 
 ## 1. Einstieg und Dateiauswahl (5.1)
 
-**Einstieg.** `DecksRoute` bekommt einen `ExtendedFloatingActionButton` „Deck hinzufügen“ (`ic_add`); die Liste
-erhält unten 88 dp Content-Padding, damit der FAB nichts verdeckt. Der `EmptyState` „Noch keine Decks“ bekommt
-dieselbe Aktion. Klick öffnet ein `ModalBottomSheet` mit zwei `ListItem`s:
+**Einstieg.** Seit F.14 ein `IconButton` „+“ (`ic_add`, Beschreibung „Deck hinzufügen“, 48 dp) rechts in der
+festen `TopAppBar` der Deck-Liste: bleibt beim Scrollen sichtbar und verdeckt kein Deck (vorher ein
+`ExtendedFloatingActionButton` am Listenende mit 88 dp Abstand, F.4). Der `EmptyState` „Noch keine Decks“ behält
+den sichtbaren Knopf „Deck hinzufügen“, damit neue Nutzer ihn finden. Klick öffnet ein `ModalBottomSheet` mit zwei `ListItem`s:
 
 `ic_upload_file` „Deck-Datei importieren“ und `ic_auto_awesome` „Aus Dokument erstellen“ (Texte §7). Ohne Schlüssel
 bleibt der zweite Eintrag aktiv; der Screen zeigt dann den `NoKey`-Banner aus Phase 4 §2.7 (eine Stelle, wie im Chat).

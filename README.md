@@ -62,7 +62,7 @@ wurden mit AI-Hilfe erstellt; ihre Quellen-Links wurden geprüft. Hinweise ohne 
 erstellen“) tragen den Zusatz „Automatisch erstellt – bitte mit aktuellen Leitlinien prüfen.“ In
 der Kartenliste („Karten“) findest du sie über den Filter „Mit Hinweis“.
 
-**Eigene Decks importieren und exportieren.** Über „Deck hinzufügen“ → „Deck-Datei importieren“ lädst du eine
+**Eigene Decks importieren und exportieren.** Über „+“ (Deck hinzufügen) oben rechts → „Deck-Datei importieren“ lädst du eine
 Deck-Datei (JSON), z. B. von deiner Ausbildungsgruppe. Über das Menü an einem Deck (⋮) → „Exportieren“ speicherst du
 ein Deck als Datei, um es weiterzugeben. Exportiert werden nur die Karten mit ihren Hinweisen, nicht dein Lernstand
 und nicht deine Chats. Eigene Decks kannst du dort auch umbenennen, einem anderen Bereich zuordnen oder löschen.
@@ -81,7 +81,7 @@ Vor dem Zusammenführen zeigt die App, wie viele Karten neu, aktualisiert oder a
 von aktuellen Leitlinien ab, hebt die App den Abschnitt als „Mögliche Abweichung von aktuellen Leitlinien“ hervor.
 Der Verlauf bleibt pro Karte gespeichert und lässt sich löschen.
 
-**Deck aus Dokument erstellen (AI, optional).** Über „Deck hinzufügen“ → „Aus Dokument erstellen“ wählst du eine PDF
+**Deck aus Dokument erstellen (AI, optional).** Über „+“ (Deck hinzufügen) oben rechts → „Aus Dokument erstellen“ wählst du eine PDF
 (bis 150 Seiten, 32 MB) oder eine Text-/Markdown-Datei. Die AI erstellt daraus Karten und markiert veraltete Inhalte.
 Unter „Kartenart“ wählst du, wie viele davon Multiple Choice werden: gemischt (etwa ein Drittel), überwiegend wie in
 der Prüfung, nur Multiple Choice oder nur Frage/Antwort.
@@ -242,7 +242,7 @@ bekommst. Die Unterlage geht dabei an Anthropic, unter den Bedingungen deines Cl
 1. Unterlage hochladen und z. B. schreiben: „Erstelle daraus einen DLRG-Lernsatz.“
 2. Claude fragt nach Titel, Bereich und Kartenart (dieselbe Auswahl wie in der App) und liefert eine Datei
    `<name>.json`.
-3. In der App: „Deck hinzufügen“ → „Deck-Datei importieren“ → Datei wählen. Für eine neue Fassung eines vorhandenen
+3. In der App: „+“ (Deck hinzufügen) oben rechts → „Deck-Datei importieren“ → Datei wählen. Für eine neue Fassung eines vorhandenen
    Lernsatzes beim Import „Updaten“ wählen – Lernstand und Chats bleiben erhalten.
 
 Die App prüft jede Datei beim Import noch einmal. Lernsätze aus Teilnehmerunterlagen sind nur für dein eigenes

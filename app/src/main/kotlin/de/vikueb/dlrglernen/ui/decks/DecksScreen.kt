@@ -6,12 +6,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -21,9 +19,9 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +33,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,7 +71,8 @@ import de.vikueb.dlrglernen.ui.importing.AttachResult
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
 /**
- * The deck list. "Deck hinzufügen" opens a sheet whose import entry calls [onImportFile] (the file picker);
+ * The deck list. "Deck hinzufügen" (the "+" in the top bar, and a button in the empty list) opens a sheet whose
+ * import entry calls [onImportFile] (the file picker);
  * "Exportieren" in a deck's menu calls [onExport] (the document creator); [message] is shown once as a snackbar, then reported via [onMessageShown].
  */
 @Composable
@@ -107,20 +105,13 @@ fun DecksScreen(
     val snackbar = remember { SnackbarHostState() }
     MessageSnackbar(message, snackbar, onMessageShown)
     val list = rememberLazyListState()
-    // Shown only where nothing lies below it: at the end of the list (or when it does not scroll), whose bottom
-    // padding keeps the last deck clear of it. Anywhere else it would cover the buttons of a deck.
-    val showAdd by remember { derivedStateOf { !list.canScrollForward } }
     TopLevelScaffold(
         stringResource(R.string.app_name),
         snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = {
-            if (showAdd) {
-                // The content overload: the text/icon overload hides its label from accessibility services.
-                ExtendedFloatingActionButton(onClick = { adding = true }) {
-                    Icon(painterResource(R.drawable.ic_add), contentDescription = null)
-                    Spacer(Modifier.width(Spacing.m))
-                    Text(stringResource(R.string.decks_add))
-                }
+        // F.14: in the pinned top bar, so it stays reachable with many decks and covers no deck.
+        actions = {
+            IconButton(onClick = { adding = true }) {
+                Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.decks_add))
             }
         },
     ) { padding ->
@@ -360,14 +351,13 @@ private fun DeckList(
             if (sections.size >= 2) {
                 CategoryFilter(sections.map { it.category }, filter, onChoose = { chosen = it }, horizontal)
             }
-            // The bottom padding keeps the last item clear of the floating action button.
             DeckItems(
                 state,
                 sections.filter { filter == null || it.category == filter },
                 actions,
                 keyLoss,
                 list,
-                PaddingValues(horizontal, Spacing.l, horizontal, FAB_CLEARANCE),
+                PaddingValues(horizontal, Spacing.l),
             )
         }
     }
@@ -459,8 +449,6 @@ private fun SyncPartialBanner() =
     Banner(icon = R.drawable.ic_error, containerColor = MaterialTheme.colorScheme.errorContainer) {
         Text(stringResource(R.string.decks_sync_partial), style = MaterialTheme.typography.bodyMedium)
     }
-
-private val FAB_CLEARANCE = 88.dp
 
 private class DeckActions(
     val start: (DeckId, DeckStart) -> Unit,
