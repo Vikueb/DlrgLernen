@@ -28,9 +28,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import de.vikueb.dlrglernen.R
+import de.vikueb.dlrglernen.ui.components.germanNumber
 import de.vikueb.dlrglernen.ui.settings.text
-import java.text.NumberFormat
-import java.util.Locale
 
 /** Label and icon of each [DocumentScope] segment, in order. */
 private val SEGMENTS =
@@ -90,14 +89,22 @@ internal fun DocumentScopeSelector(
 @Composable
 internal fun ScopeNote(state: CardChatUiState.Content) {
     val provider = stringResource(state.provider.text.organization)
-    val sent =
+    val (effect, sent) =
         when (state.scope) {
-            DocumentScope.CARD -> R.string.chat_sent_card
-            DocumentScope.PASSAGES -> R.string.chat_sent_passages
-            DocumentScope.WHOLE -> R.string.chat_sent_whole
+            DocumentScope.CARD -> {
+                stringResource(R.string.chat_effect_card) to R.string.chat_sent_card
+            }
+
+            DocumentScope.PASSAGES -> {
+                stringResource(R.string.chat_effect_passages) to R.string.chat_sent_passages
+            }
+
+            DocumentScope.WHOLE -> {
+                stringResource(R.string.chat_effect_whole, germanNumber(state.wholeDocumentTokens ?: 0)) to R.string.chat_sent_whole
+            }
         }
     Column {
-        Text(effectText(state), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(effect, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         // Secondary: smaller, regular weight (labelSmall alone is medium and would stand out more than the effect).
         Text(
             stringResource(sent, provider),
@@ -106,20 +113,3 @@ internal fun ScopeNote(state: CardChatUiState.Content) {
         )
     }
 }
-
-@Composable
-private fun effectText(state: CardChatUiState.Content): String =
-    when (state.scope) {
-        DocumentScope.CARD -> {
-            stringResource(R.string.chat_effect_card)
-        }
-
-        DocumentScope.PASSAGES -> {
-            stringResource(R.string.chat_effect_passages)
-        }
-
-        DocumentScope.WHOLE -> {
-            val tokens = NumberFormat.getIntegerInstance(Locale.GERMAN).format(state.wholeDocumentTokens ?: 0)
-            stringResource(R.string.chat_effect_whole, tokens)
-        }
-    }

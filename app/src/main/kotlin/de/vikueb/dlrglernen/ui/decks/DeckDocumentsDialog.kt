@@ -30,11 +30,10 @@ import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.document.SourceDocumentInfo
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.ui.components.ConfirmDeleteDialog
+import de.vikueb.dlrglernen.ui.components.germanNumber
 import de.vikueb.dlrglernen.ui.importing.AttachResult
 import de.vikueb.dlrglernen.ui.theme.Spacing
 import timber.log.Timber
-import java.text.NumberFormat
-import java.util.Locale
 
 /** „Unterlage entfernen“: the deck's documents, each with its own remove button. */
 @Composable
@@ -91,7 +90,7 @@ private fun DocumentRow(
         Text(document.name, style = MaterialTheme.typography.bodyLarge)
         Text(
             document.pageCount?.let { pluralStringResource(R.plurals.documents_pages, it, it) }
-                ?: stringResource(R.string.documents_chars, NumberFormat.getIntegerInstance(Locale.GERMANY).format(document.charCount)),
+                ?: stringResource(R.string.documents_chars, germanNumber(document.charCount.toLong())),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

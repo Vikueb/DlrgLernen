@@ -42,7 +42,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.ai.EuroRange
-import de.vikueb.dlrglernen.ai.ModelPricing
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
@@ -63,15 +62,15 @@ import de.vikueb.dlrglernen.ui.components.LoadingState
 import de.vikueb.dlrglernen.ui.components.StateAction
 import de.vikueb.dlrglernen.ui.components.ValueDropdown
 import de.vikueb.dlrglernen.ui.components.contentWidth
+import de.vikueb.dlrglernen.ui.components.euros
+import de.vikueb.dlrglernen.ui.components.germanNumber
+import de.vikueb.dlrglernen.ui.components.pricesAsOf
 import de.vikueb.dlrglernen.ui.settings.ProviderText
 import de.vikueb.dlrglernen.ui.settings.description
 import de.vikueb.dlrglernen.ui.settings.text
 import de.vikueb.dlrglernen.ui.settings.title
 import de.vikueb.dlrglernen.ui.theme.Spacing
 import kotlinx.coroutines.delay
-import java.text.NumberFormat
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** Where the generation screen leads. */
 class GenerateNavigation(
@@ -175,7 +174,7 @@ private fun DocumentSection(
     Text(document.name, style = MaterialTheme.typography.titleMedium)
     val size =
         document.pages?.let { pluralStringResource(R.plurals.generate_doc_pdf, it, it) }
-            ?: stringResource(R.string.generate_doc_text, NumberFormat.getIntegerInstance(Locale.GERMANY).format(document.chars ?: 0))
+            ?: stringResource(R.string.generate_doc_text, germanNumber((document.chars ?: 0).toLong()))
     Text(size, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     TextButton(onClick = onChooseOther) { Text(stringResource(R.string.file_choose_other)) }
 }
@@ -299,12 +298,8 @@ private fun CostBanner(
             pluralStringResource(R.plurals.generate_cost, chunks, euros(cost.minCents), euros(cost.maxCents), chunks, organization)
         }
     Text(text, style = MaterialTheme.typography.bodyMedium)
-    val asOf = ModelPricing.PRICES_AS_OF.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.GERMAN))
-    Text(stringResource(provider.generateCostNote, asOf), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(provider.generateCostNote, pricesAsOf()), style = MaterialTheme.typography.bodySmall)
 }
-
-/** Euros with two decimals and a comma, as "1,00". */
-internal fun euros(cents: Long): String = "%d,%02d".format(cents / 100, cents % 100)
 
 @Composable
 private fun NoKeyBanner(
