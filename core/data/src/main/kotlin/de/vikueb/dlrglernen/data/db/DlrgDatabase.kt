@@ -15,6 +15,7 @@ import androidx.room.TypeConverters
         SourcePassageEntity::class,
         GenerationJobEntity::class,
         GenerationJobCardEntity::class,
+        ExamSettingsEntity::class,
     ],
     version = DlrgDatabase.VERSION,
 )
@@ -30,11 +31,13 @@ internal abstract class DlrgDatabase : RoomDatabase() {
 
     abstract fun generationJobDao(): GenerationJobDao
 
+    abstract fun examSettingsDao(): ExamSettingsDao
+
     companion object {
         const val NAME = "dlrg.db"
-        const val VERSION = 6
+        const val VERSION = 7
 
         /** Every schema change since the first release; destructive migration is never allowed. */
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
     }
 }
