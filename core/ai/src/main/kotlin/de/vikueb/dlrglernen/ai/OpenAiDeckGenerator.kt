@@ -117,7 +117,7 @@ internal class OpenAiDeckGenerator(
                         put("schema", GeneratorPrompt.STRICT_SCHEMA)
                     }
                 }
-                putJsonObject("prompt_cache_options") { put("mode", "explicit") }
+                putExplicitCaching()
                 // The same in every request of a run: a different effort would break the cached prefix.
                 putResponseSettings(GENERATION_MAX_OUTPUT_TOKENS, "medium")
             }.toString()
