@@ -74,7 +74,7 @@ internal class GeminiCardTutor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                AiEvent.Failed(e.toGeminiError())
+                AiEvent.Failed(e.toRestError())
             }
         send(last)
         close()
