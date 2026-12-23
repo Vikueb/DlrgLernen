@@ -766,6 +766,28 @@ class GenerateViewModelTest {
     }
 
     @Test
+    fun aNewDeckThatWasAlreadySavedBeforeTheAppClosedIsAddedToInsteadOfFailing() {
+        // Saved, but the app was closed before the job was deleted.
+        val saved = Deck(DeckId("san-a-skript"), "San A Skript", "", 1, Deck.Origin.USER, listOf(qa("A?", "san-a-skript")))
+        decks.decks[saved.id] = saved
+        storedJob(nextChunk = 5)
+        val viewModel = viewModel(RESUME_JOB_URI)
+
+        viewModel.save()
+        assertThat(viewModel.review.confirmation).isEqualTo(AddConfirmation("San A Skript", added = 0, existing = 1))
+        viewModel.confirmAdd()
+
+        assertThat(
+            decks.decks.values
+                .single()
+                .cards
+                .map { it.question },
+        ).containsExactly("A?")
+        assertThat(viewModel.state.value).isEqualTo(GenerateUiState.Done)
+        assertThat(jobs.stored.value).isNull()
+    }
+
+    @Test
     fun aCompleteJobGoesStraightToTheReviewAndReviewingWorksBeforeResuming() {
         storedJob(nextChunk = 5)
         assertThat(viewModel(RESUME_JOB_URI).review.cards.map { it.question }).containsExactly("A?")

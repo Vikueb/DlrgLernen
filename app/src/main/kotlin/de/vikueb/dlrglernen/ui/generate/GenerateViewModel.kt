@@ -179,6 +179,9 @@ class GenerateViewModel
 
         private val recorder = JobRecorder(jobs, files, viewModelScope)
 
+        /** The deck the reviewed cards are added to, once that was asked for. */
+        private var addingTo: DeckChoice? = null
+
         /** Retries per chunk index: each one uploads and caches a PDF again, so they are limited. */
         private val retries = mutableMapOf<Int, Int>()
 
@@ -534,15 +537,20 @@ class GenerateViewModel
             if (review.save == SaveState.SAVING || review.selected.isEmpty()) return
             val settings = setup ?: return
             when (val target = settings.target) {
-                GenerateTarget.NewDeck -> saveNewDeck(review, settings)
-                is GenerateTarget.Existing -> confirmExisting(review, target.deck)
+                // A resumed job's new deck may exist already: saved, but the app closed before the job was deleted.
+                GenerateTarget.NewDeck -> {
+                    confirmExisting(
+                        review,
+                        DeckChoice(checkNotNull(deckId), settings.title.trim(), Deck.Origin.USER),
+                        newDeck = true,
+                    )
+                }
+
+                is GenerateTarget.Existing -> {
+                    confirmExisting(review, target.deck)
+                }
             }
         }
-
-        private fun saveNewDeck(
-            review: GenerateUiState.Review,
-            settings: GenerateUiState.Setup,
-        ) = saving { createDeck(settings.title.trim(), review.selectedCards, checkNotNull(deckId)) }
 
         /** Creates an own deck from [selected]; a fresh id unless the run already chose one. */
         private suspend fun createDeck(
@@ -565,9 +573,11 @@ class GenerateViewModel
             return DeckMessage.Generated(selected.size, keepDocument(deckId))
         }
 
+        /** Adds to [target] after a confirmation; if it does not exist, the cards become a new deck ([newDeck]: with its id). */
         private fun confirmExisting(
             review: GenerateUiState.Review,
             target: DeckChoice,
+            newDeck: Boolean = false,
         ) {
             mutableState.value = review.copy(save = SaveState.SAVING)
             viewModelScope.launch {
@@ -577,10 +587,11 @@ class GenerateViewModel
                         return@launch
                     }
                 if (stored == null) {
-                    // Deleted meanwhile (spec §2.5): the cards become a new own deck with its title.
+                    // New, or deleted meanwhile (spec §2.5): the cards become a new own deck with its title.
                     mutableState.value = review
-                    saving { createDeck(target.title, review.selectedCards) }
+                    saving { createDeck(target.title, review.selectedCards, target.id.takeIf { newDeck }) }
                 } else {
+                    addingTo = target
                     val summary = extend(stored, review.selectedCards).summary
                     mutableState.value =
                         review.copy(confirmation = AddConfirmation(stored.title, summary.added, review.selected.size - summary.added))
@@ -593,7 +604,7 @@ class GenerateViewModel
         override fun confirmAdd() {
             val review = state.value as? GenerateUiState.Review ?: return
             if (review.confirmation == null) return
-            val target = (setup?.target as? GenerateTarget.Existing)?.deck ?: return
+            val target = addingTo ?: return
             val selected = review.selectedCards
             saving {
                 // Recomputed in the transaction: the deck may have changed since the confirmation was shown, or
