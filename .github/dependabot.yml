@@ -8,6 +8,10 @@ updates:
       # Hilt/Room cannot read Kotlin 2.5 metadata yet; lift once they support it.
       - dependency-name: "org.jetbrains.kotlin*"
         versions: [">= 2.5.0"]
+      # anthropic-java (up to 3.27.0) is built against OkHttp 4.12; our clients and MockWebServer must match it.
+      # Lift once the SDK moves to OkHttp 5.
+      - dependency-name: "com.squareup.okhttp3:*"
+        versions: [">= 5.0.0"]
     groups:
       androidx:
         patterns: ["androidx.*"]
