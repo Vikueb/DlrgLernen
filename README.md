@@ -151,7 +151,7 @@ eigenen Schlüssel und ein eigenes Modell; beim Wechsel bleibt der andere Schlü
    nächsten wieder. Die App speichert dazu nur Zeitpunkt und Stand der Bedingungen auf dem Gerät. Die Bestätigung
    hält fest, worauf du hingewiesen wurdest; sie ist keine Rechtsberatung und ersetzt keine eigene Prüfung.
 4. Ohne Abrechnung nutzt du die kostenlose Stufe mit niedrigen Limits (siehe [Rate limits](https://aistudio.google.com/docs/rate-limits)). Für das Modell
-   „Gründlich“ und für bessere Datenschutzbedingungen (siehe [Datenschutz](#datenschutz)) aktivierst du in AI Studio
+   „Gründlich“ und für bessere Datenschutzbedingungen (siehe [Datenschutzhinweise](docs/datenschutz.md#google-gemini)) aktivierst du in AI Studio
    die Abrechnung über ein Google-Cloud-Konto.
 
 **Schlüssel von OpenAI besorgen**
@@ -259,76 +259,13 @@ Lernen gedacht.
 
 ## Datenschutz
 
-- **Kein Konto, kein Tracking.** Die App braucht keine Anmeldung und enthält keine Werbung, keine Analyse- und keine
-  Absturzberichts-Dienste.
-- **Deine Daten bleiben auf dem Gerät.** Lernstand, Statistik, eigene Decks und Chat-Verläufe liegen in einer
-  verschlüsselten Datenbank auf deinem Gerät. Die App schließt alle ihre Daten von Android-Backups (auch Cloud-Backup)
-  und von der Übertragung auf ein neues Gerät aus. Das heißt auch: Bei einem Gerätewechsel oder nach dem
-  Deinstallieren sind sie weg. Eigene Decks kannst du vorher exportieren, den Lernstand nicht.
-- **Unterbrochene Erstellung.** Damit du sie fortsetzen kannst, bewahrt die App Einstellungen und bisherige Karten in
-  der verschlüsselten Datenbank auf und eine Kopie des Dokuments verschlüsselt (eigener Schlüssel, geschützt im
-  Android Keystore) im App-Speicher – bis du speicherst oder verwirfst, höchstens 7 Tage. Auch das Löschen des
-  API-Schlüssels lässt sie stehen; verwerfen kannst du sie in der Deck-Liste.
+Kurz: kein eigener Server, kein Konto, kein Tracking; Lernstand, Decks und Chats bleiben verschlüsselt auf dem Gerät
+und ohne Backup. Inhalte gehen nur an den gewählten AI-Anbieter (Anthropic, Google Gemini oder OpenAI), wenn du eine
+AI-Funktion nutzt, und nur mit deinem eigenen Schlüssel.
 
-**Was verlässt das Gerät, wann, an wen** (Verbindungen zu Anthropic, Google und OpenAI laufen nur verschlüsselt über HTTPS;
-der Schlüssel steht dabei nur im Header, nie in der Adresse):
-
-| Was | Wann | An wen |
-|---|---|---|
-| **Frage zur Karte:** die Karte (Frage, Antwort bzw. Antwortmöglichkeiten, Erklärung, Quelle, Hinweise), deine Frage und bis zu 20 frühere Nachrichten des Chats zu dieser Karte. Keine Namen, keine Kontodaten, kein Lernstand. | Nur wenn du eine Frage absendest. | Anthropic (`api.anthropic.com`) |
-| **Aus Dokument erstellen:** das ganze gewählte Dokument. Eine PDF wird über die Dateischnittstelle von Anthropic unter einem zufälligen Dateinamen (nicht deinem) hochgeladen und nach dem Durchlauf gelöscht; als Sicherheitsnetz läuft sie nach 24 Stunden ab. Text wird abschnittsweise direkt in den Anfragen gesendet. | Nur nachdem du auf dem Bildschirm mit dem Datenschutzhinweis „Karten erstellen“ tippst. | Anthropic (`api.anthropic.com`) |
-| **Unterlage im Chat:** mit „Passende Stellen“ bis zu 5 passende Stellen deiner Unterlage (zusammen höchstens 6 000 Zeichen) zur jeweiligen Frage, mit Seitenangabe und Dokumentname. Bei „Ganze Unterlage“ der ganze gespeicherte Text aller Unterlagen des Decks mit jeder Frage. Die Suche selbst läuft auf dem Gerät. | Nur wenn „Passende Stellen“ gewählt ist bzw. nachdem du „Ganze Unterlage senden“ bestätigt hast, und du eine Frage absendest. | Der gewählte Anbieter (Anthropic, Google oder OpenAI) |
-| **Schlüssel prüfen:** nur dein API-Schlüssel zur Anmeldung, keine Inhalte. | Wenn du „Prüfen und speichern“ oder „Prüfen“ tippst. | Anthropic (`api.anthropic.com`) |
-| **Frage zur Karte mit Google Gemini:** dieselben Inhalte wie bei Anthropic. Die App bittet Google per Anfrage, sie nicht in den Protokollen deines Projekts zu speichern (`store: false`). | Nur wenn Google Gemini als Anbieter gewählt ist und du eine Frage absendest. | Google (`generativelanguage.googleapis.com`) |
-| **Schlüssel prüfen bei Google:** nur dein API-Schlüssel, keine Inhalte (die App fragt die Liste der Modelle ab). | Wenn Google Gemini gewählt ist und du „Prüfen und speichern“ oder „Prüfen“ tippst. | Google (`generativelanguage.googleapis.com`) |
-| **Aus Dokument erstellen mit Google Gemini:** das ganze gewählte Dokument. Eine PDF wird über die Dateischnittstelle von Google ([Files API](https://aistudio.google.com/docs/files)) unter einem zufälligen Dateinamen (nicht deinem) hochgeladen, nur an `generativelanguage.googleapis.com`, und nach dem Durchlauf gelöscht; als Sicherheitsnetz löscht Google sie nach 48 Stunden automatisch. Text wird abschnittsweise direkt in den Anfragen gesendet. Die Anfragen bitten Google, sie nicht zu protokollieren (`store: false`). In der kostenlosen Stufe gilt die Datennutzung unten. | Nur wenn Google Gemini gewählt ist und du auf dem Bildschirm mit dem Datenschutzhinweis „Karten erstellen“ tippst. | Google (`generativelanguage.googleapis.com`) |
-| **Frage zur Karte mit OpenAI:** dieselben Inhalte wie bei Anthropic. Die App bittet OpenAI per Anfrage, Anfrage und Antwort nicht zu speichern (`store: false`). | Nur wenn OpenAI als Anbieter gewählt ist und du eine Frage absendest. | OpenAI (`api.openai.com`) |
-| **Schlüssel prüfen bei OpenAI:** nur dein API-Schlüssel, keine Inhalte (die App fragt die Liste der Modelle ab). | Wenn OpenAI gewählt ist und du „Prüfen und speichern“ oder „Prüfen“ tippst. | OpenAI (`api.openai.com`) |
-| **Aus Dokument erstellen mit OpenAI:** das ganze gewählte Dokument. Eine PDF wird über die Dateischnittstelle von OpenAI unter einem zufälligen Dateinamen (nicht deinem) hochgeladen und nach dem Durchlauf gelöscht; als Sicherheitsnetz löscht OpenAI sie nach 2 Stunden automatisch. Text wird abschnittsweise direkt in den Anfragen gesendet (`store: false`). | Nur wenn OpenAI gewählt ist und du auf dem Bildschirm mit dem Datenschutzhinweis „Karten erstellen“ tippst. | OpenAI (`api.openai.com`) |
-| **Aufräumen:** eine Löschanfrage mit den Kennungen liegengebliebener PDFs, keine Inhalte – bei jedem Anbieter nur mit dessen eigenem Schlüssel. | Beim App-Start, nur falls eine frühere Erstellung eine PDF nicht löschen konnte (z. B. weil die App beendet wurde). | Der Anbieter, bei dem die PDF liegt (Anthropic, Google oder OpenAI) |
-| **Quellen-Links:** der Aufruf der Webseite. Die Seite sieht dabei, wie bei jedem Link, deine IP-Adresse. | Nur wenn du „Quelle öffnen“ oder einen Link unter einer AI-Antwort tippst; der Link öffnet sich in deinem Browser. Links aus AI-Antworten sind als „Von der KI vorgeschlagen – ungeprüft“ gekennzeichnet; Links auf Seiten, die sich als Anthropic, Claude, Gemini, AI Studio, OpenAI oder ChatGPT ausgeben, zeigt die App nicht an. | Die verlinkte Webseite (z. B. doi.org, erc.edu) |
-
-**Sonst nichts:** keine Analyse, keine Absturzberichte, kein Cloud-Backup. Ohne AI-Funktionen und Quellen-Links baut
-die App keine Verbindung auf.
-
-Lade nur Material hoch, das du weitergeben darfst, und keine personenbezogenen Daten. Anthropic verarbeitet die Daten
-nach seinen eigenen Bedingungen, abgerechnet über dein eigenes Anthropic-Konto. Wie lange Anthropic Daten aufbewahrt,
-steht in [API and data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) und in der
-[Datenschutzerklärung von Anthropic](https://www.anthropic.com/legal/privacy).
-
-**Google Gemini** unterscheidet laut den [Gemini API Additional Terms of Service](https://aistudio.google.com/docs/terms)
-zwischen kostenloser und bezahlter Nutzung:
-
-| | Kostenlose Stufe (ohne Abrechnung) | Mit aktivierter Abrechnung |
-|---|---|---|
-| Nutzung zur Produktverbesserung | Ja: Google nutzt Eingaben und Antworten zur Verbesserung seiner Produkte und des maschinellen Lernens. | Nein. |
-| Menschliche Prüfung | Ja: Menschen können Eingaben und Antworten lesen und annotieren. Google rät, keine vertraulichen oder personenbezogenen Daten zu senden. | Keine Nutzung zur Produktverbesserung; Google speichert Eingaben und Antworten nur befristet, um Missbrauch zu erkennen. |
-| Ausnahme | Im EWR, in der Schweiz und im Vereinigten Königreich gelten laut Google auch für die kostenlose Stufe die Bedingungen der bezahlten Nutzung. | – |
-| Weitere Bedingungen | – | Verarbeitung nach Googles [Data Processing Addendum](https://cloud.google.com/terms/data-processing-addendum). |
-
-Für die Weitergabe an andere verlangt Google die bezahlte Stufe: Laut den Bedingungen dürfen API-Clients, die
-Nutzerinnen und Nutzern im EWR, in der Schweiz oder im Vereinigten Königreich zur Verfügung gestellt werden, nur die
-bezahlten Dienste verwenden („You may use only Paid Services when making API Clients available to users in the
-European Economic Area, Switzerland, or the United Kingdom“). Außerdem setzt Google ein Mindestalter von 18 Jahren
-voraus. Die App lässt die kostenlose Stufe zu, verlangt aber vor der ersten Nutzung eines Gemini-Schlüssels eine
-einmalige Bestätigung (siehe [AI-Funktionen und API-Schlüssel](#ai-funktionen-und-api-schlüssel)); gespeichert werden nur Zeitpunkt
-und Stand der Bedingungen, lokal auf dem Gerät. Die App bewertet die Bedingungen nicht rechtlich, und die Bestätigung
-ist keine Gewähr, dass die Nutzung im Einzelfall zulässig ist.
-
-Dazu kommen die [Datenschutzerklärung von Google](https://policies.google.com/privacy) und die Regeln zur
-[Protokollierung](https://aistudio.google.com/docs/logs-policy). Die App zeigt den Hinweis zur Datennutzung bei der
-Auswahl von Google Gemini und auf der Schlüsselseite.
-
-**OpenAI** nutzt laut [Your data](https://developers.openai.com/api/docs/guides/your-data) Daten aus der API nicht zum
-Training, solange du nicht ausdrücklich zustimmst. Zur Missbrauchserkennung speichert OpenAI Eingaben und Antworten
-bis zu 30 Tage (länger nur bei gesetzlicher Pflicht); hochgeladene Dateien bleiben bis zum Löschen gespeichert (die App
-löscht sie gleich nach dem Durchlauf, spätestens nach 2 Stunden laufen sie ab). Vertragspartner im EWR und in der
-Schweiz ist OpenAI Ireland Ltd. Es gelten das [Services Agreement](https://openai.com/policies/services-agreement/)
-und die [Datenschutzerklärung von OpenAI](https://openai.com/policies/privacy-policy/). Die App zeigt den Hinweis zur
-Datennutzung bei der Auswahl von OpenAI und auf der Schlüsselseite.
-
-Die App fordert nur die Berechtigung „Internet“ an. Dateien wählst du selbst über die Android-Dateiauswahl aus; die
-App hat keinen allgemeinen Zugriff auf deinen Speicher.
+Was die App speichert, was wann an wen geht und welche Bedingungen der Anbieter gelten, steht vollständig in den
+**[Datenschutzhinweisen](docs/datenschutz.md)**. Dieselbe Datei zeigt die App unter Einstellungen → Datenschutz
+(beim Build mitgeliefert, also auch offline).
 
 ## Hinweis und Haftung
 
