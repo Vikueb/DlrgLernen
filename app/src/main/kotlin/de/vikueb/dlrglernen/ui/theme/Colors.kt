@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Color
  */
 internal val LightColors =
     lightColorScheme(
-        primary = Color(0xFFE30613),
+        primary = Color(0xFFC8000F),
         onPrimary = Color(0xFFFFFFFF),
         primaryContainer = Color(0xFFFFDAD6),
         onPrimaryContainer = Color(0xFF410002),
