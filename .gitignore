@@ -6,6 +6,11 @@ local.properties
 *.aab
 *.jks
 *.keystore
+*.p12
+*.pem
+.env
+.env.*
+.claude/settings.local.json
 .idea/
 *.iml
 captures/
