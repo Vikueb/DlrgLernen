@@ -26,6 +26,9 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - API-Key: AES-256-GCM mit Schlüssel im **Android Keystore** (StrongBox wenn verfügbar), gespeichert in DataStore;
   nie geloggt, nie in Crash-Reports, nie im UI-State-Log. Eingabefeld maskiert, `FLAG_SECURE` auf Key-Screen.
 - Datenbank: **SQLCipher**, Passphrase zufällig generiert und Keystore-gewrappt.
+- Dokument einer unterbrochenen Erstellung: Tink-`StreamingAead` (AES-256-GCM-HKDF, 1-MB-Segmente) mit eigenem,
+  Keystore-gewrapptem Keyset in `noBackupFilesDir/generation/`; geht mit der Datenbank verloren, wenn deren Schlüssel
+  verloren ist.
 - `allowBackup=false` + `dataExtractionRules` (keine Cloud-/Device-Transfer-Backups von Key/DB).
 - Netzwerk: nur HTTPS (`networkSecurityConfig`, `cleartextTrafficPermitted=false`), einzige Gegenstellen
   `api.anthropic.com` und (nur wenn Gemini bzw. OpenAI gewählt ist) `generativelanguage.googleapis.com` bzw.
@@ -325,8 +328,14 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Migration 4→5), Dokument mit dem Keystore-AEAD verschlüsselt in `noBackupFilesDir`; gespeichert beim Start,
       fortgeschrieben nach jedem Abschnitt, gelöscht nach dem Speichern/Verwerfen, verfällt nach 7 Tagen. Deck-Liste bietet
       „Erstellung unterbrochen“ mit Fortsetzen/Verwerfen; „Erstellung fortsetzen“ mit festen Einstellungen und den
-      Kosten der restlichen Abschnitte, „Mit bisherigen Karten weiter“ (gab es schon). Offen: Live-Test des Fortsetzens
-      nach Beenden der App.
+      Kosten der restlichen Abschnitte, „Mit bisherigen Karten weiter“ (gab es schon). Live-Test 12/2026 bestanden
+      (Abbrechen, Fortsetzen, automatische Wiederholung). Nach dem Review: Wiederholung je Anfrage statt je Abschnitt
+      (eine abgeschnittene Antwort wird nicht erneut bezahlt), Anthropic-SDK ohne eigene Wiederholung bei der
+      Erstellung; Dokument per Tink-`StreamingAead` (AES-256-GCM-HKDF, eigenes Keyset) gestreamt statt im Speicher;
+      Verwerfen wartet auf ein noch laufendes Speichern; verwaiste Dokumente werden gelöscht, auch beim
+      Datenbank-Schlüsselverlust; anders zerlegtes Dokument nach Update → Auftrag verworfen; Countdown-Grund einmal per
+      TalkBack angesagt; „Verwerfen“ beim Fortsetzen mit Bestätigung. Karten kommen abschnittsweise (ein kleines
+      Dokument = ein Abschnitt, alle Karten am Ende).
 - [ ] F.12 (optional) Vierte Option „Internetsuche“ im Chat: serverseitige Websuche des Anbieters (Anthropic Web
       Search Tool, Gemini Grounding mit Google Search), nur nach ausdrücklicher Wahl; Zusatzkosten je Suche vor dem
       Senden anzeigen; zitierte Webquellen als von der AI vorgeschlagene, ungeprüfte Links (bestehende

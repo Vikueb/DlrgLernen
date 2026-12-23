@@ -473,9 +473,12 @@ versuchen“. Auch ein Fehler vor dem ersten Abschnitt (Upload) zählte gegen Ab
      übersprungene Seiten/Abschnitte, unvollständige Abschnitte; Zeitpunkt des Anlegens;
    - Speicherung in der **SQLCipher-Datenbank** (Room v5, Tabellen `generation_jobs`, höchstens eine Zeile, und
      `generation_job_cards`, Migration 4→5 mit exportiertem Schema und Migrationstest);
-   - das **Dokument** (PDF-Bytes bzw. Text als UTF-8) liegt verschlüsselt mit dem `Encryptor` (Tink-AEAD,
-     Keystore-gewrappt, Associated Data `generation-job-document`) in `noBackupFilesDir/generation/document.bin`;
-     kein Klartext außerhalb des Caches der laufenden Sitzung. Höchstens 32 MiB (Grenze der Auswahl).
+   - das **Dokument** (PDF-Bytes bzw. Text als UTF-8) liegt verschlüsselt in `noBackupFilesDir/generation/document.bin`
+     (`AtomicFile`): als Strom von der PDF-Kopie in die Datei und zurück, nie ganz im Speicher, mit Tink-`StreamingAead`
+     (AES-256-GCM-HKDF, 1-MB-Segmente, eigenes Keyset unter eigenem Keystore-Schlüssel, Associated Data
+     `generation-job-document`); kein Klartext außerhalb des Caches der laufenden Sitzung. Höchstens 32 MiB (Grenze der
+     Auswahl). Ein Dokument ohne Auftrag (Absturz dazwischen) wird beim nächsten Lesen gelöscht, der Ordner auch beim
+     Schlüsselverlust der Datenbank.
    - Höchstens **ein** Auftrag: ein neuer Start ersetzt den alten. „Verwerfen“ löscht Zeilen und Datei. Nach
      **7 Tagen** verfällt ein Auftrag (beim nächsten Lesen gelöscht). Nach dem Speichern der Karten wird er gelöscht.
    - Ist die Entschlüsselung unmöglich (Schlüsselverlust), wird der Auftrag verworfen; ebenso, wenn das Dokument
