@@ -52,16 +52,12 @@ import de.vikueb.dlrglernen.ui.importing.SourceDocument
 import de.vikueb.dlrglernen.ui.importing.SourceReadResult
 import de.vikueb.dlrglernen.ui.importing.SourceReader
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.time.Clock
 import java.time.LocalDate
@@ -171,23 +167,17 @@ class GenerateViewModel
         private var run: Job? = null
         private var setup: GenerateUiState.Setup? = null
         private var deckId: DeckId? = null
-        private val cards = mutableListOf<Card>()
-        private var rejected = 0
-        private var duplicates = 0
-        private val skipped = mutableListOf<IntRange>()
-        private var skippedSections = 0
-        private val incomplete = mutableListOf<Int>()
+
+        /** What the run made so far; its next chunk is set only when it is recorded. */
+        private var progress = JobProgress()
+        private val cards get() = progress.cards
         private var limitReached = false
         private var reading: Job? = null
 
         /** Where the current run started. */
         private var firstChunk = 0
 
-        /** Whether this run is stored as a resumable job (storing it may fail; the run goes on regardless). */
-        private var stored = false
-
-        /** Keeps the job's writes in order. */
-        private val storing = Mutex()
+        private val recorder = JobRecorder(jobs, files, viewModelScope)
 
         /** Retries per chunk index: each one uploads and caches a PDF again, so they are limited. */
         private val retries = mutableMapOf<Int, Int>()
@@ -212,15 +202,8 @@ class GenerateViewModel
             if (job == null || doc == null) return GenerateUiState.Unusable(SourceProblem.JOB_GONE)
             document = doc
             deckId = job.deckId
-            stored = true
-            job.progress.let {
-                cards += it.cards
-                rejected = it.rejected
-                duplicates = it.duplicates
-                skipped += it.skipped
-                skippedSections = it.skippedSections
-                incomplete += it.incomplete
-            }
+            progress = job.progress
+            recorder.restored()
             val provider = job.selection.provider
             val hasKey = suspendRunCatching { secretStore.hasApiKey(provider).first() }.getOrDefault(false)
             val info = DocumentInfo(job.document.name, job.document.pages, job.document.chars)
@@ -326,7 +309,8 @@ class GenerateViewModel
                     is GenerateTarget.Existing -> target.deck.id
                     GenerateTarget.NewDeck -> newDeckId(current.title.trim(), current.decks.map { it.id }.toSet())
                 }
-            generate(firstChunk = 0) { stored = storeJob(current) }
+            recorder.start(newJob(current), checkNotNull(document))
+            generate(firstChunk = 0)
         }
 
         override fun resume() {
@@ -334,48 +318,22 @@ class GenerateViewModel
             if (resume.hasKey) generate(resume.nextChunk)
         }
 
-        /** Stores the run as a resumable job, replacing any other; false if that failed. */
-        private suspend fun storeJob(settings: GenerateUiState.Setup): Boolean =
-            suspendRunCatching {
-                val existing = (settings.target as? GenerateTarget.Existing)?.deck
-                val job =
-                    GenerationJob(
-                        checkNotNull(deckId),
-                        settings.title.trim(),
-                        settings.category,
-                        existing?.id,
-                        existing?.title,
-                        AiSelection(settings.provider, settings.model),
-                        settings.cardMix,
-                        JobDocument(settings.document.name, settings.document.pages, settings.document.chars),
-                        settings.chunks,
-                        JobProgress(),
-                        clock.instant(),
-                    )
-                jobs.start(job, files.bytes(checkNotNull(document)))
-            }.onFailure { Timber.e(it, "Cannot store the generation job") }.isSuccess
-
-        /** Records the progress up to [nextChunk] in the stored job, in order and even if the screen closes. */
-        private fun recordProgress(nextChunk: Int) {
-            if (!stored) return
-            val progress =
-                JobProgress(nextChunk, cards.toList(), rejected, duplicates, skipped.toList(), skippedSections, incomplete.toList())
-            viewModelScope.launch {
-                withContext(NonCancellable) {
-                    storing.withLock { suspendRunCatching { jobs.record(progress) }.onFailure { Timber.e(it, "Cannot record the job") } }
-                }
-            }
-        }
-
-        /** Deletes the stored job once the cards are saved or discarded. */
-        private fun endJob() {
-            if (!stored) return
-            stored = false
-            viewModelScope.launch {
-                withContext(NonCancellable) {
-                    storing.withLock { suspendRunCatching { jobs.discard() }.onFailure { Timber.e(it, "Cannot delete the job") } }
-                }
-            }
+        /** The job [settings] start, to be resumed later. */
+        private fun newJob(settings: GenerateUiState.Setup): GenerationJob {
+            val existing = (settings.target as? GenerateTarget.Existing)?.deck
+            return GenerationJob(
+                checkNotNull(deckId),
+                settings.title.trim(),
+                settings.category,
+                existing?.id,
+                existing?.title,
+                AiSelection(settings.provider, settings.model),
+                settings.cardMix,
+                JobDocument(settings.document.name, settings.document.pages, settings.document.chars),
+                settings.chunks,
+                JobProgress(),
+                clock.instant(),
+            )
         }
 
         override fun retry() {
@@ -389,10 +347,7 @@ class GenerateViewModel
             generate(paused.chunk)
         }
 
-        private fun generate(
-            firstChunk: Int,
-            beforeRun: suspend () -> Unit = {},
-        ) {
+        private fun generate(firstChunk: Int) {
             this.firstChunk = firstChunk
             val doc = document ?: return
             val settings = setup ?: return
@@ -407,14 +362,13 @@ class GenerateViewModel
                     source,
                     id,
                     AiSelection(settings.provider, settings.model),
-                    cards.toList(),
+                    cards,
                     firstChunk,
                     settings.cardMix,
                 )
             mutableState.value = GenerateUiState.Running(firstChunk + 1, settings.chunks, cards.size, null)
             run =
                 viewModelScope.launch {
-                    beforeRun()
                     generator.generate(request).collect(::onEvent)
                 }
         }
@@ -430,17 +384,25 @@ class GenerateViewModel
                 }
 
                 is GenerationEvent.ChunkDone -> {
-                    if (event.incomplete) incomplete += event.index + 1
-                    cards += event.cards
-                    rejected += event.rejected
-                    duplicates += event.duplicates
+                    progress =
+                        progress.copy(
+                            cards = progress.cards + event.cards,
+                            rejected = progress.rejected + event.rejected,
+                            duplicates = progress.duplicates + event.duplicates,
+                            incomplete = if (event.incomplete) progress.incomplete + (event.index + 1) else progress.incomplete,
+                        )
                     mutableState.update { if (it is GenerateUiState.Running) it.copy(cards = cards.size) else it }
                     recordProgress(event.index + 1)
                 }
 
                 is GenerationEvent.ChunkSkipped -> {
                     val pages = event.pages
-                    if (pages == null) skippedSections++ else skipped += pages
+                    progress =
+                        if (pages == null) {
+                            progress.copy(skippedSections = progress.skippedSections + 1)
+                        } else {
+                            progress.copy(skipped = progress.skipped + listOf(pages))
+                        }
                     recordProgress(event.index + 1)
                 }
 
@@ -484,15 +446,21 @@ class GenerateViewModel
 
         private fun review() =
             GenerateUiState.Review(
-                cards.toList(),
+                cards,
                 cards.map { it.id }.toSet(),
-                rejected,
-                duplicates,
-                skipped.toList(),
+                progress.rejected,
+                progress.duplicates,
+                progress.skipped,
                 limitReached,
-                skippedSections = skippedSections,
-                incomplete = incomplete.toList(),
+                skippedSections = progress.skippedSections,
+                incomplete = progress.incomplete,
             )
+
+        /** Records the progress up to [nextChunk] in the stored job. */
+        private fun recordProgress(nextChunk: Int) {
+            progress = progress.copy(nextChunk = nextChunk)
+            recorder.record(progress)
+        }
 
         override fun reviewSoFar() {
             run?.cancel()
@@ -501,7 +469,7 @@ class GenerateViewModel
 
         override fun discard() {
             run?.cancel()
-            endJob()
+            recorder.end()
             mutableState.value = GenerateUiState.Done
         }
 
@@ -641,7 +609,7 @@ class GenerateViewModel
                 suspendRunCatching { write() }.fold(
                     onSuccess = {
                         messages.post(it)
-                        endJob()
+                        recorder.end()
                         mutableState.value = GenerateUiState.Done
                     },
                     onFailure = {

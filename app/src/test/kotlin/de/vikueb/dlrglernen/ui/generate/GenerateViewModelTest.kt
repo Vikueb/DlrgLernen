@@ -624,6 +624,38 @@ class GenerateViewModelTest {
     }
 
     @Test
+    fun aDiscardWhileTheJobIsStillBeingStoredDeletesItOnceStored() {
+        val gate = CompletableDeferred<Unit>()
+        jobs.startGate = gate
+        val viewModel = viewModel()
+        viewModel.start()
+
+        viewModel.discard()
+        gate.complete(Unit)
+
+        assertThat(jobs.stored.value).isNull()
+        assertThat(jobs.document).isNull()
+    }
+
+    @Test
+    fun theRunDoesNotWaitForTheJobToBeStoredAndItsProgressIsRecordedAfterwards() {
+        val gate = CompletableDeferred<Unit>()
+        jobs.startGate = gate
+        val viewModel = viewModel()
+        viewModel.start()
+        assertThat(generator.requests).hasSize(1)
+        generator.send(GenerationEvent.ChunkDone(0, listOf(qa("A?")), 0, 0))
+
+        gate.complete(Unit)
+
+        assertThat(
+            jobs.stored.value!!
+                .progress.cards
+                .map { it.question },
+        ).containsExactly("A?")
+    }
+
+    @Test
     fun aJobThatCannotBeStoredDoesNotStopTheRun() {
         jobs.failing = true
         val viewModel = viewModel()
