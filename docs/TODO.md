@@ -28,8 +28,8 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - Datenbank: **SQLCipher**, Passphrase zufällig generiert und Keystore-gewrappt.
 - `allowBackup=false` + `dataExtractionRules` (keine Cloud-/Device-Transfer-Backups von Key/DB).
 - Netzwerk: nur HTTPS (`networkSecurityConfig`, `cleartextTrafficPermitted=false`), einzige Gegenstellen
-  `api.anthropic.com` und (nur wenn Gemini gewählt ist) `generativelanguage.googleapis.com`; Gemini-Key nur im Header
-  `x-goog-api-key`, nie in der URL; Redirects werden nie verfolgt; kein HTTP-Logging; nur `INTERNET`-Permission,
+  `api.anthropic.com` und (nur wenn Gemini bzw. OpenAI gewählt ist) `generativelanguage.googleapis.com` bzw.
+  `api.openai.com`; Gemini-Key nur im Header `x-goog-api-key`, OpenAI-Key nur in `Authorization: Bearer`, nie in der URL; Redirects werden nie verfolgt; kein HTTP-Logging; nur `INTERNET`-Permission,
   keine weiteren.
 - Uploads über Storage Access Framework (keine Storage-Permission), Größen-/MIME-Limits, Inhalte werden
   als **untrusted data** behandelt (Prompt-Injection-Schutz: klare Trennung Systemprompt ↔ Dokument,
@@ -150,7 +150,7 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 
 ## Phase 5b – Weitere AI-Anbieter (optional)
 
-Spezifikation Gemini: `docs/design/phase5b-providers.md`.
+Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini, §6 OpenAI).
 
 - [~] 5b.1 Anbieter-Auswahl: **Anthropic und Google Gemini erledigt** – `AiProvider` + Modell-Stufe je Anbieter in
       DataStore (ohne Migration, Anthropic behält `model`/`api_key`), je Anbieter eigener API-Key im SecretStore
@@ -159,7 +159,11 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       Datennutzung (kostenlose vs. bezahlte Stufe, EWR/CH/UK), Fehlertexte mit Anbietername, Doppelgänger-Hosts
       für Gemini/AI Studio und alle übrigen Google-Hosts verworfen (Allowlist exakt), Hinweise „nur für Volljährige
       mit eigenem Google-Konto“, „Schlüssel nicht weitergeben“ und „für die Weitergabe verlangt Google die bezahlte
-      Stufe“. Offen: OpenAI; Live-Test mit echtem Gemini-Key im Emulator (auch: welchen Fehler liefert Neon in der
+      Stufe“. **OpenAI erledigt, ungetestet mit echtem Key** (Spezifikation §6): dritte Option „OpenAI (GPT)“,
+      Schlüssel `api_key_openai` (Eingabe `sk-…` ohne `sk-ant-`, 20–253 Zeichen aus `[A-Za-z0-9_-]`), Prüfung über
+      `GET /v1/models`, Modelle Luna/Sol/Astra (`model_openai`), Hinweis „Datennutzung bei OpenAI“ (kein Training,
+      bis 30 Tage Missbrauchsprüfung, Guthaben nötig) und `openai_terms` (Minderjährige nur mit Zustimmung der Eltern),
+      Doppelgänger-Hosts mit „openai“/„chatgpt“ verworfen. Offen: Live-Test mit echtem Gemini-Key im Emulator (auch: welchen Fehler liefert Neon in der
       kostenlosen Stufe? Chat mit mehreren Runden und Anbieterwechsel mittendrin – Risiko fehlender
       Thought-Signatures); **Entscheidung des Maintainers vor einer Verteilung** zur Gemini-Klausel „nur Paid
       Services für Nutzer im EWR“ (nur dokumentiert, siehe Spezifikation §4).
@@ -168,7 +172,12 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       Stream, Safety-Block → `Refused`, leere Antwort → `EmptyAnswer`, Fehler-Mapping geteilt mit Anthropic, 408 →
       `Overloaded`), `GeminiKeyVerifier` (`models?pageSize=1`), MockWebServer-Tests. Härtung: keine Redirects (auch
       nicht im Anthropic-SDK, per Interceptor), SSE-Grenzen (Zeile 1 MiB, Event 1 MiB, Antwort 16 MiB),
-      Fehler-Body geteilt und auf 64 KiB begrenzt. Offen: OpenAI; Live-Test.
+      Fehler-Body geteilt und auf 64 KiB begrenzt. **OpenAI erledigt, ungetestet mit echtem Key**: `OpenAiCardTutor`
+      über die Responses API (REST/SSE mit OkHttp, `store: false`, System-Prompt als `developer`-Nachricht,
+      Cache-Breakpoint am Ende des geteilten Präfixes, `reasoning.effort` je Stufe), Ablehnung/`content_filter` →
+      `Refused`, `max_output_tokens` → gekürzt, Fehlercodes inkl. Guthaben/Ausgabenlimit → `Billing`,
+      `retry-after-ms`; geteilt mit Gemini: SSE-Leser, `streamedAnswer`, `checkKey`, REST-Clients. Ganze Unterlage im
+      Chat mit Cache („innerhalb von 30 Minuten“). Offen: Live-Test (Gemini und OpenAI).
 - [~] 5b.3 Strukturierte Ausgaben für die Kartenerzeugung (Phase 5) je Anbieter: **Gemini erledigt** (Spezifikation
       §5) – gemeinsame Lauf-Logik `ChunkedGeneration` (Abschnitte, Halbieren, Kartenprüfung, Upload-Rahmen mit
       Löschen im `finally`) hinter `GenerationBackend`, `ProviderDeckGenerator` je Anbieter; `GeminiDeckGenerator`:
@@ -181,8 +190,12 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       Anbieter mit dessen Schlüssel, Ablauf 48 h; Setup mit Gemini-Modellen, -Preisen (560 Tokens/Seite, Cache-Schreiben
       1,25× ab 12.01.2027; Obergrenze ohne Cache-Treffer, da Googles impliziter Cache nicht garantiert ist) und
       -Datenschutztext, Sperre entfernt. Review-Nacharbeit: Upload-URL nur mit Pfad `/upload/v1beta/files` und
-      `upload_id`, Sitzungsstart abbrechbar (nur Finalisieren `NonCancellable`). Offen: OpenAI; Live-Test mit echtem
-      Gemini-Schlüssel (Upload-Antwort, Meldung bei abgelaufener Datei inkl. 403, Ort von `continuationToken`, Annahme
+      `upload_id`, Sitzungsstart abbrechbar (nur Finalisieren `NonCancellable`). **OpenAI erledigt, ungetestet mit
+      echtem Key**: `OpenAiDeckGenerator` mit `POST /v1/files` (`purpose=user_data`, Ablauf 2 h, Datei-id geprüft),
+      `input_file` mit explizitem Cache-Breakpoint vor der Anweisung, strenges Schema (`STRICT_SCHEMA`: alle
+      Eigenschaften Pflicht, optionale nullbar; `null` gilt beim Lesen als fehlend), `pending_upload_ids_openai`,
+      4 000 Tokens/Seite, Langprompt-Preise ab 272 000 Tokens. Offen: Live-Test mit echtem OpenAI-Schlüssel
+      (Spezifikation §6.10) und mit echtem Gemini-Schlüssel (Upload-Antwort, Meldung bei abgelaufener Datei inkl. 403, Ort von `continuationToken`, Annahme
       des Schemas, Free-Tier-Limits bei großen PDFs).
 - [ ] 5b.4 Qualitätsabgleich (medizinische Antworten, Abweichungs-Marker) je Anbieter
 - [x] 5b.5 (optional) Claude-Skill „DLRG-Lernsatz erstellen“ für claude.ai/Claude Code (ohne API-Key, über das
@@ -238,7 +251,7 @@ Spezifikation Gemini: `docs/design/phase5b-providers.md`.
       noExcludeDescendants am Decor-View); Key-Feld mit `IME_FLAG_NO_PERSONALIZED_LEARNING` (per
       `InterceptPlatformTextInput`, Compose hat keine KeyboardOptions dafür); Zwischenablage wird nach dem Speichern
       geleert, wenn sie genau den Schlüssel enthält (Snackbar); KI-Links im Chat als „Von der KI vorgeschlagen –
-      ungeprüft“ markiert, Anthropic/Claude-Doppelgänger-Hosts verworfen (seit 5b.1 auch Gemini/AI Studio); Deck-Texte lehnen unsichtbare Formatzeichen
+      ungeprüft“ markiert, Anthropic/Claude-Doppelgänger-Hosts verworfen (seit 5b.1 auch Gemini/AI Studio, OpenAI/ChatGPT); Deck-Texte lehnen unsichtbare Formatzeichen
       (`\p{Cf}`) ab, außer weichem Trennstrich und ZWJ (`InvisibleCharacters`, geteilt mit `UntrustedText`);
       Key-Screen-Texte korrigiert (Dokument-Erstellung braucht den Schlüssel und sendet das Dokument, Claude Console
       unter platform.claude.com). Release-APK geprüft: keine `Log.d`/`Log.v`-Aufrufe, Timber entfernt.
