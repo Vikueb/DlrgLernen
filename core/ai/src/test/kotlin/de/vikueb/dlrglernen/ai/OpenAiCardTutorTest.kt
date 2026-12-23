@@ -218,10 +218,15 @@ class OpenAiCardTutorTest {
     }
 
     @Test
-    fun anUnknownIncompleteReasonFailsAfterTheTextSoFar() {
-        server.enqueue(openAiSse(outputTextDelta("Teil"), incomplete("reasoning_deadline_exceeded")))
+    fun anAnswerStoppedEarlyForAnotherReasonKeepsItsTextAsTruncated() {
+        listOf("reasoning_deadline_exceeded", "max_messages", "steered").forEach { reason ->
+            server.enqueue(openAiSse(outputTextDelta("Teil"), incomplete(reason)))
 
-        assertThat(ask()).containsExactly(AiEvent.Delta("Teil"), AiEvent.Failed(AiError.Unknown)).inOrder()
+            assertThat(ask()).containsExactly(AiEvent.Delta("Teil"), AiEvent.Completed("Teil", truncated = true)).inOrder()
+        }
+        // Without any text there is nothing to keep: asking again may help.
+        server.enqueue(openAiSse(CREATED, incomplete("max_messages")))
+        assertThat(ask()).containsExactly(AiEvent.Failed(AiError.EmptyAnswer))
     }
 
     @Test
@@ -233,12 +238,15 @@ class OpenAiCardTutorTest {
                 failed("insufficient_quota") to AiError.Billing,
                 failed("bio_policy") to AiError.Refused,
                 failed("misalignment_policy_violation") to AiError.Refused,
-                failed("invalid_prompt") to AiError.InvalidRequest,
+                failed("invalid_prompt") to AiError.Refused,
                 failed("image_parse_error") to AiError.InvalidRequest,
                 failed("something_new") to AiError.Unknown,
                 """{"type":"error","code":"server_is_overloaded","message":"x","param":null}""" to AiError.Overloaded,
                 """{"type":"error","code":"context_length_exceeded","message":"x","param":null}""" to AiError.RequestTooLarge,
                 """{"type":"error","code":null,"message":"x","param":null}""" to AiError.Unknown,
+                // The code may also come nested, like in an HTTP error body.
+                """{"type":"error","error":{"type":"server_error","code":"server_is_overloaded","message":"x"}}""" to AiError.Overloaded,
+                """{"type":"error","error":{"type":"invalid_request_error","code":"insufficient_quota"}}""" to AiError.Billing,
             )
         cases.forEach { (event, error) ->
             server.enqueue(openAiSse(outputTextDelta("Teil"), event))
@@ -252,6 +260,10 @@ class OpenAiCardTutorTest {
             listOf(
                 openAiError(401, "invalid_request_error", "invalid_api_key") to AiError.Unauthorized,
                 openAiError(403, "invalid_request_error", "unsupported_country_region_territory") to AiError.Forbidden,
+                // A policy block is a refusal, not a problem with the key.
+                openAiError(403, "invalid_request_error", "misalignment_policy_violation") to AiError.Refused,
+                openAiError(403, "invalid_request_error", "bio_policy") to AiError.Refused,
+                openAiError(400, "invalid_request_error", "invalid_prompt") to AiError.Refused,
                 openAiError(404, "invalid_request_error", "model_not_found") to AiError.ModelUnavailable,
                 openAiError(429, "insufficient_quota", "insufficient_quota") to AiError.Billing,
                 openAiError(429, "insufficient_quota", "credit_balance_exhausted") to AiError.Billing,

@@ -19,8 +19,12 @@ private val BILLING_CODES =
         "organization_usage_limit_exceeded",
     )
 
-/** Codes of a response that failed because a policy blocked it: a refusal. */
-private val POLICY_CODES = setOf("bio_policy", "misalignment_policy_violation", "image_content_policy_violation")
+/**
+ * Codes of a request or response a usage policy blocked: a refusal, whatever the HTTP status (also 400 or 403, which
+ * would otherwise read as a malformed request or a problem with the key). `invalid_prompt` is OpenAI's flag for a
+ * prompt "flagged as potentially violating our usage policy".
+ */
+private val POLICY_CODES = setOf("bio_policy", "misalignment_policy_violation", "image_content_policy_violation", "invalid_prompt")
 
 private const val CONTEXT_TOO_LONG = "context_length_exceeded"
 
@@ -36,6 +40,7 @@ internal fun openAiError(
 ): AiError {
     val codes = listOfNotNull(error?.string("code"), error?.string("type"))
     return when {
+        codes.any { it in POLICY_CODES } -> AiError.Refused
         codes.any { it in BILLING_CODES } -> AiError.Billing
         CONTEXT_TOO_LONG in codes -> AiError.RequestTooLarge
         else -> httpStatusError(httpStatus) { retryAfterMillis(retryAfterMs) ?: retryAfterSeconds(retryAfter) }
@@ -65,12 +70,15 @@ internal fun openAiStreamError(code: String?): AiError =
         code == CONTEXT_TOO_LONG -> AiError.RequestTooLarge
 
         // The request itself is wrong (e.g. a page image the model cannot read): sending it again fails the same way.
-        code == "invalid_prompt" || "image" in code -> AiError.InvalidRequest
+        "image" in code -> AiError.InvalidRequest
 
         else -> AiError.Unknown
     }
 
-/** `retry-after-ms`, rounded up to whole seconds; nonsense is ignored. */
+/**
+ * OpenAI's `retry-after-ms` header (milliseconds to wait, finer than the standard `Retry-After`, which is preferred
+ * second): rounded up to whole seconds, as the app waits in seconds; nonsense is ignored.
+ */
 private fun retryAfterMillis(header: String?): Duration? =
     header
         ?.trim()

@@ -178,9 +178,14 @@ internal object GeneratorPrompt {
             }
         }
 
-    /** [schema] that also allows null. */
-    private fun nullable(schema: Any?): Map<*, *> =
-        (schema as Map<*, *>).entries.associate { (key, value) -> key to if (key == "type") listOf(value, "null") else value }
+    /**
+     * [schema] that also allows null. Only a schema with one `type` string can: a reference, a union or a missing
+     * type would silently stay non-nullable, so they fail fast.
+     */
+    internal fun nullable(schema: Any?): Map<*, *> {
+        require(schema is Map<*, *> && schema["type"] is String) { "only a schema with one type can be made nullable" }
+        return schema.entries.associate { (key, value) -> key to if (key == "type") listOf(value, "null") else value }
+    }
 
     private fun inline(
         node: Any?,
