@@ -40,9 +40,7 @@ internal class GeminiHttp(
             Request
                 .Builder()
                 .url(
-                    baseUrl
-                        .newBuilder()
-                        .addPathSegments("v1beta/models")
+                    models()
                         .addPathSegment("$model:streamGenerateContent")
                         .addQueryParameter("alt", "sse")
                         .build(),
@@ -53,13 +51,7 @@ internal class GeminiHttp(
     fun listOneModel(key: ApiKey): Call =
         call(
             key,
-            Request.Builder().url(
-                baseUrl
-                    .newBuilder()
-                    .addPathSegments("v1beta/models")
-                    .addQueryParameter("pageSize", "1")
-                    .build(),
-            ),
+            Request.Builder().url(models().addQueryParameter("pageSize", "1").build()),
         )
 
     /**
@@ -129,6 +121,8 @@ internal class GeminiHttp(
         key: ApiKey,
         name: String,
     ): Call = call(key, Request.Builder().url(fileUrl(name)).delete())
+
+    private fun models(): HttpUrl.Builder = baseUrl.newBuilder().addPathSegments("v1beta/models")
 
     private fun fileUrl(name: String): HttpUrl {
         require(isFileName(name)) { "not a file name" }
