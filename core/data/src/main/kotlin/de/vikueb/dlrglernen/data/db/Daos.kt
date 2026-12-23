@@ -287,3 +287,12 @@ internal interface GenerationJobDao {
     @Query("DELETE FROM generation_jobs")
     suspend fun deleteJob()
 }
+
+@Dao
+internal interface ExamSettingsDao {
+    @Query("SELECT * FROM exam_settings WHERE deckId = :deckId")
+    suspend fun get(deckId: String): ExamSettingsEntity?
+
+    @Upsert
+    suspend fun upsert(settings: ExamSettingsEntity)
+}
