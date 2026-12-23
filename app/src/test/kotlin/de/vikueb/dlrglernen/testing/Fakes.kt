@@ -58,7 +58,11 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -514,7 +518,7 @@ open class FakeGenerationJobStore : GenerationJobStore {
     val recorded = mutableListOf<JobProgress>()
 
     /** While set, storing a job waits for it (e.g. the encryption of a big document). */
-    var startGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+    var startGate: CompletableDeferred<Unit>? = null
 
     override fun observe() =
         stored.map { job ->
@@ -523,16 +527,17 @@ open class FakeGenerationJobStore : GenerationJobStore {
 
     override suspend fun job() = stored.value
 
-    override suspend fun document() = document.takeIf { stored.value != null }
+    override suspend fun <T : Any> document(read: (InputStream) -> T): T? =
+        document.takeIf { stored.value != null }?.let { read(ByteArrayInputStream(it)) }
 
     override suspend fun start(
         job: GenerationJob,
-        document: ByteArray,
+        write: (OutputStream) -> Unit,
     ) {
         startGate?.await()
         if (failing) throw IOException("disk full")
         stored.value = job
-        this.document = document
+        this.document = ByteArrayOutputStream().also(write).toByteArray()
     }
 
     override suspend fun record(progress: JobProgress) {

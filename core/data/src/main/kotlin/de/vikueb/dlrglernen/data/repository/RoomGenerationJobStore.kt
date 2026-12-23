@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
+import java.io.InputStream
+import java.io.OutputStream
 import java.time.Clock
 
 /**
@@ -51,9 +53,9 @@ internal class RoomGenerationJobStore(
         return job.toDomain(cards.map { it.toDomain() })
     }
 
-    override suspend fun document(): ByteArray? {
+    override suspend fun <T : Any> document(read: (InputStream) -> T): T? {
         if (db.read { generationJobDao().job() } == null) return null
-        return withContext(io) { documentFile.read() } ?: run {
+        return withContext(io) { documentFile.read(read) } ?: run {
             discard()
             null
         }
@@ -61,10 +63,10 @@ internal class RoomGenerationJobStore(
 
     override suspend fun start(
         job: GenerationJob,
-        document: ByteArray,
+        write: (OutputStream) -> Unit,
     ) {
         discard()
-        withContext(io) { documentFile.write(document) }
+        withContext(io) { documentFile.write(write) }
         db.transaction {
             generationJobDao().upsert(job.toEntity())
             generationJobDao().insertCards(job.progress.cards.toEntities(from = 0))

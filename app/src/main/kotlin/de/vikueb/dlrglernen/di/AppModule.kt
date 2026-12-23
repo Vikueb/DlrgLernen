@@ -87,8 +87,7 @@ object AppModule {
     @Provides
     fun jobDocumentFiles(
         @ApplicationContext context: Context,
-        @IoDispatcher io: CoroutineDispatcher,
-    ): JobDocumentFiles = CacheJobDocumentFiles(context.cacheDir, io)
+    ): JobDocumentFiles = CacheJobDocumentFiles(context.cacheDir)
 
     @Provides
     fun deckDescriber(describer: ResourceDeckDescriber): DeckDescriber = describer
