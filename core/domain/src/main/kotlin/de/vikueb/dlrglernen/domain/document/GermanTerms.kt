@@ -23,12 +23,8 @@ object GermanTerms {
             .findAll(fold(text))
             .flatMap { match ->
                 val word = match.value
-                if ('-' in word && compoundParts) {
-                    val parts = word.split('-')
-                    sequenceOf(parts.joinToString("")) + parts.asSequence()
-                } else {
-                    sequenceOf(word.replace("-", ""))
-                }
+                val whole = sequenceOf(word.replace("-", ""))
+                if ('-' in word && compoundParts) whole + word.split('-') else whole
             }.filter { (it.length > 1 || it[0].isDigit()) && it !in STOPWORDS }
             .map(::stem)
             .toList()
