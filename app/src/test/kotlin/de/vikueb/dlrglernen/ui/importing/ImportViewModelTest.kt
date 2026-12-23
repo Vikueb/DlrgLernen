@@ -90,6 +90,19 @@ class ImportViewModelTest {
         }
 
     @Test
+    fun aNewDeckKeepsThePassPercentOfItsFile() =
+        runTest {
+            file(deckJson("eigen", "Eigenes Deck", passPercent = 70))
+            val (viewModel) = viewModel()
+            viewModel.state.test {
+                assertThat(awaitItem()).isInstanceOf(ImportUiState.Preview::class.java)
+                viewModel.confirm()
+                assertThat(expectMostRecentItem()).isEqualTo(ImportUiState.Done)
+            }
+            assertThat(decks.decks.getValue(DeckId("eigen")).passPercent).isEqualTo(70)
+        }
+
+    @Test
     fun readingProblemsAreShownAsTheirState() =
         runTest {
             files[FILE] = TextDocument.TooLarge
@@ -364,9 +377,10 @@ class ImportViewModelTest {
             version: Int = 1,
             category: String? = null,
             cards: List<String> = listOf(QA_1),
+            passPercent: Int? = null,
         ) = """
             { "formatVersion": 1,
-              "deck": { "id": "$id", "title": "$title", "version": $version${category?.let { ", \"category\": \"$it\"" } ?: ""} },
+              "deck": { "id": "$id", "title": "$title", "version": $version${category?.let { ", \"category\": \"$it\"" } ?: ""}${passPercent?.let { ", \"passPercent\": $it" } ?: ""} },
               "cards": [${cards.joinToString()}] }
             """.trimIndent()
     }

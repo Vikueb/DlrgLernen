@@ -114,6 +114,21 @@ class DlrgDatabaseSchemaTest {
         }
     }
 
+    @Test
+    fun migration5To6GivesExistingDecksNoPassPercent() {
+        helper.createDatabase(NAME, 5).use {
+            it.execSQL("INSERT INTO decks (id, origin, version, title, description, category) VALUES ('d', 'USER', 1, 'D', '', 'SAN')")
+        }
+
+        helper.runMigrationsAndValidate(NAME, 6, true, *DlrgDatabase.MIGRATIONS).use {
+            it.query("SELECT title, passPercent FROM decks").use { row ->
+                assertThat(row.moveToFirst()).isTrue()
+                assertThat(row.getString(0)).isEqualTo("D")
+                assertThat(row.isNull(1)).isTrue()
+            }
+        }
+    }
+
     private companion object {
         const val NAME = "schema-test.db"
     }

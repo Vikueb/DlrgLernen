@@ -402,6 +402,46 @@ class DeckFormatTest {
     }
 
     @Test
+    fun readsTheOptionalPassPercentAndRoundTripsIt() {
+        val json = validJson.replace("\"version\": 3", "\"version\": 3, \"passPercent\": 70")
+        val deck = (format.decode(json) as DeckParseResult.Success).deck
+
+        assertThat(deck.passPercent).isEqualTo(70)
+        assertThat(encoded(stored(deck))).contains("\"passPercent\": 70")
+        assertThat(format.decode(encoded(stored(deck)))).isEqualTo(DeckParseResult.Success(deck))
+    }
+
+    @Test
+    fun aMissingPassPercentIsNotWritten() {
+        assertThat((format.decode(validJson) as DeckParseResult.Success).deck.passPercent).isNull()
+        assertThat(encoded(stored(expectedDeck))).doesNotContain("passPercent")
+    }
+
+    @Test
+    fun acceptsPassPercentsFromOneToHundred() {
+        listOf(1, 100).forEach { percent ->
+            val json = validJson.replace("\"version\": 3", "\"version\": 3, \"passPercent\": $percent")
+            assertThat((format.decode(json) as DeckParseResult.Success).deck.passPercent).isEqualTo(percent)
+        }
+    }
+
+    @Test
+    fun rejectsPassPercentsOutsideOneToHundred() {
+        listOf("0", "101", "-5").forEach { percent ->
+            assertThat(errorsOf(validJson.replace("\"version\": 3", "\"version\": 3, \"passPercent\": $percent")))
+                .containsExactly(ValidationError("$.deck.passPercent", ValidationCode.NOT_ONE_OF, "must be between 1 and 100"))
+        }
+    }
+
+    @Test
+    fun aPassPercentMustBeAnInteger() {
+        listOf("70.5", "\"70\"", "true", "null").forEach { percent ->
+            assertThat(errorsOf(validJson.replace("\"version\": 3", "\"version\": 3, \"passPercent\": $percent")))
+                .containsExactly(ValidationError("$.deck.passPercent", ValidationCode.WRONG_TYPE, "must be an integer"))
+        }
+    }
+
+    @Test
     fun rejectsMoreValuesThanTheCardLimitAllowsBeforeParsing() {
         val values = "[" + "0,".repeat(2_000_000) + "0]"
         assertThat(errorsOf(values)).containsExactly(ValidationError("$", ValidationCode.TOO_LARGE, "has too many values"))
@@ -412,7 +452,7 @@ class DeckFormatTest {
     private fun stored(
         deck: ImportedDeck,
         extra: List<Card> = emptyList(),
-    ) = Deck(deck.id, deck.title, deck.description, deck.version, Deck.Origin.USER, deck.cards + extra, deck.category)
+    ) = Deck(deck.id, deck.title, deck.description, deck.version, Deck.Origin.USER, deck.cards + extra, deck.category, deck.passPercent)
 
     private fun encoded(deck: Deck): String {
         val result = format.encode(deck)

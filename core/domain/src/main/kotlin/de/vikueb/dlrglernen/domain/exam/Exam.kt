@@ -47,6 +47,12 @@ data class ExamResult(
 ) {
     /** Rounded half up; 0 for an empty exam. */
     val percent: Int get() = if (total == 0) 0 else (correct * PERCENT.toDouble() / total).roundToInt()
+
+    /**
+     * Whether at least [passPercent] percent of the questions are correct, compared exactly (not the rounded
+     * [percent]); an empty exam never passes.
+     */
+    fun passes(passPercent: Int): Boolean = total > 0 && correct.toLong() * PERCENT >= passPercent.toLong() * total
 }
 
 fun scoreExam(answers: List<ExamAnswer>): ExamResult {

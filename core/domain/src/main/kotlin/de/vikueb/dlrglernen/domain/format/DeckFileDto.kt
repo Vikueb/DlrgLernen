@@ -21,6 +21,7 @@ internal data class DeckMetaDto(
     val description: String = "",
     val version: Int,
     val category: String? = null,
+    val passPercent: Int? = null,
 )
 
 @Serializable

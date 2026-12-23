@@ -61,6 +61,23 @@ class MergeDeckTest {
     }
 
     @Test
+    fun replaceAndUpdateTakeThePassPercentFromImportEvenIfMissing() {
+        val withPassMark = existing.copy(passPercent = 70)
+        listOf(ImportStrategy.REPLACE, ImportStrategy.UPDATE).forEach { strategy ->
+            assertThat(mergeDeck(withPassMark, imported.copy(passPercent = 80), strategy).deck.passPercent).isEqualTo(80)
+            assertThat(mergeDeck(withPassMark, imported, strategy).deck.passPercent).isNull()
+        }
+    }
+
+    @Test
+    fun extendKeepsTheStoredPassPercentAndTakesTheImportedOneOnlyIfMissing() {
+        assertThat(mergeDeck(existing.copy(passPercent = 70), imported.copy(passPercent = 80), ImportStrategy.EXTEND).deck.passPercent)
+            .isEqualTo(70)
+        assertThat(mergeDeck(existing.copy(passPercent = 70), imported, ImportStrategy.EXTEND).deck.passPercent).isEqualTo(70)
+        assertThat(mergeDeck(existing, imported.copy(passPercent = 80), ImportStrategy.EXTEND).deck.passPercent).isEqualTo(80)
+    }
+
+    @Test
     fun extendKeepsExistingTitleAndDescription() {
         val deck = mergeDeck(existing, imported, ImportStrategy.EXTEND).deck
 

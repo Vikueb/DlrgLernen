@@ -62,3 +62,11 @@ internal val MIGRATION_4_5 =
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_generation_job_cards_jobId` ON `generation_job_cards` (`jobId`)")
         }
     }
+
+/** Decks get an optional exam pass mark; existing decks have none (bundled ones get theirs with their update). */
+internal val MIGRATION_5_6 =
+    object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE decks ADD COLUMN passPercent INTEGER")
+        }
+    }

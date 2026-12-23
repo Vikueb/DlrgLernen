@@ -97,7 +97,18 @@ class SyncBundledDecks(
             }
         }
         return outcome ?: Outcome.INSTALLED.also {
-            decks.create(Deck(asset.id, asset.title, asset.description, asset.version, Deck.Origin.BUNDLED, asset.cards, asset.category))
+            decks.create(
+                Deck(
+                    asset.id,
+                    asset.title,
+                    asset.description,
+                    asset.version,
+                    Deck.Origin.BUNDLED,
+                    asset.cards,
+                    asset.category,
+                    asset.passPercent,
+                ),
+            )
         }
     }
 

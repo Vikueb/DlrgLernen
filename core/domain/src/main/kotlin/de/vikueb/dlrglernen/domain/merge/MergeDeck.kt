@@ -13,7 +13,9 @@ import de.vikueb.dlrglernen.domain.model.ImportedDeck
 /**
  * Merges [imported] into [existing] according to [strategy]. The result keeps the id and origin of [existing] and
  * gets [version] and [category]; REPLACE and UPDATE also take title and description from [imported], EXTEND leaves them
- * untouched (and by default the category, which REPLACE and UPDATE take from [imported]).
+ * untouched (and by default the category, which REPLACE and UPDATE take from [imported]). The exam pass mark follows
+ * [imported] with REPLACE and UPDATE (also when it has none); EXTEND keeps the stored one and takes the imported one
+ * only if none is stored.
  * UPDATE archives a stored card missing from the import only if [archivesMissing] allows it (a bundled deck keeps
  * the cards the user added); other missing cards stay unchanged.
  */
@@ -34,7 +36,7 @@ fun mergeDeck(
     val cards = changes.mapNotNull { it.result }
     val deck =
         if (strategy == ImportStrategy.EXTEND) {
-            existing.copy(version = version, cards = cards, category = category)
+            existing.copy(version = version, cards = cards, category = category, passPercent = existing.passPercent ?: imported.passPercent)
         } else {
             existing.copy(
                 title = imported.title,
@@ -42,6 +44,7 @@ fun mergeDeck(
                 version = version,
                 cards = cards,
                 category = category,
+                passPercent = imported.passPercent,
             )
         }
     return MergeResult(deck, changes)

@@ -89,6 +89,7 @@ class DeckFormat(
                     deck.description,
                     deck.version,
                     WireNames.wireName(deck.category),
+                    deck.passPercent,
                 ),
                 cards.map {
                     it.toDto()

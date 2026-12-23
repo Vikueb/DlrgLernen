@@ -8,7 +8,9 @@ import de.vikueb.dlrglernen.data.firstReview
 import de.vikueb.dlrglernen.data.inMemoryDatabase
 import de.vikueb.dlrglernen.data.qa
 import de.vikueb.dlrglernen.data.rowCount
+import de.vikueb.dlrglernen.domain.merge.CardChange
 import de.vikueb.dlrglernen.domain.merge.ImportStrategy
+import de.vikueb.dlrglernen.domain.merge.MergeResult
 import de.vikueb.dlrglernen.domain.merge.mergeDeck
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
@@ -56,7 +58,7 @@ class RoomDeckRepositoryTest {
                 )
             val stored =
                 deck(qa("2"), mc, qa("1"), origin = Deck.Origin.USER, version = 3)
-                    .copy(description = "Beschreibung", category = DeckCategory.SANITAETSWESEN)
+                    .copy(description = "Beschreibung", category = DeckCategory.SANITAETSWESEN, passPercent = 70)
 
             decks.create(stored)
 
@@ -82,13 +84,13 @@ class RoomDeckRepositoryTest {
     fun summarizesDecksWithTheirActiveCardCountOrderedByGermanTitle() =
         runTest {
             decks.create(deck(qa("1"), qa("2"), qa("archived").copy(archived = true), title = "Zelt"))
-            decks.create(deck(id = "u", title = "Übung", origin = Deck.Origin.USER).copy(category = DeckCategory.EINSATZ))
+            decks.create(deck(id = "u", title = "Übung", origin = Deck.Origin.USER).copy(category = DeckCategory.EINSATZ, passPercent = 75))
             decks.create(deck(id = "a", title = "anfang"))
 
             assertThat(decks.observeSummaries().first())
                 .containsExactly(
                     DeckSummary(DeckId("a"), "anfang", "", Deck.Origin.BUNDLED, 1, cardCount = 0),
-                    DeckSummary(DeckId("u"), "Übung", "", Deck.Origin.USER, 1, cardCount = 0, DeckCategory.EINSATZ),
+                    DeckSummary(DeckId("u"), "Übung", "", Deck.Origin.USER, 1, cardCount = 0, DeckCategory.EINSATZ, passPercent = 75),
                     DeckSummary(sanA, "Zelt", "", Deck.Origin.BUNDLED, 1, cardCount = 2),
                 ).inOrder()
         }
@@ -197,6 +199,17 @@ class RoomDeckRepositoryTest {
             assertThat(stored?.category).isEqualTo(DeckCategory.EINSATZ)
             assertThat(stored?.cards).containsExactly(qa("1"))
             assertThat(reviews.studyItems(sanA).single().review).isNotNull()
+        }
+
+    @Test
+    fun aMergeStoresThePassPercentOfTheResult() =
+        runTest {
+            val existing = deck(qa("1"), origin = Deck.Origin.USER).copy(passPercent = 70)
+            decks.create(existing)
+
+            decks.applyMerge(MergeResult(existing.copy(passPercent = null), existing.cards.map(CardChange::Unchanged)))
+
+            assertThat(decks.deck(sanA)?.passPercent).isNull()
         }
 
     @Test

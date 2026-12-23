@@ -41,6 +41,7 @@ Reader/encoder: `DeckFormat` in `:core:domain` (`de.vikueb.dlrglernen.domain.for
 | `deck.title`, `deck.description` | Title required and non-blank; description optional. |
 | `deck.version` | Integer ≥ 1. Raise it whenever a bundled deck's content changes (triggers the automatic update). |
 | `deck.category` | Optional DLRG field for grouping the deck list: `schwimmen`, `rettungsschwimmen`, `sanitaetswesen`, `einsatz`, `verwaltung` or `sonstiges`. Missing or unknown values (e.g. from a newer app) are read as `sonstiges`, not rejected; a non-string is an error. A bundled deck's category follows its asset on update, so changing it in an asset needs a `deck.version` bump like any other change; on import the user confirms or changes it ("Erweitern" keeps the stored one). Finer grouping uses card tags. |
+| `deck.passPercent` | Optional pass mark of the exam simulation: integer 1–100: passed when at least this share of the questions is answered correctly (compared exactly, `correct × 100 ≥ passPercent × questions`, not the rounded percentage shown). With it the exam result says "Bestanden"/"Nicht bestanden" and names the threshold; without it only the score is shown. Only set it when the official pass mark of the course is known – AI generation never sets it. Merging: "Ersetzen" and "Updaten" (also bundled-deck updates) take the file's value, also when the file has none; "Erweitern" keeps the stored value and takes the file's only if none is stored. |
 | `cards[].id` | Optional, `[A-Za-z0-9._-]{1,100}`, unique within the deck. Strongly recommended: it keeps review progress when the question text is edited. If missing, the id is derived as `<deck id>.q-<hash of the normalized question>`, so cards without id need distinct questions. |
 | `cards[].type` | `qa`: requires `answer`. `mc`: requires `options` (2–10) and `correct` (distinct zero-based indices into `options`), optional `explanation`. Fields of the other type are rejected. |
 | `cards[].provenance`, `flags[].provenance` | Who wrote it: `author` (course material), `ai` or `user`. |
@@ -89,7 +90,8 @@ reject the file instead of loading it completely; `decode` checks the limit agai
 
 - `formatVersion` changes only for incompatible changes; adding optional fields also bumps it, because unknown
   fields are rejected. Exception: until the first release, version `1` is still open; `flags[].links` was added to
-  it without a bump (no released reader exists that would reject it), and so was `deck.category`.
+  it without a bump (no released reader exists that would reject it), and so were `deck.category` and
+  `deck.passPercent`.
 - The reader accepts every version from `1` to the current one. Each older version gets a pure upgrade function
   (`vN → vN+1`, applied on the parsed JSON before validation), so validation only exists for the current version.
 - Newer versions than the app knows are rejected with an error at `$.formatVersion`.

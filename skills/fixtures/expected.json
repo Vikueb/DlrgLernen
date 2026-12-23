@@ -42,6 +42,18 @@
       "errors": []
     },
     {
+      "file": "valid-pass-percent.json",
+      "errors": []
+    },
+    {
+      "file": "valid-pass-percent-bounds-1.json",
+      "errors": []
+    },
+    {
+      "file": "valid-pass-percent-bounds-100.json",
+      "errors": []
+    },
+    {
       "file": "invalid-not-json.json",
       "errors": [
         [
@@ -1123,6 +1135,51 @@
         ]
       ],
       "app": false
+    },
+    {
+      "file": "invalid-pass-percent-zero.json",
+      "errors": [
+        [
+          "$.deck.passPercent",
+          "NOT_ONE_OF"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-pass-percent-101.json",
+      "errors": [
+        [
+          "$.deck.passPercent",
+          "NOT_ONE_OF"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-pass-percent-decimal.json",
+      "errors": [
+        [
+          "$.deck.passPercent",
+          "WRONG_TYPE"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-pass-percent-string.json",
+      "errors": [
+        [
+          "$.deck.passPercent",
+          "WRONG_TYPE"
+        ]
+      ]
+    },
+    {
+      "file": "invalid-pass-percent-null.json",
+      "errors": [
+        [
+          "$.deck.passPercent",
+          "WRONG_TYPE"
+        ]
+      ]
     }
   ]
 }

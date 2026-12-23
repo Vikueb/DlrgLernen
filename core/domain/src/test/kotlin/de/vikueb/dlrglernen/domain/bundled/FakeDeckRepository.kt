@@ -21,7 +21,18 @@ class FakeDeckRepository(
 
     override fun observeSummaries(): Flow<List<DeckSummary>> =
         decks.map { all ->
-            all.values.map { DeckSummary(it.id, it.title, it.description, it.origin, it.version, it.activeCards.size, it.category) }
+            all.values.map {
+                DeckSummary(
+                    it.id,
+                    it.title,
+                    it.description,
+                    it.origin,
+                    it.version,
+                    it.activeCards.size,
+                    it.category,
+                    it.passPercent,
+                )
+            }
         }
 
     override suspend fun deck(id: DeckId): Deck? {

@@ -11,6 +11,7 @@ import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.ImportedDeck
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
+import de.vikueb.dlrglernen.domain.model.PASS_PERCENT_RANGE
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import de.vikueb.dlrglernen.domain.model.SourceLink
@@ -62,9 +63,10 @@ internal class DeckFileReader(
                     int("$.deck.version", it["version"])
                 }?.takeIf { check(it >= 1, "$.deck.version", NOT_ONE_OF, "must be at least 1") }
         val category = meta?.get("category")?.let { string("$.deck.category", it) }
+        val passPercent = meta?.get("passPercent")?.let { passPercent("$.deck.passPercent", it) }
         val cards = cards(file["cards"], deckId ?: PLACEHOLDER_DECK)
         if (errors.isNotEmpty() || deckId == null || title == null || version == null || cards == null) return failure()
-        return DeckParseResult.Success(ImportedDeck(deckId, title, description, version, cards, category(category)))
+        return DeckParseResult.Success(ImportedDeck(deckId, title, description, version, cards, category(category), passPercent))
     }
 
     /**
@@ -75,6 +77,14 @@ internal class DeckFileReader(
         element: JsonElement,
         deckId: DeckId,
     ): Card? = card("$", element, deckId)?.card?.takeIf { errors.isEmpty() }
+
+    private fun passPercent(
+        path: String,
+        element: JsonElement,
+    ): Int? =
+        int(path, element)?.takeIf {
+            check(it in PASS_PERCENT_RANGE, path, NOT_ONE_OF, "must be between ${PASS_PERCENT_RANGE.first} and ${PASS_PERCENT_RANGE.last}")
+        }
 
     private fun supportedVersion(element: JsonElement?): Boolean {
         val version = int("$.formatVersion", element) ?: return false

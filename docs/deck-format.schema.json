@@ -19,6 +19,12 @@
         "category": {
           "description": "DLRG field for grouping the deck list. Optional; readers treat a missing or unknown value as \"sonstiges\".",
           "enum": ["schwimmen", "rettungsschwimmen", "sanitaetswesen", "einsatz", "verwaltung", "sonstiges"]
+        },
+        "passPercent": {
+          "description": "Optional pass mark of the exam simulation: share of correctly answered questions needed to pass, in percent. Without it the result shows only the score.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
         }
       }
     },
