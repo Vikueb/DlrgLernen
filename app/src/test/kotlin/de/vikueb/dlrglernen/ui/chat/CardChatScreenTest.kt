@@ -280,6 +280,7 @@ class CardChatScreenTest {
             listOf(
                 Triple(AiError.Unauthorized, "Schlüssel abgelehnt", "Zu den Einstellungen"),
                 Triple(AiError.Forbidden, "Zugriff verweigert", "Zu den Einstellungen"),
+                Triple(AiError.CheckNotAllowed, "Zugriff verweigert", "Zu den Einstellungen"),
                 Triple(AiError.ModelUnavailable, "Modell nicht verfügbar", "Zu den Einstellungen"),
                 Triple(AiError.MissingKey, "API-Schlüssel fehlt", "Zu den Einstellungen"),
                 Triple(AiError.RateLimited(null), "Zu viele Anfragen", "Erneut versuchen"),

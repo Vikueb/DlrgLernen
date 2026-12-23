@@ -151,6 +151,7 @@ private fun Messages(
                 ApiKeyMessage.DELETED -> R.string.api_key_deleted
                 ApiKeyMessage.CHECK_FAILED_NETWORK -> R.string.api_key_error_network
                 ApiKeyMessage.CHECK_FAILED_SERVER -> R.string.api_key_error_server
+                ApiKeyMessage.CHECK_NOT_ALLOWED -> R.string.api_key_check_not_allowed
                 ApiKeyMessage.CLIPBOARD_CLEARED -> R.string.api_key_saved_clipboard_cleared
             },
             organization,
@@ -303,6 +304,7 @@ private fun KeyEntryField(
     val text = provider.text
     val error =
         when {
+            formatError && ApiKey.isAdminKey(field.text.toString(), provider) -> stringResource(R.string.api_key_error_admin)
             formatError -> stringResource(text.keyFormatError)
             failure != null -> stringResource(failure.message(text), stringResource(text.organization))
             else -> null

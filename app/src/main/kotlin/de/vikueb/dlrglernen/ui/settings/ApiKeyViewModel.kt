@@ -80,11 +80,13 @@ class ApiKeyViewModel
             if (local.value.entry == KeyEntry.Verifying) return
             local.update { it.copy(entry = KeyEntry.Verifying) }
             viewModelScope.launch {
-                val error = check(key)
-                if (error == null) {
-                    save(key, StoredKeyCheck.VALID)
-                } else {
-                    local.update { it.copy(entry = KeyEntry.Failed(EntryError.of(error))) }
+                when (val error = check(key)) {
+                    null -> save(key, StoredKeyCheck.VALID)
+
+                    // A restricted key may work without being allowed to run the check: stored, but unchecked.
+                    AiError.CheckNotAllowed -> save(key, StoredKeyCheck.UNCHECKED, ApiKeyMessage.CHECK_NOT_ALLOWED)
+
+                    else -> local.update { it.copy(entry = KeyEntry.Failed(EntryError.of(error))) }
                 }
             }
         }
@@ -101,11 +103,32 @@ class ApiKeyViewModel
                 val error = key?.let { check(it) }
                 local.update {
                     when {
-                        key == null -> it.copy(check = StoredKeyCheck.UNCHECKED)
-                        error == null -> it.copy(check = StoredKeyCheck.VALID)
-                        EntryError.of(error) == EntryError.REJECTED -> it.copy(check = StoredKeyCheck.INVALID)
-                        error == AiError.Offline -> it.copy(check = StoredKeyCheck.UNCHECKED, message = ApiKeyMessage.CHECK_FAILED_NETWORK)
-                        else -> it.copy(check = StoredKeyCheck.UNCHECKED, message = ApiKeyMessage.CHECK_FAILED_SERVER)
+                        key == null -> {
+                            it.copy(check = StoredKeyCheck.UNCHECKED)
+                        }
+
+                        error == null -> {
+                            it.copy(check = StoredKeyCheck.VALID)
+                        }
+
+                        error == AiError.CheckNotAllowed -> {
+                            it.copy(
+                                check = StoredKeyCheck.UNCHECKED,
+                                message = ApiKeyMessage.CHECK_NOT_ALLOWED,
+                            )
+                        }
+
+                        EntryError.of(error) == EntryError.REJECTED -> {
+                            it.copy(check = StoredKeyCheck.INVALID)
+                        }
+
+                        error == AiError.Offline -> {
+                            it.copy(check = StoredKeyCheck.UNCHECKED, message = ApiKeyMessage.CHECK_FAILED_NETWORK)
+                        }
+
+                        else -> {
+                            it.copy(check = StoredKeyCheck.UNCHECKED, message = ApiKeyMessage.CHECK_FAILED_SERVER)
+                        }
                     }
                 }
             }
@@ -139,13 +162,16 @@ class ApiKeyViewModel
                 )
             }.getOrElse { AiError.Unknown }
 
+        /** Stores [key] as [check]ed; [note] (e.g. why it is unchecked) goes before the note on the cleared clipboard. */
         private suspend fun save(
             key: ApiKey,
             check: StoredKeyCheck,
+            note: ApiKeyMessage? = null,
         ) {
             suspendRunCatching { secretStore.saveApiKey(provider(), key) }
                 .onSuccess {
-                    val message = if (clearClipboard(key)) ApiKeyMessage.CLIPBOARD_CLEARED else null
+                    val cleared = clearClipboard(key)
+                    val message = note ?: if (cleared) ApiKeyMessage.CLIPBOARD_CLEARED else null
                     local.update { it.copy(check = check, entry = KeyEntry.Idle, replacing = false, message = message ?: it.message) }
                     reloads.emit(Unit)
                 }.onFailure {

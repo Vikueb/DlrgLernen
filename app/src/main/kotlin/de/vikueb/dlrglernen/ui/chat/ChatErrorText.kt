@@ -43,7 +43,8 @@ private fun AiError.texts(): ErrorTexts =
             )
         }
 
-        AiError.Forbidden -> {
+        // Only a key check returns CheckNotAllowed; should a chat ever get it, it is a matter of the key's rights.
+        AiError.Forbidden, AiError.CheckNotAllowed -> {
             ErrorTexts(R.string.chat_error_forbidden_title, R.string.chat_error_forbidden_body, ErrorAction.SETTINGS)
         }
 

@@ -38,6 +38,12 @@ sealed interface AiError {
     /** The key is valid but may not do this, e.g. a region or workspace restriction (HTTP 403). */
     data object Forbidden : AiError
 
+    /**
+     * The key may not run the key check itself, so whether it works is unknown: an OpenAI key restricted to some
+     * endpoints may answer questions without being allowed to list models (HTTP 403). Only a key check returns it.
+     */
+    data object CheckNotAllowed : AiError
+
     /** The chosen model is unknown or not available to the account (HTTP 404); another model may work. */
     data object ModelUnavailable : AiError
 

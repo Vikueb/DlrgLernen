@@ -35,6 +35,9 @@ class OpenAiKeyVerifierTest {
             listOf(
                 openAiError(401, "invalid_request_error", "invalid_api_key") to AiError.Unauthorized,
                 openAiError(403, "invalid_request_error", "unsupported_country_region_territory") to AiError.Forbidden,
+                // A restricted key without "Models: Read" may still answer questions: it cannot be checked this way.
+                openAiError(403, "invalid_request_error") to AiError.CheckNotAllowed,
+                openAiError(403, "invalid_request_error", "insufficient_permissions") to AiError.CheckNotAllowed,
                 openAiError(429, "insufficient_quota", "insufficient_quota") to AiError.Billing,
                 openAiError(503, "service_unavailable_error") to AiError.Overloaded,
             )

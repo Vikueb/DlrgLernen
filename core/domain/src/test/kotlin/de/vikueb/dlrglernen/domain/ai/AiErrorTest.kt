@@ -14,6 +14,7 @@ class AiErrorTest {
                 AiError.MissingKey,
                 AiError.Unauthorized,
                 AiError.Forbidden,
+                AiError.CheckNotAllowed,
                 AiError.ModelUnavailable,
                 AiError.InvalidRequest,
                 AiError.Unknown,

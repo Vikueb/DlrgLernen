@@ -199,7 +199,7 @@ class GenerateScreenTest {
         scrollTo("OpenAIs Cache greift nicht immer", substring = true)
         scrollTo("Das Dokument wird zur Erstellung an OpenAI gesendet", substring = true)
         scrollTo("spätestens nach 2 Stunden automatisch", substring = true)
-        scrollTo("Minderjährige nur mit Zustimmung der Eltern", substring = true)
+        scrollTo("ab 13 Jahren (oder dem Mindestalter deines Landes); unter 18 nur mit Zustimmung der Eltern", substring = true)
         compose.onNodeWithText("Anthropic", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Google", substring = true).assertDoesNotExist()
     }
