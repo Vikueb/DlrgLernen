@@ -64,3 +64,13 @@ darüber scrollen. Jetzt `contentWindowInsets = WindowInsets.safeDrawing` wie im
 Tastatur, `GenerateScreenTest`). Ob das Alt+Pfeil-Verhalten im Emulator daran lag, ist offen; TalkBack auf echtem
 Gerät prüfen. Gleiches Muster, nicht geändert: API-Schlüssel (Eingabefeld oben, darunter nur Hinweise) und
 Kartenbrowser (Suche oben, Liste darunter) – bei Bedarf ebenso `safeDrawing`.
+
+## Bottom Sheets (F.16)
+
+Material 3 beschriftet den Scrim von `ModalBottomSheet` mit `close_sheet` aus Compose UI (privat); die deutsche
+Übersetzung lautet „Tabelle schließen“. Eine API für das Label gibt es nicht (ohne Scrim fehlen Abdunkeln und
+Schließen per Tippen daneben). Die App überschreibt die Ressource in `values-de` (die `values-de` einer Bibliothek
+schlägt sonst die deutschen Standardtexte der App) und in `values` mit „Menü schließen“;
+`tools:ignore="PrivateResource,UnusedResources"` am Eintrag und `MissingTranslation` für die nur deutsche
+`values/strings.xml`, jeweils begründet. Test: `DecksScreenTest` mit `qualifiers = "de"`. Der Ziehpunkt heißt
+korrekt „Ziehpunkt“, seine Aktionen „Ansicht am unteren Rand schließen/maximieren“; unverändert.
