@@ -6,7 +6,6 @@ import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.security.ApiKey
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.runInterruptible
-import java.io.IOException
 
 /** Checks an API key before it is stored. */
 fun interface ApiKeyVerifier {
@@ -53,18 +52,5 @@ internal class GeminiKeyVerifier(
     private val http: GeminiHttp,
     private val ioDispatcher: CoroutineDispatcher,
 ) : KeyCheck {
-    override suspend fun verify(key: ApiKey): AiError? =
-        runInterruptible(ioDispatcher) {
-            try {
-                http.listOneModel(key).execute().use { response ->
-                    if (response.isSuccessful) {
-                        null
-                    } else {
-                        response.geminiError()
-                    }
-                }
-            } catch (_: IOException) {
-                AiError.Offline
-            }
-        }
+    override suspend fun verify(key: ApiKey): AiError? = http.listOneModel(key).checkKey(ioDispatcher) { it.geminiError() }
 }
