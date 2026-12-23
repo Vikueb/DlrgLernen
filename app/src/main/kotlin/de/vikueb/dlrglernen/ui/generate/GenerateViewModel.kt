@@ -196,9 +196,18 @@ class GenerateViewModel
 
         /** The stored job, ready to continue (or to review, if every chunk is done). */
         private suspend fun restore(): GenerateUiState {
-            val job = suspendRunCatching { jobs.job() }.getOrNull()
-            val doc = job?.let { suspendRunCatching { jobs.document { input -> files.restore(it.document, input) } }.getOrNull() }
-            if (job == null || doc == null) return GenerateUiState.Unusable(SourceProblem.JOB_GONE)
+            val unreadable = GenerateUiState.Unusable(SourceProblem.JOB_UNREADABLE)
+            val gone = GenerateUiState.Unusable(SourceProblem.JOB_GONE)
+            val job = suspendRunCatching { jobs.job() }.getOrElse { return unreadable } ?: return gone
+            val doc =
+                suspendRunCatching { jobs.document { files.restore(job.document, it) } }
+                    .onFailure { Timber.e(it, "Cannot read the job document") }
+                    .getOrElse { return unreadable } ?: return gone
+            if (chunkCount(doc) != job.chunks) {
+                // Chunked differently since (an update): the stored progress would point to other pages or sections.
+                suspendRunCatching { jobs.discard() }
+                return gone
+            }
             document = doc
             deckId = job.deckId
             progress = job.progress
@@ -242,6 +251,13 @@ class GenerateViewModel
                 hasKey = hasKey,
             )
         }
+
+        /** How many chunks [doc] is split into by this version; null for a text that is too long. */
+        private fun chunkCount(doc: SourceDocument): Int? =
+            when (doc) {
+                is SourceDocument.Pdf -> estimateGeneration(SourceSize.Pdf(doc.pageCount)).chunks
+                is SourceDocument.Text -> chunkText(doc.text)?.size
+            }
 
         private suspend fun read(uri: String): GenerateUiState {
             val result = reader.read(uri)

@@ -719,7 +719,8 @@
     <string name="generate_resume_settings">%1$s · %2$s</string>
     <string name="generate_resume_reupload">Das Dokument wird dafür erneut hochgeladen; erstellt werden nur die restlichen Abschnitte.</string>
     <string name="generate_resume">Fortsetzen</string>
-    <string name="generate_job_gone">Die unterbrochene Erstellung ist nicht mehr vorhanden: Sie ist nach 7 Tagen abgelaufen oder nicht mehr lesbar.</string>
+    <string name="generate_job_gone">Die unterbrochene Erstellung ist nicht mehr vorhanden: Sie ist nach 7 Tagen abgelaufen, nicht mehr lesbar oder passt nach einem App-Update nicht mehr zum Dokument.</string>
+    <string name="generate_job_unreadable">Die unterbrochene Erstellung konnte gerade nicht geladen werden (z. B. zu wenig Speicherplatz). Sie bleibt gespeichert; versuche es später noch einmal.</string>
     <string name="generate_keep_open">Lass die App geöffnet, bis die Karten fertig sind.</string>
     <string name="generate_continue_with_cards">Mit bisherigen Karten weiter</string>
     <string name="generate_discard">Verwerfen</string>

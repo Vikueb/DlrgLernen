@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.onCompletion
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.time.Duration
@@ -67,6 +68,9 @@ class GenerateViewModelTest {
 
     private val jobs = FakeGenerationJobStore()
 
+    /** While set, reading the stored document fails (e.g. no space for the PDF copy). */
+    private var restoreFails = false
+
     /** Bytes are the document's name (or text); a PDF comes back with a fresh copy. */
     private val files =
         object : JobDocumentFiles {
@@ -83,9 +87,11 @@ class GenerateViewModelTest {
             override fun restore(
                 info: JobDocument,
                 input: InputStream,
-            ) =
-                info.pages?.let { SourceDocument.Pdf(info.name, File("restored.pdf"), it) }
+            ): SourceDocument {
+                if (restoreFails) throw IOException("no space left")
+                return info.pages?.let { SourceDocument.Pdf(info.name, File("restored.pdf"), it) }
                     ?: SourceDocument.Text(info.name, input.readBytes().decodeToString())
+            }
         }
 
     private fun viewModel(uri: String = "content://docs/1") =
@@ -789,6 +795,28 @@ class GenerateViewModelTest {
         storedJob()
         jobs.document = null
         assertThat(viewModel(RESUME_JOB_URI).state.value).isEqualTo(GenerateUiState.Unusable(SourceProblem.JOB_GONE))
+    }
+
+    @Test
+    fun aJobThatCannotBeReadRightNowIsKept() {
+        val job = storedJob()
+        restoreFails = true
+
+        assertThat(viewModel(RESUME_JOB_URI).state.value).isEqualTo(GenerateUiState.Unusable(SourceProblem.JOB_UNREADABLE))
+        assertThat(jobs.stored.value).isEqualTo(job)
+    }
+
+    @Test
+    fun aJobWhoseDocumentIsChunkedDifferentlyNowIsDropped() {
+        // E.g. an update changed the chunk size: the stored progress would point into other pages.
+        jobs.stored.value = storedJob().copy(chunks = 4)
+        assertThat(viewModel(RESUME_JOB_URI).state.value).isEqualTo(GenerateUiState.Unusable(SourceProblem.JOB_GONE))
+        assertThat(jobs.stored.value).isNull()
+
+        jobs.stored.value = storedJob().copy(document = JobDocument("Notiz.md", chars = 4), chunks = 2)
+        jobs.document = "Kurz".toByteArray()
+        assertThat(viewModel(RESUME_JOB_URI).state.value).isEqualTo(GenerateUiState.Unusable(SourceProblem.JOB_GONE))
+        assertThat(jobs.stored.value).isNull()
     }
 
     private class FakeGenerator : DeckGenerator {
