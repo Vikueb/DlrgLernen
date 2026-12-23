@@ -171,7 +171,9 @@ jobs:
           if ! grep -Eq '^Verified using v(2|3|3\.1) scheme.*: true$' <<<"$out"; then
             echo "::error::APK is not signed with APK Signature Scheme v2 or v3"; exit 1
           fi
-          digests=$(sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: \([0-9a-f]*\)$/\1/p' <<<"$out" | sort -u)
+          # apksigner prints "Signer #1 certificate SHA-256 digest: …" (older) or "V2 Signer: certificate SHA-256 digest: …"
+          # (build-tools 37); every signer line must carry the same 64-hex digest.
+          digests=$(sed -nE 's/^(Signer #[0-9]+|V[0-9.]+ Signer:) certificate SHA-256 digest: ([0-9a-f]{64})$/\2/p' <<<"$out" | sort -u)
           if [[ $(grep -c . <<<"$digests") -ne 1 ]]; then
             echo "::error::Expected exactly one signer certificate, got: $digests"; exit 1
           fi
