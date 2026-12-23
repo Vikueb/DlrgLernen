@@ -18,7 +18,7 @@ Diese Hinweise erklären, welche Daten die Android-App DLRG Lernen verarbeitet, 
 - **Einstellungen**, etwa Anbieter, Modell und Design. Bei Google Gemini außerdem Zeitpunkt und Stand der Bedingungen, die du einmal bestätigt hast.
 - **Unterbrochene Erstellung:** Damit du sie fortsetzen kannst, bewahrt die App Einstellungen und bisherige Karten in der verschlüsselten Datenbank auf und eine verschlüsselte Kopie des Dokuments im App-Speicher – bis du speicherst oder verwirfst, höchstens 7 Tage.
 - **Kein Backup:** Die App schließt alle ihre Daten von Android-Backups (auch Cloud-Backup) und von der Übertragung auf ein neues Gerät aus. Bei einem Gerätewechsel oder nach dem Deinstallieren sind sie weg. Eigene Decks kannst du vorher exportieren, den Lernstand nicht.
-- **Berechtigungen:** Die App fordert nur „Internet“ an. Dateien wählst du selbst über die Android-Dateiauswahl; die App hat keinen allgemeinen Zugriff auf deinen Speicher.
+- **Zugriffe auf dein Gerät:** Die App braucht nur Internetzugang, und zwar ausschließlich für die AI-Funktionen (Chat, Karten aus Dokumenten erstellen, Schlüssel prüfen und das Aufräumen liegengebliebener Uploads). Lernen und Prüfen funktionieren ohne Internet; Quellen-Links öffnet dein Browser. Auf Kontakte, Standort, Kamera, Mikrofon oder deinen Speicher greift die App nicht zu; Dateien öffnet sie nur, wenn du sie selbst über die Android-Dateiauswahl auswählst.
 
 ## Was das Gerät verlässt, wann und an wen
 
