@@ -60,13 +60,13 @@ internal class GeminiDeckGenerator(
             uploadUrl =
                 http.startUpload(key, pdf.file.length(), pdf.file.name).await(io) { response ->
                     response.ensureSuccess()
-                    http.uploadUrl(response.header(UPLOAD_URL_HEADER)) ?: throw GeminiFailure(AiError.Unknown)
+                    http.uploadUrl(response.header(UPLOAD_URL_HEADER)) ?: throw AiFailure(AiError.Unknown)
                 }
         }
 
         override suspend fun upload(pdf: GenerationSource.Pdf): String {
             val file = http.upload(checkNotNull(uploadUrl), pdf.file).await(io) { it.file() }
-            val name = file.string("name")?.takeIf(GeminiHttp::isFileName) ?: throw GeminiFailure(AiError.Unknown)
+            val name = file.string("name")?.takeIf(GeminiHttp::isFileName) ?: throw AiFailure(AiError.Unknown)
             if (file.string("state") == ACTIVE) active += name
             return name
         }
@@ -82,10 +82,10 @@ internal class GeminiDeckGenerator(
                 delay(pollInterval.toMillis())
                 when (http.getFile(key, fileId).await(io) { it.file() }.string("state")) {
                     ACTIVE -> return
-                    FAILED -> throw GeminiFailure(AiError.InvalidRequest)
+                    FAILED -> throw AiFailure(AiError.InvalidRequest)
                 }
             }
-            throw GeminiFailure(AiError.Overloaded)
+            throw AiFailure(AiError.Overloaded)
         }
 
         override suspend fun delete(fileId: String) = uploads.delete(key, fileId)
@@ -119,18 +119,18 @@ internal class GeminiDeckGenerator(
                 while (!answer.done) answer.accept(events.next() ?: break)
             }
 
-        override fun errorOf(e: Exception): AiError = e.toGeminiError()
+        override fun errorOf(e: Exception): AiError = e.toRestError()
     }
 
     /** The `file` of an upload or `files.get` answer. */
     private fun Response.file(): JsonObject {
         ensureSuccess()
-        return body?.source()?.smallJsonObject()?.let { it.obj("file") ?: it } ?: throw GeminiFailure(AiError.Unknown)
+        return body?.source()?.smallJsonObject()?.let { it.obj("file") ?: it } ?: throw AiFailure(AiError.Unknown)
     }
 
-    /** Throws the classified [GeminiFailure] if this response is not successful. */
+    /** Throws the classified [AiFailure] if this response is not successful. */
     private fun Response.ensureSuccess(refersToFile: Boolean = false) {
-        if (!isSuccessful) throw GeminiFailure(geminiError(refersToFile))
+        if (!isSuccessful) throw AiFailure(geminiError(refersToFile))
     }
 
     companion object {
@@ -233,13 +233,13 @@ internal class GeminiJsonAnswer {
         val reason = finishReason
         return when {
             failure == AiError.Refused -> ChunkAnswer.Refused
-            failure != null -> throw GeminiFailure(failure)
+            failure != null -> throw AiFailure(failure)
             tooLong -> ChunkAnswer.Truncated
-            reason == null -> throw GeminiFailure(AiError.Offline)
+            reason == null -> throw AiFailure(AiError.Offline)
             reason in GeminiChunk.REFUSED -> ChunkAnswer.Refused
             reason in TRUNCATED -> ChunkAnswer.Truncated
             reason == "STOP" -> ChunkAnswer.Json(json.toString())
-            else -> throw GeminiFailure(AiError.Unknown)
+            else -> throw AiFailure(AiError.Unknown)
         }
     }
 

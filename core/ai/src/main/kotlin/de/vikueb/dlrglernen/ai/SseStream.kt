@@ -7,8 +7,6 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.Call
 import okhttp3.Response
 import okio.Buffer
@@ -68,7 +66,7 @@ internal class SseEvents(
     }
 }
 
-/** The stream breaks the limits of [SseEvents]: not Google's format, so not read further. */
+/** The stream breaks the limits of [SseEvents]: not the provider's format, so not read further. */
 internal class MalformedStream : IOException()
 
 /** Fails with [MalformedStream] once more than [max] bytes were read. */
@@ -88,55 +86,15 @@ private class CappedSource(
         }
 }
 
-/** The parts of one `GenerateContentResponse` chunk the app uses. */
-internal class GeminiChunk(
-    /** An `error` object, unreadable JSON, or a blocked prompt ([AiError.Refused]). */
-    val failure: AiError?,
-    val finishReason: String?,
-    /** The visible text of the first candidate; thoughts are skipped. */
-    val text: String,
-    /** Sent with the finish reason `CONTINUATION`: passed back, it resumes the answer. */
-    val continuationToken: String? = null,
-) {
-    companion object {
-        fun parse(data: String): GeminiChunk {
-            val chunk = parseJsonObject(data)
-            val error = chunk?.obj("error")
-            val failure =
-                when {
-                    chunk == null -> AiError.Unknown
-                    error != null -> geminiError((error["code"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0, error)
-                    chunk.obj("promptFeedback")?.string("blockReason") != null -> AiError.Refused
-                    else -> null
-                }
-            val candidate = chunk?.array("candidates")?.firstOrNull() as? JsonObject
-            if (failure != null || candidate == null) return GeminiChunk(failure, null, "")
-            val visible =
-                candidate
-                    .obj("content")
-                    ?.array("parts")
-                    .orEmpty()
-                    .mapNotNull { it as? JsonObject }
-                    .filterNot { (it["thought"] as? JsonPrimitive)?.content == "true" }
-                    .mapNotNull { it.string("text") }
-                    .joinToString("")
-            return GeminiChunk(null, candidate.string("finishReason"), visible, candidate.string("continuationToken"))
-        }
-
-        /** Finish reasons of Google's filters: the answer is withheld, like an Anthropic refusal. */
-        val REFUSED = setOf("SAFETY", "RECITATION", "LANGUAGE", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII")
-    }
-}
-
-/** A failure already classified as [error]; thrown inside a request and caught by the run. */
-internal class GeminiFailure(
+/** A failure already classified as [error]; thrown inside a request and caught by the caller. */
+internal class AiFailure(
     val error: AiError,
 ) : Exception()
 
-/** The [AiError] for any failure of a Gemini request. */
-internal fun Exception.toGeminiError(): AiError =
+/** The [AiError] for any failure of a REST request (Gemini, OpenAI). */
+internal fun Exception.toRestError(): AiError =
     when (this) {
-        is GeminiFailure -> error
+        is AiFailure -> error
         is MalformedStream -> AiError.Unknown
         is IOException -> AiError.Offline
         else -> AiError.Unknown
