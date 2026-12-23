@@ -14,5 +14,6 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 defaultConfig.versionName = AppVersion.NAME
                 configureReleaseSigning(this)
             }
+            bundlePrivacyNotice()
         }
 }

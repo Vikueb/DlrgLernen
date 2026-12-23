@@ -46,10 +46,11 @@ fun ChatMarkdownText(
 }
 
 @Composable
-private fun Blocks(blocks: List<ChatBlock>) = blocks.forEach { Block(it) }
+private fun Blocks(blocks: List<ChatBlock>) = blocks.forEach { MarkdownBlock(it) }
 
+/** One block of the chat's Markdown subset; also renders trusted texts bundled with the app. */
 @Composable
-private fun Block(block: ChatBlock) {
+internal fun MarkdownBlock(block: ChatBlock) {
     when (block) {
         is ChatBlock.Paragraph -> {
             Text(block.spans.annotated(), style = MaterialTheme.typography.bodyLarge)

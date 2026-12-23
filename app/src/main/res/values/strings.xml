@@ -244,6 +244,8 @@
     <string name="flag_ai_generated">Automatisch erstellt – bitte mit aktuellen Leitlinien prüfen.</string>
     <string name="source_reference">Quelle: %s</string>
     <string name="source_link">Quelle öffnen · %s</string>
+    <string name="titled_link">%1$s · %2$s</string>
+    <string name="titled_link_description">%1$s auf %2$s im Browser öffnen</string>
     <string name="source_link_description">Quelle auf %s im Browser öffnen</string>
     <string name="source_link_ai">Von der KI vorgeschlagen – ungeprüft · %s</string>
     <string name="source_link_ai_description">Ungeprüfter Link der KI: %s im Browser öffnen</string>
@@ -444,6 +446,9 @@
     <string name="settings_api_key_for">API-Schlüssel für %1$s</string>
     <string name="gemini_consent">Ich bin mindestens 18 Jahre alt, nutze meinen eigenen Gemini-API-Schlüssel und habe die Nutzungsbedingungen der Gemini API gelesen. Mir ist bekannt: Für Nutzende im EWR, in der Schweiz und im Vereinigten Königreich sieht Google nur die kostenpflichtige Stufe vor. Anderswo kann Google in der kostenlosen Stufe meine Eingaben zur Verbesserung seiner Dienste nutzen und von Menschen lesen lassen.</string>
     <string name="gemini_consent_title">Bedingungen von Google einmal bestätigen</string>
+    <string name="privacy_title">Datenschutz</string>
+    <string name="settings_privacy">Datenschutz</string>
+    <string name="settings_privacy_supporting">Was die App speichert und wann etwas das Gerät verlässt</string>
     <string name="gemini_consent_confirm">Bestätigen</string>
     <string name="gemini_consent_missing">Bitte zuerst das Kästchen ankreuzen.</string>
     <string name="gemini_terms_link">Nutzungsbedingungen öffnen · %s</string>

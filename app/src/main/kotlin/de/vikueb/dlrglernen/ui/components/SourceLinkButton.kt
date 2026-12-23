@@ -32,7 +32,8 @@ import de.vikueb.dlrglernen.ui.theme.Spacing
  * link leads; the URL itself was checked by the domain (https, host, no user info) and is never rendered.
  * [aiSuggested] links come from an AI answer, not from a curated deck: they are labelled as unchecked, with a warning
  * icon and muted colour, so they do not look like a source. [label] and [description] (both with the host as `%s`)
- * name what a curated link leads to when it is not a source, e.g. terms of use.
+ * name what a curated link leads to when it is not a source, e.g. terms of use. A [title] (the link text of a trusted
+ * document) replaces both: "<title> · <host>".
  */
 @Composable
 fun SourceLinkButton(
@@ -41,10 +42,11 @@ fun SourceLinkButton(
     aiSuggested: Boolean = false,
     @StringRes label: Int = if (aiSuggested) R.string.source_link_ai else R.string.source_link,
     @StringRes description: Int = if (aiSuggested) R.string.source_link_ai_description else R.string.source_link_description,
+    title: String? = null,
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
-    val spoken = stringResource(description, link.host)
+    val spoken = title?.let { stringResource(R.string.titled_link_description, it, link.host) } ?: stringResource(description, link.host)
     val noBrowser = stringResource(R.string.source_link_no_browser)
     TextButton(
         onClick = {
@@ -74,6 +76,6 @@ fun SourceLinkButton(
             modifier = Modifier.size(ButtonDefaults.IconSize),
         )
         Spacer(Modifier.width(Spacing.s))
-        Text(stringResource(label, link.host))
+        Text(title?.let { stringResource(R.string.titled_link, it, link.host) } ?: stringResource(label, link.host))
     }
 }

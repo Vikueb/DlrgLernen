@@ -72,7 +72,23 @@ class SettingsScreenTest {
     private fun show(
         state: SettingsUiState = SettingsUiState(),
         fontScale: Float = 1f,
-    ) = compose.setThemed(fontScale) { SettingsScreen("1.2.3", state, actions, onOpenApiKey = { calls += "api key" }) }
+    ) = compose.setThemed(fontScale) {
+        SettingsScreen("1.2.3", state, actions, onOpenApiKey = { calls += "api key" }, onOpenPrivacy = {
+            calls +=
+                "privacy"
+        })
+    }
+
+    @Test
+    fun thePrivacyNoticeOpensFromAboutTheApp() {
+        show(fontScale = 2f)
+        compose
+            .onNodeWithText("Datenschutz")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        assertThat(calls).containsExactly("privacy")
+    }
 
     @Test
     fun showsTheSectionsAsHeadingsTheVersionAndTheDisclaimer() {

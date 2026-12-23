@@ -142,6 +142,18 @@ class DlrgLernenRootTest {
     }
 
     @Test
+    fun thePrivacyNoticeIsFullScreenAboveTheSettings() {
+        show()
+        compose.onNodeWithText("Einstellungen").performClick()
+        compose.onNodeWithText("open privacy").performClick()
+        compose.onNodeWithText("privacy screen").assertIsDisplayed()
+        compose.onNodeWithText("Statistik").assertDoesNotExist()
+
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("settings screen").assertIsDisplayed()
+    }
+
+    @Test
     fun aLostApiKeyLeadsFromTheDecksToTheKeyScreen() {
         show()
         compose.onNodeWithText("key from decks").performClick()
@@ -369,10 +381,20 @@ class DlrgLernenRootTest {
             }
 
         @Composable
-        override fun Settings(onOpenApiKey: () -> Unit) =
+        override fun Settings(
+            onOpenApiKey: () -> Unit,
+            onOpenPrivacy: () -> Unit,
+        ) = Column {
+            Text("settings screen")
+            Button(onClick = onOpenApiKey) { Text("open key") }
+            Button(onClick = onOpenPrivacy) { Text("open privacy") }
+        }
+
+        @Composable
+        override fun Privacy(onBack: () -> Unit) =
             Column {
-                Text("settings screen")
-                Button(onClick = onOpenApiKey) { Text("open key") }
+                Text("privacy screen")
+                Button(onClick = onBack) { Text("back") }
             }
 
         @Composable
