@@ -15,7 +15,8 @@ import java.security.SecureRandom
  *
  * Only "no key file and no database" is a first start. A key file that can no longer be decrypted, or a database
  * without a key file, means the database is lost: it is deleted (via [deleteDatabase], which must succeed) and the
- * loss is reported to [keyLoss] before a new key is created. Any other error is thrown and changes nothing.
+ * loss is reported to [keyLoss] before a new key is created, and the files and folders [belonging] to the database
+ * (e.g. the document of its resumable generation job) go with it. Any other error is thrown and changes nothing.
  */
 class DatabasePassphrase(
     private val keyFile: File,
@@ -23,6 +24,7 @@ class DatabasePassphrase(
     private val encryptor: Encryptor,
     private val keyLoss: KeyLossSignal,
     private val random: SecureRandom = SecureRandom(),
+    private val belonging: List<File> = emptyList(),
     private val deleteDatabase: () -> Boolean,
 ) {
     private val atomicKeyFile = AtomicFile(keyFile)
@@ -50,6 +52,7 @@ class DatabasePassphrase(
         keyLoss.report(KeyLoss.DATABASE)
         atomicKeyFile.delete()
         if (databaseFile.exists()) check(deleteDatabase()) { "cannot delete the database whose key was lost" }
+        belonging.forEach(File::deleteRecursively)
     }
 
     private fun create(): ByteArray {

@@ -39,7 +39,11 @@ internal class RoomGenerationJobStore(
 
     override suspend fun job(): GenerationJob? {
         val (job, cards) = db.read { generationJobDao().let { it.job() to it.cards() } }
-        if (job == null) return null
+        if (job == null) {
+            // A document without a job (a crash between the two) is never needed again.
+            withContext(io) { documentFile.delete() }
+            return null
+        }
         if (job.expired() || !withContext(io) { documentFile.exists() }) {
             discard()
             return null
