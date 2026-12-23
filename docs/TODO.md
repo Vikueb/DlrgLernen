@@ -172,8 +172,11 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       (`CheckNotAllowed`), Anleitung nennt die nötigen Berechtigungen, Mindestalter 13 (unter 18 mit Zustimmung der
       Eltern). Offen: Live-Test mit echtem Gemini-Key im Emulator (auch: welchen Fehler liefert Neon in der
       kostenlosen Stufe? Chat mit mehreren Runden und Anbieterwechsel mittendrin – Risiko fehlender
-      Thought-Signatures); **Entscheidung des Maintainers vor einer Verteilung** zur Gemini-Klausel „nur Paid
-      Services für Nutzer im EWR“ (nur dokumentiert, siehe Spezifikation §4).
+      Thought-Signatures). Gemini-Klausel „nur Paid Services für Nutzer im EWR/CH/UK“ und Mindestalter 18:
+      **entschieden und umgesetzt** („Option a“, Spezifikation §4.1) – kostenlose Stufe bleibt möglich, aber eine
+      einmalige Bestätigung (Checkbox mit Link zu den Bedingungen) ist Pflicht, bevor ein Gemini-Schlüssel gespeichert
+      oder ein bereits gespeicherter genutzt wird; gespeichert mit Zeitpunkt und Stand der Bedingungen, erneut bei
+      neuen Bedingungen oder nach Löschen des Schlüssels.
 - [~] 5b.2 Adapter hinter dem `CardTutor`-Port: **Gemini erledigt** – `GeminiCardTutor` (REST
       `streamGenerateContent?alt=sse` über OkHttp, geteilter Tutor-Prompt, `store: false`, Abbruch schließt den
       Stream, Safety-Block → `Refused`, leere Antwort → `EmptyAnswer`, Fehler-Mapping geteilt mit Anthropic, 408 →
@@ -317,6 +320,9 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       (Lösung, Erklärung, Hinweise) und „Falsche Antworten üben“. Mehrfachantworten zählen nur exakt, keine
       Bestanden-Aussage, kein Timer, kein Einfluss auf Lernplan und Statistik; übersteht Drehen und Prozesstod
       (SavedStateHandle, aktuelle Karte per ID), Zurück fragt nach („Prüfung beenden“ / „Weiter prüfen“).
+      Nachtrag: optionale **Bestehensgrenze je Deck** (`deck.passPercent`, 1–100, Room v6, Merge-Regeln, Skill-Parität);
+      nur wenn gesetzt „Bestanden“/„Nicht bestanden“ mit „Bestehensgrenze: 70 %“. Offen: offizieller Wert für San A
+      (Maintainer) – bisher setzt kein mitgeliefertes Deck eine Grenze, die AI-Erstellung nie.
       Review-Runde 12/2026 umgesetzt: „Vorherige Frage“, „Abgeben“ oben, Fokus auf das Ergebnis, Fragenzahl als
       Segmente (RadioButton), Filter beim Lernen sichtbar, MC-Regeln in `MultipleChoice`, gemeinsame Session-Teile,
       eigene Route für das Üben falscher Antworten

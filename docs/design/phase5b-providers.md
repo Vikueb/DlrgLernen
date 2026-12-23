@@ -276,8 +276,50 @@ Schlüssel lesen sich Zeichen für Zeichen („endet auf A B 1 2“). Kein Text 
   **Stand:** nur dokumentiert – im README (Abschnitt Datenschutz) und als ein Satz im Gemini-Hinweis der
   Einstellungen („Für die Weitergabe an andere verlangt Google die bezahlte Stufe.“), dazu „nur für Volljährige mit
   eigenem Google-Konto“ und „Schlüssel nicht weitergeben“ im Hinweis und auf dem Schlüssel-Screen. Keine rechtliche
-  Bewertung in der App. **Entscheidung offen für den Maintainer vor einer Verteilung der App** (z. B. Gemini nur
-  mit bezahlter Stufe anbieten, Gemini im EWR ausblenden oder die Klausel bei Google klären).
+  Bewertung in der App. ~~Entscheidung offen~~ **Entschieden (Maintainer, 12/2026, „Option a“):** die kostenlose
+  Stufe bleibt möglich, aber nur nach einer einmaligen, aktiven Bestätigung durch die Nutzerin bzw. den Nutzer – §4.1.
+
+### 4.1 Bestätigung der Gemini-Bedingungen
+
+Quelle: [Gemini API Additional Terms of Service](https://aistudio.google.com/docs/terms) („Effective March 23,
+2026“; `ai.google.dev/gemini-api/terms` leitet per 301 dorthin; abgerufen am 23.12.2026, HTTP 200). Maßgebliche
+Stellen: „You must be 18 years of age or older to use the APIs“ (Age Requirements); „You may use only Paid Services
+when making API Clients available to users in the European Economic Area, Switzerland, or the United Kingdom“; bei
+Unpaid Services nutzt Google Inhalte „to provide, improve, and develop Google products and services and machine
+learning technologies“ und „human reviewers may read, annotate, and process your API input and output“; für Nutzende
+im EWR, in der Schweiz und im UK gelten die Datenregeln der Paid Services für alle Dienste.
+
+**Text** (`gemini_consent`, Checkbox-Beschriftung):
+„Ich bin mindestens 18 Jahre alt, nutze meinen eigenen Gemini-API-Schlüssel und habe die Nutzungsbedingungen der
+Gemini API gelesen. Mir ist bekannt: Für Nutzende im EWR, in der Schweiz und im Vereinigten Königreich sieht Google nur
+die kostenpflichtige Stufe vor. Anderswo kann Google in der kostenlosen Stufe meine Eingaben zur Verbesserung seiner
+Dienste nutzen und von Menschen lesen lassen.“ Darunter der Link „Nutzungsbedingungen öffnen · aistudio.google.com“
+(`GeminiTerms.URL`). Gegenüber dem Vorschlag präzisiert: Googles Datennutzung der kostenlosen Stufe gilt laut den
+Bedingungen gerade *nicht* im EWR/CH/UK, deshalb „anderswo“.
+
+**Speicherung:** `GeminiConsent` (`:core:domain`), `DataStoreGeminiConsent` in `ai_settings`:
+`gemini_terms_version` (= `GeminiTerms.VERSION`, das Gültigkeitsdatum der Bedingungen, `2026-03-23`) und
+`gemini_terms_confirmed_at` (Epoch-Millisekunden). Bestätigt ist nur der aktuelle Stand: Ändert sich
+`GeminiTerms.VERSION`, wird erneut gefragt. **Löschen des Gemini-Schlüssels löscht die Bestätigung** (ein neuer
+Schlüssel, evtl. einer anderen Person auf demselben Gerät, bestätigt neu); Löschen eines anderen Schlüssels lässt
+sie stehen.
+
+**Schlüssel-Screen (Gemini, nicht bestätigt):** unter dem Eingabefeld die Checkbox-Zeile (ganze Zeile `toggleable`,
+Rolle Checkbox, min. 48 dp, Text als Beschriftung) und der Link (eigener Fokus). „Prüfen und speichern“, „Erneut
+versuchen“ und „Ohne Prüfung speichern“ bleiben deaktiviert, bis angekreuzt ist; auch das ViewModel speichert ohne
+Häkchen nichts. Erst ein erfolgreich gespeicherter Schlüssel speichert die Bestätigung (Ankreuzen allein nicht).
+Ist bereits bestätigt (z. B. beim Ersetzen), erscheint keine Checkbox. Screenshot `api_key_gemini_terms`.
+
+**Bestehende Schlüssel:** Wer vor dieser Version einen Gemini-Schlüssel gespeichert hat, sieht im Chat statt des
+Eingabefelds (und ohne Vorschläge) bzw. beim Erstellen/Fortsetzen über dem Start-Knopf die Karte „Bedingungen von
+Google einmal bestätigen“ mit derselben Checkbox und „Bestätigen“ (immer aktiv; ohne Häkchen erscheint „Bitte zuerst
+das Kästchen ankreuzen.“ als Live-Region). Bis dahin senden Chat und Erstellung nichts an Google (geprüft in den
+ViewModels, nicht nur in der Oberfläche). Im Chat nimmt die Karte höchstens 60 % des Fensters ein und scrollt.
+Screenshot `chat_gemini_terms`. Ausgenommen: das Löschen liegengebliebener Uploads beim Start (nur Kennungen, keine
+Inhalte) und „Prüfen“ des gespeicherten Schlüssels (nur der Schlüssel).
+
+**Grenzen:** Die Bestätigung dokumentiert, worauf hingewiesen wurde; sie ist keine Rechtsberatung und keine Gewähr,
+dass der Betreiber oder die Nutzung rechtlich abgesichert ist. Das Alter wird nicht geprüft.
 
 
 ## 5. Kartenerstellung aus Dokumenten mit Gemini (5b.3)
