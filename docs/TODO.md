@@ -362,6 +362,14 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       als Tabelle. Überschrieben in `values-de` und `values` mit „Menü schließen“ (`tools:ignore="PrivateResource"`,
       begründet); gilt für beide Sheets der Deck-Liste. Der Ziehpunkt heißt korrekt „Ziehpunkt“ mit den Aktionen
       „Ansicht am unteren Rand schließen/maximieren“ und bleibt
+- [x] F.17 Datenschutzhinweise: `docs/datenschutz.md` ist die einzige Quelle (auch spätere Datenschutz-URL, z. B. für
+      Google Play) – kein Server/Konto/Tracking (geprüft: keine Analyse-/Absturz-SDKs; die OpenTelemetry-API kommt
+      nur als Abhängigkeit des Anthropic-SDK mit, ohne Exporter), Speicherung auf dem Gerät, was wann an wen geht
+      (früher Tabelle im README), Anbieter mit Links (alle per curl 200), GitHub-Download, DSGVO-Rechte, Kontakt über
+      GitHub-Issues, kein Impressum, keine Zustimmung (nur Information). In der App: Einstellungen → Über die App →
+      „Datenschutz“; build-logic `bundlePrivacyNotice` kopiert die Datei bei jedem Build als Asset (offline, keine
+      Abweichung möglich), gerendert mit dem Chat-Markdown (`parseTrustedMarkdown`: Links als Knöpfe „Titel · Host“
+      unter ihrem Absatz). Screenshot `privacy`. README verweist nur noch darauf.
 - [ ] F.12 (optional) Vierte Option „Internetsuche“ im Chat: serverseitige Websuche des Anbieters (Anthropic Web
       Search Tool, Gemini Grounding mit Google Search), nur nach ausdrücklicher Wahl; Zusatzkosten je Suche vor dem
       Senden anzeigen; zitierte Webquellen als von der AI vorgeschlagene, ungeprüfte Links (bestehende
