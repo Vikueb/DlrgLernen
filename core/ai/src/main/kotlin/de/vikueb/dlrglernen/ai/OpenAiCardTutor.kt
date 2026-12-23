@@ -16,10 +16,12 @@ import kotlinx.serialization.json.putJsonArray
 
 /**
  * [CardTutor] streaming answers from OpenAI's Responses API (docs/design/phase5b-providers.md §6). The prompt is the
- * shared [TutorPrompt]; nothing is stored server-side (`store: false`). Caching is automatic; the prefix that stays
- * the same from question to question ([PromptTurn.breakpoint]) gets an explicit breakpoint if it ends in a user
- * message (after a whole document): breakpoints are only allowed on input parts, not on earlier answers. Cancelling
- * the collection cancels the HTTP call; the blocking read runs on [ioDispatcher].
+ * shared [TutorPrompt]; nothing is stored server-side (`store: false`). Caching is explicit
+ * (`prompt_cache_options.mode`): a cache write costs 1.25× input, so only a whole document gets a breakpoint, right
+ * after it ([PromptTurn.breakpoint]); short chats write nothing. That matches the estimate the user confirmed
+ * (`WholeDocument.estimate`: the first question writes the prefix, follow-ups read it). Breakpoints are only allowed on
+ * input parts, never on earlier answers. Cancelling the collection cancels the HTTP call; the blocking read runs on
+ * [ioDispatcher].
  */
 internal class OpenAiCardTutor(
     private val secretStore: SecretStore,
@@ -56,8 +58,7 @@ internal class OpenAiCardTutor(
                                         turn.blocks.forEachIndexed { index, block ->
                                             addInputText(
                                                 block,
-                                                breakpoint =
-                                                    index == turn.breakpoint,
+                                                breakpoint = request.wholeDocument && index == turn.breakpoint,
                                             )
                                         }
                                     },
@@ -69,6 +70,7 @@ internal class OpenAiCardTutor(
                         }
                     }
                 }
+                putExplicitCaching()
                 putResponseSettings(TUTOR_MAX_OUTPUT_TOKENS.toLong(), request.selection.model.openAiEffort)
             }.toString()
     }

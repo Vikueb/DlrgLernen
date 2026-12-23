@@ -17,6 +17,9 @@ internal fun JsonArrayBuilder.addInputText(
     if (breakpoint) putCacheBreakpoint()
 }
 
+/** Only breakpoints write the cache (`prompt_cache_options.mode` `explicit`), no automatic writes at 1.25× input. */
+internal fun JsonObjectBuilder.putExplicitCaching() = putJsonObject("prompt_cache_options") { put("mode", "explicit") }
+
 /** An explicit cache breakpoint after this content part. */
 internal fun JsonObjectBuilder.putCacheBreakpoint() = putJsonObject("prompt_cache_breakpoint") { put("mode", "explicit") }
 

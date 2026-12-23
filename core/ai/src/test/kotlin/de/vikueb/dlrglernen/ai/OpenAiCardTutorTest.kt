@@ -84,7 +84,10 @@ class OpenAiCardTutorTest {
         ask(openAiRequest(history = history))
 
         val body = sentBody()
-        assertThat(body.keys).containsExactly("model", "input", "max_output_tokens", "reasoning", "store", "stream")
+        assertThat(body.keys)
+            .containsExactly("model", "input", "prompt_cache_options", "max_output_tokens", "reasoning", "store", "stream")
+        // Explicit mode: nothing is written to the cache (and billed at 1.25×) unless a breakpoint asks for it.
+        assertThat(body.getValue("prompt_cache_options")).isEqualTo(Json.parseToJsonElement("""{"mode":"explicit"}"""))
         assertThat(body.getValue("model").jsonPrimitive.content).isEqualTo("gpt-6.2-sol")
         assertThat(body.getValue("store").jsonPrimitive.content).isEqualTo("false")
         assertThat(body.getValue("stream").jsonPrimitive.content).isEqualTo("true")
@@ -139,13 +142,12 @@ class OpenAiCardTutorTest {
         assertThat(parts).hasSize(3)
         assertThat(parts[1].text()).contains("<stelle seite=\"S. 32\">Die stabile Seitenlage</stelle>")
         assertThat(parts[2].text()).isEqualTo("Warum?")
-        // The card is the prefix the next question shares.
-        assertThat(parts.map { "prompt_cache_breakpoint" in it }).containsExactly(true, false, false).inOrder()
+        // A short card prompt is not worth the write surcharge: only a whole document is cached.
+        assertThat(parts.none { "prompt_cache_breakpoint" in it }).isTrue()
     }
 
     @Test
-    fun aBreakpointOnAnEarlierAnswerIsLeftOut() {
-        // With history, the shared prefix ends after the last answer: OpenAI takes breakpoints only on input parts.
+    fun withoutAWholeDocumentNothingIsMarkedForTheCache() {
         server.enqueue(openAiAnswer("ok"))
         val history =
             listOf(
@@ -163,6 +165,13 @@ class OpenAiCardTutorTest {
                 .jsonPrimitive.content,
         ).isEqualTo("Alt.")
         assertThat(body.toString()).doesNotContain("prompt_cache_breakpoint")
+        assertThat(
+            body
+                .getValue("prompt_cache_options")
+                .jsonObject
+                .getValue("mode")
+                .jsonPrimitive.content,
+        ).isEqualTo("explicit")
     }
 
     @Test
