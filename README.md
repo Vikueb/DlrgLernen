@@ -2,7 +2,7 @@
 
 Eine Android-App zum Lernen mit Karteikarten für DLRG-Lehrgänge. Die App plant für dich, welche Karten du wann
 wiederholst, und weist auf Inhalte hin, die nicht mehr dem aktuellen Stand entsprechen. Wenn du möchtest, kannst du
-mit einem eigenen API-Schlüssel eine AI (Claude von Anthropic oder Google Gemini) zu einzelnen Karten befragen oder aus deinen
+mit einem eigenen API-Schlüssel eine AI (Claude von Anthropic, Google Gemini oder GPT von OpenAI) zu einzelnen Karten befragen oder aus deinen
 Unterlagen neue Karten erstellen lassen. Das ist freiwillig: Ohne Schlüssel funktioniert alles andere, auch offline.
 
 > Die App ist eine Lernhilfe und ersetzt keine Ausbildung. Im Notfall 112.
@@ -86,8 +86,8 @@ Der Verlauf bleibt pro Karte gespeichert und lässt sich löschen.
 Unter „Kartenart“ wählst du, wie viele davon Multiple Choice werden: gemischt (etwa ein Drittel), überwiegend wie in
 der Prüfung, nur Multiple Choice oder nur Frage/Antwort.
 Bevor du speicherst, prüfst du jede Karte und kannst sie bearbeiten oder abwählen. Die Karten landen in einem neuen
-Deck oder werden einem vorhandenen hinzugefügt. Es erstellt der in den Einstellungen gewählte Anbieter (Anthropic oder
-Google Gemini) mit dessen Modellen, Preisen und Datenschutzhinweisen; in der kostenlosen Stufe von Google können die
+Deck oder werden einem vorhandenen hinzugefügt. Es erstellt der in den Einstellungen gewählte Anbieter (Anthropic,
+Google Gemini oder OpenAI) mit dessen Modellen, Preisen und Datenschutzhinweisen; in der kostenlosen Stufe von Google können die
 Limits die Erstellung unterbrechen (die App wartet dann und setzt am selben Abschnitt fort).
 
 ## Installation
@@ -118,6 +118,7 @@ eigenen Schlüssel und ein eigenes Modell; beim Wechsel bleibt der andere Schlü
 |---|---|---|---|
 | Anthropic (Claude) – Voreinstellung | ja | ja | [platform.claude.com](https://platform.claude.com/) |
 | Google Gemini | ja | ja | [aistudio.google.com](https://aistudio.google.com/apikey) |
+| OpenAI (GPT) – noch nicht mit einem echten Schlüssel getestet | ja | ja | [platform.openai.com](https://platform.openai.com/api-keys) |
 
 **Schlüssel von Anthropic besorgen**
 
@@ -138,6 +139,18 @@ eigenen Schlüssel und ein eigenes Modell; beim Wechsel bleibt der andere Schlü
    „Gründlich“ und für bessere Datenschutzbedingungen (siehe [Datenschutz](#datenschutz)) aktivierst du in AI Studio
    die Abrechnung über ein Google-Cloud-Konto.
 
+**Schlüssel von OpenAI besorgen**
+
+1. Auf der [OpenAI-Plattform](https://platform.openai.com/) anmelden oder ein Konto anlegen. Ein ChatGPT-Abo (Plus,
+   Pro) enthält keine API-Nutzung; die API wird getrennt abgerechnet. Minderjährige brauchen laut den Bedingungen von
+   OpenAI die Zustimmung der Eltern. Gib deinen Schlüssel nicht an andere weiter (z. B. Kursteilnehmende).
+2. Unter [Billing](https://platform.openai.com/settings/organization/billing/overview) Guthaben aufladen (die API wird
+   im Voraus bezahlt). Ohne Guthaben lehnt OpenAI Anfragen ab.
+3. Auf der Seite [API keys](https://platform.openai.com/api-keys) mit „Create new secret key“ einen Schlüssel anlegen
+   und kopieren. Er beginnt mit `sk-` (meist `sk-proj-`) und wird nur einmal angezeigt.
+
+Die Anbindung an OpenAI ist bisher nur gegen einen nachgebauten Server getestet, noch nicht mit einem echten Schlüssel.
+
 **Schlüssel eintragen:** In der App „Einstellungen“ → „AI-Assistent“ den Anbieter wählen, dann „API-Schlüssel für …“,
 Schlüssel einfügen und „Prüfen und speichern“ tippen. Beim Prüfen fragt die App beim Anbieter nach, ob der Schlüssel
 funktioniert. Der
@@ -146,11 +159,11 @@ dem Speichern zeigt die App nur noch die letzten Zeichen, und er wird nicht prot
 
 **Modell wählen:** Unter „Einstellungen“ → „Modell“, getrennt für jeden Anbieter:
 
-| Auswahl | Anthropic | Google Gemini | Beschreibung in der App |
-|---|---|---|---|
-| Ausgewogen – Voreinstellung | Sonnet | Gemini Helium | Gute Erklärungen, zügig. Mittlere Kosten. |
-| Gründlich | Opus | Gemini 4 Neon (nur mit Abrechnung) | Für knifflige Fragen. Höchste Kosten. |
-| Schnell | Haiku | Gemini 3.5 Flash-Lite | Kurze Antworten, sehr schnell. Geringste Kosten. |
+| Auswahl | Anthropic | Google Gemini | OpenAI | Beschreibung in der App |
+|---|---|---|---|---|
+| Ausgewogen – Voreinstellung | Sonnet | Gemini Helium | GPT-6.2 Sol | Gute Erklärungen, zügig. Mittlere Kosten. |
+| Gründlich | Opus | Gemini 4 Neon (nur mit Abrechnung) | GPT-6.3 Astra | Für knifflige Fragen. Höchste Kosten. |
+| Schnell | Haiku | Gemini 3.5 Flash-Lite | GPT-6 Luna | Kurze Antworten, sehr schnell. Geringste Kosten. |
 
 **Kosten:** Anthropic rechnet jede Anfrage in US-Dollar über dein Konto ab; die Höhe hängt vom Modell und von der
 Textmenge ab. Beim Chat wird mit jeder Frage auch der bisherige Verlauf der Karte mitgeschickt (bis zu 20 Nachrichten),
@@ -174,10 +187,21 @@ das aber nicht; die Obergrenze der Schätzung rechnet deshalb damit, dass er nie
 Schreiben in den Cache bei Helium und 4 Neon das 1,25-Fache; die Schätzung rechnet schon damit). Mit Helium: eine PDF
 mit 20 Seiten etwa 0,10–0,30 €, mit 80 Seiten etwa 0,40–1,50 €. In der kostenlosen Stufe kostet es nichts.
 
+Bei OpenAI kostet eine Million Token laut [Preisliste](https://developers.openai.com/api/docs/pricing) (Stand
+Dezember 2026) Eingabe/Ausgabe 0,10/0,50 US-Dollar (Luna), 2,00/10,00 (Sol) und 8,00/40,00 (Astra); ab 272 000 Token
+in einer Anfrage gilt ein höherer Preis. Abgerechnet wird vom vorab gekauften Guthaben. Beim Erstellen aus einem
+Dokument schickt OpenAI Text und Bild jeder PDF-Seite; die App rechnet mit etwa 4 000 Token je Seite. Der
+[Cache](https://developers.openai.com/api/docs/guides/prompt-caching) kann die weiteren Abschnitte verbilligen,
+garantiert das aber nicht; die Obergrenze der Schätzung rechnet damit, dass er nie greift. Mit Sol: eine PDF mit
+40 Seiten etwa 0,50–1,90 €. Bei „Ganze Unterlage“ sind weitere Fragen günstiger, solange du innerhalb von 30 Minuten
+weiterfragst.
+
 **Tipp:** Lade nur ein kleines Guthaben auf und lege in den Einstellungen der Claude Console ein Ausgabenlimit fest.
 Dann kann auch ein Fehler oder ein verlorener Schlüssel nicht mehr kosten als dieses Limit. Einen Schlüssel, der in
 falsche Hände geraten ist, löschst du in der Console. Bei Google legst du ein Budget in der Google-Cloud-Abrechnung
-fest, und Google empfiehlt, den Schlüssel in AI Studio auf die Gemini API zu beschränken.
+fest, und Google empfiehlt, den Schlüssel in AI Studio auf die Gemini API zu beschränken. Bei OpenAI setzt du
+Ausgabenlimits unter [Limits](https://platform.openai.com/settings/organization/limits) und löschst einen verlorenen
+Schlüssel auf der Seite „API keys“.
 
 ## Lernsatz mit Claude erstellen (ohne API-Key)
 
@@ -219,20 +243,23 @@ Lernen gedacht.
   und von der Übertragung auf ein neues Gerät aus. Das heißt auch: Bei einem Gerätewechsel oder nach dem
   Deinstallieren sind sie weg. Eigene Decks kannst du vorher exportieren, den Lernstand nicht.
 
-**Was verlässt das Gerät, wann, an wen** (Verbindungen zu Anthropic und Google laufen nur verschlüsselt über HTTPS;
+**Was verlässt das Gerät, wann, an wen** (Verbindungen zu Anthropic, Google und OpenAI laufen nur verschlüsselt über HTTPS;
 der Schlüssel steht dabei nur im Header, nie in der Adresse):
 
 | Was | Wann | An wen |
 |---|---|---|
 | **Frage zur Karte:** die Karte (Frage, Antwort bzw. Antwortmöglichkeiten, Erklärung, Quelle, Hinweise), deine Frage und bis zu 20 frühere Nachrichten des Chats zu dieser Karte. Keine Namen, keine Kontodaten, kein Lernstand. | Nur wenn du eine Frage absendest. | Anthropic (`api.anthropic.com`) |
 | **Aus Dokument erstellen:** das ganze gewählte Dokument. Eine PDF wird über die Dateischnittstelle von Anthropic unter einem zufälligen Dateinamen (nicht deinem) hochgeladen und nach dem Durchlauf gelöscht; als Sicherheitsnetz läuft sie nach 24 Stunden ab. Text wird abschnittsweise direkt in den Anfragen gesendet. | Nur nachdem du auf dem Bildschirm mit dem Datenschutzhinweis „Karten erstellen“ tippst. | Anthropic (`api.anthropic.com`) |
-| **Unterlage im Chat:** mit „Passende Stellen“ bis zu 5 passende Stellen deiner Unterlage (zusammen höchstens 6 000 Zeichen) zur jeweiligen Frage, mit Seitenangabe und Dokumentname. Bei „Ganze Unterlage“ der ganze gespeicherte Text aller Unterlagen des Decks mit jeder Frage. Die Suche selbst läuft auf dem Gerät. | Nur wenn „Passende Stellen“ gewählt ist bzw. nachdem du „Ganze Unterlage senden“ bestätigt hast, und du eine Frage absendest. | Der gewählte Anbieter (Anthropic oder Google) |
+| **Unterlage im Chat:** mit „Passende Stellen“ bis zu 5 passende Stellen deiner Unterlage (zusammen höchstens 6 000 Zeichen) zur jeweiligen Frage, mit Seitenangabe und Dokumentname. Bei „Ganze Unterlage“ der ganze gespeicherte Text aller Unterlagen des Decks mit jeder Frage. Die Suche selbst läuft auf dem Gerät. | Nur wenn „Passende Stellen“ gewählt ist bzw. nachdem du „Ganze Unterlage senden“ bestätigt hast, und du eine Frage absendest. | Der gewählte Anbieter (Anthropic, Google oder OpenAI) |
 | **Schlüssel prüfen:** nur dein API-Schlüssel zur Anmeldung, keine Inhalte. | Wenn du „Prüfen und speichern“ oder „Prüfen“ tippst. | Anthropic (`api.anthropic.com`) |
 | **Frage zur Karte mit Google Gemini:** dieselben Inhalte wie bei Anthropic. Die App bittet Google per Anfrage, sie nicht in den Protokollen deines Projekts zu speichern (`store: false`). | Nur wenn Google Gemini als Anbieter gewählt ist und du eine Frage absendest. | Google (`generativelanguage.googleapis.com`) |
 | **Schlüssel prüfen bei Google:** nur dein API-Schlüssel, keine Inhalte (die App fragt die Liste der Modelle ab). | Wenn Google Gemini gewählt ist und du „Prüfen und speichern“ oder „Prüfen“ tippst. | Google (`generativelanguage.googleapis.com`) |
 | **Aus Dokument erstellen mit Google Gemini:** das ganze gewählte Dokument. Eine PDF wird über die Dateischnittstelle von Google ([Files API](https://aistudio.google.com/docs/files)) unter einem zufälligen Dateinamen (nicht deinem) hochgeladen, nur an `generativelanguage.googleapis.com`, und nach dem Durchlauf gelöscht; als Sicherheitsnetz löscht Google sie nach 48 Stunden automatisch. Text wird abschnittsweise direkt in den Anfragen gesendet. Die Anfragen bitten Google, sie nicht zu protokollieren (`store: false`). In der kostenlosen Stufe gilt die Datennutzung unten. | Nur wenn Google Gemini gewählt ist und du auf dem Bildschirm mit dem Datenschutzhinweis „Karten erstellen“ tippst. | Google (`generativelanguage.googleapis.com`) |
-| **Aufräumen:** eine Löschanfrage mit den Kennungen liegengebliebener PDFs, keine Inhalte – bei jedem Anbieter nur mit dessen eigenem Schlüssel. | Beim App-Start, nur falls eine frühere Erstellung eine PDF nicht löschen konnte (z. B. weil die App beendet wurde). | Der Anbieter, bei dem die PDF liegt (Anthropic oder Google) |
-| **Quellen-Links:** der Aufruf der Webseite. Die Seite sieht dabei, wie bei jedem Link, deine IP-Adresse. | Nur wenn du „Quelle öffnen“ oder einen Link unter einer AI-Antwort tippst; der Link öffnet sich in deinem Browser. Links aus AI-Antworten sind als „Von der KI vorgeschlagen – ungeprüft“ gekennzeichnet; Links auf Seiten, die sich als Anthropic, Claude, Gemini oder AI Studio ausgeben, zeigt die App nicht an. | Die verlinkte Webseite (z. B. doi.org, erc.edu) |
+| **Frage zur Karte mit OpenAI:** dieselben Inhalte wie bei Anthropic. Die App bittet OpenAI per Anfrage, Anfrage und Antwort nicht zu speichern (`store: false`). | Nur wenn OpenAI als Anbieter gewählt ist und du eine Frage absendest. | OpenAI (`api.openai.com`) |
+| **Schlüssel prüfen bei OpenAI:** nur dein API-Schlüssel, keine Inhalte (die App fragt die Liste der Modelle ab). | Wenn OpenAI gewählt ist und du „Prüfen und speichern“ oder „Prüfen“ tippst. | OpenAI (`api.openai.com`) |
+| **Aus Dokument erstellen mit OpenAI:** das ganze gewählte Dokument. Eine PDF wird über die Dateischnittstelle von OpenAI unter einem zufälligen Dateinamen (nicht deinem) hochgeladen und nach dem Durchlauf gelöscht; als Sicherheitsnetz löscht OpenAI sie nach 2 Stunden automatisch. Text wird abschnittsweise direkt in den Anfragen gesendet (`store: false`). | Nur wenn OpenAI gewählt ist und du auf dem Bildschirm mit dem Datenschutzhinweis „Karten erstellen“ tippst. | OpenAI (`api.openai.com`) |
+| **Aufräumen:** eine Löschanfrage mit den Kennungen liegengebliebener PDFs, keine Inhalte – bei jedem Anbieter nur mit dessen eigenem Schlüssel. | Beim App-Start, nur falls eine frühere Erstellung eine PDF nicht löschen konnte (z. B. weil die App beendet wurde). | Der Anbieter, bei dem die PDF liegt (Anthropic, Google oder OpenAI) |
+| **Quellen-Links:** der Aufruf der Webseite. Die Seite sieht dabei, wie bei jedem Link, deine IP-Adresse. | Nur wenn du „Quelle öffnen“ oder einen Link unter einer AI-Antwort tippst; der Link öffnet sich in deinem Browser. Links aus AI-Antworten sind als „Von der KI vorgeschlagen – ungeprüft“ gekennzeichnet; Links auf Seiten, die sich als Anthropic, Claude, Gemini, AI Studio, OpenAI oder ChatGPT ausgeben, zeigt die App nicht an. | Die verlinkte Webseite (z. B. doi.org, erc.edu) |
 
 **Sonst nichts:** keine Analyse, keine Absturzberichte, kein Cloud-Backup. Ohne AI-Funktionen und Quellen-Links baut
 die App keine Verbindung auf.
@@ -261,6 +288,14 @@ Dazu kommen die [Datenschutzerklärung von Google](https://policies.google.com/p
 [Protokollierung](https://aistudio.google.com/docs/logs-policy). Die App zeigt den Hinweis zur Datennutzung bei der
 Auswahl von Google Gemini und auf der Schlüsselseite.
 
+**OpenAI** nutzt laut [Your data](https://developers.openai.com/api/docs/guides/your-data) Daten aus der API nicht zum
+Training, solange du nicht ausdrücklich zustimmst. Zur Missbrauchserkennung speichert OpenAI Eingaben und Antworten
+bis zu 30 Tage (länger nur bei gesetzlicher Pflicht); hochgeladene Dateien bleiben bis zum Löschen gespeichert (die App
+löscht sie gleich nach dem Durchlauf, spätestens nach 2 Stunden laufen sie ab). Vertragspartner im EWR und in der
+Schweiz ist OpenAI Ireland Ltd. Es gelten das [Services Agreement](https://openai.com/policies/services-agreement/)
+und die [Datenschutzerklärung von OpenAI](https://openai.com/policies/privacy-policy/). Die App zeigt den Hinweis zur
+Datennutzung bei der Auswahl von OpenAI und auf der Schlüsselseite.
+
 Die App fordert nur die Berechtigung „Internet“ an. Dateien wählst du selbst über die Android-Dateiauswahl aus; die
 App hat keinen allgemeinen Zugriff auf deinen Speicher.
 
@@ -288,8 +323,8 @@ Gerätetests, Dependency-Verification): [`CLAUDE.md`](CLAUDE.md).
 |---|---|
 | Deck-Übersicht mit Bereichen, Lernmodus (Karteikarte, Multiple Choice), Kartenbrowser, Statistik | fertig |
 | Deck Sanitätsausbildung A (434 Karten, 31 Hinweise mit Quellen-Links) | fertig |
-| AI-Chat zu Karten (BYOK, Claude oder Gemini) | fertig |
-| Import (JSON), Erweitern/Ersetzen/Updaten, Export, Erstellen aus PDF/TXT/MD (Claude oder Gemini) | fertig |
+| AI-Chat zu Karten (BYOK, Claude, Gemini oder OpenAI; OpenAI noch ungetestet mit echtem Schlüssel) | fertig |
+| Import (JSON), Erweitern/Ersetzen/Updaten, Export, Erstellen aus PDF/TXT/MD (Claude, Gemini oder OpenAI) | fertig |
 | Release (R8, Versionierung, Signierung) | in Arbeit |
 
 ### Build
@@ -321,7 +356,7 @@ Entwurf per Tag `v<Version>`, Einrichtung von Keystore und Secrets): [`docs/rele
 | `:app` | Compose-UI (Material 3), Navigation, Hilt-Wiring |
 | `:core:domain` | reines Kotlin: Modelle, FSRS, Lernplanung, Merge-Strategien, Deck-Format, AI-Port |
 | `:core:data` | Room + SQLCipher, Repositories, mitgelieferte Decks |
-| `:core:ai` | Anbindung an die Anthropic-API (Streaming, Prompts, Structured Outputs, Fehler-Mapping) und an die Gemini-API (Chat und Kartenerstellung über REST/SSE mit OkHttp, Files API) |
+| `:core:ai` | Anbindung an die Anthropic-API (Streaming, Prompts, Structured Outputs, Fehler-Mapping) und an die Gemini- und OpenAI-API (Chat und Kartenerstellung über REST/SSE mit OkHttp, Files API; OpenAI über die Responses API) |
 | `:core:security` | Android Keystore, verschlüsselte Speicherung eines API-Keys pro Anbieter |
 
 Gemeinsame Build-Logik liegt in `build-logic/` (Convention Plugins).
