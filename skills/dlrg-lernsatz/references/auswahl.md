@@ -6,7 +6,7 @@ Dieselben Optionen und Bezeichnungen wie in der App.
 
 ## Kartenart
 
-Frag nach der Kartenart (Überschrift in der App: „Kartenart“). Zeig dem Nutzer nur die Bezeichnung; die Regel gilt für dich.
+Frag immer nach der Kartenart (Überschrift in der App: „Kartenart“), außer der Nutzer hat sie schon genannt. Zeig dem Nutzer alle Bezeichnungen, aber nicht die Regeln; die Regel gilt für dich.
 
 | Bezeichnung | Regel |
 |---|---|
@@ -17,7 +17,7 @@ Frag nach der Kartenart (Überschrift in der App: „Kartenart“). Zeig dem Nut
 
 ## Bereich (`deck.category`)
 
-Frag nach dem Bereich (in der App: „Bereich“) und schreib den Wert in `deck.category`.
+Frag immer nach dem Bereich (in der App: „Bereich“), außer der Nutzer hat ihn schon genannt, auch wenn er sich aus der Unterlage ableiten lässt: Schlag den abgeleiteten Bereich als Vorauswahl vor und lass ihn bestätigen. Schreib den Wert in `deck.category`.
 
 | Bezeichnung | Wert |
 |---|---|

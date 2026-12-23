@@ -34,10 +34,13 @@ Kopiere diese Liste in deine Antwort und hake ab:
 - [ ] 6. Datei übergeben und zusammenfassen
 ```
 
-**1. Angaben klären.** Frag in einer Nachricht nach allem, was fehlt:
+**1. Angaben klären.** Frag in einer Nachricht nach diesen Angaben und warte auf die Antwort, bevor du Karten
+erstellst. Frag nach jeder Angabe, die der Nutzer nicht ausdrücklich genannt hat, auch wenn du sie aus der Unterlage
+ableiten kannst: Einen abgeleiteten Wert schlägst du als Vorauswahl vor, und der Nutzer bestätigt oder ändert ihn.
 - Titel des Lernsatzes; daraus schlägst du `deck.id` vor (Kleinbuchstaben, Ziffern und `-`, z. B. `san-b`).
-- Bereich und Kartenart: Optionen und Bezeichnungen aus `references/auswahl.md`, genau wie in der App. Ohne Wunsch gilt
-  die Kartenart „(Standard)“.
+- Bereich: alle Optionen aus `references/auswahl.md` mit ihren Bezeichnungen, genau wie in der App.
+- Kartenart: alle Optionen aus `references/auswahl.md` mit ihren Bezeichnungen. Ohne Wunsch gilt die Kartenart
+  „(Standard)“.
 - Neuer Lernsatz oder Aktualisierung? Für eine Aktualisierung braucht es die bisherige Datei (in der App: Deck-Menü →
   „Exportieren“), siehe „Lernsatz aktualisieren“.
 

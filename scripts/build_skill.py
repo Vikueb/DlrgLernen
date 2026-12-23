@@ -112,8 +112,8 @@ def choices() -> str:
         "",
         "## Kartenart",
         "",
-        "Frag nach der Kartenart (Überschrift in der App: „%s“). Zeig dem Nutzer nur die Bezeichnung; die Regel gilt"
-        " für dich." % label(texts, "generate_card_mix"),
+        "Frag immer nach der Kartenart (Überschrift in der App: „%s“), außer der Nutzer hat sie schon genannt. Zeig dem"
+        " Nutzer alle Bezeichnungen, aber nicht die Regeln; die Regel gilt für dich." % label(texts, "generate_card_mix"),
         "",
         "| Bezeichnung | Regel |",
         "|---|---|",
@@ -125,7 +125,9 @@ def choices() -> str:
         "",
         "## Bereich (`deck.category`)",
         "",
-        "Frag nach dem Bereich (in der App: „%s“) und schreib den Wert in `deck.category`." % label(texts, "field_category"),
+        "Frag immer nach dem Bereich (in der App: „%s“), außer der Nutzer hat ihn schon genannt, auch wenn er sich aus"
+        " der Unterlage ableiten lässt: Schlag den abgeleiteten Bereich als Vorauswahl vor und lass ihn bestätigen."
+        " Schreib den Wert in `deck.category`." % label(texts, "field_category"),
         "",
         "| Bezeichnung | Wert |",
         "|---|---|",
