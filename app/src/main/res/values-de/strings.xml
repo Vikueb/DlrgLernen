@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Only overrides of library strings whose German translation is wrong; the app's own texts are German in values/.
+    A library's values-de wins over the app's default values/, so the override has to be here (and in values/, so the
+    default stays German and lint sees no translation without a default).
+-->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Compose UI (androidx.compose.ui:ui, private resource, used by Material 3 for the scrim of ModalBottomSheet):
+         "Tabelle schließen" translates "sheet" as a spreadsheet. -->
+    <string name="close_sheet" tools:ignore="PrivateResource,UnusedResources">Menü schließen</string>
+</resources>
