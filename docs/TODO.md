@@ -340,6 +340,11 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       weit unten): `IconButton` „+“ (Beschreibung „Deck hinzufügen“, 48 dp) rechts in der festen Titelleiste der
       Deck-Liste, bleibt beim Scrollen sichtbar; FAB und 88-dp-Abstand von F.4 entfallen; die leere Liste behält den
       sichtbaren Knopf „Deck hinzufügen“
+- [x] F.16 Bottom Sheets: TalkBack las den Hintergrund (Scrim) als „Tabelle schließen“ – die deutsche Übersetzung von
+      Compose UI (`close_sheet`, privat, von Material 3 für den Scrim von `ModalBottomSheet` genutzt) übersetzt „sheet“
+      als Tabelle. Überschrieben in `values-de` und `values` mit „Menü schließen“ (`tools:ignore="PrivateResource"`,
+      begründet); gilt für beide Sheets der Deck-Liste. Der Ziehpunkt heißt korrekt „Ziehpunkt“ mit den Aktionen
+      „Ansicht am unteren Rand schließen/maximieren“ und bleibt
 - [ ] F.12 (optional) Vierte Option „Internetsuche“ im Chat: serverseitige Websuche des Anbieters (Anthropic Web
       Search Tool, Gemini Grounding mit Google Search), nur nach ausdrücklicher Wahl; Zusatzkosten je Suche vor dem
       Senden anzeigen; zitierte Webquellen als von der AI vorgeschlagene, ungeprüfte Links (bestehende

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -52,6 +54,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
@@ -311,6 +314,23 @@ class DecksScreenTest {
         // A visible, labelled button in the empty list besides the "+" above, so new users find it.
         compose.onNodeWithText("Deck hinzufügen").assertIsDisplayed().performClick()
         compose.onNodeWithText("Deck-Datei importieren").assertIsDisplayed()
+    }
+
+    // Compose UI's German "close_sheet" is "Tabelle schließen" ("sheet" as in spreadsheet); TalkBack read it for the
+    // scrim of every bottom sheet. Both sheets of the deck list now say "Menü schließen".
+    @Test
+    @Config(qualifiers = "de")
+    fun theSheetsCloseWithAGermanLabelThatMakesSense() {
+        show(DecksUiState.Content(listOf(sanA)))
+        compose.onNodeWithContentDescription("Deck hinzufügen").performClick()
+        compose.onNodeWithContentDescription("Menü schließen").assertExists()
+        compose.onNodeWithContentDescription("Tabelle schließen").assertDoesNotExist()
+        // The label belongs to the scrim: its action closes the sheet.
+        compose.onNodeWithContentDescription("Menü schließen").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil { compose.onAllNodesWithText("Deck-Datei importieren").fetchSemanticsNodes().isEmpty() }
+
+        compose.onNodeWithText("Lernoptionen").performClick()
+        compose.onNodeWithContentDescription("Menü schließen").assertExists()
     }
 
     @Test

@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
+<!-- German only: the app's texts are German here, in the default resources. values-de holds nothing but overrides of
+     library strings (see there), so the German "translation" of these strings is this file itself. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name">DLRG Lernen</string>
+
+    <!-- Overrides Compose UI's private "close_sheet" (the bottom-sheet scrim TalkBack reads; used by the library, not by
+         app code); also in values-de, where the library says "Tabelle schließen". -->
+    <string name="close_sheet" tools:ignore="PrivateResource,UnusedResources">Menü schließen</string>
 
     <!-- Navigation -->
     <string name="nav_decks">Decks</string>
