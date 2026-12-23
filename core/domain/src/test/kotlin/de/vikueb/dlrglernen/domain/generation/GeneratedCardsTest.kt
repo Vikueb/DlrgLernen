@@ -91,6 +91,40 @@ class GeneratedCardsTest {
     }
 
     @Test
+    fun nullInAnOptionalFieldMeansItIsMissing() {
+        // Strict schemas (OpenAI) require every field and express "none" as null.
+        val result =
+            read(
+                """
+                {"type": "qa", "question": "Wie tief?", "answer": "5-6 cm", "source": null, "tags": null,
+                 "flags": [{"severity": "info", "note": "Neu", "reference": null}]},
+                {"type": "mc", "question": "Notruf?", "options": ["110", "112"], "correct": [1], "explanation": null,
+                 "source": null, "tags": null, "flags": null}
+                """,
+            )
+
+        assertThat(result.cards)
+            .containsExactly(
+                Card(
+                    CardId.derive(deck, "Wie tief?"),
+                    QuestionAnswer("Wie tief?", "5-6 cm"),
+                    Provenance.AI,
+                    contentFlags = listOf(ContentFlag(ContentFlag.Severity.INFO, "Neu", Provenance.AI)),
+                ),
+                Card(CardId.derive(deck, "Notruf?"), MultipleChoice("Notruf?", listOf("110", "112"), setOf(1)), Provenance.AI),
+            ).inOrder()
+        assertThat(result.rejected).isEqualTo(0)
+    }
+
+    @Test
+    fun nullInARequiredFieldIsStillInvalid() {
+        val result = read("""{"type": "qa", "question": "Wie tief?", "answer": null}""")
+
+        assertThat(result.cards).isEmpty()
+        assertThat(result.rejected).isEqualTo(1)
+    }
+
+    @Test
     fun anAnswerThatIsNotACardListIsUnreadable() {
         assertThat(readGeneratedCards("{\"cards\": ", deck)).isNull()
         assertThat(readGeneratedCards("[]", deck)).isNull()

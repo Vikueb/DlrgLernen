@@ -12,6 +12,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -60,19 +61,28 @@ private val REQUIRED_TEXT = setOf("type", "question", "answer")
 private val OPTIONAL_TEXT = setOf("explanation", "source")
 private val TEXT_LISTS = setOf("options", "tags")
 
-/** The card fields an AI may set, cleaned; anything else is left out, so the reader never sees it. */
+/**
+ * The card fields an AI may set, cleaned; anything else is left out, so the reader never sees it. Null in an optional
+ * field means it is missing (strict schemas require every field and allow null instead).
+ */
 private fun generatedCard(card: JsonObject): JsonObject {
     val fields = mutableMapOf<String, JsonElement>("provenance" to AI)
-    card.forEach { (key, value) ->
-        when (key) {
-            in REQUIRED_TEXT -> fields[key] = clean(value)
-            in OPTIONAL_TEXT -> cleanOptional(value)?.let { fields[key] = it }
-            in TEXT_LISTS -> fields[key] = cleanList(value, dropEmpty = key == "tags")
-            "correct" -> fields[key] = value
-            "flags" -> fields[key] = (value as? JsonArray)?.let { flags -> JsonArray(flags.map(::generatedFlag)) } ?: value
-        }
-    }
+    card.forEach { (key, value) -> if (value !is JsonNull || key in REQUIRED_TEXT) generatedField(fields, key, value) }
     return JsonObject(fields)
+}
+
+private fun generatedField(
+    fields: MutableMap<String, JsonElement>,
+    key: String,
+    value: JsonElement,
+) {
+    when (key) {
+        in REQUIRED_TEXT -> fields[key] = clean(value)
+        in OPTIONAL_TEXT -> cleanOptional(value)?.let { fields[key] = it }
+        in TEXT_LISTS -> fields[key] = cleanList(value, dropEmpty = key == "tags")
+        "correct" -> fields[key] = value
+        "flags" -> fields[key] = (value as? JsonArray)?.let { flags -> JsonArray(flags.map(::generatedFlag)) } ?: value
+    }
 }
 
 private fun generatedFlag(flag: JsonElement): JsonElement {
@@ -80,7 +90,7 @@ private fun generatedFlag(flag: JsonElement): JsonElement {
     val fields = mutableMapOf<String, JsonElement>("provenance" to AI)
     flag["severity"]?.let { fields["severity"] = clean(it) }
     flag["note"]?.let { fields["note"] = clean(it) }
-    flag["reference"]?.let(::cleanOptional)?.let { fields["reference"] = it }
+    flag["reference"]?.takeUnless { it is JsonNull }?.let(::cleanOptional)?.let { fields["reference"] = it }
     return JsonObject(fields)
 }
 
