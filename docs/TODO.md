@@ -163,7 +163,10 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Schlüssel `api_key_openai` (Eingabe `sk-…` ohne `sk-ant-`, 20–253 Zeichen aus `[A-Za-z0-9_-]`), Prüfung über
       `GET /v1/models`, Modelle Luna/Sol/Astra (`model_openai`), Hinweis „Datennutzung bei OpenAI“ (kein Training,
       bis 30 Tage Missbrauchsprüfung, Guthaben nötig) und `openai_terms` (Minderjährige nur mit Zustimmung der Eltern),
-      Doppelgänger-Hosts mit „openai“/„chatgpt“ verworfen. Offen: Live-Test mit echtem Gemini-Key im Emulator (auch: welchen Fehler liefert Neon in der
+      Doppelgänger-Hosts mit „openai“/„chatgpt“ verworfen. Review-Nacharbeit: Admin-Schlüssel (`sk-admin-`) mit
+      eigenem Fehlertext abgelehnt, 403 bei der Prüfung (eingeschränkter Schlüssel) → gespeichert, ungeprüft
+      (`CheckNotAllowed`), Anleitung nennt die nötigen Berechtigungen, Mindestalter 13 (unter 18 mit Zustimmung der
+      Eltern). Offen: Live-Test mit echtem Gemini-Key im Emulator (auch: welchen Fehler liefert Neon in der
       kostenlosen Stufe? Chat mit mehreren Runden und Anbieterwechsel mittendrin – Risiko fehlender
       Thought-Signatures); **Entscheidung des Maintainers vor einer Verteilung** zur Gemini-Klausel „nur Paid
       Services für Nutzer im EWR“ (nur dokumentiert, siehe Spezifikation §4).
@@ -177,7 +180,9 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Cache-Breakpoint am Ende des geteilten Präfixes, `reasoning.effort` je Stufe), Ablehnung/`content_filter` →
       `Refused`, `max_output_tokens` → gekürzt, Fehlercodes inkl. Guthaben/Ausgabenlimit → `Billing`,
       `retry-after-ms`; geteilt mit Gemini: SSE-Leser, `streamedAnswer`, `checkKey`, REST-Clients. Ganze Unterlage im
-      Chat mit Cache („innerhalb von 30 Minuten“). Offen: Live-Test (Gemini und OpenAI).
+      Chat mit Cache („innerhalb von 30 Minuten“). Review-Nacharbeit: Chat-Caching explizit (Breakpoint nur bei ganzer
+      Unterlage), Policy-Codes auch bei 400/403 → `Refused`, `error`-Code auch verschachtelt, unvollständige Antwort mit
+      Text → gekürzt. Offen: Live-Test (Gemini und OpenAI).
 - [~] 5b.3 Strukturierte Ausgaben für die Kartenerzeugung (Phase 5) je Anbieter: **Gemini erledigt** (Spezifikation
       §5) – gemeinsame Lauf-Logik `ChunkedGeneration` (Abschnitte, Halbieren, Kartenprüfung, Upload-Rahmen mit
       Löschen im `finally`) hinter `GenerationBackend`, `ProviderDeckGenerator` je Anbieter; `GeminiDeckGenerator`:
@@ -194,7 +199,9 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       echtem Key**: `OpenAiDeckGenerator` mit `POST /v1/files` (`purpose=user_data`, Ablauf 2 h, Datei-id geprüft),
       `input_file` mit explizitem Cache-Breakpoint vor der Anweisung, strenges Schema (`STRICT_SCHEMA`: alle
       Eigenschaften Pflicht, optionale nullbar; `null` gilt beim Lesen als fehlend), `pending_upload_ids_openai`,
-      4 000 Tokens/Seite, Langprompt-Preise ab 272 000 Tokens. Offen: Live-Test mit echtem OpenAI-Schlüssel
+      1 400–4 000 Tokens/Seite als Spanne (OpenAI dokumentiert es nicht; Herleitung §6.8), Langprompt-Preise ab
+      272 000 Tokens mit Hinweis im Setup; Token-Zähl-Endpunkt bewusst nicht genutzt (bräuchte das Dokument vor der
+      Bestätigung). Offen: Live-Test mit echtem OpenAI-Schlüssel
       (Spezifikation §6.10) und mit echtem Gemini-Schlüssel (Upload-Antwort, Meldung bei abgelaufener Datei inkl. 403, Ort von `continuationToken`, Annahme
       des Schemas, Free-Tier-Limits bei großen PDFs).
 - [ ] 5b.4 Qualitätsabgleich (medizinische Antworten, Abweichungs-Marker) je Anbieter
