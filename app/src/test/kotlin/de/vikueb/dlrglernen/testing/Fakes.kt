@@ -513,6 +513,9 @@ open class FakeGenerationJobStore : GenerationJobStore {
     var failing = false
     val recorded = mutableListOf<JobProgress>()
 
+    /** While set, storing a job waits for it (e.g. the encryption of a big document). */
+    var startGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
     override fun observe() =
         stored.map { job ->
             job?.let { JobSummary(it.deckTitle, it.progress.nextChunk, it.chunks, it.progress.cards.size) }
@@ -526,6 +529,7 @@ open class FakeGenerationJobStore : GenerationJobStore {
         job: GenerationJob,
         document: ByteArray,
     ) {
+        startGate?.await()
         if (failing) throw IOException("disk full")
         stored.value = job
         this.document = document
