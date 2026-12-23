@@ -27,4 +27,15 @@ class AiErrorTest {
         assertThat(retryable.all { it.retryable }).isTrue()
         assertThat(final.none { it.retryable }).isTrue()
     }
+
+    @Test
+    fun onlyRateLimitsOverloadAndOfflineArePassingStates() {
+        assertThat(AiError.RateLimited(null).transient).isTrue()
+        assertThat(AiError.Overloaded.transient).isTrue()
+        assertThat(AiError.Offline.transient).isTrue()
+        // Retryable, but a new attempt costs again and may fail the same way.
+        assertThat(AiError.EmptyAnswer.transient).isFalse()
+        assertThat(AiError.DocumentUnavailable.transient).isFalse()
+        assertThat(AiError.Unauthorized.transient).isFalse()
+    }
 }
