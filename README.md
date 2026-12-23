@@ -88,7 +88,11 @@ der Prüfung, nur Multiple Choice oder nur Frage/Antwort.
 Bevor du speicherst, prüfst du jede Karte und kannst sie bearbeiten oder abwählen. Die Karten landen in einem neuen
 Deck oder werden einem vorhandenen hinzugefügt. Es erstellt der in den Einstellungen gewählte Anbieter (Anthropic,
 Google Gemini oder OpenAI) mit dessen Modellen, Preisen und Datenschutzhinweisen; in der kostenlosen Stufe von Google können die
-Limits die Erstellung unterbrechen (die App wartet dann und setzt am selben Abschnitt fort).
+Limits die Erstellung unterbrechen. Bei „Zu viele Anfragen“, Überlastung oder fehlender Verbindung wartet die App
+von selbst kurz (bis zu dreimal je Abschnitt) und versucht es erneut; danach kannst du jederzeit „Erneut versuchen“.
+Bricht die Erstellung ab oder schließt du die App, bietet die Deck-Liste „Erstellung unterbrochen“ an: „Fortsetzen“
+macht am selben Abschnitt mit den bisherigen Karten weiter (die Schätzung zeigt nur die restlichen Abschnitte),
+„Verwerfen“ löscht alles. Eine unterbrochene Erstellung verfällt nach 7 Tagen.
 
 ## Installation
 
@@ -250,6 +254,9 @@ Lernen gedacht.
   verschlüsselten Datenbank auf deinem Gerät. Die App schließt alle ihre Daten von Android-Backups (auch Cloud-Backup)
   und von der Übertragung auf ein neues Gerät aus. Das heißt auch: Bei einem Gerätewechsel oder nach dem
   Deinstallieren sind sie weg. Eigene Decks kannst du vorher exportieren, den Lernstand nicht.
+- **Unterbrochene Erstellung.** Damit du sie fortsetzen kannst, bewahrt die App Einstellungen und bisherige Karten in
+  der verschlüsselten Datenbank auf und eine Kopie des Dokuments verschlüsselt (Schlüssel im Android Keystore) im
+  App-Speicher – bis du speicherst oder verwirfst, höchstens 7 Tage.
 
 **Was verlässt das Gerät, wann, an wen** (Verbindungen zu Anthropic, Google und OpenAI laufen nur verschlüsselt über HTTPS;
 der Schlüssel steht dabei nur im Header, nie in der Adresse):
