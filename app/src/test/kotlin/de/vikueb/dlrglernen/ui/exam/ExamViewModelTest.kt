@@ -124,6 +124,27 @@ class ExamViewModelTest {
     }
 
     @Test
+    fun theResultCarriesThePassMarkOfTheDeck() {
+        decks.summaries.value = listOf(DeckSummary(DECK_ID, "San A", "", Deck.Origin.BUNDLED, 1, 12, passPercent = 70))
+        val viewModel = viewModel(size = 2)
+        viewModel.submit()
+
+        val state = viewModel.state.value as ExamUiState.Result
+        assertThat(state.passPercent).isEqualTo(70)
+        assertThat(state.passed).isFalse()
+    }
+
+    @Test
+    fun withoutAPassMarkTheResultHasNoVerdict() {
+        val viewModel = viewModel(size = 2)
+        viewModel.submit()
+
+        val state = viewModel.state.value as ExamUiState.Result
+        assertThat(state.passPercent).isNull()
+        assertThat(state.passed).isNull()
+    }
+
+    @Test
     fun theExamSurvivesTheProcess() {
         val first = viewModel()
         first.toggle(1)

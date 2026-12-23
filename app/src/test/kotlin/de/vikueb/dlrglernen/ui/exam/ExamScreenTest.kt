@@ -60,6 +60,8 @@ class ExamScreenTest {
         compose.onNodeWithText("Frage 1 von 3").assertIsDisplayed()
         compose.onNodeWithText("Notruf?").assertIsDisplayed()
         compose.onNodeWithText("Nicht ganz richtig").assertDoesNotExist()
+        compose.onNodeWithText("Bestehensgrenze", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("bestanden", substring = true, ignoreCase = true).assertDoesNotExist()
         compose.onNodeWithText("112 ist europaweit.").assertDoesNotExist()
         compose.onNodeWithText("Vorherige Frage").assertIsNotEnabled()
 
@@ -141,6 +143,33 @@ class ExamScreenTest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Falsche Antworten üben (2)"))
         compose.onNodeWithText("Falsche Antworten üben (2)").performClick()
         assertThat(practised).containsExactly(listOf(single.id, several.id))
+    }
+
+    @Test
+    fun aResultWithAPassMarkSaysPassedFirstAndNamesTheMark() {
+        val result =
+            scoreExam(
+                listOf(ExamAnswer(single, setOf(1)), ExamAnswer(several, setOf(0, 2)), ExamAnswer(card("x", single.content), setOf(0))),
+            )
+        show(ExamUiState.Result("San A", result, passPercent = 60))
+        compose
+            .onNodeWithText("Bestanden")
+            .assertIsDisplayed()
+            .assertIsFocused()
+            .assert(isHeading())
+        compose.onNodeWithText("Bestehensgrenze: 60 %").assertIsDisplayed()
+        compose.onNodeWithText("2 von 3 richtig (67 %)").assertIsDisplayed()
+        compose.onNodeWithText("Nicht bestanden").assertDoesNotExist()
+    }
+
+    @Test
+    fun aResultBelowThePassMarkSaysNotPassed() {
+        val result =
+            scoreExam(listOf(ExamAnswer(single, setOf(1)), ExamAnswer(several, setOf(0)), ExamAnswer(card("x", single.content), setOf(0))))
+        show(ExamUiState.Result("San A", result, passPercent = 70), fontScale = 2f)
+        compose.onNodeWithText("Nicht bestanden").assertIsDisplayed().assertIsFocused()
+        compose.onNodeWithText("Bestehensgrenze: 70 %").assertIsDisplayed()
+        compose.onNodeWithText("Bestanden").assertDoesNotExist()
     }
 
     @Test

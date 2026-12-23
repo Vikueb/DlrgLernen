@@ -324,6 +324,9 @@
     <string name="exam_discard_keep">Weiter prüfen</string>
     <string name="exam_score" tools:ignore="PluralsCandidate">%1$d von %2$d richtig (%3$d %%)</string>
     <string name="exam_not_counted">Zählt nicht für den Lernplan.</string>
+    <string name="exam_passed">Bestanden</string>
+    <string name="exam_failed">Nicht bestanden</string>
+    <string name="exam_pass_mark">Bestehensgrenze: %d %%</string>
     <string name="exam_practice_wrong">Falsche Antworten üben (%d)</string>
     <string name="exam_wrong_heading">Falsche Antworten</string>
     <string name="exam_all_correct">Alles richtig beantwortet.</string>
