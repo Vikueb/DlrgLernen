@@ -142,7 +142,15 @@ eigenen Schlüssel und ein eigenes Modell; beim Wechsel bleibt der andere Schlü
    Alles, was damit gefragt wird, läuft über dein Konto.
 2. Auf der Seite „API Keys“ mit „Create API key“ einen Schlüssel anlegen und kopieren. Er beginnt mit `AIza` oder
    `AQ.`. Ein neuer Schlüssel ist manchmal erst nach etwa einer Minute aktiv.
-3. Ohne Abrechnung nutzt du die kostenlose Stufe mit niedrigen Limits (siehe [Rate limits](https://aistudio.google.com/docs/rate-limits)). Für das Modell
+3. Beim ersten Gemini-Schlüssel bestätigst du in der App einmal per Häkchen: mindestens 18 Jahre alt, eigener
+   Schlüssel, die [Nutzungsbedingungen der Gemini API](https://aistudio.google.com/docs/terms) gelesen, und dir ist
+   bekannt, dass Google für Nutzende im EWR, in der Schweiz und im Vereinigten Königreich nur die kostenpflichtige Stufe
+   vorsieht und anderswo in der kostenlosen Stufe deine Eingaben zur Verbesserung seiner Dienste nutzen und von
+   Menschen lesen lassen kann. Ohne Häkchen speichert die App den Schlüssel nicht; wer schon einen Schlüssel hinterlegt
+   hat, wird vor der nächsten Frage bzw. Erstellung einmal gefragt. Löschst du den Schlüssel, fragt die App beim
+   nächsten wieder. Die App speichert dazu nur Zeitpunkt und Stand der Bedingungen auf dem Gerät. Die Bestätigung
+   hält fest, worauf du hingewiesen wurdest; sie ist keine Rechtsberatung und ersetzt keine eigene Prüfung.
+4. Ohne Abrechnung nutzt du die kostenlose Stufe mit niedrigen Limits (siehe [Rate limits](https://aistudio.google.com/docs/rate-limits)). Für das Modell
    „Gründlich“ und für bessere Datenschutzbedingungen (siehe [Datenschutz](#datenschutz)) aktivierst du in AI Studio
    die Abrechnung über ein Google-Cloud-Konto.
 
@@ -299,9 +307,13 @@ zwischen kostenloser und bezahlter Nutzung:
 | Weitere Bedingungen | – | Verarbeitung nach Googles [Data Processing Addendum](https://cloud.google.com/terms/data-processing-addendum). |
 
 Für die Weitergabe an andere verlangt Google die bezahlte Stufe: Laut den Bedingungen dürfen API-Clients, die
-Nutzerinnen und Nutzern im EWR zur Verfügung gestellt werden, nur die bezahlten Dienste verwenden („You may use only
-Paid Services when making API Clients available to users in the European Economic Area“). Die App bewertet das nicht
-rechtlich; sie zeigt den Hinweis bei der Auswahl von Google Gemini.
+Nutzerinnen und Nutzern im EWR, in der Schweiz oder im Vereinigten Königreich zur Verfügung gestellt werden, nur die
+bezahlten Dienste verwenden („You may use only Paid Services when making API Clients available to users in the
+European Economic Area, Switzerland, or the United Kingdom“). Außerdem setzt Google ein Mindestalter von 18 Jahren
+voraus. Die App lässt die kostenlose Stufe zu, verlangt aber vor der ersten Nutzung eines Gemini-Schlüssels eine
+einmalige Bestätigung (siehe [AI-Funktionen und API-Schlüssel](#ai-funktionen-und-api-schlüssel)); gespeichert werden nur Zeitpunkt
+und Stand der Bedingungen, lokal auf dem Gerät. Die App bewertet die Bedingungen nicht rechtlich, und die Bestätigung
+ist keine Gewähr, dass die Nutzung im Einzelfall zulässig ist.
 
 Dazu kommen die [Datenschutzerklärung von Google](https://policies.google.com/privacy) und die Regeln zur
 [Protokollierung](https://aistudio.google.com/docs/logs-policy). Die App zeigt den Hinweis zur Datennutzung bei der
