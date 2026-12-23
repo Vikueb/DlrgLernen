@@ -25,7 +25,7 @@ Nicht aufgeführte Rollen: M3-Defaults von `lightColorScheme()`/`darkColorScheme
 
 | Rolle | Hell | Dunkel |
 |---|---|---|
-| primary / onPrimary | `#E30613` (DLRG-Rot) / `#FFFFFF` | `#FFB4AB` / `#690005` |
+| primary / onPrimary | `#C8000F` (DLRG-Rot, abgedunkelt) / `#FFFFFF` | `#FFB4AB` / `#690005` |
 | primaryContainer / onPrimaryContainer | `#FFDAD6` / `#410002` | `#93000A` / `#FFDAD6` |
 | secondary / onSecondary | `#003F8A` (DLRG-Blau) / `#FFFFFF` | `#ADC6FF` / `#002E69` |
 | secondaryContainer / onSecondaryContainer | `#D8E2FF` / `#001A41` | `#004494` / `#D8E2FF` |
@@ -42,8 +42,9 @@ Nicht aufgeführte Rollen: M3-Defaults von `lightColorScheme()`/`darkColorScheme
 
 | Paar | Hell | Dunkel | Anforderung |
 |---|---|---|---|
-| primary ↔ onPrimary | 4,88 | 7,72 | ≥ 4,5 ✔ |
-| primary (Text/Icon) ↔ surface | 4,76 | 10,11 | ≥ 4,5 ✔ |
+| primary ↔ onPrimary | 6,06 | 7,72 | ≥ 4,5 ✔ |
+| primary (Text/Icon) ↔ surface | 5,92 | 10,11 | ≥ 4,5 ✔ |
+| primary (Textknopf) ↔ surfaceContainer / secondaryContainer / primaryContainer / tertiaryContainer | 5,24 / 4,69 / 4,69 / 5,01 | – | ≥ 4,5 ✔ |
 | primaryContainer ↔ on… | 13,26 | 7,24 | ✔ |
 | secondary ↔ onSecondary | 10,11 | 7,71 | ✔ |
 | secondaryContainer ↔ on… (INFO-Banner) | 13,27 | 7,20 | ✔ |
@@ -55,6 +56,10 @@ Nicht aufgeführte Rollen: M3-Defaults von `lightColorScheme()`/`darkColorScheme
 | surface ↔ onSurfaceVariant | 9,12 | 10,13 | ✔ |
 | surfaceContainer ↔ onSurfaceVariant | 8,07 | 8,75 | ✔ |
 | outline ↔ surface (nur Nicht-Text: Ränder, Chart-Achsen) | 4,37 | 5,41 | ≥ 3 ✔ |
+
+Das Logo-Rot `#E30613` erreicht als Textfarbe auf `surfaceContainer` (Deck-Karten) nur 4,22:1 und auf
+`secondaryContainer` (Banner) 3,78:1 (gefunden vom ATF-Check, F.15); hell ist `primary` deshalb `#C8000F`, das
+hellste DLRG-Rot mit ≥ 4,5:1 auf allen hellen Containern. Das App-Symbol bleibt `#E30613`.
 
 Regel: Text nur in `on*`-Rollen auf der passenden Fläche bzw. `primary`/`onSurface`/`onSurfaceVariant` auf
 `surface*`. `tertiary`-Gelb (`#FFED00`) nie als Text- oder Iconfarbe auf hellem Grund.
