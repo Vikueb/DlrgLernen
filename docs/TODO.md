@@ -315,6 +315,18 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Review-Runde 12/2026 umgesetzt: „Vorherige Frage“, „Abgeben“ oben, Fokus auf das Ergebnis, Fragenzahl als
       Segmente (RadioButton), Filter beim Lernen sichtbar, MC-Regeln in `MultipleChoice`, gemeinsame Session-Teile,
       eigene Route für das Üben falscher Antworten
+- [x] F.13 Erstellung robust und fortsetzbar (Live-Test 12/2026: Gemini Helium, kostenlose Stufe, 8 Seiten – viermal
+      „Zu viele Anfragen“/„Überlastet“, beim vierten Mal kein „Erneut versuchen“; Spezifikation
+      `docs/design/phase5b-providers.md` §5.10). Ursache: höchstens 3 Wiederholungen je Abschnitt im ViewModel, auch für
+      vorübergehende Fehler. Jetzt: `AiError.transient` (429, Überlastung, offline) bleibt immer wiederholbar; ein Fehler
+      vor dem ersten Abschnitt setzt am Startabschnitt fort; `runGeneration` wartet je Abschnitt bis zu 3-mal von selbst
+      (Server-Hinweis bzw. 5/10/20 s + bis 1 s Zufall, Hinweis über 60 s → Pause) ohne neuen Upload, mit Countdown im
+      Fortschritt – für alle Anbieter. Auftrag (`GenerationJob`) in Room v5 (`generation_jobs`, `generation_job_cards`,
+      Migration 4→5), Dokument mit dem Keystore-AEAD verschlüsselt in `noBackupFilesDir`; gespeichert beim Start,
+      fortgeschrieben nach jedem Abschnitt, gelöscht nach dem Speichern/Verwerfen, verfällt nach 7 Tagen. Deck-Liste bietet
+      „Erstellung unterbrochen“ mit Fortsetzen/Verwerfen; „Erstellung fortsetzen“ mit festen Einstellungen und den
+      Kosten der restlichen Abschnitte, „Mit bisherigen Karten weiter“ (gab es schon). Offen: Live-Test des Fortsetzens
+      nach Beenden der App.
 - [ ] F.12 (optional) Vierte Option „Internetsuche“ im Chat: serverseitige Websuche des Anbieters (Anthropic Web
       Search Tool, Gemini Grounding mit Google Search), nur nach ausdrücklicher Wahl; Zusatzkosten je Suche vor dem
       Senden anzeigen; zitierte Webquellen als von der AI vorgeschlagene, ungeprüfte Links (bestehende
