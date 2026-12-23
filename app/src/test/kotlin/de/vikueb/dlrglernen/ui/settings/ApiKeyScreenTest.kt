@@ -130,7 +130,12 @@ class ApiKeyScreenTest {
         compose.onNodeWithText("über dein OpenAI-Konto", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("an OpenAI gesendet", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("bis zu 30 Tage", substring = true).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Minderjährige nur mit Zustimmung der Eltern", substring = true).performScrollTo().assertIsDisplayed()
+        compose
+            .onNodeWithText(
+                "ab 13 Jahren (oder dem Mindestalter deines Landes); unter 18 nur mit Zustimmung der Eltern",
+                substring = true,
+            ).performScrollTo()
+            .assertIsDisplayed()
         compose.onNodeWithText("sk-ant", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Google", substring = true).assertDoesNotExist()
     }
@@ -146,6 +151,24 @@ class ApiKeyScreenTest {
         field().performTextInput(TEST_OPENAI_KEY.value)
         compose.onNodeWithText("Prüfen und speichern").performClick()
         assertThat(actions.calls.filter { it.startsWith("verify") }).hasSize(1)
+    }
+
+    @Test
+    fun anOpenAiAdminKeyIsRefusedWithItsOwnReason() {
+        show(ApiKeyUiState(provider = AiProvider.OPENAI, loading = false))
+        field().performTextInput("sk-admin-TEST000" + "a".repeat(40))
+        compose.onNodeWithText("Prüfen und speichern").performClick()
+        compose.onNodeWithText("Admin-Schlüssel nicht verwenden – bitte einen Projekt-Schlüssel anlegen.").assertIsDisplayed()
+        assertThat(actions.calls.filter { it.startsWith("verify") }).isEmpty()
+    }
+
+    @Test
+    fun theOpenAiHowToNamesThePermissionsTheAppNeeds() {
+        show(ApiKeyUiState(provider = AiProvider.OPENAI, loading = false))
+        compose
+            .onNodeWithText("am besten „All“; bei „Restricted“ braucht die App mindestens Lesen für die Modelle", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test
@@ -335,6 +358,14 @@ class ApiKeyScreenTest {
     fun aClearedClipboardIsMentioned() {
         show(stored.copy(message = ApiKeyMessage.CLIPBOARD_CLEARED))
         compose.onNodeWithText("Schlüssel gespeichert. Die Zwischenablage wurde geleert.").assertIsDisplayed()
+    }
+
+    @Test
+    fun aKeyThatCouldNotBeCheckedIsSavedWithANote() {
+        show(stored.copy(provider = AiProvider.OPENAI, message = ApiKeyMessage.CHECK_NOT_ALLOWED))
+        compose
+            .onNodeWithText("Gespeichert, aber nicht geprüft: Der Schlüssel darf die Modellliste nicht abrufen.", substring = true)
+            .assertIsDisplayed()
     }
 
     @Test

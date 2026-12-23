@@ -55,4 +55,4 @@ enum class EntryError {
 }
 
 /** A one-off message (snackbar). */
-enum class ApiKeyMessage { DELETED, CHECK_FAILED_NETWORK, CHECK_FAILED_SERVER, CLIPBOARD_CLEARED }
+enum class ApiKeyMessage { DELETED, CHECK_FAILED_NETWORK, CHECK_FAILED_SERVER, CHECK_NOT_ALLOWED, CLIPBOARD_CLEARED }

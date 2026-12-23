@@ -33,6 +33,15 @@ value class ApiKey private constructor(
             raw: String,
             provider: AiProvider,
         ): ApiKey? = raw.trim().takeIf(provider.format.input::matches)?.let(::ApiKey)
+
+        /**
+         * Whether [raw] is an OpenAI admin key (`sk-admin-…`): it manages the whole organisation (users, projects,
+         * other keys), far more than the app needs, so [parseInput] refuses it with its own reason.
+         */
+        fun isAdminKey(
+            raw: String,
+            provider: AiProvider,
+        ): Boolean = provider == AiProvider.OPENAI && raw.trim().startsWith(OPENAI_ADMIN_PREFIX)
     }
 }
 
@@ -81,6 +90,7 @@ private val GEMINI_FORMAT =
     )
 
 private const val OPENAI_PREFIX = "sk-"
+private const val OPENAI_ADMIN_PREFIX = "sk-admin-"
 
 /** Project keys (`sk-proj-…`) have about 130–160 characters; the length is not documented, this bounds typos. */
 private const val OPENAI_MIN_INPUT_REST = 20
@@ -88,10 +98,11 @@ private const val OPENAI_MIN_INPUT_REST = 20
 private val OPENAI_FORMAT =
     KeyFormat(
         stored = Regex(printableAfter(OPENAI_PREFIX)),
-        // `sk-` + letters, digits, `_` and `-` (also `sk-proj-…`, `sk-svcacct-…`); an Anthropic key is no OpenAI key.
+        // `sk-` + letters, digits, `_` and `-` (also `sk-proj-…`, `sk-svcacct-…`); an Anthropic key is no OpenAI key,
+        // and an admin key is refused (see ApiKey.isAdminKey).
         input =
             Regex(
-                "(?!$ANTHROPIC_PREFIX)$OPENAI_PREFIX[A-Za-z0-9_-]{$OPENAI_MIN_INPUT_REST,${ApiKey.MAX_LENGTH - OPENAI_PREFIX.length}}",
+                "(?!$ANTHROPIC_PREFIX|$OPENAI_ADMIN_PREFIX)$OPENAI_PREFIX[A-Za-z0-9_-]{$OPENAI_MIN_INPUT_REST,${ApiKey.MAX_LENGTH - OPENAI_PREFIX.length}}",
             ),
     )
 

@@ -107,6 +107,21 @@ class ApiKeyTest {
     }
 
     @Test
+    fun openAiAdminKeysAreRefusedAndRecognised() {
+        val admin = "sk-admin-TEST000" + "a".repeat(40)
+        assertThat(ApiKey.parseInput(admin, OPENAI)).isNull()
+        assertThat(ApiKey.isAdminKey(" $admin\n", OPENAI)).isTrue()
+        // Project, service account and legacy user keys stay accepted, and are no admin keys.
+        listOf(OPENAI_PROJECT, "sk-svcacct-TEST000" + "a".repeat(40), "sk-TEST000" + "a".repeat(40), "sk-adminTEST000" + "a".repeat(20))
+            .forEach {
+                assertThat(ApiKey.parseInput(it, OPENAI)).isNotNull()
+                assertThat(ApiKey.isAdminKey(it, OPENAI)).isFalse()
+            }
+        // Only OpenAI has admin keys of this shape.
+        assertThat(ApiKey.isAdminKey(admin, ANTHROPIC)).isFalse()
+    }
+
+    @Test
     fun openAiKeysNeedTheirPrefix() {
         assertThat(ApiKey.parse("\t$OPENAI_PROJECT ", OPENAI)?.value).isEqualTo(OPENAI_PROJECT)
         assertThat(ApiKey.parse("sk-" + "!".repeat(ApiKey.MAX_LENGTH - 3), OPENAI)).isNotNull()

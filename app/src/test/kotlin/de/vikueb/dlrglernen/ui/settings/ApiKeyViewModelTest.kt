@@ -130,6 +130,27 @@ class ApiKeyViewModelTest {
         }
 
     @Test
+    fun aKeyThatMayNotRunTheCheckIsStoredAsUnchecked() =
+        runTest {
+            verifier.result = AiError.CheckNotAllowed
+            val viewModel = viewModel()
+            viewModel.state.test {
+                viewModel.verifyAndSave(TEST_KEY)
+                val saved = expectMostRecentItem()
+                assertThat(saved.check).isEqualTo(StoredKeyCheck.UNCHECKED)
+                assertThat(saved.entry).isEqualTo(KeyEntry.Idle)
+                assertThat(saved.message).isEqualTo(ApiKeyMessage.CHECK_NOT_ALLOWED)
+                viewModel.messageShown()
+
+                viewModel.verifyStored()
+                val checked = expectMostRecentItem()
+                assertThat(checked.check).isEqualTo(StoredKeyCheck.UNCHECKED)
+                assertThat(checked.message).isEqualTo(ApiKeyMessage.CHECK_NOT_ALLOWED)
+            }
+            assertThat(secrets.key.value).isEqualTo(TEST_KEY)
+        }
+
+    @Test
     fun savingUncheckedStoresTheKeyAsUnchecked() =
         runTest {
             verifier.result = AiError.Offline

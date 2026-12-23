@@ -49,10 +49,18 @@ internal fun openAiError(
 
 /**
  * The [AiError] for this unsuccessful response. Its body is read only if smaller than 64 KiB; a larger one is not
- * OpenAI's error format, and the HTTP status is enough.
+ * OpenAI's error format, and the HTTP status is enough. For a [keyCheck], a 403 other than for an unsupported country
+ * means the key may not list models (a restricted key), not that it is useless: [AiError.CheckNotAllowed].
  */
-internal fun Response.openAiError(): AiError =
-    openAiError(code, body?.source()?.smallJsonObject()?.obj("error"), header("retry-after-ms"), header("Retry-After"))
+internal fun Response.openAiError(keyCheck: Boolean = false): AiError {
+    val error = body?.source()?.smallJsonObject()?.obj("error")
+    val mapped = openAiError(code, error, header("retry-after-ms"), header("Retry-After"))
+    val restricted = keyCheck && mapped == AiError.Forbidden && error?.string("code") != UNSUPPORTED_COUNTRY
+    return if (restricted) AiError.CheckNotAllowed else mapped
+}
+
+/** The code of a 403 for a country, region or territory OpenAI does not serve. */
+private const val UNSUPPORTED_COUNTRY = "unsupported_country_region_territory"
 
 /** The [AiError] for the `code` of a failed response or an `error` event in the stream (no HTTP status there). */
 internal fun openAiStreamError(code: String?): AiError =

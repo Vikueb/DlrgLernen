@@ -146,7 +146,11 @@ class SettingsScreenTest {
                 substring = true,
             ).assertExists()
         compose.onNodeWithText("bis zu 30 Tage", substring = true).assertExists()
-        compose.onNodeWithText("Minderjährige nur mit Zustimmung der Eltern", substring = true).assertExists()
+        compose
+            .onNodeWithText(
+                "ab 13 Jahren (oder dem Mindestalter deines Landes); unter 18 nur mit Zustimmung der Eltern",
+                substring = true,
+            ).assertExists()
         compose.onNodeWithText("Datennutzung bei Google").assertDoesNotExist()
         compose.onNodeWithText("Volljährige", substring = true).assertDoesNotExist()
         compose.onNodeWithText("API-Schlüssel für OpenAI (GPT)").performScrollTo().assertIsDisplayed()

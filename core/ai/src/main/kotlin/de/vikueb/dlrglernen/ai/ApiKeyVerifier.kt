@@ -58,10 +58,13 @@ internal class GeminiKeyVerifier(
 /**
  * Verifies an OpenAI key by listing the models (`GET /v1/models`, key in the `Authorization` header; the list is not
  * read): free of tokens. It does not detect missing credit, which only shows on a request (429 `insufficient_quota`).
+ * A key restricted to some endpoints may lack "Models: Read" and get a 403 here though it can answer questions:
+ * [AiError.CheckNotAllowed]. Only a 403 for an unsupported country stays [AiError.Forbidden].
  */
 internal class OpenAiKeyVerifier(
     private val http: OpenAiHttp,
     private val ioDispatcher: CoroutineDispatcher,
 ) : KeyCheck {
-    override suspend fun verify(key: ApiKey): AiError? = http.listModels(key).checkKey(ioDispatcher) { it.openAiError() }
+    override suspend fun verify(key: ApiKey): AiError? =
+        http.listModels(key).checkKey(ioDispatcher) { it.openAiError(keyCheck = true) }
 }

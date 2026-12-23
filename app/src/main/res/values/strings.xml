@@ -432,7 +432,7 @@
     <string name="settings_provider_key_stored">Schlüssel hinterlegt · %1$s</string>
     <string name="settings_api_key_for">API-Schlüssel für %1$s</string>
     <string name="gemini_terms">Nur für Volljährige mit eigenem Google-Konto (Bedingungen von Google). Gib deinen Schlüssel nicht an andere weiter (z. B. Kursteilnehmende).</string>
-    <string name="openai_terms">Nutzung mit eigenem OpenAI-Konto; Minderjährige nur mit Zustimmung der Eltern (Bedingungen von OpenAI). Gib deinen Schlüssel nicht an andere weiter (z. B. Kursteilnehmende).</string>
+    <string name="openai_terms">Nutzung mit eigenem OpenAI-Konto ab 13 Jahren (oder dem Mindestalter deines Landes); unter 18 nur mit Zustimmung der Eltern (Bedingungen von OpenAI). Gib deinen Schlüssel nicht an andere weiter (z. B. Kursteilnehmende).</string>
     <string name="settings_openai_title">Datennutzung bei OpenAI</string>
     <string name="settings_openai_body">Über die API nutzt OpenAI deine Fragen, Unterlagen und die Antworten nicht zum Training. Zur Missbrauchserkennung speichert OpenAI sie bis zu 30 Tage. Ohne vorab gekauftes Guthaben funktioniert der Schlüssel nicht.</string>
     <string name="settings_gemini_paid_for_others">Für die Weitergabe an andere verlangt Google die bezahlte Stufe.</string>
@@ -503,6 +503,8 @@
     <string name="api_key_error_rejected_gemini">Google hat diesen Schlüssel abgelehnt. Ein gerade erstellter Schlüssel ist manchmal erst nach etwa einer Minute aktiv.</string>
     <string name="api_key_error_format_openai">Das sieht nicht wie ein OpenAI-API-Schlüssel aus (beginnt mit „sk-“).</string>
     <string name="api_key_error_rejected_openai">OpenAI hat diesen Schlüssel abgelehnt.</string>
+    <string name="api_key_error_admin">Admin-Schlüssel nicht verwenden – bitte einen Projekt-Schlüssel anlegen.</string>
+    <string name="api_key_check_not_allowed">Gespeichert, aber nicht geprüft: Der Schlüssel darf die Modellliste nicht abrufen. Ob er funktioniert, zeigt die erste Frage.</string>
     <string name="api_key_error_network">Keine Verbindung – der Schlüssel konnte nicht geprüft werden.</string>
     <string name="api_key_error_server">%1$s ist gerade nicht erreichbar – der Schlüssel konnte nicht geprüft werden.</string>
     <string name="api_key_error_save">Der Schlüssel konnte nicht gespeichert werden. Bitte versuch es erneut.</string>
@@ -513,7 +515,7 @@
     <string name="api_key_howto_title">So bekommst du einen Schlüssel</string>
     <string name="api_key_howto_body">Melde dich in der Claude Console (platform.claude.com) an, lege auf der Seite „API keys“ mit „Create key“ einen Schlüssel an und füge ihn hier ein. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert.</string>
     <string name="api_key_howto_body_gemini">Melde dich in Google AI Studio (aistudio.google.com) an, öffne die Seite „API Keys“, tippe auf „Create API key“ und füge den Schlüssel hier ein. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert.</string>
-    <string name="api_key_howto_body_openai">Melde dich auf der OpenAI-Plattform (platform.openai.com) an, öffne die Seite „API keys“, tippe auf „Create new secret key“ und füge den Schlüssel hier ein. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert.</string>
+    <string name="api_key_howto_body_openai">Melde dich auf der OpenAI-Plattform (platform.openai.com) an, öffne die Seite „API keys“, tippe auf „Create new secret key“ und füge den Schlüssel hier ein. Wähle bei den Berechtigungen am besten „All“; bei „Restricted“ braucht die App mindestens Lesen für die Modelle und Schreiben für Responses (zum Erstellen aus Dokumenten auch für Files). Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert.</string>
     <string name="api_key_cost_title">Kosten</string>
     <string name="api_key_cost_body_openai">Du nutzt deinen eigenen Schlüssel: Jede Frage wird über dein OpenAI-Konto von vorab gekauftem Guthaben abgerechnet (Seite „Billing“), meist nur wenige Cent. Ohne Guthaben lehnt OpenAI Anfragen ab. Die App selbst kostet nichts und verdient daran nichts.</string>
     <string name="api_key_cost_body_gemini">Ohne Abrechnung nutzt du die kostenlose Stufe von Google mit niedrigen Limits; das Modell „Gründlich“ gibt es dort nicht. Mit aktivierter Abrechnung wird jede Frage über dein Google-Cloud-Konto abgerechnet, meist Bruchteile eines Cents bis wenige Cent. Die App selbst kostet nichts und verdient daran nichts.</string>
