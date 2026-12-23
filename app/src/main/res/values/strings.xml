@@ -705,9 +705,10 @@
     </plurals>
     <string name="generate_pages">Seiten %1$d–%2$d</string>
     <string name="generate_retry_reupload">Ein neuer Versuch lädt das Dokument erneut hoch; das verursacht noch einmal Kosten für das Einlesen.</string>
-    <string name="generate_retry_rate_limited">Zu viele Anfragen – neuer Versuch in %1$d s</string>
-    <string name="generate_retry_overloaded">Dienst ausgelastet – neuer Versuch in %1$d s</string>
-    <string name="generate_retry_offline">Keine Verbindung – neuer Versuch in %1$d s</string>
+    <string name="generate_retry_rate_limited">Zu viele Anfragen – es geht gleich weiter</string>
+    <string name="generate_retry_overloaded">Dienst ausgelastet – es geht gleich weiter</string>
+    <string name="generate_retry_offline">Keine Verbindung – es geht gleich weiter</string>
+    <string name="generate_retry_countdown">Neuer Versuch in %1$d s</string>
     <string name="generate_resume_title">Erstellung fortsetzen</string>
     <string name="generate_resume_new">Neues Deck „%1$s“</string>
     <string name="generate_resume_existing">Hinzufügen zu „%1$s“</string>

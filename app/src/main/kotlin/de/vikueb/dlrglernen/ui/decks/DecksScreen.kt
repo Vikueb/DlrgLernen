@@ -68,6 +68,7 @@ import de.vikueb.dlrglernen.ui.components.StateAction
 import de.vikueb.dlrglernen.ui.components.TopLevelScaffold
 import de.vikueb.dlrglernen.ui.components.contentPadding
 import de.vikueb.dlrglernen.ui.format.label
+import de.vikueb.dlrglernen.ui.generate.DiscardJobDialog
 import de.vikueb.dlrglernen.ui.generate.text
 import de.vikueb.dlrglernen.ui.importing.AttachResult
 import de.vikueb.dlrglernen.ui.theme.Spacing
@@ -494,18 +495,6 @@ private fun JobOffer(
         TextButton(onClick = onResume) { Text(stringResource(R.string.generate_resume)) }
     }
 }
-
-@Composable
-private fun DiscardJobDialog(
-    onDiscard: () -> Unit,
-    onDismiss: () -> Unit,
-) = AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text(stringResource(R.string.decks_job_discard_title)) },
-    text = { Text(stringResource(R.string.decks_job_discard_body)) },
-    confirmButton = { TextButton(onClick = onDiscard) { Text(stringResource(R.string.generate_discard)) } },
-    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-)
 
 /** Shown while a picked document is read and stored (a big PDF takes a moment); announced politely. */
 @Composable
