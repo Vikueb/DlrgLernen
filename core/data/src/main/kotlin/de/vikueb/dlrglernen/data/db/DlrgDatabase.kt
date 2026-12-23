@@ -13,6 +13,8 @@ import androidx.room.TypeConverters
         ChatMessageEntity::class,
         SourceDocumentEntity::class,
         SourcePassageEntity::class,
+        GenerationJobEntity::class,
+        GenerationJobCardEntity::class,
     ],
     version = DlrgDatabase.VERSION,
 )
@@ -26,11 +28,13 @@ internal abstract class DlrgDatabase : RoomDatabase() {
 
     abstract fun sourceDocumentDao(): SourceDocumentDao
 
+    abstract fun generationJobDao(): GenerationJobDao
+
     companion object {
         const val NAME = "dlrg.db"
-        const val VERSION = 4
+        const val VERSION = 5
 
         /** Every schema change since the first release; destructive migration is never allowed. */
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
     }
 }

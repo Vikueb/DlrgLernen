@@ -255,3 +255,34 @@ internal interface SourceDocumentDao {
     )
     suspend fun passages(deckId: String): List<PassageRow>
 }
+
+/** The one resumable card generation; deleting the job deletes its cards. */
+@Dao
+internal interface GenerationJobDao {
+    @Query("SELECT * FROM generation_jobs WHERE id = ${GenerationJobEntity.SINGLE}")
+    suspend fun job(): GenerationJobEntity?
+
+    @Query("SELECT * FROM generation_jobs WHERE id = ${GenerationJobEntity.SINGLE}")
+    fun observeJob(): Flow<GenerationJobEntity?>
+
+    @Query("SELECT COUNT(*) FROM generation_job_cards")
+    fun observeCardCount(): Flow<Int>
+
+    @Query("SELECT * FROM generation_job_cards ORDER BY position")
+    suspend fun cards(): List<GenerationJobCardEntity>
+
+    @Query("SELECT COUNT(*) FROM generation_job_cards")
+    suspend fun cardCount(): Int
+
+    @Upsert
+    suspend fun upsert(job: GenerationJobEntity)
+
+    @Insert
+    suspend fun insertCards(cards: List<GenerationJobCardEntity>)
+
+    @Query("DELETE FROM generation_job_cards")
+    suspend fun deleteCards()
+
+    @Query("DELETE FROM generation_jobs")
+    suspend fun deleteJob()
+}

@@ -84,6 +84,36 @@ class DlrgDatabaseSchemaTest {
         }
     }
 
+    @Test
+    fun migration4To5AddsAResumableGenerationJobAndKeepsDecks() {
+        helper.createDatabase(NAME, 4).use {
+            it.execSQL("INSERT INTO decks (id, origin, version, title, description, category) VALUES ('d', 'USER', 1, 'D', '', 'SAN')")
+        }
+
+        helper.runMigrationsAndValidate(NAME, 5, true, *DlrgDatabase.MIGRATIONS).use {
+            it.query("SELECT title FROM decks").use { row ->
+                assertThat(row.moveToFirst()).isTrue()
+                assertThat(row.getString(0)).isEqualTo("D")
+            }
+            it.execSQL(
+                "INSERT INTO generation_jobs (id, deckId, title, category, existingDeckId, existingTitle, provider, model, " +
+                    "cardMix, documentName, pageCount, charCount, chunkCount, nextChunk, rejected, duplicates, skippedPages, " +
+                    "skippedSections, incomplete, createdAt) VALUES (1, 'd', 'D', 'SONSTIGES', NULL, NULL, 'GEMINI', 'BALANCED', " +
+                    "'MIXED', 'D.pdf', 8, NULL, 1, 0, 0, 0, '', 0, '', 0)",
+            )
+            it.execSQL(
+                "INSERT INTO generation_job_cards (jobId, position, cardId, content, provenance, sourceReference, tags, contentFlags) " +
+                    "VALUES (1, 0, 'd.a', '{}', 'AI', NULL, '[]', '[]')",
+            )
+            it.execSQL("PRAGMA foreign_keys = ON")
+            it.execSQL("DELETE FROM generation_jobs")
+            it.query("SELECT COUNT(*) FROM generation_job_cards").use { row ->
+                row.moveToFirst()
+                assertThat(row.getInt(0)).isEqualTo(0)
+            }
+        }
+    }
+
     private companion object {
         const val NAME = "schema-test.db"
     }
