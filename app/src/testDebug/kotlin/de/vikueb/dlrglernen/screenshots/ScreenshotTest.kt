@@ -5,11 +5,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.checkRoboAccessibility
 import de.vikueb.dlrglernen.ai.EuroRange
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
@@ -79,6 +86,7 @@ import de.vikueb.dlrglernen.ui.study.StudyUiState
 import de.vikueb.dlrglernen.ui.theme.DlrgTheme
 import de.vikueb.dlrglernen.ui.theme.Spacing
 import io.mockk.mockk
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -90,12 +98,17 @@ import java.time.ZoneId
 
 /**
  * Reference screenshots of the key screens in light and dark, from fixed data (no clock, no database). They are
- * the README images in `docs/screenshots/`: record with `./gradlew recordRoborazziDebug`, CI verifies them.
+ * the README images in `docs/screenshots/`: record with `./gradlew recordRoborazziDebug`, CI verifies them. Every
+ * state is also checked with Google's Accessibility Test Framework (F.15, [AccessibilityChecks]).
  */
+@OptIn(ExperimentalRoborazziApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h800dp-xhdpi")
 class ScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
     @Test
     fun decks() =
         capture("decks") {
@@ -453,8 +466,14 @@ class ScreenshotTest {
     private fun capture(
         name: String,
         content: @Composable () -> Unit,
-    ) = listOf(false, true).forEach { dark ->
-        captureRoboImage("${name}_${if (dark) "dark" else "light"}.png", OPTIONS) { DlrgTheme(darkTheme = dark, content = content) }
+    ) {
+        var dark by mutableStateOf(false)
+        compose.setContent { DlrgTheme(darkTheme = dark, content = content) }
+        listOf(false, true).forEach {
+            dark = it
+            compose.onRoot().captureRoboImage("${name}_${if (it) "dark" else "light"}.png", OPTIONS)
+            compose.onRoot().checkRoboAccessibility(AccessibilityChecks)
+        }
     }
 
     private companion object {

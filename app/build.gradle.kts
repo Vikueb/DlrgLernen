@@ -41,4 +41,5 @@ dependencies {
     implementation(libs.timber)
     testDebugImplementation(libs.roborazzi)
     testDebugImplementation(libs.roborazzi.compose)
+    testDebugImplementation(libs.roborazzi.accessibility.check)
 }
