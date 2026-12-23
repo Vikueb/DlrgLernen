@@ -27,6 +27,7 @@ import de.vikueb.dlrglernen.testing.FakeAiSettings
 import de.vikueb.dlrglernen.testing.FakeCardTutor
 import de.vikueb.dlrglernen.testing.FakeChatRepository
 import de.vikueb.dlrglernen.testing.FakeDeckRepository
+import de.vikueb.dlrglernen.testing.FakeGeminiConsent
 import de.vikueb.dlrglernen.testing.FakeReviewRepository
 import de.vikueb.dlrglernen.testing.FakeSecretStore
 import de.vikueb.dlrglernen.testing.FakeSourceDocumentRepository
@@ -64,6 +65,7 @@ class CardChatViewModelTest {
     private val tutor = FakeCardTutor()
     private val settings = FakeAiSettings(AiModelChoice.FAST)
     private val secrets = FakeSecretStore(TEST_KEY)
+    private val consent = FakeGeminiConsent(confirmed = true)
     private val appJob = Job()
     private val sourceDocuments = FakeSourceDocumentRepository()
     private var search = DocumentSearch { deckId, query -> selectPassages(Bm25Index(sourceDocuments.passages(deckId)), query) }
@@ -89,6 +91,7 @@ class CardChatViewModelTest {
                             CoroutineScope(appJob + main.dispatcher),
                             sourceDocuments,
                             search,
+                            consent,
                         )
                     }
                 },
@@ -116,6 +119,38 @@ class CardChatViewModelTest {
             assertThat(content.messages.map { it.text }).containsExactly("Frage?", "Antwort").inOrder()
             assertThat(content.hasKey).isTrue()
             assertThat(content.pending).isNull()
+        }
+
+    @Test
+    fun geminiWithUnconfirmedTermsAsksFirstAndSendsNothing() =
+        runTest {
+            consent.confirmed.value = false
+            secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
+            settings.setProvider(AiProvider.GEMINI)
+            val viewModel = viewModel()
+            assertThat(viewModel.content.termsRequired).isTrue()
+
+            viewModel.send("Wie tief drücken?")
+            viewModel.editInput("Wie schnell drücken?")
+            viewModel.sendInput()
+            assertThat(tutor.requests).isEmpty()
+            assertThat(viewModel.input).isEqualTo("Wie schnell drücken?")
+
+            viewModel.confirmTerms()
+            assertThat(consent.confirmations).isEqualTo(1)
+            assertThat(viewModel.content.termsRequired).isFalse()
+            viewModel.sendInput()
+            assertThat(tutor.requests.single().question).isEqualTo("Wie schnell drücken?")
+        }
+
+    @Test
+    fun otherProvidersNeedNoGeminiConfirmation() =
+        runTest {
+            consent.confirmed.value = false
+            val viewModel = viewModel()
+            assertThat(viewModel.content.termsRequired).isFalse()
+            viewModel.send("Wie tief drücken?")
+            assertThat(tutor.requests).hasSize(1)
         }
 
     @Test

@@ -22,6 +22,7 @@ sealed interface CardChatUiState {
      * [provider] answers the next question; [hasKey] says whether a key is stored for it. [hasDocument] says whether
      * the deck has a document; [scope] says what of it goes with the next question ([wholeDocumentTokens]: the
      * document's rough size in whole mode). [wholeDocumentOffer] asks before the whole document is used.
+     * [termsRequired]: the provider's terms (Gemini's) must be confirmed before anything is sent.
      */
     data class Content(
         val card: Card,
@@ -38,6 +39,7 @@ sealed interface CardChatUiState {
         val wholeDocumentTokens: Long? = null,
         val wholeDocumentOffer: WholeDocumentOffer? = null,
         val editing: Boolean = false,
+        val termsRequired: Boolean = false,
     ) : CardChatUiState {
         val streaming: Boolean get() = pending?.state == AnswerState.STREAMING
 

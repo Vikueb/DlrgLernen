@@ -7,10 +7,12 @@ import de.vikueb.dlrglernen.ai.ApiKeyVerifier
 import de.vikueb.dlrglernen.domain.ai.AiError
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSettings
+import de.vikueb.dlrglernen.domain.ai.GeminiConsent
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.security.SecretStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -46,6 +49,9 @@ interface ApiKeyActions {
     fun delete()
 
     fun messageShown()
+
+    /** The Gemini terms box was ticked or cleared; only saving a key records the confirmation. */
+    fun acceptTerms(accepted: Boolean)
 }
 
 /**
@@ -62,6 +68,7 @@ class ApiKeyViewModel
         private val aiSettings: AiSettings,
         private val verifier: ApiKeyVerifier,
         private val clipboard: ClipboardScrubber,
+        private val geminiConsent: GeminiConsent,
     ) : ViewModel(),
         ApiKeyActions {
         private val reloads = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -71,15 +78,16 @@ class ApiKeyViewModel
         val state: StateFlow<ApiKeyUiState> =
             providers
                 .flatMapLatest { provider ->
-                    combine(secretStore.keySuffix(provider, reloads), local) { suffix, local ->
-                        local.copy(provider = provider, keySuffix = suffix, loading = false)
+                    combine(secretStore.keySuffix(provider, reloads), local, termsConfirmed(provider)) { suffix, local, confirmed ->
+                        local.copy(provider = provider, keySuffix = suffix, loading = false, termsRequired = !confirmed)
                     }
                 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ApiKeyUiState())
 
         override fun verifyAndSave(key: ApiKey) {
             if (local.value.entry == KeyEntry.Verifying) return
-            local.update { it.copy(entry = KeyEntry.Verifying) }
             viewModelScope.launch {
+                if (!mayStore()) return@launch
+                local.update { it.copy(entry = KeyEntry.Verifying) }
                 when (val error = check(key)) {
                     null -> save(key, StoredKeyCheck.VALID)
 
@@ -92,7 +100,7 @@ class ApiKeyViewModel
         }
 
         override fun saveUnchecked(key: ApiKey) {
-            viewModelScope.launch { save(key, StoredKeyCheck.UNCHECKED) }
+            viewModelScope.launch { if (mayStore()) save(key, StoredKeyCheck.UNCHECKED) }
         }
 
         override fun verifyStored() {
@@ -142,8 +150,11 @@ class ApiKeyViewModel
 
         override fun delete() {
             viewModelScope.launch {
-                suspendRunCatching { secretStore.clearApiKey(provider()) }
+                val provider = provider()
+                suspendRunCatching { secretStore.clearApiKey(provider) }
                     .onSuccess {
+                        // A new key confirms the terms again.
+                        if (provider == AiProvider.GEMINI) suspendRunCatching { geminiConsent.clear() }
                         local.value = ApiKeyUiState(message = ApiKeyMessage.DELETED)
                         reloads.emit(Unit)
                     }.onFailure { Timber.e(it, "Cannot delete the API key") }
@@ -151,6 +162,15 @@ class ApiKeyViewModel
         }
 
         override fun messageShown() = local.update { it.copy(message = null) }
+
+        override fun acceptTerms(accepted: Boolean) = local.update { it.copy(termsAccepted = accepted) }
+
+        /** Whether [provider]'s terms need no (more) confirmation: only Gemini's do, until confirmed. */
+        private fun termsConfirmed(provider: AiProvider): Flow<Boolean> =
+            if (provider == AiProvider.GEMINI) geminiConsent.confirmed.catch { emit(false) } else flowOf(true)
+
+        /** A key may be stored once the provider's terms are confirmed or ticked. */
+        private suspend fun mayStore(): Boolean = local.value.termsAccepted || termsConfirmed(provider()).first()
 
         private suspend fun provider(): AiProvider = providers.first()
 
@@ -170,6 +190,9 @@ class ApiKeyViewModel
         ) {
             suspendRunCatching { secretStore.saveApiKey(provider(), key) }
                 .onSuccess {
+                    if (local.value.termsAccepted && provider() == AiProvider.GEMINI) {
+                        suspendRunCatching { geminiConsent.confirm() }.onFailure { Timber.e(it, "Cannot store the terms confirmation") }
+                    }
                     val cleared = clearClipboard(key)
                     val message = note ?: if (cleared) ApiKeyMessage.CLIPBOARD_CLEARED else null
                     local.update { it.copy(check = check, entry = KeyEntry.Idle, replacing = false, message = message ?: it.message) }

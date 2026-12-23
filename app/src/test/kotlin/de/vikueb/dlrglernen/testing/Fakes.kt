@@ -7,6 +7,7 @@ import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.ai.CardTutor
+import de.vikueb.dlrglernen.domain.ai.GeminiConsent
 import de.vikueb.dlrglernen.domain.ai.TutorRequest
 import de.vikueb.dlrglernen.domain.document.DocumentLimits
 import de.vikueb.dlrglernen.domain.document.DocumentRejection
@@ -407,6 +408,25 @@ class FakeAiSettings(
         choice: AiModelChoice,
     ) {
         models.value += provider to choice
+    }
+}
+
+/** Holds the Gemini terms confirmation in memory; [confirmations] counts [confirm] calls. */
+class FakeGeminiConsent(
+    confirmed: Boolean = false,
+) : GeminiConsent {
+    override val confirmed = MutableStateFlow(confirmed)
+    override val confirmedAt: Flow<Instant?> = this.confirmed.map { if (it) Instant.EPOCH else null }
+    var confirmations = 0
+        private set
+
+    override suspend fun confirm() {
+        confirmations++
+        confirmed.value = true
+    }
+
+    override suspend fun clear() {
+        confirmed.value = false
     }
 }
 

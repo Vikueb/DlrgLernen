@@ -26,6 +26,7 @@ import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
 import de.vikueb.dlrglernen.testing.FakeAiSettings
 import de.vikueb.dlrglernen.testing.FakeDeckRepository
+import de.vikueb.dlrglernen.testing.FakeGeminiConsent
 import de.vikueb.dlrglernen.testing.FakeGenerationJobStore
 import de.vikueb.dlrglernen.testing.FakeSecretStore
 import de.vikueb.dlrglernen.testing.MainDispatcherRule
@@ -60,6 +61,7 @@ class GenerateViewModelTest {
     private val decks = FakeDeckRepository()
     private val generator = FakeGenerator()
     private val secrets = FakeSecretStore(TEST_KEY)
+    private val consent = FakeGeminiConsent(confirmed = true)
     private val settings = FakeAiSettings(AiModelChoice.BALANCED)
     private val messages = DeckMessages()
     private var read: SourceReadResult = SourceReadResult.Read(SourceDocument.Pdf("San A Skript.pdf", File("unused.pdf"), 82))
@@ -108,6 +110,7 @@ class GenerateViewModelTest {
             { id, document -> attachResult.also { attached += id to document.name } },
             jobs,
             files,
+            consent,
         )
 
     private val GenerateViewModel.setup get() = state.value as GenerateUiState.Setup
@@ -168,6 +171,48 @@ class GenerateViewModelTest {
 
         generator.send(GenerationEvent.ChunkFailed(0, AiError.Overloaded))
         assertThat((withKey.state.value as GenerateUiState.Paused).provider).isEqualTo(AiProvider.GEMINI)
+    }
+
+    @Test
+    fun geminiWithUnconfirmedTermsCannotStartUntilConfirmed() {
+        consent.confirmed.value = false
+        settings.provider.value = AiProvider.GEMINI
+        secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
+        val viewModel = viewModel()
+        assertThat(viewModel.setup.termsRequired).isTrue()
+        assertThat(viewModel.setup.canStart).isFalse()
+
+        viewModel.start()
+        assertThat(generator.requests).isEmpty()
+
+        viewModel.confirmTerms()
+        assertThat(consent.confirmations).isEqualTo(1)
+        assertThat(viewModel.setup.termsRequired).isFalse()
+        viewModel.start()
+        assertThat(generator.requests).hasSize(1)
+    }
+
+    @Test
+    fun anthropicNeedsNoGeminiConfirmation() {
+        consent.confirmed.value = false
+        assertThat(viewModel().setup.termsRequired).isFalse()
+    }
+
+    @Test
+    fun resumingWithGeminiAlsoNeedsTheTermsConfirmed() {
+        consent.confirmed.value = false
+        secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
+        storedJob()
+        val viewModel = viewModel(RESUME_JOB_URI)
+        assertThat((viewModel.state.value as GenerateUiState.Resume).termsRequired).isTrue()
+
+        viewModel.resume()
+        assertThat(generator.requests).isEmpty()
+
+        viewModel.confirmTerms()
+        assertThat((viewModel.state.value as GenerateUiState.Resume).termsRequired).isFalse()
+        viewModel.resume()
+        assertThat(generator.requests).hasSize(1)
     }
 
     @Test
@@ -393,6 +438,7 @@ class GenerateViewModelTest {
                 { _, _ -> AttachResult.ATTACHED },
                 jobs,
                 files,
+                consent,
             )
 
         viewModel.load("content://docs/2")

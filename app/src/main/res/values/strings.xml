@@ -442,6 +442,12 @@
     <string name="settings_provider_key_none">Kein Schlüssel hinterlegt</string>
     <string name="settings_provider_key_stored">Schlüssel hinterlegt · %1$s</string>
     <string name="settings_api_key_for">API-Schlüssel für %1$s</string>
+    <string name="gemini_consent">Ich bin mindestens 18 Jahre alt, nutze meinen eigenen Gemini-API-Schlüssel und habe die Nutzungsbedingungen der Gemini API gelesen. Mir ist bekannt: Für Nutzende im EWR, in der Schweiz und im Vereinigten Königreich sieht Google nur die kostenpflichtige Stufe vor. Anderswo kann Google in der kostenlosen Stufe meine Eingaben zur Verbesserung seiner Dienste nutzen und von Menschen lesen lassen.</string>
+    <string name="gemini_consent_title">Bedingungen von Google einmal bestätigen</string>
+    <string name="gemini_consent_confirm">Bestätigen</string>
+    <string name="gemini_consent_missing">Bitte zuerst das Kästchen ankreuzen.</string>
+    <string name="gemini_terms_link">Nutzungsbedingungen öffnen · %s</string>
+    <string name="gemini_terms_link_description">Nutzungsbedingungen der Gemini API auf %s im Browser öffnen</string>
     <string name="gemini_terms">Nur für Volljährige mit eigenem Google-Konto (Bedingungen von Google). Gib deinen Schlüssel nicht an andere weiter (z. B. Kursteilnehmende).</string>
     <string name="openai_terms">Nutzung mit eigenem OpenAI-Konto ab 13 Jahren (oder dem Mindestalter deines Landes); unter 18 nur mit Zustimmung der Eltern (Bedingungen von OpenAI). Gib deinen Schlüssel nicht an andere weiter (z. B. Kursteilnehmende).</string>
     <string name="settings_openai_title">Datennutzung bei OpenAI</string>

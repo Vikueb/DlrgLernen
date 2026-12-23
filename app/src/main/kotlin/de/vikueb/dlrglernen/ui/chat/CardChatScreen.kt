@@ -242,7 +242,7 @@ private fun LazyListScope.chatItems(
     val item = Modifier.contentWidth().padding(horizontal = Spacing.l)
     item(key = "disclaimer") { IconNote(R.drawable.ic_info, stringResource(R.string.chat_disclaimer), item) }
     item(key = "card") { CardContext(state.card, item) }
-    if (state.messages.isEmpty() && state.pending == null && state.hasKey) {
+    if (state.messages.isEmpty() && state.pending == null && state.hasKey && !state.termsRequired) {
         item(key = "suggestions") { Suggestions(actions::send, item) }
     }
     items(state.messages.size) { index ->

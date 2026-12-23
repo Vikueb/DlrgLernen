@@ -90,9 +90,11 @@ sealed interface GenerateUiState {
         val provider: AiProvider = AiProvider.DEFAULT,
         /** The card types asked for; only for this run. */
         val cardMix: CardMix = CardMix.DEFAULT,
+        /** The provider's terms (Gemini's) must be confirmed first. */
+        val termsRequired: Boolean = false,
     ) : GenerateUiState {
         val titleValid: Boolean get() = target != GenerateTarget.NewDeck || TextField.TITLE.violation(title.trim()) == null
-        val canStart: Boolean get() = hasKey && titleValid
+        val canStart: Boolean get() = hasKey && titleValid && !termsRequired
     }
 
     /**
@@ -111,7 +113,11 @@ sealed interface GenerateUiState {
         val cardMix: CardMix,
         val cost: EuroRange,
         val hasKey: Boolean,
-    ) : GenerateUiState
+        /** The provider's terms (Gemini's) must be confirmed first. */
+        val termsRequired: Boolean = false,
+    ) : GenerateUiState {
+        val canResume: Boolean get() = hasKey && !termsRequired
+    }
 
     data object Uploading : GenerateUiState
 

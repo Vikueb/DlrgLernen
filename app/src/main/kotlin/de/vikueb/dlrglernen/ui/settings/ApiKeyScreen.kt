@@ -65,6 +65,7 @@ import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.ui.components.BackTopAppBar
 import de.vikueb.dlrglernen.ui.components.Banner
 import de.vikueb.dlrglernen.ui.components.ConfirmDeleteDialog
+import de.vikueb.dlrglernen.ui.components.GeminiTermsCheckbox
 import de.vikueb.dlrglernen.ui.components.SecureWindow
 import de.vikueb.dlrglernen.ui.components.SourceLinkButton
 import de.vikueb.dlrglernen.ui.components.contentWidth
@@ -114,7 +115,7 @@ fun ApiKeyScreen(
                 verticalArrangement = Arrangement.spacedBy(Spacing.l),
             ) {
                 StatusCard(state, actions)
-                if (state.entryVisible) KeyEntryField(state.provider, state.entry, state.replacing, actions)
+                if (state.entryVisible) KeyEntryField(state, actions)
                 HowTo(text)
                 Banner(
                     R.drawable.ic_info,
@@ -275,11 +276,11 @@ private fun StoredKeyActions(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun KeyEntryField(
-    provider: AiProvider,
-    entry: KeyEntry,
-    replacing: Boolean,
+    state: ApiKeyUiState,
     actions: ApiKeyActions,
 ) = Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    val provider = state.provider
+    val entry = state.entry
     // Deliberately not saveable: the key must not end up in the saved instance state.
     val field = remember { TextFieldState() }
     var visible by remember { mutableStateOf(false) }
@@ -332,8 +333,10 @@ private fun KeyEntryField(
             onKeyboardAction = { submit() },
         )
     }
+    // Gemini's terms are confirmed once, with the first key: saving stays disabled until the box is ticked.
+    if (state.termsRequired) GeminiTermsCheckbox(state.termsAccepted, actions::acceptTerms)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        Button(onClick = ::submit, enabled = field.text.isNotBlank() && !verifying) {
+        Button(onClick = ::submit, enabled = field.text.isNotBlank() && !verifying && state.canSave) {
             Text(stringResource(R.string.api_key_verify_and_save))
         }
         TextButton(
@@ -346,12 +349,15 @@ private fun KeyEntryField(
             },
             enabled = !verifying,
         ) { Text(stringResource(R.string.api_key_paste)) }
-        if (replacing) TextButton(onClick = actions::cancelReplacing) { Text(stringResource(R.string.action_cancel)) }
+        if (state.replacing) TextButton(onClick = actions::cancelReplacing) { Text(stringResource(R.string.action_cancel)) }
     }
     if (failure?.canSaveUnchecked == true) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            OutlinedButton(onClick = ::submit) { Text(stringResource(R.string.retry)) }
-            OutlinedButton(onClick = { ApiKey.parseInput(field.text.toString(), provider)?.let(actions::saveUnchecked) }) {
+            OutlinedButton(onClick = ::submit, enabled = state.canSave) { Text(stringResource(R.string.retry)) }
+            OutlinedButton(
+                onClick = { ApiKey.parseInput(field.text.toString(), provider)?.let(actions::saveUnchecked) },
+                enabled = state.canSave,
+            ) {
                 Text(stringResource(R.string.api_key_save_unchecked))
             }
         }

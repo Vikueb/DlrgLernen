@@ -5,12 +5,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -28,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -47,6 +51,7 @@ import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.domain.ai.UntrustedText
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
 import de.vikueb.dlrglernen.ui.components.Banner
+import de.vikueb.dlrglernen.ui.components.GeminiTermsCard
 import de.vikueb.dlrglernen.ui.components.IconNote
 import de.vikueb.dlrglernen.ui.components.contentWidth
 import de.vikueb.dlrglernen.ui.settings.text
@@ -69,6 +74,11 @@ internal fun BottomBar(
         // A running answer can always be stopped, even if the key was deleted meanwhile.
         if (!state.hasKey && !state.streaming) {
             NoKeyBanner(state.provider, onOpenSettings)
+        } else if (state.termsRequired && !state.streaming) {
+            // A key stored before the confirmation existed: nothing goes to Google until it is given.
+            // At most about 60 % of the window (its text is long at 200 % font size), the rest scrolls.
+            val maxHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * TERMS_MAX_HEIGHT).toDp() }
+            GeminiTermsCard(actions::confirmTerms, Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()))
         } else {
             if (state.hasDocument) {
                 DocumentScopeSelector(state.scope, actions::selectDocumentScope)
@@ -169,3 +179,6 @@ private fun InputRow(
 
 /** The input counter appears from this length on. */
 private const val COUNTER_FROM = 800
+
+/** Share of the window the Gemini terms may take above the keyboard area. */
+private const val TERMS_MAX_HEIGHT = 0.6f

@@ -19,6 +19,7 @@ import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.ai.CardTutor
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
+import de.vikueb.dlrglernen.domain.ai.GeminiConsent
 import de.vikueb.dlrglernen.domain.ai.TutorRequest
 import de.vikueb.dlrglernen.domain.ai.UntrustedText
 import de.vikueb.dlrglernen.domain.ai.selection
@@ -102,6 +103,9 @@ interface CardChatActions {
 
     /** Ends the edit: the input gets back what it held before, nothing is deleted. */
     fun cancelEdit()
+
+    /** Records the confirmation of Google's Gemini terms ([CardChatUiState.Content.termsRequired]). */
+    fun confirmTerms()
 }
 
 /**
@@ -127,6 +131,7 @@ class CardChatViewModel
         @param:ApplicationScope private val appScope: CoroutineScope,
         private val sourceDocuments: SourceDocumentRepository,
         private val documentSearch: DocumentSearch,
+        private val geminiConsent: GeminiConsent,
     ) : ViewModel(),
         CardChatActions {
         /** Takes the route's raw ids; validated here. */
@@ -149,9 +154,13 @@ class CardChatViewModel
         private val retries = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         private val provider = aiSettings.provider.catch { emit(AiProvider.DEFAULT) }
 
-        /** The active provider and whether a key is stored for it. */
+        /** The active provider, whether a key is stored for it and whether its terms still need confirming. */
         private val access =
-            provider.flatMapLatest { provider -> secretStore.hasApiKey(provider).catch { emit(false) }.map { provider to it } }
+            provider.flatMapLatest { provider ->
+                combine(secretStore.hasApiKey(provider).catch { emit(false) }, termsConfirmed(provider)) { hasKey, confirmed ->
+                    Access(provider, hasKey, !confirmed)
+                }
+            }
         private val documentMode = MutableStateFlow(DocumentMode())
 
         /** The last question being edited, or null. */
@@ -254,6 +263,21 @@ class CardChatViewModel
 
         override fun noticeShown() = session.update { it.copy(notice = null) }
 
+        override fun confirmTerms() {
+            viewModelScope.launch {
+                suspendRunCatching { onAppScope { geminiConsent.confirm() } }.onFailure {
+                    Timber.e(
+                        it,
+                        "Cannot store the terms confirmation",
+                    )
+                }
+            }
+        }
+
+        /** Only Gemini's terms are confirmed in the app; a failure to read them counts as not confirmed. */
+        private fun termsConfirmed(provider: AiProvider): Flow<Boolean> =
+            if (provider == AiProvider.GEMINI) geminiConsent.confirmed.catch { emit(false) } else flowOf(true)
+
         override fun selectDocumentScope(scope: DocumentScope) =
             when (scope) {
                 DocumentScope.CARD -> documentMode.update { it.copy(use = false, consent = null) }
@@ -322,7 +346,7 @@ class CardChatViewModel
                 // Without a document (also one removed meanwhile) nothing of it is used.
                 combine(hasDocument, documentMode) { has, mode -> (if (has) mode else DocumentMode()) to has },
                 edit,
-            ) { messages, (provider, hasKey), session, (mode, hasDocument), edit ->
+            ) { messages, (provider, hasKey, termsRequired), session, (mode, hasDocument), edit ->
                 Content(
                     loaded.card,
                     messages,
@@ -338,19 +362,20 @@ class CardChatViewModel
                     mode.consent?.let { WholeDocument.tokens(it.chars) },
                     mode.offer,
                     edit != null,
+                    termsRequired,
                 )
             }
 
         /**
          * Starts answering [text], replacing the last exchange if it asked [replacing]; false if it was not sent
-         * (blank, no key, or an answer is running).
+         * (blank, no key, unconfirmed terms, or an answer is running).
          */
         private fun ask(
             text: String,
             replacing: String? = null,
         ): Boolean {
             val content = state.value as? Content ?: return false
-            if (!content.hasKey || streamingPending() != null) return false
+            if (!content.hasKey || content.termsRequired || streamingPending() != null) return false
             val question = UntrustedText.sanitize(text.trim(), ChatLimits.MAX_QUESTION_CHARS)
             if (UntrustedText.isBlank(question)) return false
             start(question, replacing)
@@ -623,3 +648,9 @@ class CardChatViewModel
             const val SECOND_MILLIS = 1_000L
         }
     }
+
+private data class Access(
+    val provider: AiProvider,
+    val hasKey: Boolean,
+    val termsRequired: Boolean,
+)

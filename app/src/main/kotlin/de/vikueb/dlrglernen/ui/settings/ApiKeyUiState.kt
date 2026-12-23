@@ -5,7 +5,8 @@ import de.vikueb.dlrglernen.domain.ai.AiProvider
 
 /**
  * The API key screen for [provider]. Holds only the last characters of the stored key ([keySuffix], null without
- * one), never a key. The entry is shown without a stored key or while [replacing] it.
+ * one), never a key. The entry is shown without a stored key or while [replacing] it. [termsRequired]: the
+ * provider's terms (Gemini's) are not confirmed yet, so a key is stored only once [termsAccepted] is ticked.
  */
 data class ApiKeyUiState(
     val provider: AiProvider = AiProvider.DEFAULT,
@@ -15,8 +16,12 @@ data class ApiKeyUiState(
     val replacing: Boolean = false,
     val loading: Boolean = true,
     val message: ApiKeyMessage? = null,
+    val termsRequired: Boolean = false,
+    val termsAccepted: Boolean = false,
 ) {
     val entryVisible: Boolean get() = !loading && (keySuffix == null || replacing)
+
+    val canSave: Boolean get() = !termsRequired || termsAccepted
 }
 
 /** What is known about the stored key. */

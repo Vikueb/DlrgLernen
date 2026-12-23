@@ -61,6 +61,7 @@ import de.vikueb.dlrglernen.ui.components.BackTopAppBar
 import de.vikueb.dlrglernen.ui.components.Banner
 import de.vikueb.dlrglernen.ui.components.CategoryDropdown
 import de.vikueb.dlrglernen.ui.components.ErrorState
+import de.vikueb.dlrglernen.ui.components.GeminiTermsCard
 import de.vikueb.dlrglernen.ui.components.IconNote
 import de.vikueb.dlrglernen.ui.components.LoadingState
 import de.vikueb.dlrglernen.ui.components.StateAction
@@ -165,6 +166,7 @@ private fun SetupContent(
             CostBanner(state.cost, state.chunks, text)
             IconNote(R.drawable.ic_info, stringResource(text.generatePrivacy))
             text.terms?.let { IconNote(R.drawable.ic_info, stringResource(it)) }
+            if (state.termsRequired) GeminiTermsCard(actions::confirmTerms)
             Button(onClick = actions::start, enabled = state.canStart, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(R.string.generate_start))
             }
@@ -228,11 +230,17 @@ private fun ResumeContent(
             if (state.document.pages != null) IconNote(R.drawable.ic_info, stringResource(R.string.generate_resume_reupload))
             IconNote(R.drawable.ic_info, stringResource(text.generatePrivacy))
             text.terms?.let { IconNote(R.drawable.ic_info, stringResource(it)) }
+            if (state.termsRequired) GeminiTermsCard(actions::confirmTerms)
         } else {
             NoKeyBanner(state.provider, navigation.onOpenApiKey)
         }
         Column(Modifier.align(Alignment.End), horizontalAlignment = Alignment.End) {
-            if (state.hasKey) Button(onClick = actions::resume) { Text(stringResource(R.string.generate_resume)) }
+            if (state.hasKey) {
+                Button(
+                    onClick = actions::resume,
+                    enabled = state.canResume,
+                ) { Text(stringResource(R.string.generate_resume)) }
+            }
             if (state.cards > 0) TextButton(onClick = actions::reviewSoFar) { Text(stringResource(R.string.generate_continue_with_cards)) }
             var discarding by rememberSaveable { mutableStateOf(false) }
             TextButton(onClick = { discarding = true }) { Text(stringResource(R.string.generate_discard)) }

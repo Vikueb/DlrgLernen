@@ -7,6 +7,7 @@ import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.testing.FakeAiSettings
 import de.vikueb.dlrglernen.testing.FakeClipboardScrubber
+import de.vikueb.dlrglernen.testing.FakeGeminiConsent
 import de.vikueb.dlrglernen.testing.FakeKeyVerifier
 import de.vikueb.dlrglernen.testing.FakeSecretStore
 import de.vikueb.dlrglernen.testing.MainDispatcherRule
@@ -29,7 +30,9 @@ class ApiKeyViewModelTest {
 
     private val settings = FakeAiSettings()
 
-    private fun viewModel() = ApiKeyViewModel(secrets, settings, verifier, clipboard)
+    private val consent = FakeGeminiConsent()
+
+    private fun viewModel() = ApiKeyViewModel(secrets, settings, verifier, clipboard, consent)
 
     @Test
     fun withoutAKeyTheEntryIsShown() =
@@ -264,6 +267,7 @@ class ApiKeyViewModelTest {
         runTest {
             settings.provider.value = AiProvider.GEMINI
             secrets.key.value = TEST_KEY
+            consent.confirmed.value = true
             val viewModel = viewModel()
             viewModel.state.test {
                 assertThat(expectMostRecentItem()).isEqualTo(ApiKeyUiState(provider = AiProvider.GEMINI, loading = false))
@@ -277,5 +281,104 @@ class ApiKeyViewModelTest {
             assertThat(secrets.key(AiProvider.GEMINI).value).isNull()
             assertThat(secrets.key.value).isEqualTo(TEST_KEY)
             assertThat(verifier.providers).containsExactly(AiProvider.GEMINI)
+        }
+
+    @Test
+    fun aGeminiKeyIsSavedOnlyOnceTheTermsAreConfirmed() =
+        runTest {
+            settings.provider.value = AiProvider.GEMINI
+            val viewModel = viewModel()
+            viewModel.state.test {
+                val initial = expectMostRecentItem()
+                assertThat(initial.termsRequired).isTrue()
+                assertThat(initial.termsAccepted).isFalse()
+                assertThat(initial.canSave).isFalse()
+
+                viewModel.verifyAndSave(TEST_GEMINI_KEY)
+                viewModel.saveUnchecked(TEST_GEMINI_KEY)
+                assertThat(secrets.key(AiProvider.GEMINI).value).isNull()
+                assertThat(verifier.verified).isEmpty()
+
+                viewModel.acceptTerms(true)
+                assertThat(expectMostRecentItem().canSave).isTrue()
+                assertThat(consent.confirmations).isEqualTo(0) // ticking alone stores nothing
+
+                viewModel.verifyAndSave(TEST_GEMINI_KEY)
+                assertThat(expectMostRecentItem().termsRequired).isFalse()
+            }
+            assertThat(secrets.key(AiProvider.GEMINI).value).isEqualTo(TEST_GEMINI_KEY)
+            assertThat(consent.confirmations).isEqualTo(1)
+        }
+
+    @Test
+    fun savingWithoutCheckAlsoRecordsTheConfirmation() =
+        runTest {
+            settings.provider.value = AiProvider.GEMINI
+            val viewModel = viewModel()
+            viewModel.state.test {
+                viewModel.acceptTerms(true)
+                viewModel.saveUnchecked(TEST_GEMINI_KEY)
+                assertThat(expectMostRecentItem().keySuffix).isEqualTo("GE34")
+            }
+            assertThat(consent.confirmed.value).isTrue()
+        }
+
+    @Test
+    fun aKeyThatCannotBeStoredRecordsNoConfirmation() =
+        runTest {
+            settings.provider.value = AiProvider.GEMINI
+            secrets.failing = true
+            val viewModel = viewModel()
+            viewModel.state.test {
+                viewModel.acceptTerms(true)
+                viewModel.saveUnchecked(TEST_GEMINI_KEY)
+                assertThat(expectMostRecentItem().entry).isEqualTo(KeyEntry.Failed(EntryError.SAVE_FAILED))
+            }
+            assertThat(consent.confirmed.value).isFalse()
+        }
+
+    @Test
+    fun confirmedTermsAreNotAskedAgain() =
+        runTest {
+            settings.provider.value = AiProvider.GEMINI
+            consent.confirmed.value = true
+            val viewModel = viewModel()
+            viewModel.state.test {
+                assertThat(expectMostRecentItem().canSave).isTrue()
+                viewModel.verifyAndSave(TEST_GEMINI_KEY)
+                assertThat(expectMostRecentItem().keySuffix).isEqualTo("GE34")
+            }
+            assertThat(consent.confirmations).isEqualTo(0)
+        }
+
+    @Test
+    fun deletingTheGeminiKeyForgetsTheConfirmation() =
+        runTest {
+            settings.provider.value = AiProvider.GEMINI
+            secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
+            consent.confirmed.value = true
+            val viewModel = viewModel()
+            viewModel.state.test {
+                viewModel.delete()
+                val deleted = expectMostRecentItem()
+                assertThat(deleted.keySuffix).isNull()
+                assertThat(deleted.termsRequired).isTrue()
+                assertThat(deleted.termsAccepted).isFalse()
+            }
+            assertThat(consent.confirmed.value).isFalse()
+        }
+
+    @Test
+    fun otherProvidersNeedNoConfirmationAndKeepAGivenOne() =
+        runTest {
+            consent.confirmed.value = true
+            secrets.key.value = TEST_KEY
+            val viewModel = viewModel()
+            viewModel.state.test {
+                assertThat(expectMostRecentItem().termsRequired).isFalse()
+                viewModel.delete()
+                assertThat(expectMostRecentItem().keySuffix).isNull()
+            }
+            assertThat(consent.confirmed.value).isTrue()
         }
 }
