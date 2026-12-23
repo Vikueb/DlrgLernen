@@ -288,6 +288,8 @@ class ApiKeyScreenTest {
         compose.onNodeWithText("Hinterlegt, noch nicht geprüft").assertIsDisplayed()
         compose.onNodeWithText("Löschen").performClick()
         compose.onNodeWithText("API-Schlüssel löschen?").assertIsDisplayed()
+        // The key goes, a stored copy of a document does not: the dialog says where to discard it.
+        compose.onNodeWithText("Dokumentkopie", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Abbrechen").performClick()
         assertThat(actions.calls).isEmpty()
 

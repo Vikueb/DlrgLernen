@@ -509,7 +509,7 @@
     <string name="api_key_error_server">%1$s ist gerade nicht erreichbar – der Schlüssel konnte nicht geprüft werden.</string>
     <string name="api_key_error_save">Der Schlüssel konnte nicht gespeichert werden. Bitte versuch es erneut.</string>
     <string name="api_key_delete_title">API-Schlüssel löschen?</string>
-    <string name="api_key_delete_body">Der AI-Chat ist danach nicht mehr verfügbar, bis du einen neuen Schlüssel hinterlegst. Deine Chat-Verläufe bleiben erhalten.</string>
+    <string name="api_key_delete_body">Der AI-Chat ist danach nicht mehr verfügbar, bis du einen neuen Schlüssel hinterlegst. Deine Chat-Verläufe bleiben erhalten. Eine unterbrochene Erstellung mit ihrer verschlüsselten Dokumentkopie bleibt ebenfalls (höchstens 7 Tage); verwerfen kannst du sie in der Deck-Liste.</string>
     <string name="api_key_deleted">API-Schlüssel gelöscht</string>
     <string name="api_key_saved_clipboard_cleared">Schlüssel gespeichert. Die Zwischenablage wurde geleert.</string>
     <string name="api_key_howto_title">So bekommst du einen Schlüssel</string>
