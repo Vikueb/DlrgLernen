@@ -126,11 +126,11 @@ class ExamScreenTest {
             scoreExam(
                 listOf(ExamAnswer(single, setOf(0)), ExamAnswer(several, emptySet()), ExamAnswer(card("ok", single.content), setOf(1))),
             )
-        show(ExamUiState.Result("San A", result))
+        show(ExamUiState.Result("San A", result, passPercent = 90))
+        compose.onNodeWithText("Nicht bestanden").assertIsFocused()
         compose
             .onNodeWithText("1 von 3 richtig (33 %)")
             .assertIsDisplayed()
-            .assertIsFocused()
             .assert(isHeading())
         compose.onNodeWithText("Nicht ganz richtig").assertDoesNotExist()
         compose.onNodeWithText("Notruf?").assert(isHeading())
@@ -174,7 +174,7 @@ class ExamScreenTest {
 
     @Test
     fun aPerfectResultHasNothingToPractise() {
-        show(ExamUiState.Result("San A", scoreExam(listOf(ExamAnswer(single, setOf(1))))))
+        show(ExamUiState.Result("San A", scoreExam(listOf(ExamAnswer(single, setOf(1)))), passPercent = 90))
         compose.onNodeWithText("1 von 1 richtig (100 %)").assertIsDisplayed()
         compose.onNodeWithText("Alles richtig beantwortet.").assertIsDisplayed()
         compose.onNodeWithText("Falsche Antworten üben", substring = true).assertDoesNotExist()

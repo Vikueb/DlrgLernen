@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import dagger.Lazy
 import de.vikueb.dlrglernen.data.bundled.BundledDeckSync
 import de.vikueb.dlrglernen.domain.bundled.SyncBundledDecks
+import de.vikueb.dlrglernen.domain.exam.ExamSettings
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
@@ -15,6 +16,7 @@ import de.vikueb.dlrglernen.domain.session.ObserveDeckOverviews
 import de.vikueb.dlrglernen.domain.session.StudyItem
 import de.vikueb.dlrglernen.security.KeyLoss
 import de.vikueb.dlrglernen.testing.FakeDeckRepository
+import de.vikueb.dlrglernen.testing.FakeExamSettingsRepository
 import de.vikueb.dlrglernen.testing.FakeKeyLossSignal
 import de.vikueb.dlrglernen.testing.FakeReviewRepository
 import de.vikueb.dlrglernen.testing.FakeSourceDocumentRepository
@@ -75,6 +77,8 @@ class DecksViewModelTest {
 
     private val ticker = Ticker { refreshes -> refreshes.onStart { emit(Unit) }.map { clock.instant() } }
 
+    private val examSettings = FakeExamSettingsRepository()
+
     private fun viewModel() =
         DecksViewModel(
             ObserveDeckOverviews(decks, reviews, clock.zone),
@@ -88,6 +92,7 @@ class DecksViewModelTest {
             messages,
             exporter,
             documents,
+            examSettings,
         )
 
     @Test
@@ -123,6 +128,39 @@ class DecksViewModelTest {
 
         viewModel.closeOptions()
         assertThat(viewModel.options.value).isNull()
+    }
+
+    @Test
+    fun theExamStartsWithTheDeckFilesPassMarkAndTwentyQuestions() {
+        decks.summaries.value = listOf(DeckSummary(own, "Eigenes", "", Deck.Origin.USER, 1, 30, passPercent = 70))
+        reviews.items.value = (1..30).map { StudyItem(card("mc$it", MultipleChoice("Welche?", listOf("x", "y"), setOf(0))), null) }
+        val viewModel = viewModel()
+
+        viewModel.openOptions(item())
+
+        assertThat((viewModel.options.value as DeckOptionsState.Loaded).exam).isEqualTo(ExamSettings(20, 70))
+    }
+
+    @Test
+    fun theExamStartsWithTheLastSettingsOfThisDeckCappedByItsQuestions() {
+        decks.summaries.value = listOf(DeckSummary(own, "Eigenes", "", Deck.Origin.USER, 1, 3, passPercent = 70))
+        reviews.items.value = (1..3).map { StudyItem(card("mc$it", MultipleChoice("Welche?", listOf("x", "y"), setOf(0))), null) }
+        examSettings.stored[own] = ExamSettings(45, 80)
+        val viewModel = viewModel()
+
+        viewModel.openOptions(item())
+
+        assertThat((viewModel.options.value as DeckOptionsState.Loaded).exam).isEqualTo(ExamSettings(3, 80))
+    }
+
+    @Test
+    fun aDeckWithoutMultipleChoiceOffersNoExamSettings() {
+        reviews.items.value = listOf(StudyItem(card("a"), null))
+        val viewModel = viewModel()
+
+        viewModel.openOptions(item())
+
+        assertThat((viewModel.options.value as DeckOptionsState.Loaded).exam).isNull()
     }
 
     @Test
@@ -375,6 +413,7 @@ class DecksViewModelTest {
                     messages,
                     exporter,
                     documents,
+                    examSettings,
                 )
             viewModel.state.test {
                 assertThat((awaitItem() as DecksUiState.Content).keyLosses).isEmpty()

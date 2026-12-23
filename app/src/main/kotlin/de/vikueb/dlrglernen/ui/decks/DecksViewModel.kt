@@ -7,11 +7,14 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.vikueb.dlrglernen.data.bundled.BundledDeckSync
 import de.vikueb.dlrglernen.di.IoDispatcher
 import de.vikueb.dlrglernen.domain.document.SourceDocumentInfo
+import de.vikueb.dlrglernen.domain.exam.ExamSettingsRepository
+import de.vikueb.dlrglernen.domain.exam.initialExamSettings
 import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.TextField
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
+import de.vikueb.dlrglernen.domain.repository.summary
 import de.vikueb.dlrglernen.domain.session.ObserveDeckOverviews
 import de.vikueb.dlrglernen.domain.session.startOfDay
 import de.vikueb.dlrglernen.domain.session.startOfNextDay
@@ -107,6 +110,7 @@ class DecksViewModel
         private val messages: DeckMessages,
         private val exporter: DeckExporter,
         private val deckDocuments: DeckDocuments,
+        private val examSettings: ExamSettingsRepository,
     ) : ViewModel(),
         DeckManagement,
         DeckOptionsActions,
@@ -154,7 +158,11 @@ class DecksViewModel
                                     studiedToday = studied,
                                     startOfNextDay = startOfNextDay(now, clock.zone),
                                 )
-                            DeckOptionsState.Loaded(deck, options)
+                            val exam =
+                                options.multipleChoiceCards.takeIf { it > 0 }?.let { available ->
+                                    initialExamSettings(examSettings.get(deck.id), decks.summary(deck.id)?.passPercent, available)
+                                }
+                            DeckOptionsState.Loaded(deck, options, exam)
                         }.getOrElse {
                             Timber.e(it, "Cannot load the study options")
                             DeckOptionsState.Failed(deck)

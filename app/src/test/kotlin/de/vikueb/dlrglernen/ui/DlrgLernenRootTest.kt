@@ -87,13 +87,13 @@ class DlrgLernenRootTest {
     fun theWrongAnswersOfAnExamArePractisedAndBackReturnsToTheResult() {
         show()
         compose.onNodeWithText("exam").performClick()
-        compose.onNodeWithText("exam san-a 20").assertIsDisplayed()
+        compose.onNodeWithText("exam san-a 20 75").assertIsDisplayed()
         compose.onNodeWithText("Statistik").assertDoesNotExist()
         compose.onNodeWithText("practise wrong").performClick()
         compose.onNodeWithText("practising san-a false c1, c2").assertIsDisplayed()
 
         pressBack()
-        compose.onNodeWithText("exam san-a 20").assertIsDisplayed()
+        compose.onNodeWithText("exam san-a 20 75").assertIsDisplayed()
         compose.onNodeWithText("back").performClick()
         compose.onNodeWithText("decks screen").assertIsDisplayed()
     }
@@ -295,7 +295,7 @@ class DlrgLernenRootTest {
             Button(onClick = { repeat(2) { onStart(DeckId("san-a"), DeckStart.Study()) } }) { Text("study san-a twice") }
             Button(onClick = { onStart(DeckId("san-a"), DeckStart.Study(multipleChoiceOnly = true)) }) { Text("study mc") }
             Button(onClick = { onStart(DeckId("san-a"), DeckStart.Practice(multipleChoiceOnly = true)) }) { Text("practise mc") }
-            Button(onClick = { onStart(DeckId("san-a"), DeckStart.Exam(questions = 20)) }) { Text("exam") }
+            Button(onClick = { onStart(DeckId("san-a"), DeckStart.Exam(questions = 20, passPercent = 75)) }) { Text("exam") }
             Button(onClick = { onBrowse(DeckId("san-a")) }) { Text("browse san-a") }
             Button(onClick = onOpenApiKey) { Text("key from decks") }
         }
@@ -331,7 +331,7 @@ class DlrgLernenRootTest {
             onBack: () -> Unit,
             onPracticeWrong: (List<CardId>) -> Unit,
         ) = Column {
-            Text("exam ${route.deckId} ${route.questions}")
+            Text("exam ${route.deckId} ${route.questions} ${route.passPercent}")
             Button(onClick = onBack) { Text("back") }
             Button(onClick = { onPracticeWrong(listOf(CardId("c1"), CardId("c2"))) }) { Text("practise wrong") }
         }

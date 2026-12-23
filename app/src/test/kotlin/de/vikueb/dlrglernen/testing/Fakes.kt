@@ -17,6 +17,8 @@ import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.document.SourceDocumentInfo
 import de.vikueb.dlrglernen.domain.document.SourceKind
 import de.vikueb.dlrglernen.domain.document.SourcePassage
+import de.vikueb.dlrglernen.domain.exam.ExamSettings
+import de.vikueb.dlrglernen.domain.exam.ExamSettingsRepository
 import de.vikueb.dlrglernen.domain.fsrs.ReviewResult
 import de.vikueb.dlrglernen.domain.generation.GenerationJob
 import de.vikueb.dlrglernen.domain.generation.GenerationJobStore
@@ -427,6 +429,20 @@ class FakeGeminiConsent(
 
     override suspend fun clear() {
         confirmed.value = false
+    }
+}
+
+/** Holds the exam settings per deck in memory. */
+class FakeExamSettingsRepository : ExamSettingsRepository {
+    val stored = mutableMapOf<DeckId, ExamSettings>()
+
+    override suspend fun get(deckId: DeckId): ExamSettings? = stored[deckId]
+
+    override suspend fun save(
+        deckId: DeckId,
+        settings: ExamSettings,
+    ) {
+        stored[deckId] = settings
     }
 }
 

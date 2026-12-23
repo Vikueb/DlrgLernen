@@ -2,11 +2,13 @@ package de.vikueb.dlrglernen.ui.exam
 
 import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.exam.ExamSettings
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckSummary
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.session.StudyItem
 import de.vikueb.dlrglernen.testing.FakeDeckRepository
+import de.vikueb.dlrglernen.testing.FakeExamSettingsRepository
 import de.vikueb.dlrglernen.testing.FakeReviewRepository
 import de.vikueb.dlrglernen.testing.FakeReviewRepository.Companion.DECK_ID
 import de.vikueb.dlrglernen.testing.MainDispatcherRule
@@ -29,12 +31,14 @@ class ExamViewModelTest {
                 StudyItem(card("archived", MultipleChoice("Alt?", listOf("a", "b"), setOf(0))).copy(archived = true), null),
         )
     private val saved = SavedStateHandle()
+    private val examSettings = FakeExamSettingsRepository()
 
     private fun viewModel(
         size: Int = 5,
         deckId: String = DECK_ID.value,
         seed: Int = 3,
-    ) = ExamViewModel(deckId, size, saved, decks, reviews, Random(seed))
+        passPercent: Int = 90,
+    ) = ExamViewModel(deckId, size, passPercent, saved, decks, reviews, examSettings, Random(seed))
 
     private val ExamViewModel.answering get() = state.value as Answering
 
@@ -124,9 +128,9 @@ class ExamViewModelTest {
     }
 
     @Test
-    fun theResultCarriesThePassMarkOfTheDeck() {
-        decks.summaries.value = listOf(DeckSummary(DECK_ID, "San A", "", Deck.Origin.BUNDLED, 1, 12, passPercent = 70))
-        val viewModel = viewModel(size = 2)
+    fun theResultIsJudgedByTheChosenPassMarkNotTheDeckFile() {
+        decks.summaries.value = listOf(DeckSummary(DECK_ID, "San A", "", Deck.Origin.BUNDLED, 1, 12, passPercent = 10))
+        val viewModel = viewModel(size = 2, passPercent = 70)
         viewModel.submit()
 
         val state = viewModel.state.value as ExamUiState.Result
@@ -135,13 +139,25 @@ class ExamViewModelTest {
     }
 
     @Test
-    fun withoutAPassMarkTheResultHasNoVerdict() {
-        val viewModel = viewModel(size = 2)
-        viewModel.submit()
+    fun startingAnExamRemembersItsSettingsForTheDeck() {
+        viewModel(size = 7, passPercent = 75)
+        assertThat(examSettings.stored).containsExactly(DECK_ID, ExamSettings(7, 75))
+    }
 
-        val state = viewModel.state.value as ExamUiState.Result
-        assertThat(state.passPercent).isNull()
-        assertThat(state.passed).isNull()
+    @Test
+    fun aRestoredExamDoesNotSaveItsSettingsAgain() {
+        viewModel(size = 7, passPercent = 75)
+        examSettings.stored.clear()
+
+        viewModel(size = 7, passPercent = 75)
+
+        assertThat(examSettings.stored).isEmpty()
+    }
+
+    @Test
+    fun aDeckWithoutQuestionsRemembersNothing() {
+        viewModel(deckId = "fehlt")
+        assertThat(examSettings.stored).isEmpty()
     }
 
     @Test
