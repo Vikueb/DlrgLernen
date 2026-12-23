@@ -7,20 +7,13 @@ import de.vikueb.dlrglernen.domain.ai.CardTutor
 import de.vikueb.dlrglernen.domain.ai.TutorRequest
 import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
 import de.vikueb.dlrglernen.security.SecretStore
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.channels.ProducerScope
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.launch
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
-import okhttp3.Call
-import java.io.IOException
 
 /**
  * [CardTutor] streaming answers from the Gemini API (`streamGenerateContent?alt=sse`). The prompt is the shared
@@ -33,52 +26,14 @@ internal class GeminiCardTutor(
     private val ioDispatcher: CoroutineDispatcher,
 ) : CardTutor {
     override fun ask(request: TutorRequest): Flow<AiEvent> =
-        callbackFlow {
-            var call: Call? = null
-            try {
-                val key = secretStore.apiKey(AiProvider.GEMINI)
-                if (key == null) {
-                    send(AiEvent.Failed(AiError.MissingKey))
-                } else {
-                    val started = http.streamGenerateContent(key, request.selection.model.geminiModelId, requestBody(request))
-                    call = started
-                    launch(ioDispatcher) { stream(started) }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // Keystore and request building may fail in many ways; the port never throws.
-                send(AiEvent.Failed(if (e is IOException) AiError.Offline else AiError.Unknown))
-            }
-            if (call == null) close()
-            awaitClose { call?.cancel() }
-        }
-
-    /** Reads the event stream of [call], sends its events and closes the channel after the last one. */
-    private suspend fun ProducerScope<AiEvent>.stream(call: Call) {
-        val last =
-            try {
-                call.execute().use { response ->
-                    if (!response.isSuccessful) {
-                        AiEvent.Failed(response.geminiError())
-                    } else {
-                        val answer = GeminiAnswer()
-                        val events = SseEvents(checkNotNull(response.body).source())
-                        while (!answer.done) {
-                            val data = events.next() ?: break
-                            answer.accept(data)?.let { send(it) }
-                        }
-                        answer.finish()
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                AiEvent.Failed(e.toRestError())
-            }
-        send(last)
-        close()
-    }
+        streamedAnswer(
+            secretStore,
+            AiProvider.GEMINI,
+            ioDispatcher,
+            start = { http.streamGenerateContent(it, request.selection.model.geminiModelId, requestBody(request)) },
+            answer = ::GeminiAnswer,
+            errorOf = { it.geminiError() },
+        )
 
     companion object {
         /** The request for [request]: the shared prompt as `systemInstruction` and `contents`. */
@@ -107,15 +62,14 @@ internal class GeminiCardTutor(
  * Turns `GenerateContentResponse` chunks into [AiEvent]s. Only visible text is used (thoughts are skipped); a safety
  * block of the question or the answer is a refusal, an `error` object fails the answer.
  */
-internal class GeminiAnswer {
+internal class GeminiAnswer : StreamedAnswer {
     private val text = AnswerText()
     private var finishReason: String? = null
     private var failure: AiError? = null
 
-    /** Whether nothing more is to be read: the answer is full or failed. */
-    val done: Boolean get() = text.full || failure != null
+    override val done: Boolean get() = text.full || failure != null
 
-    fun accept(data: String): AiEvent.Delta? {
+    override fun accept(data: String): AiEvent.Delta? {
         val chunk = GeminiChunk.parse(data)
         failure = chunk.failure
         if (failure != null) return null
@@ -123,7 +77,7 @@ internal class GeminiAnswer {
         return text.append(chunk.text)
     }
 
-    fun finish(): AiEvent {
+    override fun finish(): AiEvent {
         val failure = failure
         val reason = finishReason
         return when {
