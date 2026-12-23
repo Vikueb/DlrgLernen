@@ -83,6 +83,9 @@ class ModelPricingTest {
 
         assertThat(ModelPricing.pdfPageTokens(AiProvider.GEMINI)).isEqualTo(560L)
         assertThat(ModelPricing.pdfPageTokens(AiProvider.ANTHROPIC)).isEqualTo(4_500L)
+        // Their figures are documented: one number for both ends.
+        assertThat(ModelPricing.pdfPageTokenRange(AiProvider.GEMINI)).isEqualTo(560L..560L)
+        assertThat(ModelPricing.pdfPageTokenRange(AiProvider.ANTHROPIC)).isEqualTo(4_500L..4_500L)
         assertThat(ModelPricing.generationRange(pages, helium)).isEqualTo(ModelPricing.euroRange(estimate, helium))
         // Mostly the cards (output): below one dollar for the San A handbook.
         assertThat(ModelPricing.usd(estimate, helium)).isIn(
@@ -135,7 +138,14 @@ class ModelPricingTest {
         // instructions at 2 $ and 48 000 output tokens at 10 $ per MTok: 0.908 $. Without cache hits 1.292 $.
         val forty = estimateGeneration(SourceSize.Pdf(40), pdfPageTokens = 4_000)
         assertThat(ModelPricing.usd(forty, sol)).isWithin(1e-9).of(0.908)
-        assertThat(ModelPricing.generationRange(SourceSize.Pdf(40), sol)).isEqualTo(EuroRange(50, 190))
+        // How many tokens a page costs is not documented: 4 000 is the upper end only. The lower end takes 1 400
+        // (the page image at 72 dpi plus its text): 0.6376 $, half of it rounded up to 0.30 €.
+        assertThat(ModelPricing.pdfPageTokenRange(AiProvider.OPENAI)).isEqualTo(1_400L..4_000L)
+        val fortyLow = estimateGeneration(SourceSize.Pdf(40), pdfPageTokens = 1_400)
+        assertThat(ModelPricing.usd(fortyLow, sol)).isWithin(1e-9).of(0.6376)
+        assertThat(ModelPricing.generationRange(SourceSize.Pdf(40), sol)).isEqualTo(EuroRange(30, 190))
+        // 100 pages cross the long-context rates at the upper end only: a wide range, disproportionately expensive.
+        assertThat(ModelPricing.generationRange(SourceSize.Pdf(100), sol)).isEqualTo(EuroRange(80, 1660))
 
         // 100 pages: 400 000 prompt tokens, every token at the long-context rates.
         val hundred = estimateGeneration(SourceSize.Pdf(100), pdfPageTokens = 4_000)

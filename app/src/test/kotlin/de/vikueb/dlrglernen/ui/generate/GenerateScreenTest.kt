@@ -197,6 +197,7 @@ class GenerateScreenTest {
         scrollTo("Ausgewogen (GPT-6.2 Sol)").assert(isSelected())
         scrollTo("über dein OpenAI-Konto", substring = true)
         scrollTo("OpenAIs Cache greift nicht immer", substring = true)
+        scrollTo("Große PDFs kosten überproportional mehr", substring = true)
         scrollTo("Das Dokument wird zur Erstellung an OpenAI gesendet", substring = true)
         scrollTo("spätestens nach 2 Stunden automatisch", substring = true)
         scrollTo("ab 13 Jahren (oder dem Mindestalter deines Landes); unter 18 nur mit Zustimmung der Eltern", substring = true)
