@@ -97,8 +97,8 @@ private fun SourceLink.mimicsProvider() = host !in PROVIDER_HOSTS && PROVIDER_WO
  * text. Incomplete markup (e.g. while streaming) stays literal, an unclosed code or deviation block runs to the end.
  */
 fun parseChatMarkdown(text: String): ChatMarkdown {
-    val links = mutableListOf<SourceLink>()
-    val inline = InlineParser(links)
+    val links = mutableListOf<LabeledLink>()
+    val inline = InlineParser(links, MAX_CHAT_LINKS) { !it.mimicsProvider() }
     val blocks =
         splitGuidelineDeviations(text).mapNotNull { segment ->
             val parsed = parseBlocks(segment.text, inline)
@@ -108,7 +108,7 @@ fun parseChatMarkdown(text: String): ChatMarkdown {
                 else -> listOf(ChatBlock.Deviation(parsed))
             }
         }
-    return ChatMarkdown(blocks.flatten(), links)
+    return ChatMarkdown(blocks.flatten(), links.map(LabeledLink::link))
 }
 
 private val HEADING = Regex("#{1,3} +(.+)")
@@ -116,22 +116,56 @@ private val BULLET = Regex("\\s*[-*] +(.+)")
 private val NUMBERED = Regex("\\s*(\\d{1,3})\\. +(.+)")
 private const val FENCE = "```"
 
+/** A Markdown link: its text and its validated target. */
+data class LabeledLink(
+    val label: String,
+    val link: SourceLink,
+)
+
+/** A block of a trusted text shipped with the app (e.g. the privacy notice) with the links in it, in order. */
+data class LinkedBlock(
+    val block: ChatBlock,
+    val links: List<LabeledLink>,
+)
+
+/**
+ * Parses trusted Markdown bundled with the app in the chat's subset. Unlike an AI answer, every valid link is kept
+ * (also the providers' own pages, without limit) and stays with the block it appears in; invalid ones are dropped.
+ */
+fun parseTrustedMarkdown(text: String): List<LinkedBlock> {
+    val links = mutableListOf<LabeledLink>()
+    val result = mutableListOf<LinkedBlock>()
+    parseBlocks(text, InlineParser(links, Int.MAX_VALUE) { true }) { block ->
+        result += LinkedBlock(block, links.toList())
+        links.clear()
+    }
+    return result
+}
+
+/** Splits [text] into blocks; [added] sees each block right after its inline text was parsed. */
 private fun parseBlocks(
     text: String,
     inline: InlineParser,
+    added: (ChatBlock) -> Unit = {},
 ): List<ChatBlock> {
     val blocks = mutableListOf<ChatBlock>()
+
+    fun add(block: ChatBlock) {
+        blocks += block
+        added(block)
+    }
+
     val paragraph = mutableListOf<String>()
     var code: MutableList<String>? = null
 
     fun flushParagraph() {
-        if (paragraph.any(String::isNotBlank)) blocks += ChatBlock.Paragraph(inline.parse(paragraph.joinToString("\n")))
+        if (paragraph.any(String::isNotBlank)) add(ChatBlock.Paragraph(inline.parse(paragraph.joinToString("\n"))))
         paragraph.clear()
     }
 
     fun flushCode(lines: List<String>) {
         val verbatim = lines.joinToString("\n").trim('\n')
-        if (verbatim.isNotBlank()) blocks += ChatBlock.Code(verbatim)
+        if (verbatim.isNotBlank()) add(ChatBlock.Code(verbatim))
     }
 
     for (line in text.lines()) {
@@ -155,17 +189,17 @@ private fun parseBlocks(
 
             heading != null -> {
                 flushParagraph()
-                blocks += ChatBlock.Heading(inline.parse(heading.groupValues[1].trim()))
+                add(ChatBlock.Heading(inline.parse(heading.groupValues[1].trim())))
             }
 
             bullet != null -> {
                 flushParagraph()
-                blocks += ChatBlock.ListItem("•", inline.parse(bullet.groupValues[1].trim()))
+                add(ChatBlock.ListItem("•", inline.parse(bullet.groupValues[1].trim())))
             }
 
             numbered != null -> {
                 flushParagraph()
-                blocks += ChatBlock.ListItem("${numbered.groupValues[1]}.", inline.parse(numbered.groupValues[2].trim()))
+                add(ChatBlock.ListItem("${numbered.groupValues[1]}.", inline.parse(numbered.groupValues[2].trim())))
             }
 
             else -> {
@@ -180,7 +214,9 @@ private fun parseBlocks(
 
 /** Inline Markdown: `**bold**`, `*italic*`, `_italic_`, `` `code` ``, `[text](url)` and `![alt](url)`. */
 private class InlineParser(
-    private val links: MutableList<SourceLink>,
+    private val links: MutableList<LabeledLink>,
+    private val maxLinks: Int,
+    private val keep: (SourceLink) -> Boolean,
 ) {
     fun parse(text: String): List<ChatSpan> = merge(parse(text, Style()))
 
@@ -289,7 +325,7 @@ private class InlineParser(
 
             else -> {
                 val labelEnd = text.indexOf("](", start)
-                collect(text.substring(labelEnd + 2, end - 1))
+                collect(text.substring(start + 1, labelEnd), text.substring(labelEnd + 2, end - 1))
                 parse(text.substring(start + 1, labelEnd), style)
             }
         }
@@ -328,9 +364,12 @@ private class InlineParser(
         return null
     }
 
-    private fun collect(url: String) {
-        if (links.size < MAX_CHAT_LINKS && SourceLink.violation(url) == null) {
-            SourceLink(url).takeIf { it !in links && !it.mimicsProvider() }?.let(links::add)
+    private fun collect(
+        label: String,
+        url: String,
+    ) {
+        if (links.size < maxLinks && SourceLink.violation(url) == null) {
+            SourceLink(url).takeIf { link -> links.none { it.link == link } && keep(link) }?.let { links += LabeledLink(label, it) }
         }
     }
 
