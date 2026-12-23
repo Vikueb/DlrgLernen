@@ -158,6 +158,8 @@
     <string name="deck_export_too_large">Das Deck ist zu groß für eine Datei (höchstens 5 000 Karten und 4 MB).</string>
     <string name="deck_export_failed">Export fehlgeschlagen</string>
     <string name="deck_origin_user">Eigenes Deck</string>
+    <!-- A deck button read with its deck by TalkBack: "Lernen: San A". -->
+    <string name="deck_action">%1$s: %2$s</string>
     <string name="deck_more_options">Weitere Optionen für %1$s</string>
     <string name="deck_rename">Umbenennen</string>
     <string name="deck_change_category">Bereich ändern</string>

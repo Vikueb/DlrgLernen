@@ -1,5 +1,6 @@
 package de.vikueb.dlrglernen.ui.decks
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -117,12 +119,26 @@ fun DeckCard(
             )
         }
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s, Alignment.End)) {
-            onBrowse?.let { TextButton(onClick = it, enabled = deck.cardCount > 0) { Text(stringResource(R.string.deck_browse)) } }
-            if (deck.cardCount > 0) TextButton(onClick = onOptions) { Text(stringResource(R.string.deck_options)) }
+            onBrowse?.let {
+                TextButton(onClick = it, Modifier.readAs(deck.action(R.string.deck_browse)), enabled = deck.cardCount > 0) {
+                    Text(stringResource(R.string.deck_browse))
+                }
+            }
+            if (deck.cardCount > 0) {
+                TextButton(
+                    onClick = onOptions,
+                    Modifier.readAs(deck.action(R.string.deck_options)),
+                ) { Text(stringResource(R.string.deck_options)) }
+            }
             if (deck.canStudy || deck.cardCount == 0) {
-                Button(onClick = onStudy, enabled = deck.canStudy) { Text(stringResource(R.string.deck_study)) }
+                Button(onClick = onStudy, Modifier.readAs(deck.action(R.string.deck_study)), enabled = deck.canStudy) {
+                    Text(stringResource(R.string.deck_study))
+                }
             } else {
-                FilledTonalButton(onClick = onPractice) { Text(stringResource(R.string.deck_practice)) }
+                FilledTonalButton(
+                    onClick = onPractice,
+                    Modifier.readAs(deck.action(R.string.deck_practice)),
+                ) { Text(stringResource(R.string.deck_practice)) }
             }
         }
     }
@@ -176,6 +192,17 @@ private fun OverflowMenu(
         }
     }
 }
+
+/**
+ * A button read with its deck ("Lernen: San A"): every deck has the same buttons. The visible label comes first, so
+ * Voice Access still finds it.
+ */
+@Composable
+private fun DeckItem.action(
+    @StringRes label: Int,
+) = stringResource(R.string.deck_action, stringResource(label), title)
+
+private fun Modifier.readAs(description: String) = semantics { contentDescription = description }
 
 @Composable
 private fun StatusLine(deck: DeckItem) =
