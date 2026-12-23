@@ -128,26 +128,42 @@ object ModelPricing {
     }
 
     /**
-     * Tokens of one PDF page in a request: Claude's upper end (text plus page image); Gemini 3/4 at the default
-     * `medium` resolution, "about … 560" (aistudio.google.com/docs/document-processing); OpenAI sends text and page
-     * image, the image at `high` detail for GPT-5.6+ up to 2 500 patches × 1.2 = 3 000 tokens
-     * (developers.openai.com/api/docs/guides/images-vision), plus the text.
+     * Tokens of one PDF page in a request, at the upper end of [pdfPageTokenRange]: Claude's upper end (text plus page
+     * image); Gemini 3/4 at the default `medium` resolution, "about … 560" (aistudio.google.com/docs/document-processing).
      */
-    fun pdfPageTokens(provider: AiProvider): Long =
+    fun pdfPageTokens(provider: AiProvider): Long = pdfPageTokenRange(provider).last
+
+    /**
+     * What one PDF page may cost in tokens. OpenAI sends the extracted text and an image of every page
+     * (developers.openai.com/api/docs/guides/file-inputs), `detail` `auto` being `high` for GPT-5.6+; the resolution
+     * pages are rendered at is not documented. Upper end: the image at the `high` cap of 2 500 patches × 1.2 = 3 000
+     * tokens (docs/guides/images-vision) plus up to 1 000 tokens of text. Lower end: the page at PDF's own 72 dpi
+     * (A4 595 × 842 px = 19 × 27 patches × 1.2 ≈ 620 tokens) plus about 800 tokens of a dense script page's text.
+     */
+    fun pdfPageTokenRange(provider: AiProvider): LongRange =
         when (provider) {
-            AiProvider.ANTHROPIC -> TOKENS_PER_PDF_PAGE
-            AiProvider.GEMINI -> GEMINI_TOKENS_PER_PDF_PAGE
-            AiProvider.OPENAI -> OPENAI_TOKENS_PER_PDF_PAGE
+            AiProvider.ANTHROPIC -> TOKENS_PER_PDF_PAGE..TOKENS_PER_PDF_PAGE
+            AiProvider.GEMINI -> GEMINI_TOKENS_PER_PDF_PAGE..GEMINI_TOKENS_PER_PDF_PAGE
+            AiProvider.OPENAI -> OPENAI_MIN_TOKENS_PER_PDF_PAGE..OPENAI_MAX_TOKENS_PER_PDF_PAGE
         }
 
     private const val GEMINI_TOKENS_PER_PDF_PAGE = 560L
-    private const val OPENAI_TOKENS_PER_PDF_PAGE = 4_000L
+    private const val OPENAI_MIN_TOKENS_PER_PDF_PAGE = 1_400L
+    private const val OPENAI_MAX_TOKENS_PER_PDF_PAGE = 4_000L
 
-    /** The range for generating cards from a document of [size] with [selection]. */
+    /**
+     * The range for generating cards from a document of [size] with [selection]: the lower end from the fewest tokens
+     * a PDF page may cost, the upper end from the most ([pdfPageTokenRange]), each with its own long-context rates.
+     */
     fun generationRange(
         size: SourceSize,
         selection: AiSelection,
-    ): EuroRange = euroRange(estimateGeneration(size, pdfPageTokens(selection.provider)), selection)
+    ): EuroRange {
+        val pages = pdfPageTokenRange(selection.provider)
+        val low = euroRange(estimateGeneration(size, pages.first), selection)
+        val high = if (pages.first == pages.last) low else euroRange(estimateGeneration(size, pages.last), selection)
+        return EuroRange(low.minCents, high.maxCents)
+    }
 
     /** The expected cost of [estimate] with Anthropic's [model] in US dollars. */
     fun usd(
