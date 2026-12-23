@@ -39,6 +39,7 @@ internal object DatabaseModule {
                 databaseFile = context.getDatabasePath(DlrgDatabase.NAME),
                 encryptor = encryptor,
                 keyLoss = keyLoss,
+                belonging = listOf(jobFolder(context)),
             ) { context.deleteDatabase(DlrgDatabase.NAME) }.obtain()
         System.loadLibrary("sqlcipher")
         return Room
@@ -59,7 +60,7 @@ internal object DatabaseModule {
     ): GenerationJobStore =
         RoomGenerationJobStore(
             access,
-            EncryptedJobDocument(File(context.noBackupFilesDir, "generation/document.bin"), encryptor),
+            EncryptedJobDocument(File(jobFolder(context), "document.bin"), encryptor),
             clock,
             Dispatchers.IO,
         )
@@ -67,3 +68,6 @@ internal object DatabaseModule {
     @Provides
     fun databaseAccess(database: Lazy<DlrgDatabase>) = DatabaseAccess(database, Dispatchers.IO)
 }
+
+/** The folder of the resumable generation job's document, next to the database whose key it shares. */
+private fun jobFolder(context: Context) = File(context.noBackupFilesDir, "generation")

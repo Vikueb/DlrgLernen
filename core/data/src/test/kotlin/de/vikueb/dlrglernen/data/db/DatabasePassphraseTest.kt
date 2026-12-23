@@ -27,8 +27,10 @@ class DatabasePassphraseTest {
     private var deletes = 0
     private var deleteSucceeds = true
 
+    private val jobFolder get() = File(folder.root, "generation")
+
     private fun obtain(encryptor: FakeEncryptor = FakeEncryptor()) =
-        DatabasePassphrase(keyFile, databaseFile, encryptor, keyLoss) {
+        DatabasePassphrase(keyFile, databaseFile, encryptor, keyLoss, belonging = listOf(jobFolder)) {
             deletes++
             databaseFile.delete() && deleteSucceeds
         }.obtain()
@@ -104,5 +106,18 @@ class DatabasePassphraseTest {
         assertThat(databaseFile.exists()).isTrue()
         assertThat(keyLoss.losses.value).isEmpty()
         assertThat(obtain()).isEqualTo(first)
+    }
+
+    @Test
+    fun aLostDatabaseTakesTheDataBelongingToItAlong() {
+        obtain()
+        createDatabase()
+        File(jobFolder, "document.bin").apply { parentFile?.mkdirs() }.writeText("encrypted document")
+        obtain()
+        assertThat(jobFolder.exists()).isTrue()
+
+        obtain(FakeEncryptor(key = 2))
+
+        assertThat(jobFolder.exists()).isFalse()
     }
 }

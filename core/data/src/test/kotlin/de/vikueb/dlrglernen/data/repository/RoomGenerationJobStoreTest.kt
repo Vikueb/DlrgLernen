@@ -178,6 +178,20 @@ class RoomGenerationJobStoreTest {
             assertThat(store.document()).isNull()
             assertThat(store.job()).isNull()
         }
+
+    @Test
+    fun aDocumentWithoutAJobIsDeleted() =
+        runTest {
+            // Left behind, e.g. by a crash between storing the document and the job.
+            file.parentFile!!.mkdirs()
+            file.writeText("encrypted")
+            File(file.parentFile, "document.bin.tmp").writeText("half")
+
+            assertThat(store.job()).isNull()
+
+            assertThat(file.exists()).isFalse()
+            assertThat(File(file.parentFile, "document.bin.tmp").exists()).isFalse()
+        }
 }
 
 /** A clock the test moves on. */
