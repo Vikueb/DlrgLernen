@@ -30,12 +30,13 @@ internal class OpenAiDeckGenerator(
     private val http: OpenAiHttp,
     private val uploads: OpenAiUploads,
     private val io: CoroutineDispatcher,
+    private val retry: TransientRetry = TransientRetry(),
 ) : DeckGenerator {
     override fun generate(request: GenerationRequest): Flow<GenerationEvent> =
         flow {
             val key = secretStore.keyOrNull(AiProvider.OPENAI) ?: return@flow emit(GenerationEvent.Failed(AiError.MissingKey))
             uploads.deleteLeftovers(key)
-            runGeneration(request, Backend(key, request))
+            runGeneration(request, Backend(key, request), retry)
         }
 
     private inner class Backend(

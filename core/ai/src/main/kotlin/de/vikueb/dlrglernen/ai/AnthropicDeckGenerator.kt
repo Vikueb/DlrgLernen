@@ -35,6 +35,7 @@ internal class AnthropicDeckGenerator(
     private val clients: AnthropicClients,
     private val uploads: AnthropicUploads,
     private val io: CoroutineDispatcher,
+    private val retry: TransientRetry = TransientRetry(),
 ) : DeckGenerator {
     override fun generate(request: GenerationRequest): Flow<GenerationEvent> =
         flow {
@@ -42,7 +43,7 @@ internal class AnthropicDeckGenerator(
             val client = clients.create(key)
             try {
                 uploads.deleteLeftovers(client)
-                runGeneration(request, Backend(client, request))
+                runGeneration(request, Backend(client, request), retry)
             } finally {
                 client.close()
             }

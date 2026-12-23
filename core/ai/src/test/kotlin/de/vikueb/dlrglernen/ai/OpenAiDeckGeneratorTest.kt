@@ -52,7 +52,7 @@ class OpenAiDeckGeneratorTest {
         val store = FakeSecretStore(key, AiProvider.OPENAI)
         val http = server.openAi()
         val uploads = OpenAiUploads(store, http, pending, Dispatchers.IO, Clock.fixed(NOW, ZoneOffset.UTC))
-        return OpenAiDeckGenerator(store, http, uploads, Dispatchers.IO)
+        return OpenAiDeckGenerator(store, http, uploads, Dispatchers.IO, TransientRetry.NONE)
     }
 
     @After

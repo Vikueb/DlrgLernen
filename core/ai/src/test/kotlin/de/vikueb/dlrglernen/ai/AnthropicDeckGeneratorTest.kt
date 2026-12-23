@@ -46,6 +46,7 @@ class AnthropicDeckGeneratorTest {
         clients,
         AnthropicUploads(FakeSecretStore(key), clients, pending, Dispatchers.IO, Clock.fixed(NOW, ZoneOffset.UTC)),
         Dispatchers.IO,
+        TransientRetry.NONE,
     )
 
     private val deck = DeckId("eigen")

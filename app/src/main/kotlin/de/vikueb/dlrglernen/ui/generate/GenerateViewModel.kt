@@ -314,6 +314,11 @@ class GenerateViewModel
                     if (pages == null) skippedSections++ else skipped += pages
                 }
 
+                is GenerationEvent.ChunkRetrying -> {
+                    val seconds = (event.wait.toMillis() + MILLIS_PER_SECOND - 1) / MILLIS_PER_SECOND
+                    mutableState.update { (it as? GenerateUiState.Running)?.copy(retry = AutoRetry(event.error, seconds)) ?: it }
+                }
+
                 is GenerationEvent.ChunkFailed -> {
                     mutableState.value = failure(event.error, event.index)
                 }
@@ -523,3 +528,5 @@ class GenerateViewModel
  * uploads and caches it again).
  */
 private const val MAX_RETRIES = 3
+
+private const val MILLIS_PER_SECOND = 1_000L

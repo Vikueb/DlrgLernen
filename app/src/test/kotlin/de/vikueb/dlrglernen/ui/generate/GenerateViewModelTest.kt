@@ -289,6 +289,21 @@ class GenerateViewModelTest {
     }
 
     @Test
+    fun anAutomaticRetryShowsTheWaitInTheProgressUntilTheChunkStartsAgain() {
+        val viewModel = viewModel()
+        viewModel.start()
+        generator.send(
+            GenerationEvent.ChunkStarted(1, 5, 21..40),
+            GenerationEvent.ChunkRetrying(1, AiError.RateLimited(null), Duration.ofMillis(5_400)),
+        )
+        assertThat(viewModel.state.value)
+            .isEqualTo(GenerateUiState.Running(2, 5, 0, 21..40, AutoRetry(AiError.RateLimited(null), seconds = 6)))
+
+        generator.send(GenerationEvent.ChunkStarted(1, 5, 21..40))
+        assertThat(viewModel.state.value).isEqualTo(GenerateUiState.Running(2, 5, 0, 21..40))
+    }
+
+    @Test
     fun rateLimitsOverloadAndOfflineStayRetryableHoweverOftenTheyRecur() {
         // Live test 12/2026: the fourth "zu viele Anfragen" of a chunk ended the run without a retry.
         val viewModel = viewModel()

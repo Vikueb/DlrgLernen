@@ -52,7 +52,15 @@ class GeminiDeckGeneratorTest {
         val store = FakeSecretStore(key, AiProvider.GEMINI)
         val http = server.gemini()
         val uploads = GeminiUploads(store, http, pending, Dispatchers.IO, Clock.fixed(NOW, ZoneOffset.UTC))
-        return GeminiDeckGenerator(store, http, uploads, Dispatchers.IO, pollInterval = Duration.ofMillis(1), maxPolls = 3)
+        return GeminiDeckGenerator(
+            store,
+            http,
+            uploads,
+            Dispatchers.IO,
+            TransientRetry.NONE,
+            pollInterval = Duration.ofMillis(1),
+            maxPolls = 3,
+        )
     }
 
     @After
