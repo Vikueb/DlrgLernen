@@ -46,42 +46,37 @@ keytool -list -v -keystore dlrg-upload.jks -alias upload | grep 'SHA256:'
 # SHA256: AB:CD:…  ← diesen Wert (mit oder ohne Doppelpunkte) übernehmen
 ```
 
-## 2. Voraussetzung: GitHub-Plan klären
+## 2. Voraussetzung: öffentliches Repo
 
-Das Schutzkonzept braucht ein Environment mit eigenen Secrets und ein Tag-Ruleset. Beides gibt es in **privaten**
-Repos erst ab **GitHub Pro** (persönliches Konto) bzw. GitHub Team:
+Das Schutzkonzept braucht ein Environment mit eigenen Secrets, einen Required Reviewer und ein Tag-Ruleset. In einem
+**öffentlichen** Repo gibt es das alles im **kostenlosen Plan**: Environments, Environment-Secrets, Required Reviewers,
+Rulesets, Branch Protection und Build-Provenance-Attestation
+([Environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments),
+[Rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)).
+In einem privaten Repo bräuchte es dafür GitHub Pro bzw. Team, Required Reviewers und Attestations sogar Enterprise.
 
-- Environments und Environment-Secrets:
-  [Doku](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
-- Rulesets: Die Doku nennt für Rulesets nur Team und Enterprise
-  ([Doku](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)).
-  Die API dieses Repos antwortet aber auf `gh api repos/Vikueb/DlrgLernen/rulesets` mit „Upgrade to GitHub Pro or
-  make this repository public to enable this feature“. Mit Pro sind Rulesets also verfügbar. Branch Protection
-  antwortet genauso.
+Empfehlung für das öffentliche Repo, in dieser Reihenfolge:
 
-Stand 12/2026 läuft das Repo noch **ohne Pro**: Rulesets und Branch Protection melden HTTP 403. Bevor du die
-Abschnitte 3–6 einrichtest, entscheide:
+1. **Environment `release` mit Required Reviewer** (Abschnitt 3): Der Signier-Job wartet auf deine Freigabe, auch wenn
+   ein Tag durchgerutscht ist.
+2. **Tag-Ruleset `v*`** (Abschnitt 4): Nur du legst Release-Tags an.
+3. **Branch-Ruleset für `main`** (Abschnitt 4): Änderungen nur per Pull Request mit grüner CI.
+4. **Optional: Provenance-Attestation** (siehe „Hinweise zum Workflow“): Nutzer können mit `gh attestation verify`
+   prüfen, dass die APK aus diesem Workflow stammt.
 
-1. **GitHub Pro** (empfohlen, solange das Repo privat bleibt): Environment, Environment-Secrets, Tag-Ruleset und
-   Branch Protection für `main` funktionieren wie beschrieben. Required Reviewers gibt es für private Repos
-   trotzdem erst mit Enterprise.
-2. **Repo öffentlich machen:** Dann ist alles kostenlos verfügbar, auch Required Reviewers und
-   Build-Provenance-Attestation. Vorher prüfen, dass nichts Vertrauliches in der Git-Historie liegt; Gitleaks läuft
-   zwar in CI, das allein reicht aber nicht.
-3. **Free und privat bleiben:** Das ist **ungetestet und nicht empfohlen.** Es ist nicht geprüft, wie sich ein Job
-   mit `environment: release` in einem privaten Free-Repo verhält: ob er ohne Environment läuft und dabei
-   Repository-Secrets liest oder ob er abbricht. Ohne Environment und ohne Ruleset kann jeder mit Schreibzugriff
-   einen Workflow schreiben, der die Secrets liest. Wer diesen Weg trotzdem geht, ist besser bedient, lokal zu
-   signieren und die APK von Hand hochzuladen, statt die Secrets ins Repo zu legen.
+Außerdem unter **Settings → Actions → General → „Approval for running fork pull request workflows from
+contributors“** die Freigabe für alle externen Beitragenden verlangen („Require approval for all external
+contributors“). Workflows aus Forks bekommen ohnehin keine Secrets.
 
-## 3. Environment `release` anlegen (einmalig, ab Pro)
+## 3. Environment `release` anlegen (einmalig)
 
 GitHub → Repository → **Settings → Environments → New environment** → Name `release`.
 
 - **Deployment branches and tags:** „Selected branches and tags“ wählen und eine Regel hinzufügen: Typ **Tag**,
   Muster `v*`. Dann bekommen nur Tag-Builds die Signing-Secrets. Der Probelauf (Abschnitt 8) und Branches bekommen
   sie nicht.
-- **Required reviewers:** Trage dich ein, falls GitHub es anbietet. Für private Repos gibt es das nur mit Enterprise.
+- **Required reviewers:** Dich selbst eintragen. „Prevent self-review“ **nicht** einschalten, solange du allein
+  bist, sonst kann niemand freigeben. Jeder signierte Build wartet dann unter „Actions“ auf „Review deployments“.
 
 Per CLI (statt Web-Oberfläche):
 
@@ -237,7 +232,7 @@ installiert.
 - **Alle Actions sind per Commit-SHA gepinnt.** Dependabot aktualisiert sie.
 - **`build` und `dry-run` teilen sich die Schritte über einen YAML-Anker** (`&build-steps`). Die Schritte
   verzweigen selbst nach `github.event_name`. Merge-Keys (`<<:`) unterstützt GitHub Actions nicht.
-- **Build-Provenance-Attestation** (`actions/attest`) ist nicht eingebaut. Sie gibt es für private Repos nur mit
-  GitHub Enterprise Cloud ([README von attest-build-provenance](https://github.com/actions/attest-build-provenance)).
-  Wird das Repo öffentlich, kann man im Publish-Job `actions/attest` mit `id-token: write` und
-  `attestations: write` ergänzen.
+- **Build-Provenance-Attestation** (`actions/attest`) ist nicht eingebaut. Im öffentlichen Repo ist sie kostenlos
+  ([README von attest-build-provenance](https://github.com/actions/attest-build-provenance)): im Publish-Job
+  `actions/attest` (per SHA gepinnt) mit `id-token: write` und `attestations: write` für die APK ergänzen. Optional;
+  die Prüfung gegen `DLRG_CERT_SHA256` und die `.sha256`-Datei bleiben die Grundlage.
