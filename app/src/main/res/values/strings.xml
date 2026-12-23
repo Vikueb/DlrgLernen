@@ -646,6 +646,13 @@
     <string name="chat_error_too_large_body">Die Anfrage ist zu groß. Lösche den Verlauf dieser Karte und versuch es erneut.</string>
     <string name="chat_error_unknown_title">Etwas ist schiefgelaufen</string>
     <string name="chat_error_unknown_body">Die Anfrage ist fehlgeschlagen.</string>
+    <string name="decks_job_title">Erstellung unterbrochen</string>
+    <plurals name="decks_job_body">
+        <item quantity="one">„%1$s“: %2$d von %3$d Abschnitten fertig, %4$d Karte bisher.</item>
+        <item quantity="other">„%1$s“: %2$d von %3$d Abschnitten fertig, %4$d Karten bisher.</item>
+    </plurals>
+    <string name="decks_job_discard_title">Erstellung verwerfen?</string>
+    <string name="decks_job_discard_body">Die bisher erstellten Karten und die gespeicherte Kopie des Dokuments werden gelöscht.</string>
     <string name="add_generate_title">Aus Dokument erstellen</string>
     <string name="add_generate_body">PDF, Text oder Markdown · nutzt deinen API-Schlüssel</string>
     <string name="generate_title">Aus Dokument erstellen</string>
@@ -701,6 +708,17 @@
     <string name="generate_retry_rate_limited">Zu viele Anfragen – neuer Versuch in %1$d s</string>
     <string name="generate_retry_overloaded">Dienst ausgelastet – neuer Versuch in %1$d s</string>
     <string name="generate_retry_offline">Keine Verbindung – neuer Versuch in %1$d s</string>
+    <string name="generate_resume_title">Erstellung fortsetzen</string>
+    <string name="generate_resume_new">Neues Deck „%1$s“</string>
+    <string name="generate_resume_existing">Hinzufügen zu „%1$s“</string>
+    <plurals name="generate_resume_progress">
+        <item quantity="one">%1$d von %2$d Abschnitten fertig · %3$d Karte bisher</item>
+        <item quantity="other">%1$d von %2$d Abschnitten fertig · %3$d Karten bisher</item>
+    </plurals>
+    <string name="generate_resume_settings">%1$s · %2$s</string>
+    <string name="generate_resume_reupload">Das Dokument wird dafür erneut hochgeladen; erstellt werden nur die restlichen Abschnitte.</string>
+    <string name="generate_resume">Fortsetzen</string>
+    <string name="generate_job_gone">Die unterbrochene Erstellung ist nicht mehr vorhanden: Sie ist nach 7 Tagen abgelaufen oder nicht mehr lesbar.</string>
     <string name="generate_keep_open">Lass die App geöffnet, bis die Karten fertig sind.</string>
     <string name="generate_continue_with_cards">Mit bisherigen Karten weiter</string>
     <string name="generate_discard">Verwerfen</string>

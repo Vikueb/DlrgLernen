@@ -74,7 +74,10 @@ data class ImportRoute(
     val uri: String,
 )
 
-/** The picked document's URI for the AI generation; untrusted, only `content://` is read. */
+/**
+ * The picked document's URI for the AI generation; untrusted, only `content://` is read. The fixed
+ * `RESUME_JOB_URI` opens the stored, interrupted generation instead.
+ */
 @Serializable
 data class GenerateRoute(
     val uri: String,

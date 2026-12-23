@@ -17,6 +17,10 @@ import de.vikueb.dlrglernen.domain.document.SourceDocumentInfo
 import de.vikueb.dlrglernen.domain.document.SourceKind
 import de.vikueb.dlrglernen.domain.document.SourcePassage
 import de.vikueb.dlrglernen.domain.fsrs.ReviewResult
+import de.vikueb.dlrglernen.domain.generation.GenerationJob
+import de.vikueb.dlrglernen.domain.generation.GenerationJobStore
+import de.vikueb.dlrglernen.domain.generation.JobProgress
+import de.vikueb.dlrglernen.domain.generation.JobSummary
 import de.vikueb.dlrglernen.domain.merge.MergeResult
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardContent
@@ -54,6 +58,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -498,5 +503,42 @@ class FakeSourceDocumentRepository : SourceDocumentRepository {
         val drafts = passages.mapIndexed { index, text -> PassageDraft(index, index, "${index + 1}", text) }
         val info = SourceDocumentInfo(nextId++, name, SourceKind.PDF, passages.size, drafts.sumOf { it.text.length }, Instant.EPOCH)
         documents.value += deckId to documents.value[deckId].orEmpty() + (info to drafts)
+    }
+}
+
+/** The resumable job in memory; [failing] makes every write fail. */
+open class FakeGenerationJobStore : GenerationJobStore {
+    val stored = MutableStateFlow<GenerationJob?>(null)
+    var document: ByteArray? = null
+    var failing = false
+    val recorded = mutableListOf<JobProgress>()
+
+    override fun observe() =
+        stored.map { job ->
+            job?.let { JobSummary(it.deckTitle, it.progress.nextChunk, it.chunks, it.progress.cards.size) }
+        }
+
+    override suspend fun job() = stored.value
+
+    override suspend fun document() = document.takeIf { stored.value != null }
+
+    override suspend fun start(
+        job: GenerationJob,
+        document: ByteArray,
+    ) {
+        if (failing) throw IOException("disk full")
+        stored.value = job
+        this.document = document
+    }
+
+    override suspend fun record(progress: JobProgress) {
+        if (failing) throw IOException("disk full")
+        recorded += progress
+        stored.value = stored.value?.copy(progress = progress)
+    }
+
+    override suspend fun discard() {
+        stored.value = null
+        document = null
     }
 }

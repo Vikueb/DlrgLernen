@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import de.vikueb.dlrglernen.R
+import de.vikueb.dlrglernen.domain.generation.JobSummary
 import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.security.KeyLoss
@@ -94,8 +96,12 @@ fun DecksScreen(
     documentActions: DeckDocumentActions? = null,
     onAddDocument: (DeckId) -> Unit = {},
     addingDocument: Boolean = false,
+    job: JobSummary? = null,
+    onResumeJob: () -> Unit = {},
+    onDiscardJob: () -> Unit = {},
 ) {
     var adding by rememberSaveable { mutableStateOf(false) }
+    var discardingJob by rememberSaveable { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<DeckDialog?>(null) }
     val snackbar = remember { SnackbarHostState() }
     MessageSnackbar(message, snackbar, onMessageShown)
@@ -118,36 +124,48 @@ fun DecksScreen(
         },
     ) { padding ->
         if (addingDocument) AddingDocumentNote(Modifier.padding(padding))
-        DecksContent(
-            state,
-            DeckActions(
-                onStart,
-                optionsActions::openOptions,
-                onBrowse,
-                menu =
-                    object : DeckMenu {
-                        override fun open(opened: DeckDialog) {
-                            dialog = opened
-                        }
+        Column(Modifier.padding(padding)) {
+            job?.let { JobOffer(it, onResumeJob, onDiscard = { discardingJob = true }) }
+            DecksContent(
+                state,
+                DeckActions(
+                    onStart,
+                    optionsActions::openOptions,
+                    onBrowse,
+                    menu =
+                        object : DeckMenu {
+                            override fun open(opened: DeckDialog) {
+                                dialog = opened
+                            }
 
-                        override fun export(deck: DeckItem) = onExport(deck.id)
+                            override fun export(deck: DeckItem) = onExport(deck.id)
 
-                        override val addingDocument = addingDocument
+                            override val addingDocument = addingDocument
 
-                        override fun addDocument(deck: DeckItem) {
-                            if (!addingDocument) onAddDocument(deck.id)
-                        }
+                            override fun addDocument(deck: DeckItem) {
+                                if (!addingDocument) onAddDocument(deck.id)
+                            }
 
-                        override fun openDocuments(deck: DeckItem) {
-                            documentActions?.openDocuments(deck)
-                        }
-                    },
-            ),
-            KeyLossActions(onAcknowledgeKeyLoss, onOpenApiKey),
-            onRetry,
-            onAdd = { adding = true },
-            list,
-            Modifier.padding(padding),
+                            override fun openDocuments(deck: DeckItem) {
+                                documentActions?.openDocuments(deck)
+                            }
+                        },
+                ),
+                KeyLossActions(onAcknowledgeKeyLoss, onOpenApiKey),
+                onRetry,
+                onAdd = { adding = true },
+                list,
+                Modifier.weight(1f),
+            )
+        }
+    }
+    if (discardingJob) {
+        DiscardJobDialog(
+            onDiscard = {
+                discardingJob = false
+                onDiscardJob()
+            },
+            onDismiss = { discardingJob = false },
         )
     }
     dialog?.let { DeckDialogHost(it, management, onDismiss = { dialog = null }) }
@@ -453,6 +471,40 @@ private class DeckActions(
 private class KeyLossActions(
     val acknowledge: () -> Unit,
     val openApiKey: () -> Unit,
+)
+
+/** A card generation that stopped (failure, closed app) and can be continued (F.13). */
+@Composable
+private fun JobOffer(
+    job: JobSummary,
+    onResume: () -> Unit,
+    onDiscard: () -> Unit,
+) = Banner(
+    R.drawable.ic_auto_awesome,
+    MaterialTheme.colorScheme.secondaryContainer,
+    Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s),
+    title = stringResource(R.string.decks_job_title),
+) {
+    Text(
+        pluralStringResource(R.plurals.decks_job_body, job.cards, job.deckTitle, job.nextChunk, job.chunks, job.cards),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    Row(Modifier.align(Alignment.End)) {
+        TextButton(onClick = onDiscard) { Text(stringResource(R.string.generate_discard)) }
+        TextButton(onClick = onResume) { Text(stringResource(R.string.generate_resume)) }
+    }
+}
+
+@Composable
+private fun DiscardJobDialog(
+    onDiscard: () -> Unit,
+    onDismiss: () -> Unit,
+) = AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(R.string.decks_job_discard_title)) },
+    text = { Text(stringResource(R.string.decks_job_discard_body)) },
+    confirmButton = { TextButton(onClick = onDiscard) { Text(stringResource(R.string.generate_discard)) } },
+    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
 )
 
 /** Shown while a picked document is read and stored (a big PDF takes a moment); announced politely. */

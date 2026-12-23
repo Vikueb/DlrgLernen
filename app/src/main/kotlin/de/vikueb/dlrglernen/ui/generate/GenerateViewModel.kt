@@ -18,8 +18,12 @@ import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.generation.DeckGenerator
 import de.vikueb.dlrglernen.domain.generation.GenerationEvent
+import de.vikueb.dlrglernen.domain.generation.GenerationJob
+import de.vikueb.dlrglernen.domain.generation.GenerationJobStore
 import de.vikueb.dlrglernen.domain.generation.GenerationRequest
 import de.vikueb.dlrglernen.domain.generation.GenerationSource
+import de.vikueb.dlrglernen.domain.generation.JobDocument
+import de.vikueb.dlrglernen.domain.generation.JobProgress
 import de.vikueb.dlrglernen.domain.generation.MAX_GENERATED_CARDS
 import de.vikueb.dlrglernen.domain.generation.SourceSize
 import de.vikueb.dlrglernen.domain.generation.chunkText
@@ -48,12 +52,16 @@ import de.vikueb.dlrglernen.ui.importing.SourceDocument
 import de.vikueb.dlrglernen.ui.importing.SourceReadResult
 import de.vikueb.dlrglernen.ui.importing.SourceReader
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.time.Clock
 import java.time.LocalDate
@@ -80,6 +88,9 @@ interface GenerateActions {
 
     /** Continues a paused run at its chunk. */
     fun retry()
+
+    /** Continues a stored job (F.13) at its chunk. */
+    fun resume()
 
     /** Stops the run (if any) and reviews the cards made so far, or closes if there are none. */
     fun reviewSoFar()
@@ -144,6 +155,8 @@ class GenerateViewModel
         private val describer: DeckDescriber,
         private val clock: Clock,
         private val attacher: SourceAttacher,
+        private val jobs: GenerationJobStore,
+        private val files: JobDocumentFiles,
     ) : ViewModel(),
         GenerateActions {
         @AssistedFactory
@@ -170,6 +183,12 @@ class GenerateViewModel
         /** Where the current run started. */
         private var firstChunk = 0
 
+        /** Whether this run is stored as a resumable job (storing it may fail; the run goes on regardless). */
+        private var stored = false
+
+        /** Keeps the job's writes in order. */
+        private val storing = Mutex()
+
         /** Retries per chunk index: each one uploads and caches a PDF again, so they are limited. */
         private val retries = mutableMapOf<Int, Int>()
 
@@ -182,7 +201,64 @@ class GenerateViewModel
             if (current !is GenerateUiState.Setup && current !is GenerateUiState.Unusable && current != GenerateUiState.Reading) return
             mutableState.value = GenerateUiState.Reading
             reading?.cancel()
-            reading = viewModelScope.launch { mutableState.value = read(uri) }
+            reading = viewModelScope.launch { mutableState.value = if (uri == RESUME_JOB_URI) restore() else read(uri) }
+        }
+
+        /** The stored job, ready to continue (or to review, if every chunk is done). */
+        private suspend fun restore(): GenerateUiState {
+            val job = suspendRunCatching { jobs.job() }.getOrNull()
+            val bytes = job?.let { suspendRunCatching { jobs.document() }.getOrNull() }
+            val doc = bytes?.let { suspendRunCatching { files.restore(checkNotNull(job).document, it) }.getOrNull() }
+            if (job == null || doc == null) return GenerateUiState.Unusable(SourceProblem.JOB_GONE)
+            document = doc
+            deckId = job.deckId
+            stored = true
+            job.progress.let {
+                cards += it.cards
+                rejected = it.rejected
+                duplicates = it.duplicates
+                skipped += it.skipped
+                skippedSections = it.skippedSections
+                incomplete += it.incomplete
+            }
+            val provider = job.selection.provider
+            val hasKey = suspendRunCatching { secretStore.hasApiKey(provider).first() }.getOrDefault(false)
+            val info = DocumentInfo(job.document.name, job.document.pages, job.document.chars)
+            val size = info.size(job.chunks)
+            val existing =
+                job.existing?.let { id ->
+                    val choices = suspendRunCatching { decks.observeSummaries().first() }.getOrDefault(emptyList())
+                    choices.find { it.id == id }?.let { DeckChoice(it.id, it.title, it.origin) }
+                        ?: DeckChoice(id, job.existingTitle ?: job.title, Deck.Origin.USER)
+                }
+            setup =
+                GenerateUiState.Setup(
+                    document = info,
+                    title = job.title,
+                    category = job.category,
+                    target = existing?.let(GenerateTarget::Existing) ?: GenerateTarget.NewDeck,
+                    model = job.selection.model,
+                    cost = ModelPricing.generationRange(size, job.selection),
+                    chunks = job.chunks,
+                    hasKey = hasKey,
+                    decks = emptyList(),
+                    provider = provider,
+                    cardMix = job.cardMix,
+                )
+            if (job.complete) return review()
+            return GenerateUiState.Resume(
+                info,
+                deckTitle = job.deckTitle,
+                existingDeck = existing != null,
+                nextChunk = job.progress.nextChunk,
+                chunks = job.chunks,
+                cards = cards.size,
+                model = job.selection.model,
+                provider = provider,
+                cardMix = job.cardMix,
+                cost = ModelPricing.generationRange(size, job.selection, fromChunk = job.progress.nextChunk),
+                hasKey = hasKey,
+            )
         }
 
         private suspend fun read(uri: String): GenerateUiState {
@@ -237,8 +313,7 @@ class GenerateViewModel
 
         override fun setModel(model: AiModelChoice) =
             updateSetup {
-                val size = it.document.pages?.let(SourceSize::Pdf) ?: SourceSize.Text(it.document.chars ?: 0, it.chunks)
-                it.copy(model = model, cost = ModelPricing.generationRange(size, AiSelection(it.provider, model)))
+                it.copy(model = model, cost = ModelPricing.generationRange(it.document.size(it.chunks), AiSelection(it.provider, model)))
             }
 
         override fun setCardMix(mix: CardMix) = updateSetup { it.copy(cardMix = mix) }
@@ -251,7 +326,56 @@ class GenerateViewModel
                     is GenerateTarget.Existing -> target.deck.id
                     GenerateTarget.NewDeck -> newDeckId(current.title.trim(), current.decks.map { it.id }.toSet())
                 }
-            generate(firstChunk = 0)
+            generate(firstChunk = 0) { stored = storeJob(current) }
+        }
+
+        override fun resume() {
+            val resume = state.value as? GenerateUiState.Resume ?: return
+            if (resume.hasKey) generate(resume.nextChunk)
+        }
+
+        /** Stores the run as a resumable job, replacing any other; false if that failed. */
+        private suspend fun storeJob(settings: GenerateUiState.Setup): Boolean =
+            suspendRunCatching {
+                val existing = (settings.target as? GenerateTarget.Existing)?.deck
+                val job =
+                    GenerationJob(
+                        checkNotNull(deckId),
+                        settings.title.trim(),
+                        settings.category,
+                        existing?.id,
+                        existing?.title,
+                        AiSelection(settings.provider, settings.model),
+                        settings.cardMix,
+                        JobDocument(settings.document.name, settings.document.pages, settings.document.chars),
+                        settings.chunks,
+                        JobProgress(),
+                        clock.instant(),
+                    )
+                jobs.start(job, files.bytes(checkNotNull(document)))
+            }.onFailure { Timber.e(it, "Cannot store the generation job") }.isSuccess
+
+        /** Records the progress up to [nextChunk] in the stored job, in order and even if the screen closes. */
+        private fun recordProgress(nextChunk: Int) {
+            if (!stored) return
+            val progress =
+                JobProgress(nextChunk, cards.toList(), rejected, duplicates, skipped.toList(), skippedSections, incomplete.toList())
+            viewModelScope.launch {
+                withContext(NonCancellable) {
+                    storing.withLock { suspendRunCatching { jobs.record(progress) }.onFailure { Timber.e(it, "Cannot record the job") } }
+                }
+            }
+        }
+
+        /** Deletes the stored job once the cards are saved or discarded. */
+        private fun endJob() {
+            if (!stored) return
+            stored = false
+            viewModelScope.launch {
+                withContext(NonCancellable) {
+                    storing.withLock { suspendRunCatching { jobs.discard() }.onFailure { Timber.e(it, "Cannot delete the job") } }
+                }
+            }
         }
 
         override fun retry() {
@@ -265,7 +389,10 @@ class GenerateViewModel
             generate(paused.chunk)
         }
 
-        private fun generate(firstChunk: Int) {
+        private fun generate(
+            firstChunk: Int,
+            beforeRun: suspend () -> Unit = {},
+        ) {
             this.firstChunk = firstChunk
             val doc = document ?: return
             val settings = setup ?: return
@@ -287,6 +414,7 @@ class GenerateViewModel
             mutableState.value = GenerateUiState.Running(firstChunk + 1, settings.chunks, cards.size, null)
             run =
                 viewModelScope.launch {
+                    beforeRun()
                     generator.generate(request).collect(::onEvent)
                 }
         }
@@ -307,11 +435,13 @@ class GenerateViewModel
                     rejected += event.rejected
                     duplicates += event.duplicates
                     mutableState.update { if (it is GenerateUiState.Running) it.copy(cards = cards.size) else it }
+                    recordProgress(event.index + 1)
                 }
 
                 is GenerationEvent.ChunkSkipped -> {
                     val pages = event.pages
                     if (pages == null) skippedSections++ else skipped += pages
+                    recordProgress(event.index + 1)
                 }
 
                 is GenerationEvent.ChunkRetrying -> {
@@ -330,6 +460,8 @@ class GenerateViewModel
 
                 is GenerationEvent.Finished -> {
                     limitReached = event.limitReached
+                    // Nothing is left to generate: a resumed job goes straight to the review.
+                    recordProgress(setup?.chunks ?: 0)
                     mutableState.value = review()
                 }
             }
@@ -369,6 +501,7 @@ class GenerateViewModel
 
         override fun discard() {
             run?.cancel()
+            endJob()
             mutableState.value = GenerateUiState.Done
         }
 
@@ -508,6 +641,7 @@ class GenerateViewModel
                 suspendRunCatching { write() }.fold(
                     onSuccess = {
                         messages.post(it)
+                        endJob()
                         mutableState.value = GenerateUiState.Done
                     },
                     onFailure = {
@@ -530,3 +664,9 @@ class GenerateViewModel
 private const val MAX_RETRIES = 3
 
 private const val MILLIS_PER_SECOND = 1_000L
+
+/** The route argument that opens the stored job instead of a picked document. */
+const val RESUME_JOB_URI = "dlrg-job:resume"
+
+/** The size [estimateGeneration] needs: a PDF's pages, or a text's characters in [chunks]. */
+private fun DocumentInfo.size(chunks: Int): SourceSize = pages?.let(SourceSize::Pdf) ?: SourceSize.Text(chars ?: 0, chunks)

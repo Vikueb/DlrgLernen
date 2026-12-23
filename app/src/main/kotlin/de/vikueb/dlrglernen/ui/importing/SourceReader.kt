@@ -62,6 +62,13 @@ sealed interface SourceReadResult {
 /** The folder of the private PDF copies, below [cacheDir]. */
 private fun importCopies(cacheDir: File) = File(cacheDir, "import")
 
+/** A new private PDF copy below [cacheDir], with a random name (it is also the name an upload is given). */
+internal fun newImportCopy(cacheDir: File): File {
+    val folder = importCopies(cacheDir)
+    folder.mkdirs()
+    return File(folder, "${UUID.randomUUID()}.pdf")
+}
+
 /** Deletes every private PDF copy: before each read, and at app start (a crash may have left one). */
 fun clearImportCopies(cacheDir: File) {
     importCopies(cacheDir).listFiles()?.forEach(File::delete)
@@ -104,8 +111,6 @@ class ContentSourceReader(
     private val limits: SourceLimits = SourceLimits(),
     private val pages: PdfPageCounter = RendererPageCounter,
 ) : SourceReader {
-    private val importDir get() = importCopies(context.cacheDir)
-
     override suspend fun read(uri: String): SourceReadResult =
         withContext(io) {
             val parsed = uri.toUri()
@@ -150,8 +155,7 @@ class ContentSourceReader(
         stream: InputStream,
         name: String,
     ): SourceReadResult {
-        importDir.mkdirs()
-        val file = File(importDir, "${UUID.randomUUID()}.pdf")
+        val file = newImportCopy(context.cacheDir)
         var kept = false
         try {
             val copied =

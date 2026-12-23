@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import com.google.common.truth.Truth.assertThat
@@ -266,6 +267,49 @@ class GenerateScreenTest {
         compose.onNodeWithText("Keine Verbindung – neuer Versuch in 20 s").assertIsDisplayed()
     }
 
+    private fun resume(
+        hasKey: Boolean = true,
+        cards: Int = 12,
+    ) = GenerateUiState.Resume(
+        DocumentInfo("San A Skript.pdf", pages = 82),
+        deckTitle = "San A Skript",
+        existingDeck = false,
+        nextChunk = 2,
+        chunks = 5,
+        cards = cards,
+        model = AiModelChoice.BALANCED,
+        provider = AiProvider.GEMINI,
+        cardMix = CardMix.MIXED,
+        cost = EuroRange(30, 90),
+        hasKey = hasKey,
+    )
+
+    @Test
+    fun aStoredJobShowsWhatIsLeftAndCanBeResumedReviewedOrDiscarded() {
+        show(resume())
+        compose.onNodeWithText("Erstellung fortsetzen").assertIsDisplayed()
+        compose.onNodeWithText("Neues Deck „San A Skript“").assertIsDisplayed()
+        compose.onNodeWithText("2 von 5 Abschnitten fertig · 12 Karten bisher").assertIsDisplayed()
+        compose.onNodeWithText("Ausgewogen (Gemini Helium) · Gemischt (etwa ⅓ Multiple Choice)").assertIsDisplayed()
+        compose.onNodeWithText("ca. 3 Abschnitte", substring = true).assertExists()
+        compose.onNodeWithText("erneut hochgeladen", substring = true).assertExists()
+        compose.onNodeWithText("Andere Datei wählen").assertDoesNotExist()
+
+        compose.onNodeWithText("Fortsetzen").performScrollTo().performClick()
+        compose.onNodeWithText("Mit bisherigen Karten weiter").performScrollTo().performClick()
+        compose.onNodeWithText("Verwerfen").performScrollTo().performClick()
+        assertThat(actions.calls).containsExactly("resume", "reviewSoFar", "discard").inOrder()
+    }
+
+    @Test
+    fun withoutTheKeyAStoredJobCanOnlyBeDiscarded() {
+        show(resume(hasKey = false, cards = 0))
+        compose.onNodeWithText("Fortsetzen").assertDoesNotExist()
+        compose.onNodeWithText("Mit bisherigen Karten weiter").assertDoesNotExist()
+        compose.onNodeWithText("Zu den Einstellungen").performScrollTo().performClick()
+        assertThat(navigated).containsExactly("key")
+    }
+
     @Test
     fun backDuringTheUploadAsksBeforeLeaving() {
         show(GenerateUiState.Uploading)
@@ -475,6 +519,10 @@ class GenerateScreenTest {
 
         override fun retry() {
             calls += "retry"
+        }
+
+        override fun resume() {
+            calls += "resume"
         }
 
         override fun reviewSoFar() {

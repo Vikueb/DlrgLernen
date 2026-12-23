@@ -56,24 +56,34 @@ private const val CHARS_PER_PAGE = 3_000
 /**
  * A local estimate of the tokens a run will cost (docs/design/phase5-import-ui.md §3.2), without any request: a
  * PDF of [pdfPageTokens] per page is part of every chunk's request, written to the prompt cache by the first and read
- * from it by the others; text sends each chunk only once.
+ * from it by the others; text sends each chunk only once. A run resumed at [fromChunk] (0-based) counts only the
+ * chunks from there on.
  */
 fun estimateGeneration(
     size: SourceSize,
     pdfPageTokens: Long = TOKENS_PER_PDF_PAGE,
+    fromChunk: Int = 0,
 ): TokenEstimate =
     when (size) {
         is SourceSize.Pdf -> {
             val document = size.pages * pdfPageTokens
-            val chunks = pdfChunks(size.pages).size
+            val remaining = pdfChunks(size.pages).drop(fromChunk)
+            val chunks = remaining.size
             TokenEstimate(
                 chunks = chunks,
                 inputTokens = chunks * PROMPT_TOKENS,
+                // A resumed run uploads (and caches) the whole document again.
                 cacheWriteTokens = document,
                 cacheReadTokens = (chunks - 1).coerceAtLeast(0) * document,
-                outputTokens = size.pages * OUTPUT_TOKENS_PER_PAGE,
+                outputTokens = remaining.sumOf { it.last - it.first + 1 } * OUTPUT_TOKENS_PER_PAGE,
                 largestPromptTokens = document + PROMPT_TOKENS,
             )
+        }
+
+        is SourceSize.Text if fromChunk > 0 -> {
+            // The remaining chunks' share of the text (chunks are about equally long).
+            val chunks = (size.chunks - fromChunk).coerceAtLeast(0)
+            estimateGeneration(SourceSize.Text((size.chars.toLong() * chunks / size.chunks).toInt(), chunks))
         }
 
         is SourceSize.Text -> {

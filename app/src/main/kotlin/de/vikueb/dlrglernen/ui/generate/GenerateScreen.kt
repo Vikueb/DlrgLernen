@@ -38,6 +38,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -115,6 +116,7 @@ fun GenerateScreen(
             GenerateUiState.Reading, GenerateUiState.Done -> LoadingState(stringResource(R.string.generate_reading), modifier)
             is GenerateUiState.Unusable -> Unusable(state.problem, navigation, modifier)
             is GenerateUiState.Setup -> SetupContent(state, actions, navigation, modifier)
+            is GenerateUiState.Resume -> ResumeContent(state, actions, navigation, modifier)
             GenerateUiState.Uploading -> Progress(null, onCancel = { asking = true }, modifier)
             is GenerateUiState.Running -> Progress(state, onCancel = { asking = true }, modifier)
             is GenerateUiState.Paused -> PausedContent(state, actions, modifier)
@@ -170,14 +172,66 @@ private fun SetupContent(
 @Composable
 private fun DocumentSection(
     document: DocumentInfo,
-    onChooseOther: () -> Unit,
+    onChooseOther: (() -> Unit)?,
 ) = Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
     Text(document.name, style = MaterialTheme.typography.titleMedium)
     val size =
         document.pages?.let { pluralStringResource(R.plurals.generate_doc_pdf, it, it) }
             ?: stringResource(R.string.generate_doc_text, germanNumber((document.chars ?: 0).toLong()))
     Text(size, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    TextButton(onClick = onChooseOther) { Text(stringResource(R.string.file_choose_other)) }
+    onChooseOther?.let { TextButton(onClick = it) { Text(stringResource(R.string.file_choose_other)) } }
+}
+
+/** A stored job with the settings it was started with (fixed) and the cost of its remaining chunks. */
+@Composable
+private fun ResumeContent(
+    state: GenerateUiState.Resume,
+    actions: GenerateActions,
+    navigation: GenerateNavigation,
+    modifier: Modifier,
+) = Column(
+    modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.l),
+    horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    Column(Modifier.contentWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
+        Text(
+            stringResource(R.string.generate_resume_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+        )
+        DocumentSection(state.document, onChooseOther = null)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            val target = if (state.existingDeck) R.string.generate_resume_existing else R.string.generate_resume_new
+            Text(stringResource(target, state.deckTitle), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                pluralStringResource(R.plurals.generate_resume_progress, state.cards, state.nextChunk, state.chunks, state.cards),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                stringResource(
+                    R.string.generate_resume_settings,
+                    stringResource(state.model.title(state.provider)),
+                    stringResource(state.cardMix.label),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (state.hasKey) {
+            val text = state.provider.text
+            CostBanner(state.cost, state.chunks - state.nextChunk, text)
+            if (state.document.pages != null) IconNote(R.drawable.ic_info, stringResource(R.string.generate_resume_reupload))
+            IconNote(R.drawable.ic_info, stringResource(text.generatePrivacy))
+            text.terms?.let { IconNote(R.drawable.ic_info, stringResource(it)) }
+        } else {
+            NoKeyBanner(state.provider, navigation.onOpenApiKey)
+        }
+        Column(Modifier.align(Alignment.End), horizontalAlignment = Alignment.End) {
+            if (state.hasKey) Button(onClick = actions::resume) { Text(stringResource(R.string.generate_resume)) }
+            if (state.cards > 0) TextButton(onClick = actions::reviewSoFar) { Text(stringResource(R.string.generate_continue_with_cards)) }
+            TextButton(onClick = actions::discard) { Text(stringResource(R.string.generate_discard)) }
+        }
+    }
 }
 
 @Composable

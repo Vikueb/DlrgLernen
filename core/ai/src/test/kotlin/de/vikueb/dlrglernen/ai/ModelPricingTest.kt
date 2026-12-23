@@ -151,4 +151,13 @@ class ModelPricingTest {
         val hundred = estimateGeneration(SourceSize.Pdf(100), pdfPageTokens = 4_000)
         assertThat(ModelPricing.usd(hundred, sol)).isWithin(1e-9).of(4.18)
     }
+
+    @Test
+    fun aResumedRunCostsOnlyItsRemainingChunks() {
+        val helium = AiSelection(AiProvider.GEMINI, AiModelChoice.BALANCED)
+        val whole = ModelPricing.generationRange(SourceSize.Pdf(150), helium)
+        val rest = ModelPricing.generationRange(SourceSize.Pdf(150), helium, fromChunk = 6)
+        assertThat(rest).isEqualTo(ModelPricing.euroRange(estimateGeneration(SourceSize.Pdf(150), 560, fromChunk = 6), helium))
+        assertThat(rest.maxCents).isLessThan(whole.maxCents)
+    }
 }

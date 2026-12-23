@@ -45,4 +45,24 @@ class EstimateGenerationTest {
 
         assertThat(estimateGeneration(SourceSize.Text(chars = 100, chunks = 1)).outputTokens).isEqualTo(1_200L)
     }
+
+    @Test
+    fun aResumedPdfUploadsTheWholeDocumentAgainButOnlyGeneratesTheRemainingChunks() {
+        // 82 pages: chunks 1–20, 21–40, 41–60, 61–80, 81–82; resumed at the third.
+        val estimate = estimateGeneration(SourceSize.Pdf(pages = 82), fromChunk = 2)
+        val document = 82 * 4_500L
+        assertThat(estimate.chunks).isEqualTo(3)
+        assertThat(estimate.cacheWriteTokens).isEqualTo(document)
+        assertThat(estimate.cacheReadTokens).isEqualTo(2 * document)
+        assertThat(estimate.inputTokens).isEqualTo(3 * PROMPT_TOKENS)
+        assertThat(estimate.outputTokens).isEqualTo(estimateGeneration(SourceSize.Pdf(pages = 42)).outputTokens)
+        assertThat(estimate.largestPromptTokens).isEqualTo(document + PROMPT_TOKENS)
+    }
+
+    @Test
+    fun aResumedTextOnlySendsItsRemainingChunks() {
+        val estimate = estimateGeneration(SourceSize.Text(chars = 90_000, chunks = 3), fromChunk = 1)
+        assertThat(estimate).isEqualTo(estimateGeneration(SourceSize.Text(chars = 60_000, chunks = 2)))
+        assertThat(estimateGeneration(SourceSize.Text(chars = 90_000, chunks = 3), fromChunk = 3).outputTokens).isEqualTo(0)
+    }
 }
