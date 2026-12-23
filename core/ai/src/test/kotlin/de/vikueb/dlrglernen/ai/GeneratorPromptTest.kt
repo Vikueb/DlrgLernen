@@ -79,7 +79,7 @@ class GeneratorPromptTest {
         val schema = GeneratorPrompt.SCHEMA.toString()
         assertThat(schema).contains("anyOf")
         assertThat(schema).contains("additionalProperties")
-        listOf("\"id\"", "provenance", "links").forEach { assertThat(schema).doesNotContain(it) }
+        listOf("\"id\"", "provenance", "links", "passPercent").forEach { assertThat(schema).doesNotContain(it) }
     }
 
     @Test
@@ -95,7 +95,16 @@ class GeneratorPromptTest {
         walk(root)
 
         assertThat(names).containsAtLeast("question", "answer", "options")
-        assertThat(names).containsNoneOf("id", "provenance", "links")
+        assertThat(names).containsNoneOf("id", "provenance", "links", "passPercent")
+    }
+
+    @Test
+    fun thePromptNeverAsksForAPassMark() {
+        // A pass mark is an official exam rule; the model must not invent one (generated decks have none).
+        CardMix.entries.forEach { mix ->
+            val prompt = GeneratorPrompt.system(mix)
+            listOf("passPercent", "Bestehensgrenze", "bestanden").forEach { assertThat(prompt).doesNotContain(it) }
+        }
     }
 
     @Test

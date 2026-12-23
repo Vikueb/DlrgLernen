@@ -40,6 +40,7 @@ internal data class DeckSummaryRow(
     val version: Int,
     val cardCount: Int,
     val category: DeckCategory,
+    val passPercent: Int?,
 )
 
 @Dao
@@ -47,7 +48,7 @@ internal interface DeckDao {
     /** Unordered: titles are sorted with a German collator in Kotlin. */
     @Query(
         """
-        SELECT d.id, d.title, d.description, d.origin, d.version, COUNT(c.rowId) AS cardCount, d.category
+        SELECT d.id, d.title, d.description, d.origin, d.version, COUNT(c.rowId) AS cardCount, d.category, d.passPercent
         FROM decks d LEFT JOIN cards c ON c.deckId = d.id AND c.archived = 0
         GROUP BY d.id
         """,

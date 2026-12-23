@@ -22,6 +22,17 @@ class DeckTest {
     }
 
     @Test
+    fun aPassPercentMustBeBetweenOneAndHundred() {
+        listOf(0, 101).forEach { percent ->
+            assertThrows(IllegalArgumentException::class.java) { deck().copy(passPercent = percent) }
+            assertThrows(IllegalArgumentException::class.java) { ImportedDeck(deckId, "t", "", 1, emptyList(), passPercent = percent) }
+        }
+        assertThat(deck().copy(passPercent = 1).passPercent).isEqualTo(1)
+        assertThat(deck().copy(passPercent = 100).passPercent).isEqualTo(100)
+        assertThat(deck().passPercent).isNull()
+    }
+
+    @Test
     fun activeCardsExcludeArchivedOnes() {
         val active = card("1")
         val archived = card("2").copy(archived = true)

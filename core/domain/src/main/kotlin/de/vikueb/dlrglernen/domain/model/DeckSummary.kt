@@ -9,4 +9,5 @@ data class DeckSummary(
     val version: Int,
     val cardCount: Int,
     val category: DeckCategory = DeckCategory.SONSTIGES,
+    val passPercent: Int? = null,
 )

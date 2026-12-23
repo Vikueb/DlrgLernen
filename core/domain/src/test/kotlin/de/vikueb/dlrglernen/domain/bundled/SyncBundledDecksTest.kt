@@ -39,6 +39,20 @@ class SyncBundledDecksTest {
         }
 
     @Test
+    fun installsAndUpdatesThePassPercentFromTheAsset() =
+        runTest {
+            val decks = FakeDeckRepository()
+            sync(decks, file("san-a.json", version = 1, "1" to "a", passPercent = 70))
+            assertThat(decks.deck(sanA)?.passPercent).isEqualTo(70)
+
+            sync(decks, file("san-a.json", version = 2, "1" to "a", passPercent = 75))
+            assertThat(decks.deck(sanA)?.passPercent).isEqualTo(75)
+
+            sync(decks, file("san-a.json", version = 3, "1" to "a"))
+            assertThat(decks.deck(sanA)?.passPercent).isNull()
+        }
+
+    @Test
     fun leavesAnUpToDateDeckUntouched() =
         runTest {
             val decks = FakeDeckRepository(bundled(version = 2, card("1", "a")))
@@ -176,11 +190,14 @@ class SyncBundledDecksTest {
         version: Int,
         vararg cards: Pair<String, String>,
         category: String = "sonstiges",
+        passPercent: Int? = null,
     ) = BundledDeckFile(
         name,
         """
         {"formatVersion": 1,
-         "deck": {"id": "san-a", "title": "San A", "description": "Beschreibung", "version": $version, "category": "$category"},
+         "deck": {"id": "san-a", "title": "San A", "description": "Beschreibung", "version": $version, "category": "$category"${passPercent?.let {
+            ", \"passPercent\": $it"
+        }.orEmpty()}},
          "cards": [${cards.joinToString { (id, answer) ->
             """{"id": "$id", "type": "qa", "question": "Frage $id?", "answer": "$answer", "provenance": "author"}"""
         }}]}

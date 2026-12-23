@@ -6,6 +6,7 @@ import de.vikueb.dlrglernen.domain.model.CardLimits
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.model.PASS_PERCENT_RANGE
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.SourceLink
 import de.vikueb.dlrglernen.domain.model.TextField
@@ -62,6 +63,8 @@ class DeckFormatSchemaTest {
         assertThat(schema.at("properties", "formatVersion").int("maximum")).isEqualTo(DeckFormat.FORMAT_VERSION)
         assertThat(deck.at("id").string("pattern")).isEqualTo("^${DeckId.PATTERN.pattern}$")
         assertThat(card.at("id").string("pattern")).isEqualTo("^${CardId.PATTERN.pattern}$")
+        assertThat(deck.at("passPercent").int("minimum")).isEqualTo(PASS_PERCENT_RANGE.first)
+        assertThat(deck.at("passPercent").int("maximum")).isEqualTo(PASS_PERCENT_RANGE.last)
         assertThat(deck.at("category").enum()).containsExactlyElementsIn(DeckCategory.entries.map(WireNames::wireName))
         assertThat(card.at("type").enum()).containsExactlyElementsIn(WireNames.CARD_TYPES)
         assertThat(schema.at("\$defs", "provenance").enum()).containsExactlyElementsIn(Provenance.entries.map(WireNames::wireName))

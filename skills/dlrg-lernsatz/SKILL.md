@@ -75,6 +75,9 @@ Vollständiges Beispiel: `examples/beispiel-lernsatz.json`. Die Felder und Grenz
 - `formatVersion`: `1`.
 - `deck`: `id`, `title`, `description` (welche Unterlage, mit Titel und Stand/Auflage), `version` (`1` bei einem
   neuen Lernsatz), `category` (Wert aus `references/auswahl.md`).
+- `deck.passPercent` (Bestehensgrenze der Prüfungssimulation, ganze Zahl 1–100) setzt du **nie** von dir aus und
+  nie aus einer Schätzung. Nur wenn der Nutzer die offizielle Bestehensgrenze des Lehrgangs ausdrücklich nennt,
+  trägst du sie ein; sonst fehlt das Feld (die App zeigt dann nur das Ergebnis).
 - `cards[].id`: `<deck-id>.k<Kapitel zweistellig>.<laufende Nummer dreistellig>`, z. B. `san-b.k04.012`. Jede Karte
   hat eine Kennung; eine Kennung bezeichnet immer dieselbe Frage, auch nach Umformulierungen.
 - `cards[].provenance`: `"author"` (Inhalt aus der Unterlage). `flags[].provenance`: `"ai"`.

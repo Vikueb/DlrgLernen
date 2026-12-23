@@ -205,7 +205,7 @@ class ImportViewModel
             title: String,
             category: DeckCategory,
         ): DeckMessage {
-            decks.create(Deck(id, title, deck.description, deck.version, Deck.Origin.USER, deck.cards, category))
+            decks.create(Deck(id, title, deck.description, deck.version, Deck.Origin.USER, deck.cards, category, deck.passPercent))
             return DeckMessage.Imported(title)
         }
 

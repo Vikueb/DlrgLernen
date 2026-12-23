@@ -77,4 +77,14 @@ class ExamTest {
         assertThat(ExamResult(correct = 1, total = 8, wrong = emptyList()).percent).isEqualTo(13)
         assertThat(ExamResult(correct = 0, total = 0, wrong = emptyList()).percent).isEqualTo(0)
     }
+
+    @Test
+    fun passesWhenAtLeastThePassPercentIsCorrectComparedExactly() {
+        assertThat(ExamResult(correct = 14, total = 20, wrong = emptyList()).passes(70)).isTrue()
+        assertThat(ExamResult(correct = 13, total = 20, wrong = emptyList()).passes(70)).isFalse()
+        // 139 of 200 is 69.5 %, shown rounded as 70 %, but below the pass mark.
+        assertThat(ExamResult(correct = 139, total = 200, wrong = emptyList()).passes(70)).isFalse()
+        assertThat(ExamResult(correct = 20, total = 20, wrong = emptyList()).passes(100)).isTrue()
+        assertThat(ExamResult(correct = 0, total = 0, wrong = emptyList()).passes(1)).isFalse()
+    }
 }

@@ -158,7 +158,17 @@ class FakeDeckRepository(
     /** Stores [deck] directly, as if it had been there before the test. */
     fun store(deck: Deck) {
         decks[deck.id] = deck
-        val summary = DeckSummary(deck.id, deck.title, deck.description, deck.origin, deck.version, deck.activeCards.size, deck.category)
+        val summary =
+            DeckSummary(
+                deck.id,
+                deck.title,
+                deck.description,
+                deck.origin,
+                deck.version,
+                deck.activeCards.size,
+                deck.category,
+                deck.passPercent,
+            )
         summaries.value = summaries.value.filterNot { it.id == deck.id } + summary
     }
 

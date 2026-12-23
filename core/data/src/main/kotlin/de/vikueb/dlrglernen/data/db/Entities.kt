@@ -28,6 +28,7 @@ internal data class DeckEntity(
     val title: String,
     val description: String,
     @ColumnInfo(defaultValue = "SONSTIGES") val category: DeckCategory,
+    val passPercent: Int?,
 )
 
 /**

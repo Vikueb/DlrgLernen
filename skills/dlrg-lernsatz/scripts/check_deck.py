@@ -71,6 +71,7 @@ class Rules:
         self.card_fields = list(card)
         self.flag_fields = list(flag)
         self.max_format_version = props["formatVersion"]["maximum"]
+        self.pass_percent = (deck["passPercent"]["minimum"], deck["passPercent"]["maximum"])
         self.max_cards = props["cards"]["maxItems"]
         self.deck_id = _pattern(deck["id"])
         self.card_id = _pattern(card["id"])
@@ -343,6 +344,11 @@ class DeckReader:
                 version = None
             if "category" in meta:
                 self._string("$.deck.category", meta["category"])
+            if "passPercent" in meta:
+                low, high = self.rules.pass_percent
+                percent = self._int("$.deck.passPercent", meta["passPercent"])
+                if percent is not None:
+                    self._check(low <= percent <= high, "$.deck.passPercent", "NOT_ONE_OF", "must be between %d and %d" % (low, high))
         cards = self._cards(file.get("cards", MISSING), deck_id or PLACEHOLDER_DECK)
         if self.errors or deck_id is None or title is None or version is None or cards is None:
             return None

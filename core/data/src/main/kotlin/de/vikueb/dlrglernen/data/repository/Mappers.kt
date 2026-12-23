@@ -18,11 +18,11 @@ import de.vikueb.dlrglernen.domain.model.ReviewState
 /** Row id of a card that is not stored yet; Room assigns one on insert. */
 internal const val NEW_ROW = 0L
 
-internal fun Deck.toEntity() = DeckEntity(id.value, origin, version, title, description, category)
+internal fun Deck.toEntity() = DeckEntity(id.value, origin, version, title, description, category, passPercent)
 
-internal fun DeckEntity.toDomain(cards: List<Card>) = Deck(DeckId(id), title, description, version, origin, cards, category)
+internal fun DeckEntity.toDomain(cards: List<Card>) = Deck(DeckId(id), title, description, version, origin, cards, category, passPercent)
 
-internal fun DeckSummaryRow.toDomain() = DeckSummary(DeckId(id), title, description, origin, version, cardCount, category)
+internal fun DeckSummaryRow.toDomain() = DeckSummary(DeckId(id), title, description, origin, version, cardCount, category, passPercent)
 
 internal fun Card.toEntity(
     deckId: DeckId,
