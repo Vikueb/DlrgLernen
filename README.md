@@ -142,12 +142,17 @@ eigenen Schlüssel und ein eigenes Modell; beim Wechsel bleibt der andere Schlü
 **Schlüssel von OpenAI besorgen**
 
 1. Auf der [OpenAI-Plattform](https://platform.openai.com/) anmelden oder ein Konto anlegen. Ein ChatGPT-Abo (Plus,
-   Pro) enthält keine API-Nutzung; die API wird getrennt abgerechnet. Minderjährige brauchen laut den Bedingungen von
-   OpenAI die Zustimmung der Eltern. Gib deinen Schlüssel nicht an andere weiter (z. B. Kursteilnehmende).
+   Pro) enthält keine API-Nutzung; die API wird getrennt abgerechnet. Laut den
+   [Nutzungsbedingungen](https://openai.com/policies/terms-of-use/) ab 13 Jahren (oder dem Mindestalter deines
+   Landes), unter 18 nur mit Zustimmung der Eltern. Gib deinen Schlüssel nicht an andere weiter (z. B.
+   Kursteilnehmende).
 2. Unter [Billing](https://platform.openai.com/settings/organization/billing/overview) Guthaben aufladen (die API wird
    im Voraus bezahlt). Ohne Guthaben lehnt OpenAI Anfragen ab.
 3. Auf der Seite [API keys](https://platform.openai.com/api-keys) mit „Create new secret key“ einen Schlüssel anlegen
-   und kopieren. Er beginnt mit `sk-` (meist `sk-proj-`) und wird nur einmal angezeigt.
+   und kopieren. Er beginnt mit `sk-` (meist `sk-proj-`) und wird nur einmal angezeigt. Bei den Berechtigungen am
+   besten „All“; bei „Restricted“ braucht die App mindestens Lesen für die Modelle und Schreiben für Responses (zum
+   Erstellen aus Dokumenten auch für Files). Darf der Schlüssel die Modellliste nicht lesen, speichert die App ihn
+   ungeprüft. Admin-Schlüssel (`sk-admin-`) nimmt die App nicht an: Sie verwalten die ganze Organisation.
 
 Die Anbindung an OpenAI ist bisher nur gegen einen nachgebauten Server getestet, noch nicht mit einem echten Schlüssel.
 
@@ -190,11 +195,14 @@ mit 20 Seiten etwa 0,10–0,30 €, mit 80 Seiten etwa 0,40–1,50 €. In der k
 Bei OpenAI kostet eine Million Token laut [Preisliste](https://developers.openai.com/api/docs/pricing) (Stand
 Dezember 2026) Eingabe/Ausgabe 0,10/0,50 US-Dollar (Luna), 2,00/10,00 (Sol) und 8,00/40,00 (Astra); ab 272 000 Token
 in einer Anfrage gilt ein höherer Preis. Abgerechnet wird vom vorab gekauften Guthaben. Beim Erstellen aus einem
-Dokument schickt OpenAI Text und Bild jeder PDF-Seite; die App rechnet mit etwa 4 000 Token je Seite. Der
-[Cache](https://developers.openai.com/api/docs/guides/prompt-caching) kann die weiteren Abschnitte verbilligen,
-garantiert das aber nicht; die Obergrenze der Schätzung rechnet damit, dass er nie greift. Mit Sol: eine PDF mit
-40 Seiten etwa 0,50–1,90 €. Bei „Ganze Unterlage“ sind weitere Fragen günstiger, solange du innerhalb von 30 Minuten
-weiterfragst.
+Dokument schickt OpenAI Text und Bild jeder PDF-Seite. Wie viele Token eine Seite kostet, gibt OpenAI nicht an; die
+App rechnet mit 1 400 (unteres Ende) bis 4 000 Token je Seite (oberes Ende). **Große PDFs kosten bei OpenAI
+überproportional mehr:** Ab etwa 70 Seiten kann jede Anfrage über 272 000 Token liegen und den doppelten
+Langkontext-Preis kosten. Der [Cache](https://developers.openai.com/api/docs/guides/prompt-caching) kann die weiteren
+Abschnitte verbilligen, garantiert das aber nicht; die Obergrenze der Schätzung rechnet damit, dass er nie greift.
+Mit Sol: eine PDF mit 40 Seiten etwa 0,30–1,90 €, mit 100 Seiten etwa 0,80–16,60 €. Im Chat cacht die App nur bei
+„Ganze Unterlage“: Weitere Fragen sind dann günstiger, solange du innerhalb von 30 Minuten weiterfragst; kurze Chats
+zahlen keinen Aufschlag fürs Cachen.
 
 **Tipp:** Lade nur ein kleines Guthaben auf und lege in den Einstellungen der Claude Console ein Ausgabenlimit fest.
 Dann kann auch ein Fehler oder ein verlorener Schlüssel nicht mehr kosten als dieses Limit. Einen Schlüssel, der in

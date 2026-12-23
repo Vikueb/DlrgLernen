@@ -530,11 +530,19 @@ Prompt-Caching, Bild-Eingabe):
 - Format (von OpenAI nicht dokumentiert; Projekt-Schlüssel `sk-proj-…` mit ~130–160 Zeichen, ältere `sk-…`,
   Dienstkonten `sk-svcacct-…`; Zeichen `[A-Za-z0-9_-]`):
   - **Eingabe (streng):** `sk-` + 20–253 Zeichen `[A-Za-z0-9_-]`, aber **nicht `sk-ant-`** (ein Anthropic-Schlüssel
-    im OpenAI-Feld bekommt den Formatfehler statt einer Ablehnung durch OpenAI).
+    im OpenAI-Feld bekommt den Formatfehler statt einer Ablehnung durch OpenAI) und **nicht `sk-admin-`**: ein
+    Admin-Schlüssel verwaltet die ganze Organisation (Nutzer, Projekte, andere Schlüssel), weit mehr als die App
+    braucht; eigener Fehlertext „Admin-Schlüssel nicht verwenden – bitte einen Projekt-Schlüssel anlegen.“
+    (`ApiKey.isAdminKey`). `sk-proj-`, `sk-svcacct-` und ältere `sk-`-Schlüssel bleiben erlaubt.
   - **Gespeichert (tolerant):** `sk-` + druckbares ASCII, höchstens 256 Zeichen.
   - Eintrag `api_key_openai` (Name = Associated Data, §2).
 - **Prüfen:** `GET /v1/models` (authentifiziert, ohne Tokens, Body wird nicht gelesen). Erkennt kein fehlendes
-  Guthaben: das zeigt erst eine Anfrage (429 `insufficient_quota` → `Billing`).
+  Guthaben: das zeigt erst eine Anfrage (429 `insufficient_quota` → `Billing`). Ein eingeschränkter Schlüssel
+  („Restricted“, help.openai.com/en/articles/8867743) ohne Leserecht auf die Modelle bekommt hier 403, kann aber
+  trotzdem fragen: Ein 403 bei der Prüfung (außer `unsupported_country_region_territory`) ist `CheckNotAllowed`, der
+  Schlüssel wird „gespeichert, noch nicht geprüft“ mit Hinweis. Die Anleitung empfiehlt „All“ bzw. mindestens Lesen
+  für die Modelle und Schreiben für Responses (und Files zum Erstellen); die genauen Namen der Berechtigungen sind
+  ungeprüft (Live-Test).
 - Wo: <https://platform.openai.com/api-keys> („Create new secret key“). Ohne Guthaben (Vorauszahlung unter „Billing“)
   lehnt die API ab; es gibt keine kostenlose Stufe.
 
@@ -562,15 +570,16 @@ Format `{"error": {"message", "type", "param", "code"}}`; die Meldung wird nie a
 
 | HTTP / `code` / `type` | `AiError` |
 |---|---|
+| `code` oder `type` ein Policy-Code (`bio_policy`, `misalignment_policy_violation`, `image_content_policy_violation`, `invalid_prompt` = „flagged as potentially violating our usage policy“), egal welcher Status (auch 400/403) | `Refused` – nicht `Forbidden`, das als Schlüsselproblem erschiene |
 | `code` oder `type` `insufficient_quota`, `credit_balance_exhausted`, `organization_spend_limit_exceeded`, `project_spend_limit_exceeded`, `api_key_spend_limit_exceeded`, `organization_usage_limit_exceeded` (alle 429) | `Billing` („Retrying billing, spend, or quota errors won't restore API access“) |
 | 401 (`invalid_api_key`, IP nicht freigegeben, keine Organisation) | `Unauthorized` |
-| 403 (u. a. „Country, region, or territory not supported“) | `Forbidden` |
+| 403 (u. a. „Country, region, or territory not supported“) | `Forbidden`; bei der Schlüsselprüfung außer für das Land `CheckNotAllowed` (§6.3) |
 | 404 (`model_not_found`) | `ModelUnavailable`; mit hochgeladener Datei → `DocumentUnavailable` (geteilte Lauf-Logik) |
 | 400 `context_length_exceeded`, 413 | `RequestTooLarge` |
 | 429 `rate_limit_exceeded`/`slow_down` | `RateLimited` aus `retry-after-ms` (aufgerundet) oder `Retry-After` (Sekunden) |
 | 500, 503 `server_is_overloaded`, sonst 5xx, 408 | `Overloaded` |
-| sonst 400 (`invalid_request_error`, `invalid_json_schema`, `invalid_prompt`, …) | `InvalidRequest` |
-| Im Strom (`response.failed`/`error`): `server_error` → `Overloaded`, `rate_limit_exceeded` → `RateLimited(null)`, Billing-Codes → `Billing`, `bio_policy`/`misalignment_policy_violation`/`image_content_policy_violation` → `Refused`, `invalid_prompt`/`invalid_image*`/`image_*`/`empty_image_file`/`unsupported_image_media_type`/`failed_to_download_image` → `InvalidRequest` | |
+| sonst 400 (`invalid_request_error`, `invalid_json_schema`, …) | `InvalidRequest` |
+| Im Strom (`response.failed`/`error`, beim `error`-Ereignis `code` oben oder verschachtelt in `error`): `server_error` → `Overloaded`, `rate_limit_exceeded` → `RateLimited(null)`, Billing-Codes → `Billing`, Policy-Codes → `Refused`, `invalid_image*`/`image_*`/`empty_image_file`/`unsupported_image_media_type`/`failed_to_download_image` → `InvalidRequest` | |
 | sonst | `Unknown` |
 
 `PaidTierRequired` passt nicht (OpenAI hat keine kostenlose Stufe); fehlendes Guthaben ist `Billing` und hat in Chat
@@ -596,9 +605,15 @@ und Erstellung schon einen eigenen Text („Guthaben aufgebraucht …“ mit Anb
   "explicit"}` und `"prompt_cache_breakpoint": {"mode": "explicit"}` am `input_file` (das Dokument ist der gemeinsame
   Präfix aller Abschnitte; die Anweisung dahinter wird nicht geschrieben). Bei Text ohne Breakpoint (jeder Abschnitt
   anders). Kein `prompt_cache_key` (für GPT-5.6+ nur zur Trennung der Abrechnung).
-- **Chat-Caching**: Modus implizit (Default), dazu ein expliziter Breakpoint am `PromptTurn.breakpoint` (wie bei
-  Anthropic: nach der ganzen Unterlage bzw. vor ausgewählten Stellen). Folgefragen zur ganzen Unterlage lesen sie aus dem
-  Cache (30 min).
+- **Chat-Caching**: ebenfalls `"prompt_cache_options": {"mode": "explicit"}`; ein Breakpoint nur bei „Ganze
+  Unterlage“, direkt nach der Unterlage (`PromptTurn.breakpoint`). Kurze Chats schreiben nichts in den Cache und zahlen
+  so keinen Aufschlag von 1,25×; im impliziten Modus würde jede Anfrage ab 1 024 Tokens geschrieben. Folgefragen zur
+  ganzen Unterlage lesen sie aus dem Cache (30 min) – genau so rechnet die bestätigte Schätzung
+  (`WholeDocument.estimate`: erste Frage schreibt den Präfix, weitere lesen). Breakpoints gehen nur an
+  Eingabeteile, nie an frühere Antworten.
+- **Unvollständige Chat-Antwort**: `incomplete` mit schon empfangenem Text (`max_output_tokens`,
+  `reasoning_deadline_exceeded`, `max_messages`, …) endet als gekürzte Antwort; ohne Text `EmptyAnswer`;
+  `content_filter` → `Refused`.
 
 ### 6.7 Lebenszyklus der Datei
 
@@ -618,12 +633,25 @@ Grenzen: Datei < 50 MB je Anfrage (unsere 32 MiB liegen darunter), 512 MB je Dat
 
 ### 6.8 Kostenschätzung
 
-`pdfPageTokens(OPENAI)` = **4 000**: Text und Seitenbild werden gesendet; `detail` `auto` ist für GPT-5.6+ `high`,
-höchstens 2 500 Patches × 1,2 = 3 000 Tokens je Bild (A4 mit 150 dpi ≈ 2 574), dazu der Text. Gleiche Formel wie
-bisher (erste Anfrage schreibt den Cache, weitere lesen), Preise aus §6.2 nach Länge des größten Prompts. Caching ist
-nicht garantiert („Keys don't guarantee a hit“): die Obergrenze rechnet wie bei Gemini ohne Treffer. Beispiel
-40 Seiten mit Sol: Dokument 160 000 Tokens, 2 Abschnitte → Schreiben 0,40 USD + Lesen 0,016 USD + Anweisungen 0,012 USD + Ausgabe 48 000 Tokens 0,48 USD ≈ 0,91 USD.
-Ab ~68 Seiten gilt der Langprompt-Preis.
+Tokens je PDF-Seite: **1 400–4 000** (`pdfPageTokenRange`), weil OpenAI nicht angibt, in welcher Auflösung Seiten
+gerendert werden. Gesendet werden Text und Seitenbild (docs/guides/file-inputs); `detail` `auto` ist für GPT-5.6+
+`high`.
+
+- **Obergrenze 4 000**: Bild an der `high`-Grenze von 2 500 Patches × 1,2 = 3 000 Tokens (docs/guides/images-vision),
+  dazu bis zu 1 000 Tokens Text.
+- **Untergrenze 1 400**: Seite in der PDF-eigenen Auflösung 72 dpi (A4 595 × 842 px = 19 × 27 Patches × 1,2 ≈ 620
+  Tokens), dazu ≈ 800 Tokens Text einer dichten Skriptseite.
+
+Das untere Ende der Spanne rechnet mit 1 400, das obere mit 4 000, jeweils mit dem Preis nach Länge des größten
+Prompts. Gleiche Formel wie bisher (erste Anfrage schreibt den Cache, weitere lesen). Caching ist nicht garantiert
+(„Keys don't guarantee a hit“): die Obergrenze rechnet wie bei Gemini ohne Treffer. Beispiele mit Sol: 40 Seiten
+0,64–0,91 USD erwartet, angezeigt 0,30–1,90 €; 100 Seiten 0,80–16,60 €. Mit 4 000 Tokens je Seite gilt ab ~68 Seiten
+der doppelte Langprompt-Preis: große PDFs kosten überproportional mehr, das sagt auch der Kostenhinweis im Setup.
+
+Der Endpunkt `POST /v1/responses/input_tokens` (docs/guides/token-counting, „returns the exact count the model will
+receive“) ist dokumentiert, wird aber **nicht** genutzt: Er bräuchte das Dokument (hochgeladen oder inline), bevor
+„Karten erstellen“ bestätigt ist, und die Schätzung ist genau die Grundlage dieser Bestätigung. Nach der
+Bestätigung käme die echte Zahl zu spät.
 
 Ganze Unterlage im Chat: wie Anthropic mit Cache (erste Frage schreibt, weitere lesen), Text „innerhalb von
 30 Minuten“; Obergrenze ohne Treffer.
@@ -640,12 +668,15 @@ Laut „Your data“ und Services Agreement:
 - Prompt-Cache: verschlüsselte KV-Tensoren höchstens 24 h.
 - Vertragspartner im EWR und der Schweiz: OpenAI Ireland Ltd.; die API ist für „businesses and developers“;
   Minderjährige nur mit Zustimmung der Eltern („allow minors to use OpenAI Services without consent from their parent
-  or guardian“ ist untersagt). Kein Mindestalter 18 wie bei Google.
+  or guardian“ ist untersagt). Laut Terms of Use (openai.com/policies/terms-of-use/, gleich in den EU Terms of Use):
+  „You must be at least 13 years old or the minimum age required in your country … If you are under 18, you must
+  have your parent or legal guardian’s permission“. Kein Mindestalter 18 wie bei Google.
 
 Texte: Schlüssel-Screen (wie Anthropic, ergänzt um 30 Tage Missbrauchsprüfung und kein Training), Setup („…an OpenAI
 gesendet; hochgeladene PDFs werden danach gelöscht, spätestens nach 2 Stunden automatisch …“), Einstellungen: Hinweis
 „Datennutzung bei OpenAI“ (kein Training, bis 30 Tage Missbrauchsprüfung, Guthaben nötig) und `openai_terms` („Nutzung
-mit eigenem OpenAI-Konto; Minderjährige nur mit Zustimmung der Eltern. Gib deinen Schlüssel nicht weiter.“). Die
+mit eigenem OpenAI-Konto ab 13 Jahren (oder dem Mindestalter deines Landes); unter 18 nur mit Zustimmung der Eltern.
+Gib deinen Schlüssel nicht weiter.“). Die
 Zeile „An OpenAI gesendet: …“ im Chat kommt aus `ProviderText.organization`. Neue Gegenstelle `api.anthropic.com`,
 `generativelanguage.googleapis.com` und **`api.openai.com`** (nur wenn gewählt). Links in AI-Antworten, die sich als
 OpenAI ausgeben (Host enthält „openai“ oder „chatgpt“, aber nicht genau `openai.com`, `platform.openai.com`,
@@ -667,5 +698,10 @@ Offen (Live-Test mit echtem Schlüssel, **bisher keiner vorhanden**):
 - wie OpenAI eine gelöschte/abgelaufene Datei in einer Anfrage meldet (erwartet 404 → `DocumentUnavailable`; ein 400
   endete als `InvalidRequest`);
 - welches Ende-Ereignis eine Ablehnung trägt (`refusal`-Teil in `completed` oder `incomplete` `content_filter`);
-- echte Tokenzahl je PDF-Seite (Schätzung 4 000) und Dauer eines 150-Seiten-Laufs;
+- echte Tokenzahl je PDF-Seite (Spanne 1 400–4 000, `usage.input_tokens` einer 20-Seiten-Anfrage) und Dauer eines
+  150-Seiten-Laufs;
+- ob der Chat mit `prompt_cache_options` `explicit` angenommen wird, ohne Breakpoint nichts schreibt und Folgefragen
+  zur ganzen Unterlage Treffer haben (`cached_tokens`);
+- Antwort von `GET /v1/models` für einen eingeschränkten Schlüssel (erwartet 403 → „gespeichert, noch nicht
+  geprüft“) und die genauen Namen der Berechtigungen für die Anleitung;
 - Antwort eines neuen Kontos ohne Guthaben (erwartet 429 `insufficient_quota`).
