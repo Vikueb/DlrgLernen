@@ -23,7 +23,7 @@ Alle Bilder, auch im dunklen Design: [`docs/screenshots/`](docs/screenshots/).
 
 **Inhalt:** [Funktionen](#funktionen) · [Installation](#installation) ·
 [AI-Funktionen und API-Schlüssel](#ai-funktionen-und-api-schlüssel) · [Datenschutz](#datenschutz) ·
-[Hinweis und Haftung](#hinweis-und-haftung) · [Für Entwickler](#für-entwickler)
+[Hinweis und Haftung](#hinweis-und-haftung) · [Lizenz](#lizenz) · [Für Entwickler](#für-entwickler)
 
 ## Funktionen
 
@@ -327,6 +327,16 @@ App hat keinen allgemeinen Zugriff auf deinen Speicher.
   unvollständig sein. Prüfe sie mit deinem Lehrgangsmaterial.
 - Die App ist keine offizielle Veröffentlichung der DLRG.
 - Im Notfall: **112**.
+
+## Lizenz
+
+- **Code:** [GNU General Public License v3.0](LICENSE) (GPL-3.0).
+- **Lernsätze und Kartentexte** (`app/src/main/assets/decks/*.json`, auch die Hinweise mit ihren Quellenangaben):
+  [Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0 International](LICENSES/CC-BY-SA-4.0.txt)
+  (CC BY-SA 4.0).
+- **Quellmaterial** wie die Teilnehmerunterlagen der DLRG ist nicht Teil des Repositorys und steht nicht unter diesen
+  Lizenzen; die Rechte daran liegen bei ihren Inhabern. Leitlinien und Studien, auf die Hinweise verlinken, gehören
+  ihren Herausgebern.
 
 ---
 
