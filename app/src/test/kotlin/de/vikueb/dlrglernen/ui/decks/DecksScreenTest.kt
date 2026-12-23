@@ -11,6 +11,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -30,6 +32,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.document.SourceDocumentInfo
 import de.vikueb.dlrglernen.domain.document.SourceKind
@@ -305,14 +308,15 @@ class DecksScreenTest {
     fun noDecksShowsTheEmptyStateWithTheAddAction() {
         show(DecksUiState.Empty)
         compose.onNodeWithText("Noch keine Decks").assertIsDisplayed()
-        compose.onAllNodesWithText("Deck hinzufügen")[0].performClick()
+        // A visible, labelled button in the empty list besides the "+" above, so new users find it.
+        compose.onNodeWithText("Deck hinzufügen").assertIsDisplayed().performClick()
         compose.onNodeWithText("Deck-Datei importieren").assertIsDisplayed()
     }
 
     @Test
     fun addingADeckOffersTheFileImport() {
         show(DecksUiState.Content(listOf(sanA)))
-        compose.onNodeWithText("Deck hinzufügen").performClick()
+        compose.onNodeWithContentDescription("Deck hinzufügen").performClick()
         compose.onNodeWithText("JSON-Datei, z. B. ein Export von dir oder einer anderen Person").assertIsDisplayed()
 
         compose.onNodeWithText("Deck-Datei importieren").performClick()
@@ -324,7 +328,7 @@ class DecksScreenTest {
     @Test
     fun addingADeckOffersTheGenerationFromADocument() {
         show(DecksUiState.Content(listOf(sanA)))
-        compose.onNodeWithText("Deck hinzufügen").performClick()
+        compose.onNodeWithContentDescription("Deck hinzufügen").performClick()
         compose.onNodeWithText("PDF, Text oder Markdown · nutzt deinen API-Schlüssel").assertIsDisplayed()
 
         compose.onNodeWithText("Aus Dokument erstellen").performClick()
@@ -567,40 +571,34 @@ class DecksScreenTest {
         )
     }
 
+    // F.14: a "+" at the top right instead of the floating button at the end of the list; the top bar is pinned, so it
+    // stays while the list scrolls.
     @Test
-    fun theButtonsOfTheLastDeckClearTheAddButtonAtTheEnd() = assertLastDeckClearsTheAddButton(fontScale = 1f)
+    fun theAddButtonIsAPlusInTheTopBarThatStaysWhileScrolling() {
+        val decks = (1..8).map { sanA.copy(id = DeckId("deck-$it"), title = "Deck $it") }
+        show(DecksUiState.Content(decks))
+        val add = compose.onNodeWithContentDescription("Deck hinzufügen")
+        add.assertIsDisplayed().assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp)
+        compose.onNodeWithText("Deck hinzufügen").assertDoesNotExist()
+        val top = add.fetchSemanticsNode().boundsInRoot
 
-    @Test
-    fun theButtonsOfTheLastDeckClearTheAddButtonWithDoubleFontSize() = assertLastDeckClearsTheAddButton(fontScale = 2f)
+        repeat(SWIPES_TO_END) { compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() } }
 
+        add.assertIsDisplayed()
+        assertThat(add.fetchSemanticsNode().boundsInRoot).isEqualTo(top)
+        add.performClick()
+        compose.onNodeWithText("Deck-Datei importieren").assertIsDisplayed()
+    }
+
+    // Nothing floats over the list any more: the last deck's buttons are not covered at the end.
     @Test
-    fun theAddButtonAppearsOnlyAtTheEndOfAListThatScrolls() {
+    fun theLastDeckEndsAboveTheBottomWithoutExtraClearance() {
         val decks = (1..4).map { sanA.copy(id = DeckId("deck-$it"), title = "Deck $it") }
         show(DecksUiState.Content(decks))
-        compose.onNodeWithText("Deck hinzufügen").assertDoesNotExist()
-
-        repeat(SWIPES_TO_END) { compose.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
-        compose.onNodeWithText("Deck hinzufügen").assertIsDisplayed()
-    }
-
-    @Test
-    fun aShortListShowsTheAddButton() {
-        show(DecksUiState.Content(listOf(sanA)))
-        compose.onNodeWithText("Deck hinzufügen").assertIsDisplayed()
-    }
-
-    private fun assertLastDeckClearsTheAddButton(fontScale: Float) {
-        val decks = (1..4).map { sanA.copy(id = DeckId("deck-$it"), title = "Deck $it") }
-        show(DecksUiState.Content(decks), fontScale = fontScale)
-        repeat(SWIPES_TO_END) { compose.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
-        val study =
-            compose
-                .onAllNodesWithText("Lernen")
-                .fetchSemanticsNodes()
-                .last()
-                .boundsInRoot
-        val add = compose.onNodeWithText("Deck hinzufügen", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertThat(study.bottom).isAtMost(add.top)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Ersetzt keine Ausbildung. Im Notfall 112."))
+        val list = compose.onNode(hasScrollToIndexAction()).fetchSemanticsNode().boundsInRoot
+        val note = compose.onNodeWithText("Ersetzt keine Ausbildung. Im Notfall 112.").fetchSemanticsNode().boundsInRoot
+        assertThat(list.bottom - note.bottom).isLessThan(with(compose.density) { 40.dp.toPx() })
     }
 
     private val swim = sanA.copy(id = DeckId("swim"), title = "Schwimmabzeichen", category = DeckCategory.SCHWIMMEN)

@@ -284,7 +284,7 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
 - [x] F.3 Einstellungen → Darstellung → Design: Wie im System / Hell / Dunkel (DataStore `app_settings`, wirkt sofort,
       auch auf die Symbole der Systemleisten)
 - [x] F.4 Deck-Liste: „Deck hinzufügen“ verdeckte den „Lernen“-Knopf; der Knopf erscheint nur noch am Listenende (dort
-      hält der Abstand die letzte Karte frei) oder wenn die Liste nicht scrollt
+      hält der Abstand die letzte Karte frei) oder wenn die Liste nicht scrollt (abgelöst durch F.14)
 - [x] F.5 Gemini „Gründlich“ (Gemini 4 Neon) ohne Abrechnung: 429 mit Free-Tier-Kontingent 0 → „Nicht im kostenlosen
       Zugang“ (nicht wiederholbar, führt zur Modellwahl); Wartezeiten bei „Zu viele Anfragen“ auf 60 s begrenzt, der
       Knopf zählt herunter („Erneut versuchen (12 s)“) und wird danach immer aktiv
@@ -336,6 +336,10 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Datenbank-Schlüsselverlust; anders zerlegtes Dokument nach Update → Auftrag verworfen; Countdown-Grund einmal per
       TalkBack angesagt; „Verwerfen“ beim Fortsetzen mit Bestätigung. Karten kommen abschnittsweise (ein kleines
       Dokument = ein Abschnitt, alle Karten am Ende).
+- [x] F.14 „+“ statt „Deck hinzufügen“-Knopf (Wunsch aus dem TalkBack-Test 12/2026: bei vielen Decks lag der Knopf
+      weit unten): `IconButton` „+“ (Beschreibung „Deck hinzufügen“, 48 dp) rechts in der festen Titelleiste der
+      Deck-Liste, bleibt beim Scrollen sichtbar; FAB und 88-dp-Abstand von F.4 entfallen; die leere Liste behält den
+      sichtbaren Knopf „Deck hinzufügen“
 - [ ] F.12 (optional) Vierte Option „Internetsuche“ im Chat: serverseitige Websuche des Anbieters (Anthropic Web
       Search Tool, Gemini Grounding mit Google Search), nur nach ausdrücklicher Wahl; Zusatzkosten je Suche vor dem
       Senden anzeigen; zitierte Webquellen als von der AI vorgeschlagene, ungeprüfte Links (bestehende
