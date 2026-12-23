@@ -11,8 +11,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import de.vikueb.dlrglernen.data.settings.DataStoreAiSettings
 import de.vikueb.dlrglernen.data.settings.DataStoreAppearanceSettings
+import de.vikueb.dlrglernen.data.settings.DataStoreGeminiConsent
 import de.vikueb.dlrglernen.data.settings.DataStorePendingUploads
 import de.vikueb.dlrglernen.domain.ai.AiSettings
+import de.vikueb.dlrglernen.domain.ai.GeminiConsent
 import de.vikueb.dlrglernen.domain.generation.PendingUploads
 import de.vikueb.dlrglernen.domain.settings.AppearanceSettings
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +37,11 @@ internal object SettingsModule {
     fun aiSettings(
         @AiPreferences preferences: DataStore<Preferences>,
     ): AiSettings = DataStoreAiSettings(preferences)
+
+    @Provides
+    fun geminiConsent(
+        @AiPreferences preferences: DataStore<Preferences>,
+    ): GeminiConsent = DataStoreGeminiConsent(preferences)
 
     /** The app's own settings (e.g. the design), apart from the AI ones. */
     @Provides

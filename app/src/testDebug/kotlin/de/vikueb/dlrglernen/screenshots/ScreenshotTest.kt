@@ -76,6 +76,8 @@ import de.vikueb.dlrglernen.ui.importing.MergeOption
 import de.vikueb.dlrglernen.ui.importing.StoredDeckInfo
 import de.vikueb.dlrglernen.ui.practice.PracticeScreen
 import de.vikueb.dlrglernen.ui.practice.PracticeUiState
+import de.vikueb.dlrglernen.ui.settings.ApiKeyScreen
+import de.vikueb.dlrglernen.ui.settings.ApiKeyUiState
 import de.vikueb.dlrglernen.ui.settings.SettingsScreen
 import de.vikueb.dlrglernen.ui.settings.SettingsUiState
 import de.vikueb.dlrglernen.ui.stats.StatsScreen
@@ -299,6 +301,31 @@ class ScreenshotTest {
                 actions = mockk(relaxed = true),
                 onBack = {},
                 onOpenSettings = {},
+            )
+        }
+
+    // Taller, so the whole card with its button fits the 60 % it may take.
+    @Test
+    @Config(qualifiers = "w360dp-h1100dp-xhdpi")
+    fun chatAskingForGeminiTerms() =
+        capture("chat_gemini_terms") {
+            CardChatScreen(
+                CardChatUiState.Content(stroke, emptyList(), hasKey = true, provider = AiProvider.GEMINI, termsRequired = true),
+                input = "",
+                actions = mockk(relaxed = true),
+                onBack = {},
+                onOpenSettings = {},
+            )
+        }
+
+    // Gemini's key screen before the terms are confirmed: the box is unticked, saving is disabled.
+    @Test
+    fun apiKeyGeminiTerms() =
+        capture("api_key_gemini_terms") {
+            ApiKeyScreen(
+                ApiKeyUiState(provider = AiProvider.GEMINI, loading = false, termsRequired = true),
+                mockk(relaxed = true),
+                onBack = {},
             )
         }
 

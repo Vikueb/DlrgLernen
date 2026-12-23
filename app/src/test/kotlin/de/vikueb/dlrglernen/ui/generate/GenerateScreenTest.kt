@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -320,6 +321,23 @@ class GenerateScreenTest {
     }
 
     @Test
+    fun unconfirmedGeminiTermsAreAskedBeforeStarting() {
+        show(setup(provider = AiProvider.GEMINI).copy(termsRequired = true), fontScale = 2f)
+        compose.onNodeWithText("Karten erstellen").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Bedingungen von Google einmal bestätigen").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("Ich bin mindestens 18 Jahre alt", substring = true) and isToggleable()).performScrollTo().performClick()
+        compose.onNodeWithText("Bestätigen").performScrollTo().performClick()
+        assertThat(actions.calls).containsExactly("confirm terms")
+    }
+
+    @Test
+    fun aStoredGeminiJobWithUnconfirmedTermsCannotResumeYet() {
+        show(resume().copy(termsRequired = true))
+        compose.onNodeWithText("Fortsetzen").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Bedingungen von Google einmal bestätigen").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun discardingAStoredJobAsksFirst() {
         show(resume())
         compose.onNodeWithText("Verwerfen").performScrollTo().performClick()
@@ -589,6 +607,10 @@ class GenerateScreenTest {
 
         override fun resume() {
             calls += "resume"
+        }
+
+        override fun confirmTerms() {
+            calls += "confirm terms"
         }
 
         override fun reviewSoFar() {

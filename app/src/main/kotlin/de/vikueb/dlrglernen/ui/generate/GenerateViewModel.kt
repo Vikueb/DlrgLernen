@@ -15,6 +15,7 @@ import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.ai.AiSettings
+import de.vikueb.dlrglernen.domain.ai.GeminiConsent
 import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.generation.DeckGenerator
 import de.vikueb.dlrglernen.domain.generation.GenerationEvent
@@ -88,6 +89,9 @@ interface GenerateActions {
     /** Continues a stored job (F.13) at its chunk. */
     fun resume()
 
+    /** Records the confirmation of Google's Gemini terms (`termsRequired` of setup and resume). */
+    fun confirmTerms()
+
     /** Stops the run (if any) and reviews the cards made so far, or closes if there are none. */
     fun reviewSoFar()
 
@@ -153,6 +157,7 @@ class GenerateViewModel
         private val attacher: SourceAttacher,
         private val jobs: GenerationJobStore,
         private val files: JobDocumentFiles,
+        private val geminiConsent: GeminiConsent,
     ) : ViewModel(),
         GenerateActions {
         @AssistedFactory
@@ -217,6 +222,7 @@ class GenerateViewModel
             recorder.restored()
             val provider = job.selection.provider
             val hasKey = suspendRunCatching { secretStore.hasApiKey(provider).first() }.getOrDefault(false)
+            val termsRequired = termsRequired(provider)
             val info = DocumentInfo(job.document.name, job.document.pages, job.document.chars)
             val size = info.size(job.chunks)
             val existing =
@@ -238,6 +244,7 @@ class GenerateViewModel
                     decks = emptyList(),
                     provider = provider,
                     cardMix = job.cardMix,
+                    termsRequired = termsRequired,
                 )
             if (job.complete) return review()
             return GenerateUiState.Resume(
@@ -252,6 +259,7 @@ class GenerateViewModel
                 cardMix = job.cardMix,
                 cost = ModelPricing.generationRange(size, job.selection, fromChunk = job.progress.nextChunk),
                 hasKey = hasKey,
+                termsRequired = termsRequired,
             )
         }
 
@@ -300,6 +308,7 @@ class GenerateViewModel
                     hasKey = hasKey,
                     decks = choices,
                     provider = provider,
+                    termsRequired = termsRequired(provider),
                 ).also { setup = it }
         }
 
@@ -333,8 +342,28 @@ class GenerateViewModel
 
         override fun resume() {
             val resume = state.value as? GenerateUiState.Resume ?: return
-            if (resume.hasKey) generate(resume.nextChunk)
+            if (resume.canResume) generate(resume.nextChunk)
         }
+
+        override fun confirmTerms() {
+            viewModelScope.launch {
+                suspendRunCatching { geminiConsent.confirm() }
+                    .onSuccess {
+                        setup = setup?.copy(termsRequired = false)
+                        mutableState.update {
+                            when (it) {
+                                is GenerateUiState.Setup -> it.copy(termsRequired = false)
+                                is GenerateUiState.Resume -> it.copy(termsRequired = false)
+                                else -> it
+                            }
+                        }
+                    }.onFailure { Timber.e(it, "Cannot store the terms confirmation") }
+            }
+        }
+
+        /** Whether [provider]'s terms still need confirming: only Gemini's do; unreadable counts as not confirmed. */
+        private suspend fun termsRequired(provider: AiProvider): Boolean =
+            provider == AiProvider.GEMINI && !suspendRunCatching { geminiConsent.confirmed.first() }.getOrDefault(false)
 
         /** The job [settings] start, to be resumed later. */
         private fun newJob(settings: GenerateUiState.Setup): GenerationJob {

@@ -14,12 +14,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -42,6 +46,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+
+private const val GEMINI_CONSENT = "Ich bin mindestens 18 Jahre alt, nutze meinen eigenen Gemini-API-Schlüssel"
 
 @RunWith(RobolectricTestRunner::class)
 class ApiKeyScreenTest {
@@ -342,6 +348,58 @@ class ApiKeyScreenTest {
     }
 
     @Test
+    fun geminiAsksToConfirmTheTermsBeforeAKeyCanBeSaved() {
+        var state by mutableStateOf(ApiKeyUiState(provider = AiProvider.GEMINI, loading = false, termsRequired = true))
+        val accepting =
+            object : ApiKeyActions by actions {
+                override fun acceptTerms(accepted: Boolean) {
+                    actions.acceptTerms(accepted)
+                    state = state.copy(termsAccepted = accepted)
+                }
+            }
+        compose.setThemed { ApiKeyScreen(state, accepting, onBack = {}) }
+        field().performTextInput(TEST_GEMINI_KEY.value)
+        val box = compose.onNode(hasText(GEMINI_CONSENT, substring = true) and isToggleable())
+        box.performScrollTo().assertIsDisplayed().assertIsOff()
+        compose.onNodeWithText("Prüfen und speichern").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Nutzungsbedingungen der Gemini API auf aistudio.google.com im Browser öffnen").assertExists()
+        compose.onNodeWithText("Nutzungsbedingungen öffnen · aistudio.google.com").assertHasClickAction()
+
+        box.performClick()
+        box.assertIsOn()
+        compose
+            .onNodeWithText("Prüfen und speichern")
+            .performScrollTo()
+            .assertIsEnabled()
+            .performClick()
+        assertThat(actions.calls).containsExactly("terms true", "verify GE34").inOrder()
+    }
+
+    @Test
+    fun saveWithoutCheckAlsoNeedsTheTermsConfirmed() {
+        var state by mutableStateOf(
+            ApiKeyUiState(provider = AiProvider.GEMINI, entry = KeyEntry.Failed(EntryError.NETWORK), loading = false, termsRequired = true),
+        )
+        compose.setThemed { ApiKeyScreen(state, actions, onBack = {}) }
+        field().performTextInput(TEST_GEMINI_KEY.value)
+        compose.onNodeWithText("Ohne Prüfung speichern").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Erneut versuchen").assertIsNotEnabled()
+
+        state = state.copy(termsAccepted = true)
+        compose.onNodeWithText("Ohne Prüfung speichern").performScrollTo().assertIsEnabled()
+        compose.onNodeWithText("Erneut versuchen").assertIsEnabled()
+    }
+
+    @Test
+    fun confirmedTermsAndOtherProvidersShowNoCheckbox() {
+        var state by mutableStateOf(ApiKeyUiState(provider = AiProvider.GEMINI, loading = false))
+        compose.setThemed { ApiKeyScreen(state, actions, onBack = {}) }
+        compose.onNodeWithText(GEMINI_CONSENT, substring = true).assertDoesNotExist()
+        state = noKey
+        compose.onNodeWithText(GEMINI_CONSENT, substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun messagesAreShownOnceAndStayAfterwards() {
         var state by mutableStateOf(noKey.copy(message = ApiKeyMessage.DELETED))
         val clearing =
@@ -446,6 +504,10 @@ class ApiKeyScreenTest {
 
         override fun messageShown() {
             calls += "message shown"
+        }
+
+        override fun acceptTerms(accepted: Boolean) {
+            calls += "terms $accepted"
         }
     }
 }

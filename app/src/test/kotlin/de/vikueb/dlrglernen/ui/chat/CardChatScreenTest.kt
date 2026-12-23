@@ -25,11 +25,13 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -572,6 +574,30 @@ class CardChatScreenTest {
     }
 
     @Test
+    fun unconfirmedGeminiTermsAreAskedOnceInsteadOfTheInput() {
+        show(empty.copy(provider = AiProvider.GEMINI, messages = history, termsRequired = true), fontScale = 2f)
+        compose.onNode(hasSetTextAction()).assertDoesNotExist()
+        compose.onNodeWithText("Bedingungen von Google einmal bestätigen").assertIsDisplayed()
+        compose.onNodeWithText("Bestätigen").performScrollTo().performClick()
+        compose.onNodeWithText("Bitte zuerst das Kästchen ankreuzen.").assertIsDisplayed()
+        assertThat(actions.calls).isEmpty()
+
+        compose.onNode(hasText("Ich bin mindestens 18 Jahre alt", substring = true) and isToggleable()).performScrollTo().performClick()
+        compose
+            .onNodeWithText("Bestätigen")
+            .performScrollTo()
+            .assertIsEnabled()
+            .performClick()
+        assertThat(actions.calls).containsExactly("confirm terms")
+    }
+
+    @Test
+    fun unconfirmedTermsOfferNoSuggestions() {
+        show(empty.copy(provider = AiProvider.GEMINI, termsRequired = true))
+        compose.onNodeWithText("Du kannst zum Beispiel fragen:").assertDoesNotExist()
+    }
+
+    @Test
     fun withoutAKeyThereAreNoSuggestions() {
         show(empty.copy(hasKey = false))
         compose.onNodeWithText("Du kannst zum Beispiel fragen:").assertDoesNotExist()
@@ -894,6 +920,10 @@ class CardChatScreenTest {
 
         override fun noticeShown() {
             calls += "notice shown"
+        }
+
+        override fun confirmTerms() {
+            calls += "confirm terms"
         }
     }
 }
