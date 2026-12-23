@@ -323,6 +323,11 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Nachtrag: optionale **Bestehensgrenze je Deck** (`deck.passPercent`, 1–100, Room v6, Merge-Regeln, Skill-Parität);
       nur wenn gesetzt „Bestanden“/„Nicht bestanden“ mit „Bestehensgrenze: 70 %“. Offen: offizieller Wert für San A
       (Maintainer) – bisher setzt kein mitgeliefertes Deck eine Grenze, die AI-Erstellung nie.
+      Nachtrag 2 (Emulatortest Maintainer): Prüfungseinstellungen je Deck in den Lernoptionen – Anzahl 20 / 30 / 50 /
+      Alle oder „Eigene Anzahl“ (1 bis verfügbar), „Bestehensgrenze in %“ (1–100), beide mit Fehlertext und
+      gesperrtem Start bei ungültiger Eingabe; Vorbelegung: zuletzt für dieses Deck genutzt (Tabelle `exam_settings`,
+      Room v7, gelöscht mit dem Deck), sonst 20 Fragen und `deck.passPercent` bzw. 90 %. Jedes Ergebnis zeigt nun
+      Bestanden/Nicht bestanden mit der gewählten Grenze.
       Review-Runde 12/2026 umgesetzt: „Vorherige Frage“, „Abgeben“ oben, Fokus auf das Ergebnis, Fragenzahl als
       Segmente (RadioButton), Filter beim Lernen sichtbar, MC-Regeln in `MultipleChoice`, gemeinsame Session-Teile,
       eigene Route für das Üben falscher Antworten

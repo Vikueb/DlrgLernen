@@ -16,9 +16,9 @@ Inhalt max. 600 dp) gelten weiter.
   Lernoptionen). Beim Lernen steht „Nur Multiple Choice“ unter dem Deck-Titel; am Ende zusätzlich „Andere Karten sind
   noch fällig.“, wenn ohne Filter jetzt noch etwas zu lernen wäre.
 - **Prüfungssimulation:** zufällige MC-Karten (aktive Karten des Decks), ohne Sofort-Rückmeldung, Auswertung erst
-  nach „Abgeben“. Bestanden/Nicht bestanden nur, wenn das Deck eine Bestehensgrenze hat (optionales Feld
-  `deck.passPercent`, siehe `docs/deck-format.md`; offizielle Schwellen je Lehrgang, kein mitgeliefertes Deck setzt
-  sie bisher, die AI-Erstellung nie). Kein Timer.
+  nach „Abgeben“, immer mit Bestanden/Nicht bestanden gegen die in den Lernoptionen gewählte Bestehensgrenze
+  (Vorbelegung: zuletzt für dieses Deck genutzt, sonst `deck.passPercent` aus der Deck-Datei, sonst 90 %; siehe
+  `docs/deck-format.md`). Kein Timer.
   Eine MC-Frage mit mehreren richtigen Antworten zählt nur als richtig, wenn **genau** die richtigen Antworten
   gewählt sind; unbeantwortete Fragen zählen als falsch. Beides steht in der Oberfläche.
 
@@ -45,11 +45,17 @@ Tests und Screenshots ihn ohne Sheet-Fenster zeigen):
 4. `FilledTonalButton` „Trotzdem üben“, darunter „Übungsmodus – zählt nicht für den Lernplan“.
 5. Trenner, Überschrift „Prüfungssimulation“, Text „Zufällige Multiple-Choice-Fragen ohne Rückmeldung, Auswertung
    am Ende. Zählt nicht für den Lernplan.“ Darunter „Anzahl Fragen (verfügbar: 125)“ als
-   `SingleChoiceSegmentedButtonRow` (Rolle RadioButton, nicht Checkbox wie bei Filter-Chips): 10 · 20 · 30 · „Alle“;
+   `SingleChoiceSegmentedButtonRow` (Rolle RadioButton, nicht Checkbox wie bei Filter-Chips): 20 · 30 · 50 · „Alle“;
    nur Größen kleiner als die Zahl der MC-Karten, „Alle“ immer (die Zahl steht in der Beschriftung, damit „Alle“ in
-   das Segment passt).
-   Vorauswahl 30, bzw. „Alle“, wenn es höchstens 30 MC-Karten gibt. `OutlinedButton` „Prüfung starten“. Ohne
-   MC-Karten stattdessen „Dieses Deck hat keine Multiple-Choice-Fragen.“
+   das Segment passt). Darunter das Feld „Eigene Anzahl“ (nur Ziffern, Zahlentastatur, Hinweis „1 bis 125“):
+   eine eigene Zahl hebt die Auswahl der Segmente auf, ein Segment leert das Feld. Dann „Bestehensgrenze in %“
+   (1–100, Tastatur-Aktion „Fertig“). Ungültige Eingaben stehen als Fehlertext unter dem Feld (auch als
+   Fehler-Semantik für TalkBack) und sperren „Prüfung starten“ (`OutlinedButton`).
+   Vorbelegung je Deck: die Werte der letzten gestarteten Prüfung dieses Decks (Tabelle `exam_settings`, Room v7,
+   gelöscht mit dem Deck), sonst 20 Fragen (bzw. „Alle“ bei höchstens 20 MC-Karten) und `deck.passPercent` bzw.
+   90 %. Gespeichert wird beim Start einer neuen Prüfung (nicht bei der Wiederherstellung nach Prozesstod). Das
+   Sheet scrollt; `ModalBottomSheet` rückt seinen Inhalt standardmäßig um `safeDrawing` (inklusive Tastatur) ein.
+   Ohne MC-Karten stattdessen „Dieses Deck hat keine Multiple-Choice-Fragen.“
 6. Während die Zahlen geladen werden: Fortschrittsbalken; Fehler: „Lernoptionen konnten nicht geladen werden“.
 
 Die Zahlen berechnet `studyOptions(...)` in `:core:domain` aus den Karten des Decks mit derselben Planung wie das
@@ -87,13 +93,12 @@ Lernen (`countStudyCards`), einmal für alle Karten und einmal nur für MC-Karte
   unbeantwortet und zählen als falsch.“
 - **Zurück** (Systemgeste oder Pfeil) während der Prüfung fragt: „Prüfung abbrechen?“ / „Deine Antworten gehen
   verloren.“ – „Prüfung beenden“ (Fehlerfarbe) / „Weiter prüfen“. Auf dem Ergebnis geht Zurück direkt.
-- **Bestehensgrenze (nur wenn das Deck eine hat):** ganz oben ein `Banner` – bestanden: `secondaryContainer`, Icon
+- **Bestehensgrenze:** ganz oben ein `Banner` – bestanden: `secondaryContainer`, Icon
   Haken, „Bestanden“; nicht bestanden: `errorContainer`, Icon Kreuz, „Nicht bestanden“ (dieselbe Farbbedeutung wie
   „Richtig“/„Falsch“ bei den Optionen) – darunter „Bestehensgrenze: 70 %“. Aussage steht als Text, nicht nur in Farbe
   und Icon; das Banner ist ein zusammengefasster Überschrift-Knoten und bekommt statt der Punktzahl den Fokus
   („Bestanden, Bestehensgrenze: 70 %“). Bestanden heißt `richtig × 100 ≥ Grenze × Fragen` (exakt, nicht die
-  gerundete Prozentzahl: 69,5 % wird als „70 %“ angezeigt, besteht eine 70-%-Grenze aber nicht). Ohne Grenze bleibt
-  das Ergebnis unverändert. Screenshots `exam_result_passed`, `exam_result_failed`.
+  gerundete Prozentzahl: 69,5 % wird als „70 %“ angezeigt, besteht eine 70-%-Grenze aber nicht). Screenshots `exam_result_passed`, `exam_result_failed`.
 - **Ergebnis:** Überschrift „24 von 30 richtig (80 %)“ (Prozent kaufmännisch gerundet; bekommt nach dem Abgeben
   den Fokus, TalkBack liest sie vor), „Zählt nicht für den
   Lernplan.“, `Button` „Falsche Antworten üben (6)“ (nur wenn es falsche gibt), dann „Falsche Antworten“ als
