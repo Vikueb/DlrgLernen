@@ -6,9 +6,12 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -53,6 +56,18 @@ class SettingsScreenTest {
                 calls += "notice shown"
             }
         }
+
+    // Reachability (F.15): the last choice ("Dunkel") and the note at the end are in the tree while off screen,
+    // inside the scrolling column, and scroll on screen at 200 % font; choosing still works there.
+    @Test
+    fun theEndOfTheSettingsIsReachableWithDoubleFontSize() {
+        show(fontScale = 2f)
+        val dark = compose.onNode(hasText("Dunkel") and hasAnyAncestor(hasScrollAction()))
+        dark.assertExists().assertIsNotDisplayed()
+        dark.performScrollTo().assertIsDisplayed().performClick()
+        assertThat(calls).contains("theme DARK")
+        compose.onNodeWithText("Im Notfall wähle 112.", substring = true).performScrollTo().assertIsDisplayed()
+    }
 
     private fun show(
         state: SettingsUiState = SettingsUiState(),

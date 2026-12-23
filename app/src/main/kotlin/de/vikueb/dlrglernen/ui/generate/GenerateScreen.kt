@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -110,6 +112,9 @@ fun GenerateScreen(
             })
         },
         bottomBar = { if (state is GenerateUiState.Review) ReviewSaveBar(state, actions) },
+        // With the keyboard: edge-to-edge, adjustResize no longer shrinks the window, so the setup's end (the title
+        // is edited at its top) could not be scrolled above the keyboard.
+        contentWindowInsets = WindowInsets.safeDrawing,
     ) { padding ->
         val modifier = Modifier.padding(padding)
         when (state) {

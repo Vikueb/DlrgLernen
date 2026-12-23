@@ -1,6 +1,8 @@
 package de.vikueb.dlrglernen.ui.generate
 
+import android.view.View
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -8,7 +10,9 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isNotSelected
@@ -18,10 +22,14 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.ai.EuroRange
 import de.vikueb.dlrglernen.domain.ai.AiError
@@ -500,6 +508,41 @@ class GenerateScreenTest {
     }
 
     private fun firstShowButton() = compose.onAllNodesWithContentDescription("Karte anzeigen")[0]
+
+    // Reachability (F.15): the last control of the long setup is in the semantics tree while off screen (TalkBack
+    // reaches it by swiping), inside the scrolling column, and scrolling brings it on screen.
+    @Test
+    fun theStartButtonIsReachableInTheScrollingSetupWithDoubleFontSize() {
+        show(setup(), fontScale = 2f)
+        val start = compose.onNode(hasText("Karten erstellen") and hasAnyAncestor(hasScrollAction()))
+        start.assertExists().assertIsNotDisplayed()
+        start.performScrollTo().assertIsDisplayed()
+    }
+
+    // Edge-to-edge: adjustResize no longer shrinks the window, so the content must make room for the keyboard itself.
+    @Test
+    fun theStartButtonCanBeScrolledAboveTheKeyboard() {
+        lateinit var view: View
+        compose.setThemed {
+            view = LocalView.current
+            GenerateScreen(setup(), actions, GenerateNavigation({}, {}, {}, {}, {}))
+        }
+        val keyboard = 300
+        compose.runOnIdle {
+            val ime = WindowInsetsCompat.Type.ime()
+            ViewCompat.dispatchApplyWindowInsets(
+                view,
+                WindowInsetsCompat
+                    .Builder()
+                    .setInsets(ime, Insets.of(0, 0, 0, keyboard))
+                    .setVisible(ime, true)
+                    .build(),
+            )
+        }
+        val start = compose.onNodeWithText("Karten erstellen").performScrollTo()
+        val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        assertThat(start.fetchSemanticsNode().boundsInRoot.bottom).isAtMost(screen.bottom - keyboard)
+    }
 
     private fun scrollTo(
         text: String,

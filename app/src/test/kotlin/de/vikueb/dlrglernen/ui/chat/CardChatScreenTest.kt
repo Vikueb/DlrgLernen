@@ -208,6 +208,20 @@ class CardChatScreenTest {
         compose.onNode(status and hasContentDescription("Antwort fertig")).assertExists()
     }
 
+    // Reachability (F.15): with a long history at 200 % font the input and "Senden" stay on screen below the list
+    // (not inside it), the list scrolls, and its first message can be scrolled back into view.
+    @Test
+    fun theInputStaysReachableBelowALongHistoryWithDoubleFontSize() {
+        val long = List(10) { history }.flatten()
+        show(empty.copy(messages = long), fontScale = 2f)
+        compose.onNode(hasSetTextAction()).assertIsDisplayed().assert(!hasAnyAncestor(hasScrollToIndexAction()))
+        compose.onNodeWithContentDescription("Senden").assertIsDisplayed()
+        val first = hasContentDescription("Warum 30:2?", substring = true)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(first)
+        compose.onAllNodes(first)[0].assertIsDisplayed()
+        compose.onNode(hasSetTextAction()).assertIsDisplayed()
+    }
+
     // An empty label made the idle status node a nameless focus stop (ATF SpeakableTextPresentCheck).
     @Test
     fun anIdleChatHasNoEmptyStatusNode() {
