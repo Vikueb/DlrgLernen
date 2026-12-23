@@ -215,9 +215,9 @@ Signaturzertifikats.
     und mit dem Release-Text vergleichen.
   - Windows (PowerShell): `Get-FileHash dlrg-lernen-<Version>.apk -Algorithm SHA256`.
 - **Signaturzertifikat** (mit den Android-SDK-Build-Tools):
-  `apksigner verify --print-certs dlrg-lernen-<Version>.apk`. Die Zeile
-  `Signer #1 certificate SHA-256 digest` muss bei **jeder** Version denselben Wert haben, und zwar den aus dem
-  Release-Text.
+  `apksigner verify --print-certs dlrg-lernen-<Version>.apk`. Die Zeile mit `certificate SHA-256 digest` (je nach
+  Version der Build-Tools `Signer #1 certificate SHA-256 digest` oder `V2 Signer: certificate SHA-256 digest`) muss
+  bei **jeder** Version denselben Wert haben, und zwar den aus dem Release-Text.
 
 Ohne Werkzeuge schützt Android selbst: Ein Update mit fremder Signatur wird nicht über die installierte App
 installiert.
