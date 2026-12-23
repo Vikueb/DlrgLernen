@@ -529,6 +529,19 @@ class DecksScreenTest {
         compose.onNodeWithText(disclaimer).assertIsDisplayed()
     }
 
+    // Reachability (F.15): the lazy list offers scrolling by index (TalkBack scrolls it while swiping) and its end, the
+    // last deck's buttons and the note below it, can be scrolled on screen with many decks at 200 % font.
+    @Test
+    fun theEndOfALongListIsReachableWithDoubleFontSize() {
+        val decks = (1..12).map { sanA.copy(id = DeckId("deck-$it"), title = "Deck $it") }
+        show(DecksUiState.Content(decks), fontScale = 2f)
+        val list = compose.onNode(hasScrollToIndexAction())
+        list.performScrollToNode(hasContentDescription("Lernen: Deck 12"))
+        compose.onNodeWithContentDescription("Lernen: Deck 12").assertIsDisplayed()
+        list.performScrollToNode(hasText("Ersetzt keine Ausbildung. Im Notfall 112."))
+        compose.onNodeWithText("Ersetzt keine Ausbildung. Im Notfall 112.").assertIsDisplayed()
+    }
+
     @Test
     fun studyIsReachableWithDoubleFontSize() {
         show(DecksUiState.Content(listOf(sanA)), fontScale = 2f)

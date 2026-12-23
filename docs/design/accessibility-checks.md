@@ -46,3 +46,21 @@ und verwendet dieselbe Roborazzi-Version wie die Screenshots.
 | TextContrastCheck 3,87–4,37:1 | `OutlinedTextField` (Titel, Bereich, Chat-Eingabe) | **Fehlalarm, gezielt unterdrückt**: ATF schätzt die Textfarbe als häufigste Nicht-Hintergrundfarbe, das ist der Rahmen (`outline`); der Text ist `onSurface` (> 13:1). Unterdrückt nur `TextContrastCheck` auf `EditText` mit geschätzter Vordergrundfarbe = `outline` (`AccessibilityChecks.kt`) |
 
 Keine Befunde zu Touch-Zielen (< 48 dp), Beschriftungen von Symbolen, Klick-Zielen ohne Rolle oder Fokus-Reihenfolge.
+
+## Erreichbarkeit langer Seiten
+
+Compose-Tests (Robolectric) zeigen für lange Seiten, dass das letzte Bedienelement im Semantikbaum liegt (TalkBack
+erreicht es also linear), in einem scrollbaren Container steckt und `performScrollTo()` es sichtbar macht:
+„Karten erstellen“ (Setup), Chat-Eingabe und „Senden“ (feste Leiste unter der Liste, nicht in ihr; die erste
+Nachricht lässt sich zurückscrollen), Ende der Deck-Liste (Knöpfe des letzten von 12 Decks und Hinweis-Text; die
+`LazyColumn` bietet `ScrollToIndex`), Einstellungen („Dunkel“ und Hinweis-Text) – jeweils mit 200 % Schrift. Alle
+bestanden ohne Änderung.
+
+Prüfung des `verticalScroll` in „Aus Dokument erstellen“: kein verschachteltes Scrollen, kein eigenes `focusable`,
+keine feste untere Leiste im Setup (nur in der Prüfung, dort über `Scaffold`-Padding). **Gefunden:** Der `Scaffold`
+nutzte die Standard-Insets ohne Tastatur. Bei Edge-to-Edge verkleinert `adjustResize` das Fenster nicht mehr; mit
+offener Tastatur (Titel bearbeiten) lag das Ende der Spalte unter der Tastatur, „Karten erstellen“ ließ sich nicht
+darüber scrollen. Jetzt `contentWindowInsets = WindowInsets.safeDrawing` wie im Chat (Test mit simulierter
+Tastatur, `GenerateScreenTest`). Ob das Alt+Pfeil-Verhalten im Emulator daran lag, ist offen; TalkBack auf echtem
+Gerät prüfen. Gleiches Muster, nicht geändert: API-Schlüssel (Eingabefeld oben, darunter nur Hinweise) und
+Kartenbrowser (Suche oben, Liste darunter) – bei Bedarf ebenso `safeDrawing`.
