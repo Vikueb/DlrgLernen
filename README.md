@@ -5,7 +5,8 @@ wiederholst, und weist auf Inhalte hin, die nicht mehr dem aktuellen Stand entsp
 mit einem eigenen API-Schlüssel eine AI (Claude von Anthropic, Google Gemini oder GPT von OpenAI) zu einzelnen Karten befragen oder aus deinen
 Unterlagen neue Karten erstellen lassen. Das ist freiwillig: Ohne Schlüssel funktioniert alles andere, auch offline.
 
-> Die App ist eine Lernhilfe und ersetzt keine Ausbildung. Im Notfall 112.
+> Kein offizielles Angebot der DLRG; nicht von der DLRG geprüft oder autorisiert. Die App ist eine Lernhilfe, ihre
+> Inhalte ersetzen keine Ausbildung. Im Notfall 112.
 
 | Decks | Lernen mit Hinweis | Karten | Statistik |
 |---|---|---|---|
@@ -325,7 +326,7 @@ App hat keinen allgemeinen Zugriff auf deinen Speicher.
   was in deinem Lehrgang vermittelt wird.
 - **AI kann sich irren.** Antworten im Chat, mit AI erstellte Karten und die Hinweise können falsch oder
   unvollständig sein. Prüfe sie mit deinem Lehrgangsmaterial.
-- Die App ist keine offizielle Veröffentlichung der DLRG.
+- Die App ist **kein offizielles Angebot der DLRG** und wurde von ihr weder geprüft noch autorisiert.
 - Im Notfall: **112**.
 
 ## Lizenz
