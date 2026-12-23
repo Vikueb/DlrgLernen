@@ -38,11 +38,18 @@ internal sealed interface OpenAiEvent {
             val response = event.obj("response")
             return when (event.string("type")) {
                 "response.output_text.delta" -> Text(event.string("delta").orEmpty())
+
                 "response.refusal.delta", "response.refusal.done" -> Refusal
+
                 "response.completed" -> if (response?.isRefusal() == true) Refusal else Completed
+
                 "response.incomplete" -> Incomplete(response?.obj("incomplete_details")?.string("reason"))
+
                 "response.failed" -> Failed(openAiStreamError(response?.obj("error")?.string("code")))
-                "error" -> Failed(openAiStreamError(event.string("code")))
+
+                // The code at the top level (documented), or nested like in an HTTP error body.
+                "error" -> Failed(openAiStreamError(event.string("code") ?: event.obj("error")?.string("code")))
+
                 else -> Other
             }
         }
@@ -100,13 +107,22 @@ internal class OpenAiAnswer : StreamedAnswer {
         val end = end
         return when {
             end is OpenAiEvent.Failed -> failed(end.error)
+
             refused -> failed(AiError.Refused)
+
             text.full -> completed(truncated = true)
+
             end == null -> failed(AiError.Offline)
+
             end is OpenAiEvent.Incomplete && end.reason == OpenAiEvent.CONTENT_FILTER -> failed(AiError.Refused)
+
             text.isBlank -> failed(AiError.EmptyAnswer)
+
             end == OpenAiEvent.Completed -> completed(truncated = false)
-            end is OpenAiEvent.Incomplete && end.reason == OpenAiEvent.MAX_OUTPUT_TOKENS -> completed(truncated = true)
+
+            // Cut off at the output limit or for another reason (deadline, `max_messages`, …): the text so far stays.
+            end is OpenAiEvent.Incomplete -> completed(truncated = true)
+
             else -> failed(AiError.Unknown)
         }
     }

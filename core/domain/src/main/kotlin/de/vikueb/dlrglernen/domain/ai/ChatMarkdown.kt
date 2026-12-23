@@ -82,7 +82,10 @@ private val PROVIDER_WORDS =
 
 /**
  * A host naming an AI provider ([PROVIDER_WORDS]) that is not exactly one of [PROVIDER_HOSTS] (no subdomains): a
- * manipulated answer could use it to phish for the API key ("enter your key at console-anthropic.com").
+ * manipulated answer could use it to phish for the API key ("enter your key at console-anthropic.com"). Lookalikes
+ * such as `openai-billing.com`, `chatgpt-login.net` or `platform.openai.com.example.net` are dropped; so are the
+ * providers' own help pages on other subdomains (e.g. `help.openai.com`), a deliberate trade-off: a key prompt there
+ * cannot be told apart from a fake one.
  */
 private fun SourceLink.mimicsProvider() = host !in PROVIDER_HOSTS && PROVIDER_WORDS.any { it in host }
 

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.generation.CardMix
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class GeneratorPromptTest {
@@ -120,6 +121,18 @@ class GeneratorPromptTest {
             (it.get("properties").get("flags") as ObjectNode).set<JsonNode>("items", flag)
         }
         assertThat(inlined).isEqualTo(restored)
+    }
+
+    @Test
+    fun onlyASchemaWithASimpleTypeCanBeMadeNullable() {
+        assertThat(GeneratorPrompt.nullable(mapOf("type" to "string", "maxLength" to 3)))
+            .isEqualTo(mapOf("type" to listOf("string", "null"), "maxLength" to 3))
+        listOf(
+            mapOf("\$ref" to "#/\$defs/flag"),
+            mapOf("type" to listOf("string", "null")),
+            mapOf("anyOf" to emptyList<Any>()),
+            "string",
+        ).forEach { schema -> assertThrows(IllegalArgumentException::class.java) { GeneratorPrompt.nullable(schema) } }
     }
 
     @Test
