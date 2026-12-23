@@ -6,6 +6,7 @@ import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.DeckId
 import kotlinx.coroutines.flow.Flow
 import java.io.File
+import java.time.Duration
 
 /** The document cards are generated from. */
 sealed interface GenerationSource {
@@ -36,7 +37,7 @@ data class GenerationRequest(
 
 /**
  * What a run emits, in order: [Uploading] (PDF only), then per chunk [ChunkStarted] followed by [ChunkDone] or
- * [ChunkSkipped]; it ends with [Finished], or with [ChunkFailed] (nothing follows: the run can be continued later at
+ * [ChunkSkipped] (or [ChunkRetrying] and a new [ChunkStarted] of the same chunk); it ends with [Finished], or with [ChunkFailed] (nothing follows: the run can be continued later at
  * that chunk) or [Failed] (before any chunk).
  */
 sealed interface GenerationEvent {
@@ -65,6 +66,16 @@ sealed interface GenerationEvent {
     data class ChunkSkipped(
         val index: Int,
         val pages: IntRange?,
+    ) : GenerationEvent
+
+    /**
+     * Chunk [index] hit a transient [error] ([AiError.transient]); it is sent again after [wait], followed by a new
+     * [ChunkStarted]. Nothing is uploaded again.
+     */
+    data class ChunkRetrying(
+        val index: Int,
+        val error: AiError,
+        val wait: Duration,
     ) : GenerationEvent
 
     data class ChunkFailed(

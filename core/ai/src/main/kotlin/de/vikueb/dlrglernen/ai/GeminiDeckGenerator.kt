@@ -35,6 +35,7 @@ internal class GeminiDeckGenerator(
     private val http: GeminiHttp,
     private val uploads: GeminiUploads,
     private val io: CoroutineDispatcher,
+    private val retry: TransientRetry = TransientRetry(),
     private val pollInterval: Duration = Duration.ofSeconds(2),
     private val maxPolls: Int = 60,
 ) : DeckGenerator {
@@ -42,7 +43,7 @@ internal class GeminiDeckGenerator(
         flow {
             val key = secretStore.keyOrNull(AiProvider.GEMINI) ?: return@flow emit(GenerationEvent.Failed(AiError.MissingKey))
             uploads.deleteLeftovers(key)
-            runGeneration(request, Backend(key, request))
+            runGeneration(request, Backend(key, request), retry)
         }
 
     private inner class Backend(

@@ -246,6 +246,27 @@ class GenerateScreenTest {
     }
 
     @Test
+    fun anAutomaticRetryCountsDownInTheProgress() {
+        compose.mainClock.autoAdvance = false
+        show(GenerateUiState.Running(2, 5, 31, 21..40, AutoRetry(AiError.RateLimited(null), seconds = 3)))
+        compose.onNodeWithText("Zu viele Anfragen – neuer Versuch in 3 s").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.onNodeWithText("Zu viele Anfragen – neuer Versuch in 2 s").assertIsDisplayed()
+    }
+
+    @Test
+    fun anAutomaticRetryAfterAnOverloadSaysSo() {
+        show(GenerateUiState.Running(2, 5, 31, 21..40, AutoRetry(AiError.Overloaded, seconds = 10)))
+        compose.onNodeWithText("Dienst ausgelastet – neuer Versuch in 10 s").assertIsDisplayed()
+    }
+
+    @Test
+    fun anAutomaticRetryWithoutAConnectionSaysSo() {
+        show(GenerateUiState.Running(2, 5, 31, 21..40, AutoRetry(AiError.Offline, seconds = 20)))
+        compose.onNodeWithText("Keine Verbindung – neuer Versuch in 20 s").assertIsDisplayed()
+    }
+
+    @Test
     fun backDuringTheUploadAsksBeforeLeaving() {
         show(GenerateUiState.Uploading)
         compose.onNodeWithText("Dokument wird hochgeladen …").assertIsDisplayed()

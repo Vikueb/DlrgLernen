@@ -13,9 +13,12 @@ import de.vikueb.dlrglernen.domain.model.Card
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.withContext
+import java.time.Duration
+import kotlin.random.Random
 
 /** The part of the document one request generates cards from, provider-neutral. */
 internal sealed interface GenerationChunk {
@@ -94,11 +97,13 @@ internal interface GenerationBackend {
 /**
  * Runs [request] with [backend]: a PDF is uploaded once (not cancellable, so its id always reaches the deletion),
  * recorded, used by every chunk and deleted when the run ends in any way; text is sent chunk by chunk. Chunks run one
- * after another (cache hits, rate limits) from [GenerationRequest.firstChunk] on; the first failed chunk ends the run.
+ * after another (cache hits, rate limits) from [GenerationRequest.firstChunk] on. A transient error is retried as
+ * [retry] allows; the first chunk that still fails ends the run.
  */
 internal suspend fun FlowCollector<GenerationEvent>.runGeneration(
     request: GenerationRequest,
     backend: GenerationBackend,
+    retry: TransientRetry,
 ) {
     when (val source = request.source) {
         is GenerationSource.Text -> {
@@ -106,12 +111,12 @@ internal suspend fun FlowCollector<GenerationEvent>.runGeneration(
             if (parts == null) {
                 emit(GenerationEvent.Failed(AiError.RequestTooLarge))
             } else {
-                generateChunks(request, parts.map(GenerationChunk::Text), backend, fileId = null)
+                generateChunks(request, parts.map(GenerationChunk::Text), backend, retry, fileId = null)
             }
         }
 
         is GenerationSource.Pdf -> {
-            generatePdf(request, source, backend)
+            generatePdf(request, source, backend, retry)
         }
     }
 }
@@ -120,6 +125,7 @@ private suspend fun FlowCollector<GenerationEvent>.generatePdf(
     request: GenerationRequest,
     source: GenerationSource.Pdf,
     backend: GenerationBackend,
+    retry: TransientRetry,
 ) {
     emit(GenerationEvent.Uploading)
     val fileId =
@@ -148,7 +154,7 @@ private suspend fun FlowCollector<GenerationEvent>.generatePdf(
         if (ready != null) {
             emit(GenerationEvent.Failed(ready))
         } else {
-            generateChunks(request, pdfChunks(source.pageCount).map(GenerationChunk::Pages), backend, fileId)
+            generateChunks(request, pdfChunks(source.pageCount).map(GenerationChunk::Pages), backend, retry, fileId)
         }
     } finally {
         withContext(NonCancellable) { backend.delete(fileId) }
@@ -159,20 +165,29 @@ private suspend fun FlowCollector<GenerationEvent>.generateChunks(
     request: GenerationRequest,
     chunks: List<GenerationChunk>,
     backend: GenerationBackend,
+    retry: TransientRetry,
     fileId: String?,
 ) {
     val known = request.known.toMutableList()
     for (index in request.firstChunk until chunks.size) {
         val chunk = chunks[index]
-        emit(GenerationEvent.ChunkStarted(index, chunks.size, chunk.pages))
-        val outcome =
-            try {
-                generateChunk(request, chunk, known) { backend.ask(it, fileId) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                ChunkOutcome.Failed(backend.errorOf(e).forChunk(chunk))
-            }
+        var attempt = 0
+        var outcome: ChunkOutcome
+        while (true) {
+            emit(GenerationEvent.ChunkStarted(index, chunks.size, chunk.pages))
+            outcome =
+                try {
+                    generateChunk(request, chunk, known) { backend.ask(it, fileId) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    ChunkOutcome.Failed(backend.errorOf(e).forChunk(chunk))
+                }
+            val error = (outcome as? ChunkOutcome.Failed)?.error ?: break
+            val wait = retry.waitBefore(attempt++, error) ?: break
+            emit(GenerationEvent.ChunkRetrying(index, error, wait))
+            delay(wait.toMillis())
+        }
         when (outcome) {
             is ChunkOutcome.Failed -> {
                 emit(GenerationEvent.ChunkFailed(index, outcome.error))
@@ -259,4 +274,35 @@ private sealed interface ChunkOutcome {
     data class Failed(
         val error: AiError,
     ) : ChunkOutcome
+}
+
+/**
+ * Automatic retries of a chunk after a transient error (docs/design/phase5b-providers.md §5.10): the free tiers'
+ * per-minute limits are hit by every longer document, and waiting a little is all it takes. At most [attempts] per
+ * chunk, after the server's hint or [backoff]; a hint longer than [maxWait] pauses the run instead. [jitter] keeps
+ * devices from retrying in step.
+ */
+internal class TransientRetry(
+    private val attempts: Int = 3,
+    private val backoff: List<Duration> = listOf(Duration.ofSeconds(5), Duration.ofSeconds(10), Duration.ofSeconds(20)),
+    private val maxWait: Duration = Duration.ofSeconds(60),
+    private val jitter: () -> Duration = { Duration.ofMillis(Random.nextLong(MAX_JITTER_MILLIS + 1)) },
+) {
+    /** How long to wait before automatic retry [attempt] (0-based) after [error]; null if the run should pause. */
+    fun waitBefore(
+        attempt: Int,
+        error: AiError,
+    ): Duration? {
+        if (!error.transient || attempt >= attempts) return null
+        val hint = (error as? AiError.RateLimited)?.retryAfter
+        if (hint != null && hint > maxWait) return null
+        return (hint ?: backoff[minOf(attempt, backoff.lastIndex)]) + jitter()
+    }
+
+    companion object {
+        private const val MAX_JITTER_MILLIS = 1_000L
+
+        /** Never retries automatically (tests of a single request). */
+        val NONE = TransientRetry(attempts = 0)
+    }
 }

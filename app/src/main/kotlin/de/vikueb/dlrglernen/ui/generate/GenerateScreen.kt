@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -340,9 +341,29 @@ private fun Progress(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
+        running?.retry?.let { RetryCountdown(it) }
         Text(stringResource(R.string.generate_keep_open), style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = onCancel, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.generate_cancel)) }
     }
+}
+
+/** The wait before an automatic retry, counted down (announced once, not every second). */
+@Composable
+private fun RetryCountdown(retry: AutoRetry) {
+    var left by remember(retry) { mutableLongStateOf(retry.seconds) }
+    LaunchedEffect(retry) {
+        while (left > 1) {
+            delay(SECOND_MILLIS)
+            left--
+        }
+    }
+    val text =
+        when (retry.error) {
+            is AiError.RateLimited -> R.string.generate_retry_rate_limited
+            AiError.Offline -> R.string.generate_retry_offline
+            else -> R.string.generate_retry_overloaded
+        }
+    Text(stringResource(text, left), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

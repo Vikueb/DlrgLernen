@@ -95,12 +95,16 @@ sealed interface GenerateUiState {
 
     data object Uploading : GenerateUiState
 
-    /** Chunk [chunk] (1-based) of [count] is generated; [cards] were made so far. */
+    /**
+     * Chunk [chunk] (1-based) of [count] is generated; [cards] were made so far. [retry]: the chunk waits for an
+     * automatic retry after a transient error.
+     */
     data class Running(
         val chunk: Int,
         val count: Int,
         val cards: Int,
         val pages: IntRange?,
+        val retry: AutoRetry? = null,
     ) : GenerateUiState
 
     /**
@@ -144,6 +148,12 @@ sealed interface GenerateUiState {
     /** Saved or discarded: the screen closes. */
     data object Done : GenerateUiState
 }
+
+/** An automatic retry after the transient [error], in [seconds] (rounded up). */
+data class AutoRetry(
+    val error: AiError,
+    val seconds: Long,
+)
 
 /** The short confirmation before adding to an existing deck. */
 data class AddConfirmation(
