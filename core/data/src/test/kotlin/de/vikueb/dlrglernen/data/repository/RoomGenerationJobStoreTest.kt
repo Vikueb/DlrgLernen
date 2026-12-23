@@ -2,7 +2,7 @@ package de.vikueb.dlrglernen.data.repository
 
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
-import de.vikueb.dlrglernen.data.FakeEncryptor
+import de.vikueb.dlrglernen.data.FakeStreamEncryptor
 import de.vikueb.dlrglernen.data.NOW
 import de.vikueb.dlrglernen.data.access
 import de.vikueb.dlrglernen.data.inMemoryDatabase
@@ -12,6 +12,7 @@ import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.generation.GenerationJob
+import de.vikueb.dlrglernen.domain.generation.GenerationJobStore
 import de.vikueb.dlrglernen.domain.generation.JobDocument
 import de.vikueb.dlrglernen.domain.generation.JobProgress
 import de.vikueb.dlrglernen.domain.generation.JobSummary
@@ -29,11 +30,13 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
+import java.io.IOException
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
 class RoomGenerationJobStoreTest {
@@ -42,9 +45,22 @@ class RoomGenerationJobStoreTest {
 
     private val db = inMemoryDatabase()
     private val clock = SteppingClock(NOW)
-    private val encryptor = FakeEncryptor()
     private val file by lazy { File(folder.root, "generation/document.bin") }
-    private val store by lazy { RoomGenerationJobStore(db.access(), EncryptedJobDocument(file, encryptor), clock, Dispatchers.IO) }
+    private val store by lazy {
+        RoomGenerationJobStore(
+            db.access(),
+            EncryptedJobDocument(file, FakeStreamEncryptor()),
+            clock,
+            Dispatchers.IO,
+        )
+    }
+
+    private suspend fun GenerationJobStore.start(
+        job: GenerationJob,
+        document: ByteArray,
+    ) = start(job) { it.write(document) }
+
+    private suspend fun GenerationJobStore.document() = document { it.readBytes() }
 
     @After
     fun closeDb() = db.close()
@@ -162,7 +178,8 @@ class RoomGenerationJobStoreTest {
     fun aDocumentThatCannotBeDecryptedAnyMoreDropsTheJob() =
         runTest {
             store.start(job, pdf)
-            val otherKey = RoomGenerationJobStore(db.access(), EncryptedJobDocument(file, FakeEncryptor(key = 2)), clock, Dispatchers.IO)
+            val otherKey =
+                RoomGenerationJobStore(db.access(), EncryptedJobDocument(file, FakeStreamEncryptor(key = 2)), clock, Dispatchers.IO)
 
             assertThat(otherKey.document()).isNull()
 
@@ -185,12 +202,47 @@ class RoomGenerationJobStoreTest {
             // Left behind, e.g. by a crash between storing the document and the job.
             file.parentFile!!.mkdirs()
             file.writeText("encrypted")
-            File(file.parentFile, "document.bin.tmp").writeText("half")
+            File(file.parentFile, "document.bin.new").writeText("half")
 
             assertThat(store.job()).isNull()
 
-            assertThat(file.exists()).isFalse()
-            assertThat(File(file.parentFile, "document.bin.tmp").exists()).isFalse()
+            assertThat(file.parentFile!!.listFiles()).isEmpty()
+        }
+
+    @Test
+    fun aFailedWriteKeepsNoHalfDocumentAndNoJob() =
+        runTest {
+            val failure =
+                runCatching {
+                    store.start(job) {
+                        it.write(pdf)
+                        throw IOException("source gone")
+                    }
+                }.exceptionOrNull()
+
+            assertThat(failure).hasMessageThat().isEqualTo("source gone")
+            assertThat(store.job()).isNull()
+            assertThat(file.parentFile!!.listFiles()).isEmpty()
+        }
+
+    @Test
+    fun aFailureWhileReadingTheDocumentKeepsTheJob() =
+        runTest {
+            store.start(job, pdf)
+
+            val failure = runCatching { store.document<Unit> { throw IOException("disk full") } }.exceptionOrNull()
+
+            assertThat(failure).hasMessageThat().isEqualTo("disk full")
+            assertThat(store.document()).isEqualTo(pdf)
+        }
+
+    @Test
+    fun aLargeDocumentIsStreamedThroughWhole() =
+        runTest {
+            val large = Random(3).nextBytes(3_000_000)
+            store.start(job, large)
+
+            assertThat(store.document()).isEqualTo(large)
         }
 }
 

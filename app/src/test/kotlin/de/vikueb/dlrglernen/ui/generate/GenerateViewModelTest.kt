@@ -47,6 +47,8 @@ import kotlinx.coroutines.flow.onCompletion
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import java.time.Duration
 import java.time.Instant
 
@@ -68,18 +70,22 @@ class GenerateViewModelTest {
     /** Bytes are the document's name (or text); a PDF comes back with a fresh copy. */
     private val files =
         object : JobDocumentFiles {
-            override suspend fun bytes(document: SourceDocument) =
+            override fun write(
+                document: SourceDocument,
+                out: OutputStream,
+            ) = out.write(
                 when (document) {
                     is SourceDocument.Pdf -> "pdf:${document.name}".toByteArray()
                     is SourceDocument.Text -> document.text.toByteArray()
-                }
+                },
+            )
 
-            override suspend fun restore(
+            override fun restore(
                 info: JobDocument,
-                bytes: ByteArray,
+                input: InputStream,
             ) =
                 info.pages?.let { SourceDocument.Pdf(info.name, File("restored.pdf"), it) }
-                    ?: SourceDocument.Text(info.name, bytes.decodeToString())
+                    ?: SourceDocument.Text(info.name, input.readBytes().decodeToString())
         }
 
     private fun viewModel(uri: String = "content://docs/1") =

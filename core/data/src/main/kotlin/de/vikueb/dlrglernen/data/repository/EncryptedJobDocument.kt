@@ -1,47 +1,66 @@
 package de.vikueb.dlrglernen.data.repository
 
-import de.vikueb.dlrglernen.security.Encryptor
-import de.vikueb.dlrglernen.security.UndecryptableException
+import androidx.core.util.AtomicFile
+import de.vikueb.dlrglernen.security.StreamEncryptor
+import de.vikueb.dlrglernen.security.UndecryptableStreamException
 import timber.log.Timber
 import java.io.File
+import java.io.FilterOutputStream
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 
 /**
- * The document of the resumable generation job, encrypted with [encryptor] (Keystore-wrapped AEAD) in [file]
- * (app-private, excluded from backups). Blocking: call it off the main thread.
+ * The document of the resumable generation job, encrypted as a stream with [encryptor] (its own Keystore-wrapped
+ * keyset) in [file] (app-private, excluded from backups), so even a large PDF never has to fit into memory. Blocking:
+ * call it off the main thread.
  */
 internal class EncryptedJobDocument(
-    private val file: File,
-    private val encryptor: Encryptor,
+    file: File,
+    private val encryptor: StreamEncryptor,
 ) {
-    fun exists() = file.isFile
+    private val atomicFile = AtomicFile(file)
 
-    /** Writes [bytes] atomically: a crash leaves the old file or none, never half of one. */
-    fun write(bytes: ByteArray) {
-        val parent = checkNotNull(file.parentFile)
+    fun exists() = atomicFile.baseFile.isFile
+
+    /** Writes the document [write] streams, atomically: a crash or failure leaves the old file or none. */
+    fun write(write: (OutputStream) -> Unit) {
+        val parent = checkNotNull(atomicFile.baseFile.parentFile)
         if (!parent.isDirectory && !parent.mkdirs()) throw IOException("cannot create the job folder")
-        val temporary = File(parent, file.name + ".tmp")
-        temporary.writeBytes(encryptor.encrypt(bytes, ASSOCIATED_DATA))
-        if (!temporary.renameTo(file)) {
-            temporary.delete()
-            throw IOException("cannot store the job document")
+        val stream = atomicFile.startWrite()
+        var written = false
+        try {
+            // Closing the encrypting stream finishes the ciphertext; the file stays open for AtomicFile to sync.
+            encryptor.encrypting(KeepOpen(stream), ASSOCIATED_DATA).use(write)
+            written = true
+        } finally {
+            if (written) atomicFile.finishWrite(stream) else atomicFile.failWrite(stream)
         }
     }
 
-    /** The document, or null if it is missing or can never be decrypted (another key, damaged). */
-    fun read(): ByteArray? {
-        if (!file.isFile) return null
+    /** The document as [read] takes it, or null if it is missing or can never be decrypted (another key, damaged). */
+    fun <T> read(read: (InputStream) -> T): T? {
+        if (!exists()) return null
         return try {
-            encryptor.decrypt(file.readBytes(), ASSOCIATED_DATA)
-        } catch (e: UndecryptableException) {
+            atomicFile.openRead().use { encryptor.decrypting(it, ASSOCIATED_DATA).use(read) }
+        } catch (e: UndecryptableStreamException) {
             Timber.w(e, "The job document cannot be decrypted")
             null
         }
     }
 
-    fun delete() {
-        file.delete()
-        File(file.parentFile, file.name + ".tmp").delete()
+    fun delete() = atomicFile.delete()
+
+    private class KeepOpen(
+        out: OutputStream,
+    ) : FilterOutputStream(out) {
+        override fun write(
+            b: ByteArray,
+            off: Int,
+            len: Int,
+        ) = out.write(b, off, len)
+
+        override fun close() = flush()
     }
 
     private companion object {

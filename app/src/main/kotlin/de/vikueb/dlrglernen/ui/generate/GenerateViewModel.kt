@@ -197,8 +197,7 @@ class GenerateViewModel
         /** The stored job, ready to continue (or to review, if every chunk is done). */
         private suspend fun restore(): GenerateUiState {
             val job = suspendRunCatching { jobs.job() }.getOrNull()
-            val bytes = job?.let { suspendRunCatching { jobs.document() }.getOrNull() }
-            val doc = bytes?.let { suspendRunCatching { files.restore(checkNotNull(job).document, it) }.getOrNull() }
+            val doc = job?.let { suspendRunCatching { jobs.document { input -> files.restore(it.document, input) } }.getOrNull() }
             if (job == null || doc == null) return GenerateUiState.Unusable(SourceProblem.JOB_GONE)
             document = doc
             deckId = job.deckId

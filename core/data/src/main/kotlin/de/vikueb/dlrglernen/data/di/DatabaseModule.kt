@@ -16,6 +16,7 @@ import de.vikueb.dlrglernen.data.repository.RoomGenerationJobStore
 import de.vikueb.dlrglernen.domain.generation.GenerationJobStore
 import de.vikueb.dlrglernen.security.Encryptor
 import de.vikueb.dlrglernen.security.KeyLossSignal
+import de.vikueb.dlrglernen.security.StreamEncryptor
 import kotlinx.coroutines.Dispatchers
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import java.io.File
@@ -55,7 +56,7 @@ internal object DatabaseModule {
     fun generationJobStore(
         @ApplicationContext context: Context,
         access: DatabaseAccess,
-        encryptor: Encryptor,
+        encryptor: StreamEncryptor,
         clock: Clock,
     ): GenerationJobStore =
         RoomGenerationJobStore(

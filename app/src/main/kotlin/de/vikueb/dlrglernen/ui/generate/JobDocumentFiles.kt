@@ -3,45 +3,55 @@ package de.vikueb.dlrglernen.ui.generate
 import de.vikueb.dlrglernen.domain.generation.JobDocument
 import de.vikueb.dlrglernen.ui.importing.SourceDocument
 import de.vikueb.dlrglernen.ui.importing.newImportCopy
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 
-/** Turns a document into the bytes a resumable job keeps, and back. */
+/** Streams a document into what a resumable job keeps, and back. Blocking: call it off the main thread. */
 interface JobDocumentFiles {
-    /** A PDF's bytes, or a text as UTF-8. */
-    suspend fun bytes(document: SourceDocument): ByteArray
+    /** Writes a PDF's bytes, or a text as UTF-8, to [out]. */
+    fun write(
+        document: SourceDocument,
+        out: OutputStream,
+    )
 
-    /** The document of [info] from its [bytes]: a PDF as a new private copy (deleted like any other). */
-    suspend fun restore(
+    /**
+     * The document of [info] read from [input]: a PDF as a new private copy (deleted like any other; a copy that
+     * could not be read to its end is deleted at once).
+     */
+    fun restore(
         info: JobDocument,
-        bytes: ByteArray,
+        input: InputStream,
     ): SourceDocument
 }
 
-/** [JobDocumentFiles] with the private PDF copies below [cacheDir], on [io]. */
+/** [JobDocumentFiles] with the private PDF copies below [cacheDir]. */
 class CacheJobDocumentFiles(
     private val cacheDir: File,
-    private val io: CoroutineDispatcher,
 ) : JobDocumentFiles {
-    override suspend fun bytes(document: SourceDocument): ByteArray =
-        withContext(io) {
-            when (document) {
-                is SourceDocument.Pdf -> document.file.readBytes()
-                is SourceDocument.Text -> document.text.encodeToByteArray()
-            }
+    override fun write(
+        document: SourceDocument,
+        out: OutputStream,
+    ) {
+        when (document) {
+            is SourceDocument.Pdf -> document.file.inputStream().use { it.copyTo(out) }
+            is SourceDocument.Text -> out.write(document.text.encodeToByteArray())
         }
+    }
 
-    override suspend fun restore(
+    override fun restore(
         info: JobDocument,
-        bytes: ByteArray,
-    ): SourceDocument =
-        withContext(io) {
-            val pages = info.pages
-            if (pages == null) {
-                SourceDocument.Text(info.name, bytes.decodeToString())
-            } else {
-                SourceDocument.Pdf(info.name, newImportCopy(cacheDir).apply { writeBytes(bytes) }, pages)
-            }
+        input: InputStream,
+    ): SourceDocument {
+        val pages = info.pages ?: return SourceDocument.Text(info.name, input.readBytes().decodeToString())
+        val copy = newImportCopy(cacheDir)
+        try {
+            copy.outputStream().use { input.copyTo(it) }
+        } catch (e: IOException) {
+            copy.delete()
+            throw e
         }
+        return SourceDocument.Pdf(info.name, copy, pages)
+    }
 }

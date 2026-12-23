@@ -5,10 +5,12 @@ import android.security.keystore.KeyPermanentlyInvalidatedException
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.Configuration
 import com.google.crypto.tink.KeysetHandle
+import com.google.crypto.tink.Parameters
 import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.TinkProtoKeysetFormat
 import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.aead.PredefinedAeadParameters
+import com.google.crypto.tink.streamingaead.StreamingAeadConfig
 import java.security.GeneralSecurityException
 import java.security.KeyStoreException
 import java.security.ProviderException
@@ -17,22 +19,28 @@ import java.util.Base64
 import javax.crypto.AEADBadTagException
 
 /**
- * The app's AES-256-GCM [Aead]: a Tink keyset stored in [prefs], encrypted by [masterKey]. It fails closed: the
- * keyset is never stored or read in cleartext. Transient Keystore errors are retried; only a definite loss of the
- * master key (invalidated, unrecoverable, missing or not matching the keyset) resets the keyset, and that is
- * reported to [keyLoss]. Data encrypted with the old keyset can no longer be decrypted then.
+ * A Tink keyset of [parameters] stored in [prefs], encrypted by [masterKey]; by default the app's AES-256-GCM [Aead].
+ * It fails closed: the keyset is never stored or read in cleartext. Transient Keystore errors are retried; only a
+ * definite loss of the master key (invalidated, unrecoverable, missing or not matching the keyset) resets the keyset,
+ * and that is reported to [keyLoss] (if the loss is to be shown). Data encrypted with the old keyset can no longer be
+ * decrypted then. Each keyset needs its own [masterKey]: a reset deletes it.
  */
 class KeysetAead(
     private val masterKey: MasterKey,
     private val prefs: SharedPreferences,
-    private val keyLoss: KeyLossSignal,
+    private val keyLoss: KeyLossSignal?,
+    private val parameters: Parameters = PredefinedAeadParameters.AES256_GCM,
     private val backoff: (millis: Long) -> Unit = Thread::sleep,
 ) {
     /** Blocking (Keystore and disk access): call it off the main thread. */
-    fun load(): Aead {
+    fun load(): Aead = load(Aead::class.java)
+
+    /** The keyset's [primitive] (matching its [parameters]); blocking like [load]. */
+    fun <P : Any> load(primitive: Class<P>): P {
         AeadConfig.register()
+        StreamingAeadConfig.register()
         return retryingTransientErrors {
-            (readKeyset() ?: createKeyset()).getPrimitive(configuration, Aead::class.java)
+            (readKeyset() ?: createKeyset()).getPrimitive(configuration, primitive)
         }
     }
 
@@ -48,14 +56,14 @@ class KeysetAead(
 
     private fun createKeyset(): KeysetHandle {
         if (!masterKey.exists()) masterKey.generate()
-        val keyset = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM, configuration)
+        val keyset = KeysetHandle.generateNew(parameters, configuration)
         val encrypted = TinkProtoKeysetFormat.serializeEncryptedKeyset(keyset, masterKey.aead(), ASSOCIATED_DATA, configuration)
         prefs.commitOrThrow { putString(KEYSET, Base64.getEncoder().encodeToString(encrypted)) }
         return keyset
     }
 
     private fun reset(): KeysetHandle? {
-        keyLoss.report(KeyLoss.KEYSET)
+        keyLoss?.report(KeyLoss.KEYSET)
         prefs.commitOrThrow { remove(KEYSET) }
         masterKey.delete()
         return null

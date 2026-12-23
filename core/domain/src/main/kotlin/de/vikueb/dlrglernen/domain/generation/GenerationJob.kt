@@ -5,6 +5,8 @@ import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import kotlinx.coroutines.flow.Flow
+import java.io.InputStream
+import java.io.OutputStream
 import java.time.Duration
 import java.time.Instant
 
@@ -78,13 +80,17 @@ interface GenerationJobStore {
 
     suspend fun job(): GenerationJob?
 
-    /** The document's bytes (a PDF, or text as UTF-8); null if there is no job or it cannot be read. */
-    suspend fun document(): ByteArray?
+    /**
+     * The document as [read] (blocking, off the main thread) takes it from its plaintext stream (a PDF's bytes, or a
+     * text as UTF-8), so it never has to fit into memory; null if there is no job or the document can never be read.
+     * Other failures, e.g. of [read], are thrown and keep the job.
+     */
+    suspend fun <T : Any> document(read: (InputStream) -> T): T?
 
-    /** Stores [job] with [document], replacing any other job. */
+    /** Stores [job] with the document [write] (blocking, off the main thread) streams, replacing any other job. */
     suspend fun start(
         job: GenerationJob,
-        document: ByteArray,
+        write: (OutputStream) -> Unit,
     )
 
     /** Records the job's [progress]; its cards extend the stored ones. */

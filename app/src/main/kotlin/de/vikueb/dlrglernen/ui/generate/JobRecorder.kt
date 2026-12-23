@@ -35,7 +35,7 @@ internal class JobRecorder(
         document: SourceDocument,
     ) {
         active = true
-        write("store") { jobs.start(job, files.bytes(document)) }
+        write("store") { jobs.start(job) { files.write(document, it) } }
     }
 
     /** The run continues the job that is already stored. */
