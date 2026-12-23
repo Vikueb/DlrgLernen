@@ -84,12 +84,12 @@ internal class GeminiCardTutor(
         /** The request for [request]: the shared prompt as `systemInstruction` and `contents`. */
         fun requestBody(request: TutorRequest): String =
             buildJsonObject {
-                putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", TutorPrompt.system(request)) } } }
+                putSystemInstruction(TutorPrompt.system(request))
                 putJsonArray("contents") {
                     TutorPrompt.turns(request).forEach { turn ->
                         addJsonObject {
                             put("role", if (turn.role == Role.USER) "user" else "model")
-                            putJsonArray("parts") { turn.blocks.forEach { block -> addJsonObject { put("text", block) } } }
+                            putJsonArray("parts") { turn.blocks.forEach { addText(it) } }
                         }
                     }
                 }

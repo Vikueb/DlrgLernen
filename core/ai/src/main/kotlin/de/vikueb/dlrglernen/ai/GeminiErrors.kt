@@ -1,11 +1,7 @@
 package de.vikueb.dlrglernen.ai
 
 import de.vikueb.dlrglernen.domain.ai.AiError
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.Response
 import java.time.Duration
 
@@ -75,17 +71,4 @@ private fun List<JsonObject>.retryDelay(): Duration? =
             val fraction = match.groupValues[2].isNotEmpty() && match.groupValues[2].any { it != '0' }
             Duration.ofSeconds(match.groupValues[1].toLong() + if (fraction) 1 else 0)
         }
-    }
-
-internal fun JsonObject.obj(name: String): JsonObject? = this[name] as? JsonObject
-
-internal fun JsonObject.array(name: String): JsonArray? = this[name] as? JsonArray
-
-internal fun JsonObject.string(name: String): String? = (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
-
-internal fun parseJsonObject(text: String): JsonObject? =
-    try {
-        Json.parseToJsonElement(text) as? JsonObject
-    } catch (_: SerializationException) {
-        null
     }

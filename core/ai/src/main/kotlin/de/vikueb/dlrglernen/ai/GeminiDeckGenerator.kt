@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -58,7 +59,7 @@ internal class GeminiDeckGenerator(
             // The private copy's random name is sent, never the user's file name.
             uploadUrl =
                 http.startUpload(key, pdf.file.length(), pdf.file.name).await(io) { response ->
-                    if (!response.isSuccessful) throw GeminiFailure(response.geminiError())
+                    response.ensureSuccess()
                     http.uploadUrl(response.header(UPLOAD_URL_HEADER)) ?: throw GeminiFailure(AiError.Unknown)
                 }
         }
@@ -113,7 +114,7 @@ internal class GeminiDeckGenerator(
         ) = http
             .streamGenerateContent(key, request.selection.model.geminiModelId, requestBody(request, chunk, fileId, token))
             .await(io) { response ->
-                if (!response.isSuccessful) throw GeminiFailure(response.geminiError(refersToFile = chunk is GenerationChunk.Pages))
+                response.ensureSuccess(refersToFile = chunk is GenerationChunk.Pages)
                 val events = SseEvents(checkNotNull(response.body).source())
                 while (!answer.done) answer.accept(events.next() ?: break)
             }
@@ -122,12 +123,15 @@ internal class GeminiDeckGenerator(
     }
 
     /** The `file` of an upload or `files.get` answer. */
-    private fun Response.file() =
-        if (!isSuccessful) {
-            throw GeminiFailure(geminiError())
-        } else {
-            body?.source()?.smallJsonObject()?.let { it.obj("file") ?: it } ?: throw GeminiFailure(AiError.Unknown)
-        }
+    private fun Response.file(): JsonObject {
+        ensureSuccess()
+        return body?.source()?.smallJsonObject()?.let { it.obj("file") ?: it } ?: throw GeminiFailure(AiError.Unknown)
+    }
+
+    /** Throws the classified [GeminiFailure] if this response is not successful. */
+    private fun Response.ensureSuccess(refersToFile: Boolean = false) {
+        if (!isSuccessful) throw GeminiFailure(geminiError(refersToFile))
+    }
 
     companion object {
         private const val UPLOAD_URL_HEADER = "x-goog-upload-url"
@@ -152,9 +156,7 @@ internal class GeminiDeckGenerator(
             continuationToken: String? = null,
         ): String =
             buildJsonObject {
-                putJsonObject("systemInstruction") {
-                    putJsonArray("parts") { addJsonObject { put("text", GeneratorPrompt.system(request.cardMix)) } }
-                }
+                putSystemInstruction(GeneratorPrompt.system(request.cardMix))
                 putJsonArray("contents") {
                     addJsonObject {
                         put("role", "user")
@@ -168,12 +170,12 @@ internal class GeminiDeckGenerator(
                                             put("fileUri", GeminiHttp.fileUri(checkNotNull(fileName)))
                                         }
                                     }
-                                    addJsonObject { put("text", GeneratorPrompt.pdfInstruction(chunk.pages)) }
+                                    addText(GeneratorPrompt.pdfInstruction(chunk.pages))
                                 }
 
                                 is GenerationChunk.Text -> {
-                                    addJsonObject { put("text", GeneratorPrompt.textBlock(chunk.text)) }
-                                    addJsonObject { put("text", GeneratorPrompt.TEXT_INSTRUCTION) }
+                                    addText(GeneratorPrompt.textBlock(chunk.text))
+                                    addText(GeneratorPrompt.TEXT_INSTRUCTION)
                                 }
                             }
                         }

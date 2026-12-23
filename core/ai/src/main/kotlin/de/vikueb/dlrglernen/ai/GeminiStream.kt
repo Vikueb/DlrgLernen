@@ -12,7 +12,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.Call
 import okhttp3.Response
 import okio.Buffer
-import okio.BufferedSource
 import okio.ForwardingSource
 import okio.Source
 import okio.buffer
@@ -167,8 +166,3 @@ internal suspend fun <T> Call.await(
             canceller.cancel()
         }
     }
-
-/** Reads [this] body as JSON if it is smaller than 64 KiB (Google's errors and file metadata are far smaller). */
-internal fun BufferedSource.smallJsonObject(): JsonObject? = if (request(MAX_SMALL_BODY_BYTES)) null else parseJsonObject(readUtf8())
-
-private const val MAX_SMALL_BODY_BYTES = 64L * 1024
