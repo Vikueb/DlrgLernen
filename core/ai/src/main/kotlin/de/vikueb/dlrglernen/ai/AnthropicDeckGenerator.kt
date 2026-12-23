@@ -18,7 +18,6 @@ import de.vikueb.dlrglernen.domain.generation.DeckGenerator
 import de.vikueb.dlrglernen.domain.generation.GenerationEvent
 import de.vikueb.dlrglernen.domain.generation.GenerationRequest
 import de.vikueb.dlrglernen.domain.generation.GenerationSource
-import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.SecretStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -39,11 +38,7 @@ internal class AnthropicDeckGenerator(
 ) : DeckGenerator {
     override fun generate(request: GenerationRequest): Flow<GenerationEvent> =
         flow {
-            val key = suspendRunCatching { secretStore.apiKey(AiProvider.ANTHROPIC) }.getOrNull()
-            if (key == null) {
-                emit(GenerationEvent.Failed(AiError.MissingKey))
-                return@flow
-            }
+            val key = secretStore.keyOrNull(AiProvider.ANTHROPIC) ?: return@flow emit(GenerationEvent.Failed(AiError.MissingKey))
             val client = clients.create(key)
             try {
                 uploads.deleteLeftovers(client)

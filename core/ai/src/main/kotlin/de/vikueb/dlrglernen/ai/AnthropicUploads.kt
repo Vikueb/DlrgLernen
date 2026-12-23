@@ -7,7 +7,6 @@ import de.vikueb.dlrglernen.domain.generation.PendingUploads
 import de.vikueb.dlrglernen.domain.generation.UploadCleaner
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.SecretStore
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.runInterruptible
 import java.time.Clock
@@ -29,7 +28,7 @@ internal class AnthropicUploads(
 
     override suspend fun clean() {
         if (book.leftovers().isEmpty()) return
-        val key = suspendRunCatching { secretStore.apiKey(AiProvider.ANTHROPIC) }.getOrNull() ?: return
+        val key = secretStore.keyOrNull(AiProvider.ANTHROPIC) ?: return
         val client = clients.create(key)
         try {
             deleteLeftovers(client)
@@ -38,7 +37,7 @@ internal class AnthropicUploads(
         }
     }
 
-    suspend fun deleteLeftovers(client: AnthropicClient) = book.leftovers().forEach { delete(client, it) }
+    suspend fun deleteLeftovers(client: AnthropicClient) = book.deleteLeftovers { deleteRemote(client, it) }
 
     suspend fun record(fileId: String) = book.record(fileId)
 
@@ -46,20 +45,15 @@ internal class AnthropicUploads(
     suspend fun delete(
         client: AnthropicClient,
         fileId: String,
-    ) {
-        val deleted =
-            try {
-                runInterruptible(io) { client.files().delete(fileId) }
-                true
-            } catch (_: NotFoundException) {
-                true
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                false
-            }
-        if (deleted) book.forget(fileId)
-    }
+    ) = book.delete(fileId) { deleteRemote(client, it) }
+
+    /** Whether [fileId] is gone: deleted now, or already unknown to Anthropic. */
+    private suspend fun deleteRemote(
+        client: AnthropicClient,
+        fileId: String,
+    ): Boolean =
+        suspendRunCatching { runInterruptible(io) { client.files().delete(fileId) } }
+            .fold(onSuccess = { true }, onFailure = { it is NotFoundException })
 
     private companion object {
         val EXPIRY: Duration = Duration.ofSeconds(AnthropicDeckGenerator.UPLOAD_EXPIRY_SECONDS)

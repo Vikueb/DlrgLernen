@@ -6,7 +6,6 @@ import de.vikueb.dlrglernen.domain.generation.DeckGenerator
 import de.vikueb.dlrglernen.domain.generation.GenerationEvent
 import de.vikueb.dlrglernen.domain.generation.GenerationRequest
 import de.vikueb.dlrglernen.domain.generation.GenerationSource
-import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.security.SecretStore
 import kotlinx.coroutines.CoroutineDispatcher
@@ -40,11 +39,7 @@ internal class GeminiDeckGenerator(
 ) : DeckGenerator {
     override fun generate(request: GenerationRequest): Flow<GenerationEvent> =
         flow {
-            val key = suspendRunCatching { secretStore.apiKey(AiProvider.GEMINI) }.getOrNull()
-            if (key == null) {
-                emit(GenerationEvent.Failed(AiError.MissingKey))
-                return@flow
-            }
+            val key = secretStore.keyOrNull(AiProvider.GEMINI) ?: return@flow emit(GenerationEvent.Failed(AiError.MissingKey))
             uploads.deleteLeftovers(key)
             runGeneration(request, Backend(key, request))
         }

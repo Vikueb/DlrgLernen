@@ -26,11 +26,11 @@ internal class GeminiUploads(
 
     override suspend fun clean() {
         if (book.leftovers().isEmpty()) return
-        val key = suspendRunCatching { secretStore.apiKey(AiProvider.GEMINI) }.getOrNull() ?: return
+        val key = secretStore.keyOrNull(AiProvider.GEMINI) ?: return
         deleteLeftovers(key)
     }
 
-    suspend fun deleteLeftovers(key: ApiKey) = book.leftovers().forEach { delete(key, it) }
+    suspend fun deleteLeftovers(key: ApiKey) = book.deleteLeftovers { deleteRemote(key, it) }
 
     suspend fun record(name: String) = book.record(name)
 
@@ -38,12 +38,14 @@ internal class GeminiUploads(
     suspend fun delete(
         key: ApiKey,
         name: String,
-    ) {
-        val deleted =
-            suspendRunCatching { http.deleteFile(key, name).await(io) { it.isSuccessful || it.code == NOT_FOUND } }
-                .getOrDefault(false)
-        if (deleted) book.forget(name)
-    }
+    ) = book.delete(name) { deleteRemote(key, it) }
+
+    private suspend fun deleteRemote(
+        key: ApiKey,
+        name: String,
+    ): Boolean =
+        suspendRunCatching { http.deleteFile(key, name).await(io) { it.isSuccessful || it.code == NOT_FOUND } }
+            .getOrDefault(false)
 
     companion object {
         /** "Files are automatically deleted after 48 hours." (aistudio.google.com/docs/files) */
