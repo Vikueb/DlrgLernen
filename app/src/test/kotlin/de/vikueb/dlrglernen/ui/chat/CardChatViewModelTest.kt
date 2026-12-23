@@ -33,6 +33,7 @@ import de.vikueb.dlrglernen.testing.FakeSourceDocumentRepository
 import de.vikueb.dlrglernen.testing.MainDispatcherRule
 import de.vikueb.dlrglernen.testing.TEST_GEMINI_KEY
 import de.vikueb.dlrglernen.testing.TEST_KEY
+import de.vikueb.dlrglernen.testing.TEST_OPENAI_KEY
 import de.vikueb.dlrglernen.testing.card
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
 import kotlinx.coroutines.CompletableDeferred
@@ -256,6 +257,29 @@ class CardChatViewModelTest {
             val offer = viewModel.content.wholeDocumentOffer as WholeDocumentOffer.Ready
             assertThat(offer.selection.provider).isEqualTo(AiProvider.GEMINI)
             assertThat(offer.first).isEqualTo(offer.followUp)
+        }
+
+    @Test
+    fun withOpenAiFollowUpsReadTheCache() =
+        runTest {
+            secrets.key(AiProvider.OPENAI).value = TEST_OPENAI_KEY
+            settings.setProvider(AiProvider.OPENAI)
+            settings.setModel(AiProvider.OPENAI, AiModelChoice.THOROUGH)
+            sourceDocuments.put(deck, "San A", "a".repeat(300_000))
+            val viewModel = viewModel()
+
+            viewModel.selectDocumentScope(DocumentScope.WHOLE)
+
+            val offer = viewModel.content.wholeDocumentOffer as WholeDocumentOffer.Ready
+            val astra = AiSelection(AiProvider.OPENAI, AiModelChoice.THOROUGH)
+            assertThat(offer.selection).isEqualTo(astra)
+            assertThat(
+                offer.first,
+            ).isEqualTo(ModelPricing.euroRange(WholeDocument.estimate(300_000, cached = true, followUp = false), astra))
+            assertThat(
+                offer.followUp,
+            ).isEqualTo(ModelPricing.euroRange(WholeDocument.estimate(300_000, cached = true, followUp = true), astra))
+            assertThat(offer.first).isNotEqualTo(offer.followUp)
         }
 
     @Test

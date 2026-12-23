@@ -16,11 +16,13 @@ import kotlinx.coroutines.flow.Flow
 internal class ProviderCardTutor(
     private val anthropic: CardTutor,
     private val gemini: CardTutor,
+    private val openAi: CardTutor,
 ) : CardTutor {
     override fun ask(request: TutorRequest): Flow<AiEvent> =
         when (request.selection.provider) {
             AiProvider.ANTHROPIC -> anthropic.ask(request)
             AiProvider.GEMINI -> gemini.ask(request)
+            AiProvider.OPENAI -> openAi.ask(request)
         }
 }
 
@@ -28,11 +30,13 @@ internal class ProviderCardTutor(
 internal class ProviderDeckGenerator(
     private val anthropic: DeckGenerator,
     private val gemini: DeckGenerator,
+    private val openAi: DeckGenerator,
 ) : DeckGenerator {
     override fun generate(request: GenerationRequest): Flow<GenerationEvent> =
         when (request.selection.provider) {
             AiProvider.ANTHROPIC -> anthropic.generate(request)
             AiProvider.GEMINI -> gemini.generate(request)
+            AiProvider.OPENAI -> openAi.generate(request)
         }
 }
 
@@ -47,6 +51,7 @@ internal class ProviderUploadCleaner(
 internal class ProviderKeyVerifier(
     private val anthropic: KeyCheck,
     private val gemini: KeyCheck,
+    private val openAi: KeyCheck,
 ) : ApiKeyVerifier {
     override suspend fun verify(
         provider: AiProvider,
@@ -54,5 +59,6 @@ internal class ProviderKeyVerifier(
     ) = when (provider) {
         AiProvider.ANTHROPIC -> anthropic.verify(key)
         AiProvider.GEMINI -> gemini.verify(key)
+        AiProvider.OPENAI -> openAi.verify(key)
     }
 }

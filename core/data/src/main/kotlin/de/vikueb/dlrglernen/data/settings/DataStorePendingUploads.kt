@@ -50,12 +50,14 @@ internal class DataStorePendingUploads(
     private companion object {
         val ANTHROPIC_IDS = stringSetPreferencesKey("pending_upload_ids")
         val GEMINI_IDS = stringSetPreferencesKey("pending_upload_ids_gemini")
+        val OPENAI_IDS = stringSetPreferencesKey("pending_upload_ids_openai")
 
         val AiProvider.ids: Preferences.Key<Set<String>>
             get() =
                 when (this) {
                     AiProvider.ANTHROPIC -> ANTHROPIC_IDS
                     AiProvider.GEMINI -> GEMINI_IDS
+                    AiProvider.OPENAI -> OPENAI_IDS
                 }
 
         /** Not part of Anthropic file ids (letters, digits, underscores) nor Gemini's (`files/` + `[a-z0-9-]`). */

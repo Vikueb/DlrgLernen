@@ -25,8 +25,18 @@ data class ProviderText(
     @param:StringRes val generatePrivacy: Int,
     /** How the generation's cost estimate is meant (`%1$s`: month of the prices). */
     @param:StringRes val generateCostNote: Int,
+    /** How long follow-up questions on a whole document read the provider's cache ("innerhalb einer Stunde"), if they do. */
+    @param:StringRes val cacheWindow: Int?,
     /** The provider's own conditions for using a key, if any (shown with the privacy notes). */
     @param:StringRes val terms: Int? = null,
+    /** What the settings point out about how the provider uses the data, if anything. */
+    val dataUse: DataUseNotice? = null,
+)
+
+/** A notice titled [title] made of the paragraphs [lines]. */
+data class DataUseNotice(
+    @param:StringRes val title: Int,
+    val lines: List<Int>,
 )
 
 val AiProvider.text: ProviderText
@@ -34,6 +44,7 @@ val AiProvider.text: ProviderText
         when (this) {
             AiProvider.ANTHROPIC -> ANTHROPIC_TEXT
             AiProvider.GEMINI -> GEMINI_TEXT
+            AiProvider.OPENAI -> OPENAI_TEXT
         }
 
 private val ANTHROPIC_TEXT =
@@ -50,6 +61,7 @@ private val ANTHROPIC_TEXT =
         privacy = R.string.api_key_privacy_body,
         generatePrivacy = R.string.generate_privacy,
         generateCostNote = R.string.generate_cost_note,
+        cacheWindow = R.string.chat_whole_cache_hour,
     )
 
 private val GEMINI_TEXT =
@@ -66,5 +78,30 @@ private val GEMINI_TEXT =
         privacy = R.string.api_key_privacy_body_gemini,
         generatePrivacy = R.string.generate_privacy_gemini,
         generateCostNote = R.string.generate_cost_note_gemini,
+        cacheWindow = null,
         terms = R.string.gemini_terms,
+        dataUse =
+            DataUseNotice(
+                R.string.settings_gemini_title,
+                listOf(R.string.settings_gemini_body, R.string.gemini_terms, R.string.settings_gemini_paid_for_others),
+            ),
+    )
+
+private val OPENAI_TEXT =
+    ProviderText(
+        name = R.string.provider_openai,
+        organization = R.string.provider_org_openai,
+        maskedKey = R.string.api_key_masked_openai,
+        keyPlaceholder = R.string.api_key_field_placeholder_openai,
+        keyFormatError = R.string.api_key_error_format_openai,
+        keyRejected = R.string.api_key_error_rejected_openai,
+        howTo = R.string.api_key_howto_body_openai,
+        keysPage = SourceLink("https://platform.openai.com/api-keys"),
+        cost = R.string.api_key_cost_body_openai,
+        privacy = R.string.api_key_privacy_body_openai,
+        generatePrivacy = R.string.generate_privacy_openai,
+        generateCostNote = R.string.generate_cost_note_openai,
+        cacheWindow = R.string.chat_whole_cache_half_hour,
+        terms = R.string.openai_terms,
+        dataUse = DataUseNotice(R.string.settings_openai_title, listOf(R.string.settings_openai_body, R.string.openai_terms)),
     )

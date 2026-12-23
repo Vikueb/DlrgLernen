@@ -160,6 +160,28 @@ class ChatMarkdownTest {
     }
 
     @Test
+    fun openAiLookalikesShowOnlyTheirTextButOpenAisHostsAreKept() {
+        val lookalikes =
+            listOf(
+                "https://platform-openai.com/api-keys",
+                "https://openai.com.evil.example/",
+                "https://OPENAI.support/",
+                "https://chatgpt-keys.example/",
+                "https://api.openai.com/v1/models",
+                "https://help.openai.com.example/",
+            )
+        val official =
+            listOf(
+                "https://platform.openai.com/api-keys",
+                "https://developers.openai.com/api/docs/pricing",
+                "https://openai.com/policies/services-agreement/",
+            )
+        val parsed = parseChatMarkdown((lookalikes + official).joinToString(" ") { "[k]($it)" })
+
+        assertThat(parsed.links.map { it.url }).containsExactlyElementsIn(official).inOrder()
+    }
+
+    @Test
     fun atMostFiveDistinctLinks() {
         val text = (1..7).joinToString(" ") { "[l$it](https://a$it.de)" } + " [again](https://a1.de)"
 

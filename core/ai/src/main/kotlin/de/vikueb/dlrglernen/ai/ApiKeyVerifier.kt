@@ -54,3 +54,14 @@ internal class GeminiKeyVerifier(
 ) : KeyCheck {
     override suspend fun verify(key: ApiKey): AiError? = http.listOneModel(key).checkKey(ioDispatcher) { it.geminiError() }
 }
+
+/**
+ * Verifies an OpenAI key by listing the models (`GET /v1/models`, key in the `Authorization` header; the list is not
+ * read): free of tokens. It does not detect missing credit, which only shows on a request (429 `insufficient_quota`).
+ */
+internal class OpenAiKeyVerifier(
+    private val http: OpenAiHttp,
+    private val ioDispatcher: CoroutineDispatcher,
+) : KeyCheck {
+    override suspend fun verify(key: ApiKey): AiError? = http.listModels(key).checkKey(ioDispatcher) { it.openAiError() }
+}

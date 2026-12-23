@@ -240,6 +240,9 @@ val TEST_KEY = checkNotNull(ApiKey.parse("sk-ant-api03-testsecretAB12", AiProvid
 /** A fake Gemini key in the classic format; never a real one. */
 val TEST_GEMINI_KEY = checkNotNull(ApiKey.parseInput("AIzaTEST000testsecret" + "0".repeat(14) + "GE34", AiProvider.GEMINI))
 
+/** A fake OpenAI project key; never a real one. */
+val TEST_OPENAI_KEY = checkNotNull(ApiKey.parseInput("sk-proj-TEST000" + "0".repeat(40) + "OA56", AiProvider.OPENAI))
+
 /** Chats in memory, keyed by card; [failing] makes reads and writes fail. */
 class FakeChatRepository(
     private val now: () -> Instant = { Instant.EPOCH },

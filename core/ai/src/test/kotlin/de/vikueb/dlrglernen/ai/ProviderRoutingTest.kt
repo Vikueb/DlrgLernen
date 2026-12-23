@@ -22,6 +22,7 @@ class ProviderRoutingTest {
         ProviderCardTutor(
             anthropic = CardTutor { flowOf(AiEvent.Delta("anthropic")) },
             gemini = CardTutor { flowOf(AiEvent.Delta("gemini")) },
+            openAi = CardTutor { flowOf(AiEvent.Delta("openai")) },
         )
 
     @Test
@@ -29,6 +30,7 @@ class ProviderRoutingTest {
         runTest {
             assertThat(tutor.ask(request(model = AiModelChoice.FAST)).single()).isEqualTo(AiEvent.Delta("anthropic"))
             assertThat(tutor.ask(geminiRequest()).single()).isEqualTo(AiEvent.Delta("gemini"))
+            assertThat(tutor.ask(openAiRequest()).single()).isEqualTo(AiEvent.Delta("openai"))
         }
 
     @Test
@@ -45,11 +47,18 @@ class ProviderRoutingTest {
                         checked += "gemini ${it.suffix}"
                         AiError.Unauthorized
                     },
+                    openAi = {
+                        checked += "openai ${it.suffix}"
+                        AiError.Billing
+                    },
                 )
 
             assertThat(verifier.verify(AiProvider.ANTHROPIC, TEST_KEY)).isNull()
             assertThat(verifier.verify(AiProvider.GEMINI, TEST_GEMINI_KEY)).isEqualTo(AiError.Unauthorized)
-            assertThat(checked).containsExactly("anthropic ${TEST_KEY.suffix}", "gemini ${TEST_GEMINI_KEY.suffix}").inOrder()
+            assertThat(verifier.verify(AiProvider.OPENAI, TEST_OPENAI_KEY)).isEqualTo(AiError.Billing)
+            assertThat(checked)
+                .containsExactly("anthropic ${TEST_KEY.suffix}", "gemini ${TEST_GEMINI_KEY.suffix}", "openai ${TEST_OPENAI_KEY.suffix}")
+                .inOrder()
         }
 
     @Test
@@ -59,6 +68,7 @@ class ProviderRoutingTest {
                 ProviderDeckGenerator(
                     anthropic = { flowOf(GenerationEvent.Failed(AiError.Unauthorized)) },
                     gemini = { flowOf(GenerationEvent.Failed(AiError.PaidTierRequired)) },
+                    openAi = { flowOf(GenerationEvent.Failed(AiError.Billing)) },
                 )
 
             fun run(provider: AiProvider) =
@@ -66,6 +76,7 @@ class ProviderRoutingTest {
 
             assertThat(run(AiProvider.ANTHROPIC).single()).isEqualTo(GenerationEvent.Failed(AiError.Unauthorized))
             assertThat(run(AiProvider.GEMINI).single()).isEqualTo(GenerationEvent.Failed(AiError.PaidTierRequired))
+            assertThat(run(AiProvider.OPENAI).single()).isEqualTo(GenerationEvent.Failed(AiError.Billing))
         }
 
     @Test

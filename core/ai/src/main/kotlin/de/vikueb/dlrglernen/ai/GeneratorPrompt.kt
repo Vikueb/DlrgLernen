@@ -138,6 +138,50 @@ internal object GeneratorPrompt {
      */
     val INLINED_SCHEMA: JsonObject = toJson(inline(SCHEMA_TREE, DEFINITIONS)) as JsonObject
 
+    /**
+     * [SCHEMA_TREE] for OpenAI's strict structured outputs: every property is required ("All fields must be
+     * required"), an optional one may be null instead ("keep the key in required and allow null as a value"). References
+     * and definitions stay ("Definitions are supported"); `additionalProperties: false` is already set everywhere.
+     */
+    val STRICT_SCHEMA: JsonObject = toJson(strict(SCHEMA_TREE)) as JsonObject
+
+    private fun strict(node: Any?): Any? =
+        when (node) {
+            is Map<*, *> -> {
+                val required = (node["required"] as? List<*>).orEmpty()
+                node.entries.associate { (key, value) ->
+                    key to
+                        when (key) {
+                            "properties" -> {
+                                (value as Map<*, *>).entries.associate { (name, schema) ->
+                                    name to strict(if (name in required) schema else nullable(schema))
+                                }
+                            }
+
+                            "required" -> {
+                                (node["properties"] as Map<*, *>).keys.toList()
+                            }
+
+                            else -> {
+                                strict(value)
+                            }
+                        }
+                }
+            }
+
+            is List<*> -> {
+                node.map(::strict)
+            }
+
+            else -> {
+                node
+            }
+        }
+
+    /** [schema] that also allows null. */
+    private fun nullable(schema: Any?): Map<*, *> =
+        (schema as Map<*, *>).entries.associate { (key, value) -> key to if (key == "type") listOf(value, "null") else value }
+
     private fun inline(
         node: Any?,
         definitions: Map<String, Any>,

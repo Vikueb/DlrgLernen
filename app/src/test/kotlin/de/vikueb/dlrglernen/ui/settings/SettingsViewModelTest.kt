@@ -102,7 +102,14 @@ class SettingsViewModelTest {
             }
             assertThat(settings.provider.value).isEqualTo(AiProvider.GEMINI)
             assertThat(settings.models.value)
-                .containsExactly(AiProvider.ANTHROPIC, AiModelChoice.BALANCED, AiProvider.GEMINI, AiModelChoice.THOROUGH)
+                .containsExactly(
+                    AiProvider.ANTHROPIC,
+                    AiModelChoice.BALANCED,
+                    AiProvider.GEMINI,
+                    AiModelChoice.THOROUGH,
+                    AiProvider.OPENAI,
+                    AiModelChoice.BALANCED,
+                )
         }
 
     @Test

@@ -84,6 +84,7 @@ class DataStoreSecretStore(
                 when (this) {
                     AiProvider.ANTHROPIC -> byteArrayPreferencesKey("api_key")
                     AiProvider.GEMINI -> byteArrayPreferencesKey("api_key_gemini")
+                    AiProvider.OPENAI -> byteArrayPreferencesKey("api_key_openai")
                 }
 
         private val Preferences.Key<ByteArray>.associatedData get() = name.encodeToByteArray()

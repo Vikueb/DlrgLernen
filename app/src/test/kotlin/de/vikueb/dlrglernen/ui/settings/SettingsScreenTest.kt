@@ -4,12 +4,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -103,11 +105,15 @@ class SettingsScreenTest {
         compose.onNode(radio and hasText("Anthropic (Claude)")).assertIsSelected()
         compose.onNode(radio and hasText("Google Gemini")).assertIsNotSelected()
         compose.onNodeWithText("Schlüssel hinterlegt · …GE34").assertIsDisplayed()
-        compose.onNodeWithText("Kein Schlüssel hinterlegt").assertIsDisplayed()
+        // Anthropic and OpenAI have none.
+        compose.onAllNodesWithText("Kein Schlüssel hinterlegt").assertCountEquals(2)
         compose.onNodeWithText("Datennutzung bei Google").assertDoesNotExist()
+        compose.onNodeWithText("Datennutzung bei OpenAI").assertDoesNotExist()
+        compose.onNode(radio and hasText("OpenAI (GPT)")).assertIsNotSelected()
 
         compose.onNode(radio and hasText("Google Gemini")).performClick()
-        assertThat(calls).containsExactly("provider GEMINI")
+        compose.onNode(radio and hasText("OpenAI (GPT)")).performClick()
+        assertThat(calls).containsExactly("provider GEMINI", "provider OPENAI").inOrder()
     }
 
     @Test
@@ -126,6 +132,29 @@ class SettingsScreenTest {
         compose.onNode(radio and hasText("Gründlich (Gemini 4 Neon)")).performScrollTo().assertIsNotSelected()
         compose.onNodeWithText("Für knifflige Fragen. Höchste Kosten, nur mit aktivierter Abrechnung.").assertExists()
         compose.onNode(radio and hasText("Schnell (Gemini 3.5 Flash-Lite)")).performScrollTo().assertIsNotSelected()
+    }
+
+    @Test
+    fun withOpenAiTheKeyModelsAndDataUseAreOpenAisOwn() {
+        show(SettingsUiState(provider = AiProvider.OPENAI, keySuffixes = mapOf(AiProvider.OPENAI to "OA56")))
+        val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        compose.onNode(radio and hasText("OpenAI (GPT)")).performScrollTo().assertIsSelected()
+        compose.onNodeWithText("Datennutzung bei OpenAI").performScrollTo().assertIsDisplayed()
+        compose
+            .onNodeWithText(
+                "nutzt OpenAI deine Fragen, Unterlagen und die Antworten nicht zum Training",
+                substring = true,
+            ).assertExists()
+        compose.onNodeWithText("bis zu 30 Tage", substring = true).assertExists()
+        compose.onNodeWithText("Minderjährige nur mit Zustimmung der Eltern", substring = true).assertExists()
+        compose.onNodeWithText("Datennutzung bei Google").assertDoesNotExist()
+        compose.onNodeWithText("Volljährige", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("API-Schlüssel für OpenAI (GPT)").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Hinterlegt · sk-…OA56").assertIsDisplayed()
+        compose.onNode(radio and hasText("Ausgewogen (GPT-6.2 Sol)")).performScrollTo().assertIsSelected()
+        compose.onNode(radio and hasText("Gründlich (GPT-6.3 Astra)")).performScrollTo().assertIsNotSelected()
+        compose.onNode(radio and hasText("Schnell (GPT-6 Luna)")).performScrollTo().assertIsNotSelected()
+        compose.onNodeWithText("Für knifflige Fragen. Höchste Kosten.").assertExists()
     }
 
     @Test

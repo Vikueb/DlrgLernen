@@ -7,6 +7,9 @@ enum class AiProvider {
 
     /** Google's Gemini models. */
     GEMINI,
+
+    /** OpenAI's GPT models. */
+    OPENAI,
     ;
 
     companion object {

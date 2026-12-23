@@ -95,13 +95,17 @@ class DataStoreAiSettingsTest {
             val settings = settings()
             settings.setModel(AiProvider.ANTHROPIC, AiModelChoice.THOROUGH)
             settings.setModel(AiProvider.GEMINI, AiModelChoice.FAST)
+            settings.setModel(AiProvider.OPENAI, AiModelChoice.BALANCED)
 
             settings.selection().test {
                 assertThat(awaitItem()).isEqualTo(AiSelection(AiProvider.ANTHROPIC, AiModelChoice.THOROUGH))
                 settings.setProvider(AiProvider.GEMINI)
                 assertThat(awaitItem()).isEqualTo(AiSelection(AiProvider.GEMINI, AiModelChoice.FAST))
+                settings.setProvider(AiProvider.OPENAI)
+                assertThat(awaitItem()).isEqualTo(AiSelection(AiProvider.OPENAI, AiModelChoice.BALANCED))
             }
-            assertThat(String(file.readBytes(), Charsets.ISO_8859_1)).contains("GEMINI")
+            assertThat(String(file.readBytes(), Charsets.ISO_8859_1)).contains("model_openai")
+            assertThat(String(file.readBytes(), Charsets.ISO_8859_1)).contains("OPENAI")
         }
 
     @Test

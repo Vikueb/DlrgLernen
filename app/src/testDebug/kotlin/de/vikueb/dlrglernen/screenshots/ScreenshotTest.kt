@@ -240,6 +240,21 @@ class ScreenshotTest {
         }
 
     @Test
+    fun settingsWithOpenAi() =
+        capture("settings_openai") {
+            SettingsScreen(
+                "0.1.0",
+                SettingsUiState(
+                    provider = AiProvider.OPENAI,
+                    keySuffixes = mapOf(AiProvider.OPENAI to "OA56"),
+                    chatCount = 3,
+                ),
+                mockk(relaxed = true),
+                onOpenApiKey = {},
+            )
+        }
+
+    @Test
     fun chatWithoutKey() =
         capture("chat") {
             CardChatScreen(

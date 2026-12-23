@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiProvider.ANTHROPIC
 import de.vikueb.dlrglernen.domain.ai.AiProvider.GEMINI
+import de.vikueb.dlrglernen.domain.ai.AiProvider.OPENAI
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -39,12 +40,15 @@ class DataStorePendingUploadsTest {
             val uploads = DataStorePendingUploads(preferences())
             uploads.add(ANTHROPIC, "file_1", noon)
             uploads.add(GEMINI, "files/abc-123", noon)
+            uploads.add(OPENAI, "file-Abc123", noon)
             assertThat(uploads.all(ANTHROPIC)).containsExactly("file_1", noon)
+            assertThat(uploads.all(OPENAI)).containsExactly("file-Abc123", noon)
             assertThat(uploads.all(GEMINI)).containsExactly("files/abc-123", noon)
             uploads.remove(GEMINI, "file_1")
             uploads.remove(ANTHROPIC, "files/abc-123")
             assertThat(uploads.all(ANTHROPIC).keys).containsExactly("file_1")
             assertThat(uploads.all(GEMINI).keys).containsExactly("files/abc-123")
+            assertThat(String(file.readBytes(), Charsets.ISO_8859_1)).contains("pending_upload_ids_openai")
         }
 
     @Test

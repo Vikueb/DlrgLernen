@@ -40,6 +40,7 @@ import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.SecretStore
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
 import de.vikueb.dlrglernen.ui.retryOnRefresh
+import de.vikueb.dlrglernen.ui.settings.text
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -277,7 +278,7 @@ class CardChatViewModel
         ): WholeDocumentOffer {
             val chars = passages.sumOf { it.text.length.toLong() }
             if (!WholeDocument.fits(chars)) return WholeDocumentOffer.TooLarge(WholeDocument.tokens(chars), WholeDocument.MAX_TOKENS)
-            val cached = selection.provider == AiProvider.ANTHROPIC
+            val cached = selection.provider.text.cacheWindow != null
 
             fun cost(followUp: Boolean) = ModelPricing.euroRange(WholeDocument.estimate(chars, cached, followUp), selection)
             return WholeDocumentOffer.Ready(chars, passages.distinctBy { it.documentId }.size, selection, cost(false), cost(true))

@@ -8,6 +8,7 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiProvider.ANTHROPIC
 import de.vikueb.dlrglernen.domain.ai.AiProvider.GEMINI
+import de.vikueb.dlrglernen.domain.ai.AiProvider.OPENAI
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -23,6 +24,7 @@ class DataStoreSecretStoreTest {
 
     private val key = checkNotNull(ApiKey.parse("sk-ant-api03-secret", ANTHROPIC))
     private val geminiKey = checkNotNull(ApiKey.parse("AIzaTEST000secret", GEMINI))
+    private val openAiKey = checkNotNull(ApiKey.parse("sk-proj-TEST000secret", OPENAI))
     private val file get() = File(folder.root, "secrets.preferences_pb")
 
     private fun TestScope.dataStore(): DataStore<Preferences> = DataStoreSecretStore.preferences(backgroundScope) { file }
@@ -85,12 +87,15 @@ class DataStoreSecretStoreTest {
             val store = DataStoreSecretStore(dataStore(), testEncryptor(), StandardTestDispatcher(testScheduler))
             store.saveApiKey(ANTHROPIC, key)
             store.saveApiKey(GEMINI, geminiKey)
+            store.saveApiKey(OPENAI, openAiKey)
 
             assertThat(store.apiKey(ANTHROPIC)).isEqualTo(key)
             assertThat(store.apiKey(GEMINI)).isEqualTo(geminiKey)
+            assertThat(store.apiKey(OPENAI)).isEqualTo(openAiKey)
             store.clearApiKey(GEMINI)
             assertThat(store.hasApiKey(GEMINI).first()).isFalse()
             assertThat(store.apiKey(ANTHROPIC)).isEqualTo(key)
+            assertThat(store.apiKey(OPENAI)).isEqualTo(openAiKey)
         }
 
     @Test
@@ -109,11 +114,14 @@ class DataStoreSecretStoreTest {
             val dataStore = dataStore()
             val store = DataStoreSecretStore(dataStore, testEncryptor(), StandardTestDispatcher(testScheduler))
             store.saveApiKey(ANTHROPIC, key)
+            store.saveApiKey(OPENAI, openAiKey)
             dataStore.edit {
                 it[byteArrayPreferencesKey("api_key_gemini")] = checkNotNull(it[byteArrayPreferencesKey("api_key")])
+                it[byteArrayPreferencesKey("api_key")] = checkNotNull(it[byteArrayPreferencesKey("api_key_openai")])
             }
 
             assertThat(store.apiKey(GEMINI)).isNull()
-            assertThat(store.apiKey(ANTHROPIC)).isEqualTo(key)
+            assertThat(store.apiKey(ANTHROPIC)).isNull()
+            assertThat(store.apiKey(OPENAI)).isEqualTo(openAiKey)
         }
 }

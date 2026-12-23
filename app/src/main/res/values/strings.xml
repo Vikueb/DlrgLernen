@@ -432,6 +432,9 @@
     <string name="settings_provider_key_stored">Schlüssel hinterlegt · %1$s</string>
     <string name="settings_api_key_for">API-Schlüssel für %1$s</string>
     <string name="gemini_terms">Nur für Volljährige mit eigenem Google-Konto (Bedingungen von Google). Gib deinen Schlüssel nicht an andere weiter (z. B. Kursteilnehmende).</string>
+    <string name="openai_terms">Nutzung mit eigenem OpenAI-Konto; Minderjährige nur mit Zustimmung der Eltern (Bedingungen von OpenAI). Gib deinen Schlüssel nicht an andere weiter (z. B. Kursteilnehmende).</string>
+    <string name="settings_openai_title">Datennutzung bei OpenAI</string>
+    <string name="settings_openai_body">Über die API nutzt OpenAI deine Fragen, Unterlagen und die Antworten nicht zum Training. Zur Missbrauchserkennung speichert OpenAI sie bis zu 30 Tage. Ohne vorab gekauftes Guthaben funktioniert der Schlüssel nicht.</string>
     <string name="settings_gemini_paid_for_others">Für die Weitergabe an andere verlangt Google die bezahlte Stufe.</string>
     <string name="api_key_title_loading">API-Schlüssel</string>
     <string name="settings_gemini_title">Datennutzung bei Google</string>
@@ -440,6 +443,11 @@
     <string name="provider_gemini">Google Gemini</string>
     <string name="provider_org_anthropic">Anthropic</string>
     <string name="provider_org_gemini">Google</string>
+    <string name="provider_openai">OpenAI (GPT)</string>
+    <string name="provider_org_openai">OpenAI</string>
+    <string name="model_balanced_title_openai">Ausgewogen (GPT-6.2 Sol)</string>
+    <string name="model_thorough_title_openai">Gründlich (GPT-6.3 Astra)</string>
+    <string name="model_fast_title_openai">Schnell (GPT-6 Luna)</string>
     <string name="model_balanced_title_gemini">Ausgewogen (Gemini Helium)</string>
     <string name="model_balanced_desc_gemini">Gute Erklärungen, zügig. Mittlere Kosten, auch in der kostenlosen Stufe.</string>
     <string name="model_thorough_title_gemini">Gründlich (Gemini 4 Neon)</string>
@@ -471,6 +479,7 @@
     <string name="api_key_none_body">Ohne Schlüssel funktioniert alles außer dem AI-Chat und „Aus Dokument erstellen“.</string>
     <string name="api_key_masked">sk-ant-…%1$s</string>
     <string name="api_key_masked_gemini">…%1$s</string>
+    <string name="api_key_masked_openai">sk-…%1$s</string>
     <string name="api_key_masked_description">Gespeicherter Schlüssel, endet auf %1$s</string>
     <string name="api_key_unchecked">Hinterlegt, noch nicht geprüft</string>
     <string name="api_key_valid">Geprüft – funktioniert</string>
@@ -480,6 +489,7 @@
     <string name="api_key_field_label">API-Schlüssel</string>
     <string name="api_key_field_placeholder">sk-ant-…</string>
     <string name="api_key_field_placeholder_gemini">AIza… oder AQ.…</string>
+    <string name="api_key_field_placeholder_openai">sk-proj-…</string>
     <string name="api_key_show">Schlüssel anzeigen</string>
     <string name="api_key_hide">Schlüssel verbergen</string>
     <string name="api_key_paste">Einfügen</string>
@@ -491,6 +501,8 @@
     <string name="api_key_error_rejected">Anthropic hat diesen Schlüssel abgelehnt.</string>
     <string name="api_key_error_format_gemini">Das sieht nicht wie ein Gemini-API-Schlüssel aus (beginnt mit „AIza“ oder „AQ.“).</string>
     <string name="api_key_error_rejected_gemini">Google hat diesen Schlüssel abgelehnt. Ein gerade erstellter Schlüssel ist manchmal erst nach etwa einer Minute aktiv.</string>
+    <string name="api_key_error_format_openai">Das sieht nicht wie ein OpenAI-API-Schlüssel aus (beginnt mit „sk-“).</string>
+    <string name="api_key_error_rejected_openai">OpenAI hat diesen Schlüssel abgelehnt.</string>
     <string name="api_key_error_network">Keine Verbindung – der Schlüssel konnte nicht geprüft werden.</string>
     <string name="api_key_error_server">%1$s ist gerade nicht erreichbar – der Schlüssel konnte nicht geprüft werden.</string>
     <string name="api_key_error_save">Der Schlüssel konnte nicht gespeichert werden. Bitte versuch es erneut.</string>
@@ -501,11 +513,14 @@
     <string name="api_key_howto_title">So bekommst du einen Schlüssel</string>
     <string name="api_key_howto_body">Melde dich in der Claude Console (platform.claude.com) an, lege auf der Seite „API keys“ mit „Create key“ einen Schlüssel an und füge ihn hier ein. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert.</string>
     <string name="api_key_howto_body_gemini">Melde dich in Google AI Studio (aistudio.google.com) an, öffne die Seite „API Keys“, tippe auf „Create API key“ und füge den Schlüssel hier ein. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert.</string>
+    <string name="api_key_howto_body_openai">Melde dich auf der OpenAI-Plattform (platform.openai.com) an, öffne die Seite „API keys“, tippe auf „Create new secret key“ und füge den Schlüssel hier ein. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert.</string>
     <string name="api_key_cost_title">Kosten</string>
+    <string name="api_key_cost_body_openai">Du nutzt deinen eigenen Schlüssel: Jede Frage wird über dein OpenAI-Konto von vorab gekauftem Guthaben abgerechnet (Seite „Billing“), meist nur wenige Cent. Ohne Guthaben lehnt OpenAI Anfragen ab. Die App selbst kostet nichts und verdient daran nichts.</string>
     <string name="api_key_cost_body_gemini">Ohne Abrechnung nutzt du die kostenlose Stufe von Google mit niedrigen Limits; das Modell „Gründlich“ gibt es dort nicht. Mit aktivierter Abrechnung wird jede Frage über dein Google-Cloud-Konto abgerechnet, meist Bruchteile eines Cents bis wenige Cent. Die App selbst kostet nichts und verdient daran nichts.</string>
     <string name="api_key_cost_body">Du nutzt deinen eigenen Schlüssel: Jede Frage wird über dein Anthropic-Konto abgerechnet, meist nur wenige Cent. Die App selbst kostet nichts und verdient daran nichts.</string>
     <string name="api_key_privacy_title">Datenschutz</string>
     <string name="api_key_privacy_body_gemini">Beim Chat werden die Karte (Frage, Antwort, Quelle) und deine Fragen an Google gesendet, mit eingeschalteter „Unterlage“ auch passende Stellen deiner Unterlage, bei „Ganze Unterlage fragen“ die ganze Unterlage, bei „Aus Dokument erstellen“ das gewählte Dokument – erst wenn du die Erstellung startest; keine Kontodaten, Namen oder Lernstände. In der kostenlosen Stufe darf Google sie zur Verbesserung seiner Produkte nutzen und von Menschen lesen lassen – außer im EWR, in der Schweiz und im Vereinigten Königreich. Mit aktivierter Abrechnung nutzt Google sie nicht dafür und speichert sie nur befristet zur Missbrauchserkennung. Gib keine personenbezogenen Daten ein.</string>
+    <string name="api_key_privacy_body_openai">Beim Chat werden die Karte (Frage, Antwort, Quelle) und deine Fragen an OpenAI gesendet, mit eingeschalteter „Unterlage“ auch passende Stellen deiner Unterlage, bei „Ganze Unterlage fragen“ die ganze Unterlage, bei „Aus Dokument erstellen“ das gewählte Dokument – erst wenn du die Erstellung startest; keine Kontodaten, Namen oder Lernstände. OpenAI nutzt sie nicht zum Training, speichert sie aber bis zu 30 Tage zur Missbrauchserkennung. Gib keine personenbezogenen Daten ein.</string>
     <string name="api_key_privacy_body">Beim Chat werden die Karte (Frage, Antwort, Quelle) und deine Fragen an Anthropic gesendet, mit eingeschalteter „Unterlage“ auch passende Stellen deiner Unterlage, bei „Ganze Unterlage fragen“ die ganze Unterlage, bei „Aus Dokument erstellen“ das gewählte Dokument – erst wenn du die Erstellung startest. Es werden keine Kontodaten, Namen oder Lernstände übertragen.</string>
 
     <!-- Card chat -->
@@ -558,7 +573,9 @@
         <item quantity="other">%d Dokumente</item>
     </plurals>
     <string name="chat_whole_body">Mit jeder Frage geht die ganze Unterlage (%1$s, %2$s Zeichen) an %3$s, nicht nur passende Stellen.</string>
-    <string name="chat_whole_cost_cached">Erste Frage ca. %1$s, jede weitere ca. %2$s (solange du innerhalb einer Stunde weiterfragst).</string>
+    <string name="chat_whole_cost_cached">Erste Frage ca. %1$s, jede weitere ca. %2$s (solange du %3$s weiterfragst).</string>
+    <string name="chat_whole_cache_hour">innerhalb einer Stunde</string>
+    <string name="chat_whole_cache_half_hour">innerhalb von 30 Minuten</string>
     <string name="chat_whole_cost">Jede Frage ca. %1$s.</string>
     <string name="chat_whole_cost_note">Grobe Schätzung mit dem gewählten Modell, Preise Stand %1$s; die tatsächlichen Kosten können abweichen.</string>
     <string name="chat_cost_range">%1$s–%2$s €</string>
@@ -657,6 +674,8 @@
     </plurals>
     <string name="generate_cost_note">Grobe Schätzung, Preise Stand %1$s. Anthropic rechnet in US-Dollar ab; die tatsächlichen Kosten können abweichen.</string>
     <string name="generate_cost_note_gemini">Grobe Schätzung mit den Preisen der bezahlten Stufe, Stand %1$s, aus US-Dollar umgerechnet. Googles Cache greift nicht immer; die Obergrenze rechnet damit, dass er nie greift. Die tatsächlichen Kosten können abweichen. In der kostenlosen Stufe kostet es nichts, ihre Limits können die Erstellung aber unterbrechen.</string>
+    <string name="generate_cost_note_openai">Grobe Schätzung, Preise Stand %1$s, aus US-Dollar umgerechnet. OpenAIs Cache greift nicht immer; die Obergrenze rechnet damit, dass er nie greift. Die tatsächlichen Kosten können abweichen.</string>
+    <string name="generate_privacy_openai">Das Dokument wird zur Erstellung an OpenAI gesendet; hochgeladene PDFs werden danach wieder gelöscht, spätestens nach 2 Stunden automatisch. OpenAI nutzt es nicht zum Training, speichert Anfragen aber bis zu 30 Tage zur Missbrauchserkennung. Lade nur Material hoch, das du weitergeben darfst, und keine personenbezogenen Daten.</string>
     <string name="generate_privacy">Das Dokument wird zur Erstellung an Anthropic gesendet; hochgeladene PDFs werden danach wieder gelöscht. Lade nur Material hoch, das du weitergeben darfst, und keine personenbezogenen Daten.</string>
     <string name="generate_privacy_gemini">Das Dokument wird zur Erstellung an Google gesendet; hochgeladene PDFs werden danach wieder gelöscht, spätestens nach 48 Stunden automatisch. In der kostenlosen Stufe darf Google Dokument und Karten zur Verbesserung seiner Produkte nutzen und von Menschen lesen lassen – außer im EWR, in der Schweiz und im Vereinigten Königreich. Lade nur Material hoch, das du weitergeben darfst, und keine personenbezogenen Daten.</string>
     <string name="generate_no_key_body">Hinterlege deinen API-Schlüssel für %1$s, um Karten zu erstellen.</string>

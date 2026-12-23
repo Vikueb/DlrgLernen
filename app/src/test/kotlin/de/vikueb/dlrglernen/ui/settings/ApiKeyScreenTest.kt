@@ -35,6 +35,7 @@ import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.testing.TEST_GEMINI_KEY
 import de.vikueb.dlrglernen.testing.TEST_KEY
+import de.vikueb.dlrglernen.testing.TEST_OPENAI_KEY
 import de.vikueb.dlrglernen.ui.setThemed
 import de.vikueb.dlrglernen.ui.theme.DlrgTheme
 import org.junit.Rule
@@ -118,6 +119,39 @@ class ApiKeyScreenTest {
                     "andere weiter (z. B. Kursteilnehmende).",
             ).performScrollTo()
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun openAiHasItsOwnTitleFormatLinkAndDataUseNotice() {
+        show(ApiKeyUiState(provider = AiProvider.OPENAI, keySuffix = "OA56", loading = false))
+        compose.onNodeWithText("API-Schlüssel – OpenAI (GPT)").assertIsDisplayed()
+        compose.onNodeWithText("sk-…OA56").assertIsDisplayed()
+        compose.onNodeWithText("Quelle öffnen · platform.openai.com").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("über dein OpenAI-Konto", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("an OpenAI gesendet", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("bis zu 30 Tage", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Minderjährige nur mit Zustimmung der Eltern", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("sk-ant", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Google", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun anOpenAiKeyIsCheckedInItsOwnFormat() {
+        show(ApiKeyUiState(provider = AiProvider.OPENAI, loading = false))
+        field().performTextInput(TEST_KEY.value)
+        compose.onNodeWithText("Prüfen und speichern").performClick()
+        compose.onNodeWithText("Das sieht nicht wie ein OpenAI-API-Schlüssel aus", substring = true).assertIsDisplayed()
+
+        field().performTextClearance()
+        field().performTextInput(TEST_OPENAI_KEY.value)
+        compose.onNodeWithText("Prüfen und speichern").performClick()
+        assertThat(actions.calls.filter { it.startsWith("verify") }).hasSize(1)
+    }
+
+    @Test
+    fun aRejectedOpenAiKeyNamesOpenAi() {
+        show(ApiKeyUiState(provider = AiProvider.OPENAI, entry = KeyEntry.Failed(EntryError.REJECTED), loading = false))
+        compose.onNodeWithText("OpenAI hat diesen Schlüssel abgelehnt", substring = true).assertIsDisplayed()
     }
 
     @Test
