@@ -37,8 +37,10 @@ du gelernt hast, deine Serie (Tage in Folge) und was in den nächsten 7 Tagen f�
 **Trotzdem üben und Prüfungssimulation.** Ist ein Deck für heute erledigt, übst du mit „Trotzdem üben“ weiter: in
 Runden zu 20 Karten, zuerst die, die dir zuletzt schwergefallen sind, mit „Gewusst“ / „Nicht gewusst“. Unter
 „Lernoptionen“ an jedem Deck kannst du außerdem nur die Multiple-Choice-Fragen lernen oder üben und eine
-Prüfungssimulation starten: 10, 20, 30 oder alle Multiple-Choice-Fragen in zufälliger Reihenfolge, ohne Rückmeldung,
-mit Auswertung am Ende („24 von 30 richtig (80 %)“) und den falschen Antworten samt Lösung. Bei Fragen mit mehreren
+Prüfungssimulation starten: 20, 30, 50, alle oder eine eigene Zahl an Multiple-Choice-Fragen in zufälliger
+Reihenfolge, ohne Rückmeldung, mit Auswertung am Ende („24 von 30 richtig (80 %)“, „Bestanden“ oder „Nicht bestanden“
+nach der Bestehensgrenze, voreingestellt 90 %) und den falschen Antworten samt Lösung. Anzahl und Grenze merkt sich die
+App je Deck für die nächste Prüfung. Bei Fragen mit mehreren
 richtigen Antworten zählt nur die genau richtige Auswahl. Üben und Prüfungen ändern deinen Wiederholungsplan nicht
 und zählen nicht in der Statistik.
 

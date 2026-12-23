@@ -21,7 +21,7 @@
           "enum": ["schwimmen", "rettungsschwimmen", "sanitaetswesen", "einsatz", "verwaltung", "sonstiges"]
         },
         "passPercent": {
-          "description": "Optional pass mark of the exam simulation: share of correctly answered questions needed to pass, in percent. Without it the result shows only the score.",
+          "description": "Optional default pass mark of the exam simulation: share of correctly answered questions needed to pass, in percent. The app prefills it as the editable pass mark until the learner chooses another; without it the app suggests 90.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
