@@ -11,7 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -76,6 +78,9 @@ import de.vikueb.dlrglernen.ui.importing.ImportScreen
 import de.vikueb.dlrglernen.ui.importing.ImportUiState
 import de.vikueb.dlrglernen.ui.importing.MergeOption
 import de.vikueb.dlrglernen.ui.importing.StoredDeckInfo
+import de.vikueb.dlrglernen.ui.incoming.IncomingFileActions
+import de.vikueb.dlrglernen.ui.incoming.IncomingFileDialogs
+import de.vikueb.dlrglernen.ui.incoming.IncomingUiState
 import de.vikueb.dlrglernen.ui.practice.PracticeScreen
 import de.vikueb.dlrglernen.ui.practice.PracticeUiState
 import de.vikueb.dlrglernen.ui.privacy.PrivacyScreen
@@ -529,6 +534,30 @@ class ScreenshotTest {
             }
         }
 
+    @Test
+    fun receivedDocumentChoiceLight() = receivedDocumentChoice(dark = false)
+
+    @Test
+    fun receivedDocumentChoiceDark() = receivedDocumentChoice(dark = true)
+
+    private fun receivedDocumentChoice(dark: Boolean) =
+        captureDialog("incoming_document_choice", dark) {
+            IncomingFileDialogs(
+                IncomingUiState.ChooseAction("content://files.example/1", interruptedJob = false),
+                generationOpen = false,
+                actions = NoActions,
+                onCreate = {},
+            )
+        }
+
+    private object NoActions : IncomingFileActions {
+        override fun chooseDeck() = Unit
+
+        override fun attach(deck: DeckId) = Unit
+
+        override fun dismiss() = Unit
+    }
+
     private fun capture(
         name: String,
         content: @Composable () -> Unit,
@@ -540,6 +569,21 @@ class ScreenshotTest {
             compose.onRoot().captureRoboImage("${name}_${if (it) "dark" else "light"}.png", OPTIONS)
             compose.onRoot().checkRoboAccessibility(AccessibilityChecks)
         }
+    }
+
+    /**
+     * Like [capture] for a dialog, which lives in its own window and semantics root; that window does not follow a
+     * theme switch in place, so each theme is its own test.
+     */
+    private fun captureDialog(
+        name: String,
+        dark: Boolean,
+        content: @Composable () -> Unit,
+    ) {
+        compose.setContent { DlrgTheme(darkTheme = dark, content = content) }
+        val dialog = compose.onAllNodes(isRoot()).onLast()
+        dialog.captureRoboImage("${name}_${if (dark) "dark" else "light"}.png", OPTIONS)
+        dialog.checkRoboAccessibility(AccessibilityChecks)
     }
 
     private companion object {

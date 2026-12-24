@@ -27,6 +27,8 @@ import de.vikueb.dlrglernen.ui.importing.RendererPdfTextReader
 import de.vikueb.dlrglernen.ui.importing.SourceAttacher
 import de.vikueb.dlrglernen.ui.importing.SourceReader
 import de.vikueb.dlrglernen.ui.importing.StoringSourceAttacher
+import de.vikueb.dlrglernen.ui.incoming.ContentIncomingFileClassifier
+import de.vikueb.dlrglernen.ui.incoming.IncomingFileClassifier
 import de.vikueb.dlrglernen.ui.settings.AndroidClipboardScrubber
 import de.vikueb.dlrglernen.ui.settings.ClipboardScrubber
 import kotlinx.coroutines.CoroutineDispatcher
@@ -74,6 +76,12 @@ object AppModule {
         @ApplicationContext context: Context,
         @IoDispatcher io: CoroutineDispatcher,
     ): SourceReader = ContentSourceReader(context, io)
+
+    @Provides
+    fun incomingFileClassifier(
+        @ApplicationContext context: Context,
+        @IoDispatcher io: CoroutineDispatcher,
+    ): IncomingFileClassifier = ContentIncomingFileClassifier(context, io)
 
     @Provides
     fun sourceAttacher(

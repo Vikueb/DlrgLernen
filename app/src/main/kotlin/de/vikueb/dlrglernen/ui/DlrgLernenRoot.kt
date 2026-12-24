@@ -1,7 +1,9 @@
 package de.vikueb.dlrglernen.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
@@ -16,6 +18,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.ui.decks.DeckStart
+import de.vikueb.dlrglernen.ui.incoming.IncomingFileActions
+import de.vikueb.dlrglernen.ui.incoming.IncomingFileDialogs
+import de.vikueb.dlrglernen.ui.incoming.IncomingUiState
 import de.vikueb.dlrglernen.ui.navigation.ApiKeyRoute
 import de.vikueb.dlrglernen.ui.navigation.AppNavigationScaffold
 import de.vikueb.dlrglernen.ui.navigation.AppScreens
@@ -35,11 +40,17 @@ import de.vikueb.dlrglernen.ui.navigation.StatsRoute
 import de.vikueb.dlrglernen.ui.navigation.StudyRoute
 import de.vikueb.dlrglernen.ui.navigation.TopLevelDestination
 
-/** Single-activity navigation: decks, statistics and settings as tabs; studying and browsing full screen above them. */
+/**
+ * Single-activity navigation: decks, statistics and settings as tabs; studying and browsing full screen above them.
+ * A file opened or shared with the app ([incoming]) opens the import or the generation above the current screen,
+ * through the same routes as the pickers; nothing else is reachable from outside.
+ */
 @Composable
 fun DlrgLernenRoot(
     screens: AppScreens = HiltAppScreens,
     navController: NavHostController = rememberNavController(),
+    incoming: IncomingUiState? = null,
+    incomingActions: IncomingFileActions = NoIncomingFile,
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val current =
@@ -153,6 +164,29 @@ fun DlrgLernenRoot(
             }
         }
     }
+    incoming?.let { state ->
+        if (state is IncomingUiState.OpenDeckFile) {
+            LaunchedEffect(state) {
+                navController.navigate(ImportRoute(state.uri))
+                incomingActions.dismiss()
+            }
+        }
+        // Recomputed whenever the back stack changes (backStackEntry is observed above).
+        val generationOpen = remember(backStackEntry) { runCatching { navController.getBackStackEntry<GenerateRoute>() }.isSuccess }
+        IncomingFileDialogs(state, generationOpen, incomingActions) { uri ->
+            navController.navigate(GenerateRoute(uri))
+            incomingActions.dismiss()
+        }
+    }
+}
+
+/** Without a received file nothing is asked. */
+private object NoIncomingFile : IncomingFileActions {
+    override fun chooseDeck() = Unit
+
+    override fun attach(deck: DeckId) = Unit
+
+    override fun dismiss() = Unit
 }
 
 /** The destination that starts [deck] this way. */

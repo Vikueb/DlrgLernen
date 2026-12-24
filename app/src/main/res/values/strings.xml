@@ -837,4 +837,17 @@
     <string name="document_removed">Unterlage entfernt</string>
     <string name="document_remove_failed">Die Unterlage ließ sich nicht entfernen.</string>
     <string name="generated_with_document">%1$s. %2$s</string>
+    <!-- Files opened or shared with the app (F.18) -->
+    <string name="incoming_title">Datei öffnen</string>
+    <string name="incoming_body">Was möchtest du mit diesem Dokument tun? Es wird nichts gesendet, bevor du eine Erstellung startest.</string>
+    <string name="incoming_create">Deck aus Dokument erstellen</string>
+    <string name="incoming_attach">Als Unterlage zu einem Deck hinzufügen</string>
+    <string name="incoming_job_interrupted">Es gibt eine unterbrochene Erstellung. Setze sie in der Deck-Liste fort oder verwirf sie, bevor du eine neue startest.</string>
+    <string name="incoming_generation_open">Es läuft schon eine Erstellung. Schließe sie zuerst.</string>
+    <string name="incoming_choose_deck">Zu welchem Deck?</string>
+    <string name="incoming_no_decks">Es gibt noch kein Deck. Importiere oder erstelle zuerst eins.</string>
+    <string name="incoming_attaching">Unterlage wird hinzugefügt …</string>
+    <string name="incoming_ok">OK</string>
+    <string name="incoming_not_supported">Diese Datei kann DLRG Lernen nicht öffnen. Möglich sind Deck-Dateien (JSON) und Dokumente (PDF, TXT, Markdown).</string>
+    <string name="incoming_unreadable">Die Datei konnte nicht gelesen werden. Teile sie noch einmal oder wähle sie in der Deck-Liste über „+“ aus.</string>
 </resources>
