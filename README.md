@@ -50,8 +50,9 @@ Teilnehmerunterlage „Sanitätsausbildung A“ (3. Auflage, Oktober 2021), mit 
 Karte. Weitere Lehrgänge können später dazukommen; mitgelieferte Decks werden mit App-Updates aktualisiert, dein
 Lernstand bleibt dabei erhalten.
 
-**Fragen zur Unterlage.** Hänge an ein Deck deine Unterlage an (Deck-Menü „Unterlage hinzufügen“: PDF ab Android 15,
-Text- oder Markdown-Datei; beim Erstellen aus einem Dokument wird es automatisch behalten). Im Chat zur Karte wählst
+**Fragen zur Unterlage.** Hänge an ein Deck deine Unterlage an (Deck-Menü „Unterlage hinzufügen“ oder direkt im Chat
+zur Karte, dort auch „Weitere Unterlage hinzufügen“; bis zu 5 je Deck: PDF ab Android 15, Text- oder Markdown-Datei;
+beim Erstellen aus einem Dokument wird es automatisch behalten). Im Chat zur Karte wählst
 du dann über dem Eingabefeld, was mitgeht: „Nur Karte“ (Voreinstellung), „Passende Stellen“ (die App sucht sie auf dem
 Gerät, auch über gängige Abkürzungen und Synonyme wie „Reanimation“ für „HLW“, und unter der Antwort steht, welche
 verwendet wurden: „Verwendete Stellen: S. 22, S. 23“) oder „Ganze Unterlage“ (die ganze Unterlage geht mit jeder
