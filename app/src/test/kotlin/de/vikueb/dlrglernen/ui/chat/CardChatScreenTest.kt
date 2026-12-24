@@ -80,6 +80,7 @@ class CardChatScreenTest {
     private var backs = 0
     private var settings = 0
     private var addDocument = 0
+    private var manageDocuments = 0
 
     private fun show(
         state: CardChatUiState,
@@ -93,6 +94,7 @@ class CardChatScreenTest {
             onBack = { backs++ },
             onOpenSettings = { settings++ },
             onAddDocument = { addDocument++ },
+            onManageDocuments = { manageDocuments++ },
         )
     }
 
@@ -384,11 +386,12 @@ class CardChatScreenTest {
     }
 
     @Test
-    fun withADocumentTheMenuAddsAnother() {
+    fun withADocumentTheMenuManagesTheDecksDocuments() {
         show(empty.copy(hasDocument = true))
         compose.onNodeWithContentDescription("Weitere Optionen").performClick()
-        compose.onNodeWithText("Weitere Unterlage hinzufügen").performClick()
-        assertThat(addDocument).isEqualTo(1)
+        compose.onNodeWithText("Unterlagen verwalten").performClick()
+        assertThat(manageDocuments).isEqualTo(1)
+        assertThat(addDocument).isEqualTo(0)
     }
 
     @Test

@@ -26,6 +26,8 @@ import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.browse.CardFilter
 import de.vikueb.dlrglernen.domain.bundled.CatalogDeck
 import de.vikueb.dlrglernen.domain.document.PassageRef
+import de.vikueb.dlrglernen.domain.document.SourceDocumentInfo
+import de.vikueb.dlrglernen.domain.document.SourceKind
 import de.vikueb.dlrglernen.domain.exam.ExamAnswer
 import de.vikueb.dlrglernen.domain.exam.ExamSettings
 import de.vikueb.dlrglernen.domain.exam.scoreExam
@@ -68,6 +70,10 @@ import de.vikueb.dlrglernen.ui.decks.DeckOptionsContent
 import de.vikueb.dlrglernen.ui.decks.DeckOptionsState
 import de.vikueb.dlrglernen.ui.decks.DecksScreen
 import de.vikueb.dlrglernen.ui.decks.DecksUiState
+import de.vikueb.dlrglernen.ui.documents.DeckDocumentsActions
+import de.vikueb.dlrglernen.ui.documents.DeckDocumentsScreen
+import de.vikueb.dlrglernen.ui.documents.DeckDocumentsUiState
+import de.vikueb.dlrglernen.ui.documents.RemoveDocumentDialog
 import de.vikueb.dlrglernen.ui.exam.ExamScreen
 import de.vikueb.dlrglernen.ui.exam.ExamUiState
 import de.vikueb.dlrglernen.ui.format.Interval
@@ -631,6 +637,57 @@ class ScreenshotTest {
                 )
             }
         }
+
+    @Test
+    fun deckDocuments() =
+        capture("deck_documents") {
+            DeckDocumentsScreen(
+                DeckDocumentsUiState.Content(
+                    sanA.title,
+                    listOf(
+                        SourceDocumentInfo(4, "Teilnehmerunterlage San A.pdf", SourceKind.PDF, 82, 169_000, now),
+                        SourceDocumentInfo(5, "Notizen Lehrgang.md", SourceKind.TEXT, null, 3_456, now),
+                    ),
+                    full = false,
+                    adding = false,
+                ),
+                NoDocumentActions,
+                onAdd = {},
+                onBack = {},
+            )
+        }
+
+    @Test
+    fun deckDocumentsEmpty() =
+        capture("deck_documents_empty") {
+            DeckDocumentsScreen(
+                DeckDocumentsUiState.Content(sanA.title, emptyList(), full = false, adding = false),
+                NoDocumentActions,
+                onAdd = {},
+                onBack = {},
+            )
+        }
+
+    @Test
+    fun deckDocumentRemoveLight() = deckDocumentRemove(dark = false)
+
+    @Test
+    fun deckDocumentRemoveDark() = deckDocumentRemove(dark = true)
+
+    private fun deckDocumentRemove(dark: Boolean) =
+        captureDialog("deck_document_remove", dark) {
+            RemoveDocumentDialog("Teilnehmerunterlage San A.pdf", onConfirm = {}, onDismiss = {})
+        }
+
+    private object NoDocumentActions : DeckDocumentsActions {
+        override fun add(uri: String) = Unit
+
+        override fun remove(documentId: Long) = Unit
+
+        override fun messageShown() = Unit
+
+        override fun retry() = Unit
+    }
 
     @Test
     fun receivedDocumentWithInterruptedJobLight() = receivedDocumentWithInterruptedJob(dark = false)

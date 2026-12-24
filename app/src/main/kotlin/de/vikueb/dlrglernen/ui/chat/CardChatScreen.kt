@@ -89,6 +89,7 @@ fun CardChatScreen(
     onOpenSettings: () -> Unit,
     onOpenModelChoice: () -> Unit = onOpenSettings,
     onAddDocument: () -> Unit = {},
+    onManageDocuments: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     val content = state as? Content
@@ -129,7 +130,7 @@ fun CardChatScreen(
     Scaffold(
         topBar = {
             BackTopAppBar(stringResource(R.string.chat_title), onBack) {
-                if (content != null && (content.messages.isNotEmpty() || content.hasDocument)) ChatMenu(content, actions, onAddDocument)
+                if (content != null && (content.messages.isNotEmpty() || content.hasDocument)) ChatMenu(content, actions, onManageDocuments)
             }
         },
         bottomBar = { content?.let { BottomBar(it, input, actions, onOpenSettings, onAddDocument) } },
@@ -170,7 +171,7 @@ fun CardChatScreen(
 private fun ChatMenu(
     state: Content,
     actions: CardChatActions,
-    onAddDocument: () -> Unit,
+    onManageDocuments: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
@@ -181,11 +182,10 @@ private fun ChatMenu(
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             if (state.hasDocument) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.chat_add_another_document)) },
-                    enabled = !state.addingDocument,
+                    text = { Text(stringResource(R.string.documents_manage)) },
                     onClick = {
                         expanded = false
-                        onAddDocument()
+                        onManageDocuments()
                     },
                 )
             }

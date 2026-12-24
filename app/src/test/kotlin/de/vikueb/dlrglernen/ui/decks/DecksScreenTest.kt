@@ -97,35 +97,8 @@ class DecksScreenTest {
             }
         }
 
-    private var documents by mutableStateOf<DeckDocumentsState?>(null)
-    private val addedDocuments = mutableListOf<DeckId>()
-    private val removedDocuments = mutableListOf<Long>()
-    private val documentActions =
-        object : DeckDocumentActions {
-            override fun addDocument(
-                id: DeckId,
-                uri: String,
-            ) = error("the screen adds through the document picker")
-
-            override fun openDocuments(deck: DeckItem) {
-                documents =
-                    DeckDocumentsState(
-                        deck,
-                        listOf(SourceDocumentInfo(4, "Teilnehmerunterlage", SourceKind.PDF, 82, 169_000, Instant.EPOCH)),
-                    )
-            }
-
-            override fun removeDocument(documentId: Long) {
-                removedDocuments += documentId
-            }
-
-            override fun closeDocuments() {
-                documents = null
-            }
-        }
-
-    private var addingDocument = false
     private var discovered = 0
+    private val managedDocuments = mutableListOf<DeckId>()
 
     private fun show(
         state: DecksUiState,
@@ -153,10 +126,7 @@ class DecksScreenTest {
             management = management,
             options = options,
             optionsActions = optionsActions,
-            documents = documents,
-            documentActions = documentActions,
-            onAddDocument = { addedDocuments += it },
-            addingDocument = addingDocument,
+            onManageDocuments = { managedDocuments += it },
             job = job,
             onResumeJob = { jobCalls += "resume" },
             onDiscardJob = { jobCalls += "discard" },
@@ -379,73 +349,19 @@ class DecksScreenTest {
     }
 
     @Test
-    fun everyDeckCanGetAndLoseDocumentsFromItsMenu() {
+    fun everyDeckManagesItsDocumentsFromItsMenu() {
         show(DecksUiState.Content(listOf(sanA)))
         compose.onNodeWithContentDescription("Weitere Optionen für San A").performClick()
-        compose.onNodeWithText("Unterlage hinzufügen").performClick()
-        assertThat(addedDocuments).containsExactly(sanA.id)
-
-        compose.onNodeWithContentDescription("Weitere Optionen für San A").performClick()
-        compose.onNodeWithText("Unterlage entfernen").performClick()
-        compose.onNodeWithText("Teilnehmerunterlage").assertIsDisplayed()
-        compose.onNodeWithText("82 Seiten").assertIsDisplayed()
-        compose.onNodeWithContentDescription("„Teilnehmerunterlage“ entfernen").performClick()
-        assertThat(removedDocuments).isEmpty()
-        compose.onNodeWithText("„Teilnehmerunterlage“ entfernen?").assertIsDisplayed()
-        compose.onNodeWithText("Auszüge, die schon in Chats stehen, bleiben dort", substring = true).assertIsDisplayed()
-        compose.onAllNodesWithText("Entfernen").onLast().performClick()
-        assertThat(removedDocuments).containsExactly(4L)
-        compose.onNodeWithText("Schließen").performClick()
-        compose.onNodeWithText("Teilnehmerunterlage").assertDoesNotExist()
-    }
-
-    @Test
-    fun cancellingTheRemovalKeepsTheDocument() {
-        show(DecksUiState.Content(listOf(sanA)))
-        compose.onNodeWithContentDescription("Weitere Optionen für San A").performClick()
-        compose.onNodeWithText("Unterlage entfernen").performClick()
-        compose.onNodeWithContentDescription("„Teilnehmerunterlage“ entfernen").performClick()
-
-        compose.onNodeWithText("Abbrechen").performClick()
-
-        assertThat(removedDocuments).isEmpty()
-        compose.onNodeWithText("Teilnehmerunterlage").assertIsDisplayed()
-    }
-
-    @Test
-    fun whileADocumentIsAddedItShowsAndNoSecondOneStarts() {
-        addingDocument = true
-        show(DecksUiState.Content(listOf(sanA)))
-
-        compose.onNodeWithText("Unterlage wird hinzugefügt …").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Weitere Optionen für San A").performClick()
-        compose.onNodeWithText("Unterlage hinzufügen").assertIsNotEnabled()
-        assertThat(addedDocuments).isEmpty()
-    }
-
-    @Test
-    fun aDeckWithoutDocumentsSaysHowToAddOne() {
-        documents = DeckDocumentsState(sanA, emptyList())
-        show(DecksUiState.Content(listOf(sanA)))
-        compose.onNodeWithText("Dieser Stapel hat keine Unterlage", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Unterlage hinzufügen").assertDoesNotExist()
+        compose.onNodeWithText("Unterlage entfernen").assertDoesNotExist()
+        compose.onNodeWithText("Unterlagen verwalten").performClick()
+        assertThat(managedDocuments).containsExactly(sanA.id)
     }
 
     @Test
     fun savedGeneratedCardsSayWhetherTheDocumentWasKept() {
         show(DecksUiState.Content(listOf(sanA)), message = DeckMessage.Generated(12, AttachResult.NEEDS_ANDROID_15))
         compose.onNodeWithText("12 Karten gespeichert. Unterlagen-Suche für PDFs braucht Android 15").assertIsDisplayed()
-    }
-
-    @Test
-    fun addingADocumentIsConfirmed() {
-        show(DecksUiState.Content(listOf(sanA)), message = DeckMessage.DocumentAdded(AttachResult.ATTACHED))
-        compose.onNodeWithText("Unterlage hinzugefügt", substring = true).assertIsDisplayed()
-    }
-
-    @Test
-    fun anUnusableDocumentIsExplained() {
-        show(DecksUiState.Content(listOf(sanA)), message = DeckMessage.DocumentUnusable(SourceProblem.ENCRYPTED))
-        compose.onNodeWithText("Die PDF ist passwortgeschützt.").assertIsDisplayed()
     }
 
     @Test

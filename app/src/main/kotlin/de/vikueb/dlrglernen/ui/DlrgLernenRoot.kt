@@ -29,6 +29,7 @@ import de.vikueb.dlrglernen.ui.navigation.CardBrowserRoute
 import de.vikueb.dlrglernen.ui.navigation.CardChatRoute
 import de.vikueb.dlrglernen.ui.navigation.CardDetailRoute
 import de.vikueb.dlrglernen.ui.navigation.CatalogRoute
+import de.vikueb.dlrglernen.ui.navigation.DeckDocumentsRoute
 import de.vikueb.dlrglernen.ui.navigation.DecksRoute
 import de.vikueb.dlrglernen.ui.navigation.ExamRoute
 import de.vikueb.dlrglernen.ui.navigation.GenerateRoute
@@ -70,9 +71,16 @@ fun DlrgLernenRoot(
                     onImport = { entry.whenOnTop(navController) { navController.navigate(ImportRoute(it)) } },
                     onGenerate = { entry.whenOnTop(navController) { navController.navigate(GenerateRoute(it)) } },
                     onDiscover = { entry.whenResumed { navController.navigate(CatalogRoute) } },
+                    onManageDocuments = { entry.whenResumed { navController.navigate(DeckDocumentsRoute(it.value)) } },
                 )
             }
             composable<CatalogRoute> { entry -> screens.Catalog(onBack = { entry.whenResumed { navController.navigateUp() } }) }
+            composable<DeckDocumentsRoute> { entry ->
+                screens.DeckDocuments(
+                    entry.toRoute<DeckDocumentsRoute>().deckId,
+                    onBack = { entry.whenResumed { navController.navigateUp() } },
+                )
+            }
             composable<GenerateRoute> { entry ->
                 screens.Generate(
                     entry.toRoute<GenerateRoute>().uri,
@@ -164,6 +172,7 @@ fun DlrgLernenRoot(
                     onBack = { entry.whenResumed { navController.navigateUp() } },
                     onOpenApiKey = { entry.whenResumed { navController.navigate(ApiKeyRoute) } },
                     onOpenModelChoice = { entry.whenResumed { navController.navigateToTopLevel(TopLevelDestination.SETTINGS) } },
+                    onManageDocuments = { entry.whenResumed { navController.navigate(DeckDocumentsRoute(route.deckId)) } },
                 )
             }
         }
