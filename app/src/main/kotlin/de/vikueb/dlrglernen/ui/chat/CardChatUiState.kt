@@ -7,6 +7,7 @@ import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.ChatMessage
+import de.vikueb.dlrglernen.ui.decks.DeckMessage
 
 sealed interface CardChatUiState {
     data object Loading : CardChatUiState
@@ -23,6 +24,8 @@ sealed interface CardChatUiState {
      * the deck has a document; [scope] says what of it goes with the next question ([wholeDocumentTokens]: the
      * document's rough size in whole mode). [wholeDocumentOffer] asks before the whole document is used.
      * [termsRequired]: the provider's terms (Gemini's) must be confirmed before anything is sent.
+     * [documentNeeded]: a document scope was chosen without a document, so the chat offers to add one;
+     * [addingDocument]: a picked document is being read; [documentResult]: its outcome, shown once.
      */
     data class Content(
         val card: Card,
@@ -40,6 +43,9 @@ sealed interface CardChatUiState {
         val wholeDocumentOffer: WholeDocumentOffer? = null,
         val editing: Boolean = false,
         val termsRequired: Boolean = false,
+        val documentNeeded: Boolean = false,
+        val addingDocument: Boolean = false,
+        val documentResult: DeckMessage? = null,
     ) : CardChatUiState {
         val streaming: Boolean get() = pending?.state == AnswerState.STREAMING
 
