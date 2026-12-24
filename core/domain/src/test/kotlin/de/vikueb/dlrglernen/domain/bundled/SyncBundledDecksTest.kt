@@ -15,35 +15,31 @@ class SyncBundledDecksTest {
     private val sanA = DeckId("san-a")
 
     @Test
-    fun installsANewBundledDeck() =
+    fun neverInstallsABundledDeckThatIsNotStored() =
         runTest {
+            // New installs start empty, and a deck the user removed must not come back: decks are added from the catalog.
             val decks = FakeDeckRepository()
 
             val report = sync(decks, file("san-a.json", version = 2, "1" to "a", "2" to "b"))
 
-            assertThat(
-                decks.deck(sanA),
-            ).isEqualTo(Deck(sanA, "San A", "Beschreibung", 2, Deck.Origin.BUNDLED, listOf(card("1", "a"), card("2", "b"))))
-            assertThat(report).isEqualTo(BundledDeckSyncReport(installed = listOf(sanA), assetIds = listOf(sanA)))
+            assertThat(decks.deck(sanA)).isNull()
+            assertThat(decks.writes).isEqualTo(0)
+            assertThat(report).isEqualTo(BundledDeckSyncReport(assetIds = listOf(sanA)))
         }
 
     @Test
-    fun installsAndUpdatesTheCategoryFromTheAsset() =
+    fun updatesTheCategoryFromTheAsset() =
         runTest {
-            val decks = FakeDeckRepository()
-            sync(decks, file("san-a.json", version = 1, "1" to "a", category = "einsatz"))
-            assertThat(decks.deck(sanA)?.category).isEqualTo(DeckCategory.EINSATZ)
+            val decks = FakeDeckRepository(bundled(version = 1, card("1", "a")).copy(category = DeckCategory.EINSATZ))
 
             sync(decks, file("san-a.json", version = 2, "1" to "a", category = "sanitaetswesen"))
             assertThat(decks.deck(sanA)?.category).isEqualTo(DeckCategory.SANITAETSWESEN)
         }
 
     @Test
-    fun installsAndUpdatesThePassPercentFromTheAsset() =
+    fun updatesThePassPercentFromTheAsset() =
         runTest {
-            val decks = FakeDeckRepository()
-            sync(decks, file("san-a.json", version = 1, "1" to "a", passPercent = 70))
-            assertThat(decks.deck(sanA)?.passPercent).isEqualTo(70)
+            val decks = FakeDeckRepository(bundled(version = 1, card("1", "a")).copy(passPercent = 70))
 
             sync(decks, file("san-a.json", version = 2, "1" to "a", passPercent = 75))
             assertThat(decks.deck(sanA)?.passPercent).isEqualTo(75)
@@ -129,14 +125,14 @@ class SyncBundledDecksTest {
     @Test
     fun skipsAndReportsAnInvalidFileOtherwise() =
         runTest {
-            val decks = FakeDeckRepository()
+            val decks = FakeDeckRepository(bundled(version = 1, card("1", "a")))
 
             val report =
                 sync(decks, BundledDeckFile("broken.json", "not json"), file("san-a.json", version = 1, "1" to "a"), strict = false)
 
             assertThat(
                 report,
-            ).isEqualTo(BundledDeckSyncReport(installed = listOf(sanA), invalidFiles = listOf("broken.json"), assetIds = listOf(sanA)))
+            ).isEqualTo(BundledDeckSyncReport(invalidFiles = listOf("broken.json"), assetIds = listOf(sanA)))
         }
 
     @Test
@@ -152,7 +148,6 @@ class SyncBundledDecksTest {
 
             assertThat(report).isEqualTo(
                 BundledDeckSyncReport(
-                    installed = listOf(sanA),
                     failed = listOf(DeckId("broken")),
                     assetIds = listOf(DeckId("broken"), sanA),
                 ),

@@ -24,6 +24,7 @@ import de.vikueb.dlrglernen.ai.EuroRange
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.browse.CardFilter
+import de.vikueb.dlrglernen.domain.bundled.CatalogDeck
 import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.exam.ExamAnswer
 import de.vikueb.dlrglernen.domain.exam.ExamSettings
@@ -56,6 +57,9 @@ import de.vikueb.dlrglernen.ui.browser.CardBrowserScreen
 import de.vikueb.dlrglernen.ui.browser.CardBrowserUiState
 import de.vikueb.dlrglernen.ui.browser.CardRow
 import de.vikueb.dlrglernen.ui.browser.CardStatus
+import de.vikueb.dlrglernen.ui.catalog.CatalogItem
+import de.vikueb.dlrglernen.ui.catalog.CatalogScreen
+import de.vikueb.dlrglernen.ui.catalog.CatalogUiState
 import de.vikueb.dlrglernen.ui.chat.CardChatScreen
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState
 import de.vikueb.dlrglernen.ui.chat.DocumentScope
@@ -551,6 +555,63 @@ class ScreenshotTest {
                 options = null,
                 optionsActions = mockk(relaxed = true),
                 job = JobSummary("Skript Rettungsschwimmen", nextChunk = 1, chunks = 3, cards = 14),
+            )
+        }
+
+    @Test
+    fun decksEmpty() =
+        capture("decks_empty") {
+            DecksScreen(
+                DecksUiState.Empty,
+                onStart = { _, _ -> },
+                onBrowse = {},
+                onAcknowledgeKeyLoss = {},
+                onRetry = {},
+                onOpenApiKey = {},
+                onImportFile = {},
+                onGenerateFile = {},
+                onExport = {},
+                message = null,
+                onMessageShown = {},
+                management = mockk(relaxed = true),
+                options = null,
+                optionsActions = mockk(relaxed = true),
+            )
+        }
+
+    @Test
+    fun catalog() =
+        capture("catalog") {
+            CatalogScreen(
+                CatalogUiState.Content(
+                    listOf(
+                        CatalogItem(
+                            CatalogDeck(
+                                DeckId("rs-silber"),
+                                "Rettungsschwimmen Silber",
+                                "Lernkarten zum Deutschen Rettungsschwimmabzeichen Silber.",
+                                DeckCategory.RETTUNGSSCHWIMMEN,
+                                96,
+                                0,
+                            ),
+                            added = false,
+                        ),
+                        CatalogItem(
+                            CatalogDeck(
+                                sanA.id,
+                                sanA.title,
+                                "Lernkarten zur DLRG-Sanitätsausbildung A (Sanitätshelfer) auf Grundlage der Teilnehmerunterlage " +
+                                    "„Sanitätsausbildung A“, 3. Auflage (aktualisiert) Oktober 2021.",
+                                DeckCategory.SANITAETSWESEN,
+                                434,
+                                125,
+                            ),
+                            added = true,
+                        ),
+                    ),
+                ),
+                actions = mockk(relaxed = true),
+                onBack = {},
             )
         }
 

@@ -184,8 +184,10 @@ class ImportViewModelTest {
     fun aBundledIdIsImportedAsACopyLeavingTheBundledDeckUnchanged() =
         runTest {
             file(deckJson("san-a", "San A", cards = listOf(QA_1)))
+            // Added from the catalog before (bundled decks are no longer installed by the sync, F.20).
+            val bundled = Deck(DeckId("san-a"), "San A", "", 1, Deck.Origin.BUNDLED, listOf(card("x")))
+            decks.store(bundled)
             val (viewModel) = viewModel(assets = listOf(BundledDeckFile("san-a.json", deckJson("san-a", "San A", cards = listOf(MC_2)))))
-            val bundled = decks.decks.getValue(DeckId("san-a"))
 
             val preview = viewModel.state.first { it is ImportUiState.Preview } as ImportUiState.Preview
             assertThat(preview.target).isEqualTo(ImportTarget.Copy(DeckId("san-a-kopie"), "San A (Kopie)"))
@@ -196,6 +198,17 @@ class ImportViewModelTest {
             val copy = decks.decks.getValue(DeckId("san-a-kopie"))
             assertThat(copy.origin).isEqualTo(Deck.Origin.USER)
             assertThat(copy.title).isEqualTo("San A (Kopie)")
+        }
+
+    @Test
+    fun aBundledIdStaysReservedWhileTheBundledDeckIsNotAdded() =
+        runTest {
+            file(deckJson("san-a", "San A", cards = listOf(QA_1)))
+            val (viewModel) = viewModel(assets = listOf(BundledDeckFile("san-a.json", deckJson("san-a", "San A", cards = listOf(MC_2)))))
+
+            val preview = viewModel.state.first { it is ImportUiState.Preview } as ImportUiState.Preview
+            assertThat(preview.target).isEqualTo(ImportTarget.Copy(DeckId("san-a-kopie"), "San A"))
+            assertThat(decks.decks).doesNotContainKey(DeckId("san-a"))
         }
 
     @Test

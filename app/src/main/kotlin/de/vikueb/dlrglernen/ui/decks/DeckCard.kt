@@ -182,14 +182,15 @@ private fun OverflowMenu(
                 menu.openDocuments(deck)
             },
         )
+        // Title and category of a bundled deck come from its file (the sync would overwrite them); removing it is fine.
         if (deck.origin == Deck.Origin.USER) {
             DropdownMenuItem(text = { Text(stringResource(R.string.deck_rename)) }, onClick = { item(DeckDialog.Rename(deck)) })
             DropdownMenuItem(text = { Text(stringResource(R.string.deck_change_category)) }, onClick = { item(DeckDialog.Category(deck)) })
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.deck_delete), color = MaterialTheme.colorScheme.error) },
-                onClick = { item(DeckDialog.Delete(deck)) },
-            )
         }
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.deck_delete), color = MaterialTheme.colorScheme.error) },
+            onClick = { item(DeckDialog.Delete(deck)) },
+        )
     }
 }
 

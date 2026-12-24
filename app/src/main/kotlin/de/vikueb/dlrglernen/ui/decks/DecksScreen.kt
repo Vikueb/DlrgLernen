@@ -98,6 +98,7 @@ fun DecksScreen(
     job: JobSummary? = null,
     onResumeJob: () -> Unit = {},
     onDiscardJob: () -> Unit = {},
+    onDiscover: () -> Unit = {},
 ) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var discardingJob by rememberSaveable { mutableStateOf(false) }
@@ -145,7 +146,7 @@ fun DecksScreen(
                 ),
                 KeyLossActions(onAcknowledgeKeyLoss, onOpenApiKey),
                 onRetry,
-                onAdd = { adding = true },
+                onDiscover,
                 list,
                 Modifier.weight(1f),
             )
@@ -176,6 +177,10 @@ fun DecksScreen(
     }
     if (adding) {
         AddDeckSheet(
+            onDiscover = {
+                adding = false
+                onDiscover()
+            },
             onImportFile = {
                 adding = false
                 onImportFile()
@@ -195,7 +200,7 @@ private fun DecksContent(
     actions: DeckActions,
     keyLoss: KeyLossActions,
     onRetry: () -> Unit,
-    onAdd: () -> Unit,
+    onDiscover: () -> Unit,
     list: LazyListState,
     modifier: Modifier,
 ) {
@@ -226,7 +231,7 @@ private fun DecksContent(
                 stringResource(R.string.decks_empty_title),
                 stringResource(R.string.decks_empty_body),
                 modifier,
-                action = StateAction(stringResource(R.string.decks_add), onAdd),
+                action = StateAction(stringResource(R.string.catalog_title), onDiscover),
             )
         }
 
@@ -308,14 +313,20 @@ internal fun deckMessageText(message: DeckMessage): String =
         }
     }
 
-/** The ways to add a deck: import a deck file, or create one from a document with the AI. */
+/** The ways to add a deck: a shipped one from the catalog, import a deck file, or create one from a document with the AI. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddDeckSheet(
+    onDiscover: () -> Unit,
     onImportFile: () -> Unit,
     onGenerateFile: () -> Unit,
     onDismiss: () -> Unit,
 ) = ModalBottomSheet(onDismissRequest = onDismiss) {
+    ListItem(
+        onClick = onDiscover,
+        supportingContent = { Text(stringResource(R.string.add_discover_body)) },
+        leadingContent = { Icon(painterResource(R.drawable.ic_decks), contentDescription = null) },
+    ) { Text(stringResource(R.string.add_discover_title)) }
     ListItem(
         onClick = onImportFile,
         supportingContent = { Text(stringResource(R.string.add_import_body)) },
