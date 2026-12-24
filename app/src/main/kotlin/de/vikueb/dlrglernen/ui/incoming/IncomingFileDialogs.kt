@@ -18,19 +18,22 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
+import de.vikueb.dlrglernen.domain.generation.JobSummary
 import de.vikueb.dlrglernen.ui.decks.deckMessageText
+import de.vikueb.dlrglernen.ui.generate.DiscardJobDialog
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
 /**
  * The dialogs for a file received by „Öffnen mit“ or „Teilen“, above whatever screen is open. [onCreate] opens the
- * generation with the document; it is not offered while a generation is open ([generationOpen]) or one was interrupted,
- * since starting a new one would replace it. A deck file needs no dialog (the root opens the import).
+ * generation with the document. With an interrupted generation the dialog offers to resume it or (asked first) discard
+ * it for the document; while one is open ([generationOpen]) neither, since only the generation screen can stop it. A deck file needs no dialog (the root opens the import).
  */
 @Composable
 fun IncomingFileDialogs(
@@ -46,6 +49,14 @@ fun IncomingFileDialogs(
 
         is IncomingUiState.ChooseAction -> {
             ChooseAction(state, generationOpen, actions, onCreate)
+        }
+
+        IncomingUiState.ConfirmDiscard -> {
+            DiscardJobDialog(onDiscard = actions::discardAndCreate, onDismiss = actions::cancelDiscard)
+        }
+
+        is IncomingUiState.OpenGenerate, IncomingUiState.OpenResume -> {
+            // The root opens the generation; no dialog.
         }
 
         is IncomingUiState.ChooseDeck -> {
@@ -73,29 +84,31 @@ private fun ChooseAction(
     actions: IncomingFileActions,
     onCreate: (String) -> Unit,
 ) {
-    val blocked =
-        when {
-            generationOpen -> R.string.incoming_generation_open
-            state.interruptedJob -> R.string.incoming_job_interrupted
-            else -> null
-        }
     AlertDialog(
         onDismissRequest = actions::dismiss,
         title = { Title(R.string.incoming_title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 Text(stringResource(R.string.incoming_body), style = MaterialTheme.typography.bodyMedium)
-                // Blocked, the way is not offered at all: a disabled button would be unreadable (contrast) and unexplained.
-                if (blocked == null) {
-                    Button(onClick = { onCreate(state.uri) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.incoming_create))
+                // No disabled buttons (unreadable at their contrast, and unexplained): the text says why a way is missing.
+                when {
+                    generationOpen -> {
+                        Note(stringResource(R.string.incoming_generation_open))
                     }
-                } else {
-                    Text(
-                        stringResource(blocked),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+
+                    state.job is PendingJob.Interrupted -> {
+                        PendingJobWays(jobText(state.job.summary), actions)
+                    }
+
+                    state.job == PendingJob.Unknown -> {
+                        PendingJobWays(stringResource(R.string.incoming_job_unknown), actions)
+                    }
+
+                    else -> {
+                        Button(onClick = { onCreate(state.uri) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.incoming_create))
+                        }
+                    }
                 }
                 OutlinedButton(onClick = actions::chooseDeck, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.incoming_attach))
@@ -106,6 +119,27 @@ private fun ChooseAction(
         dismissButton = { TextButton(onClick = actions::dismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
+
+@Composable
+private fun jobText(job: JobSummary) =
+    pluralStringResource(R.plurals.incoming_job_interrupted, job.chunks, job.deckTitle, job.nextChunk, job.chunks)
+
+/** There can only be one generation: continue the interrupted one, or discard it (asked first) for this document. */
+@Composable
+private fun PendingJobWays(
+    text: String,
+    actions: IncomingFileActions,
+) {
+    Note(text)
+    Button(onClick = actions::resumeJob, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.incoming_resume_job)) }
+    OutlinedButton(onClick = actions::askDiscard, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.incoming_discard_job))
+    }
+}
+
+@Composable
+private fun Note(text: String) =
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
 private fun ChooseDeck(
@@ -164,4 +198,5 @@ private val IncomingProblem.text: Int
         when (this) {
             IncomingProblem.NOT_SUPPORTED -> R.string.incoming_not_supported
             IncomingProblem.UNREADABLE -> R.string.incoming_unreadable
+            IncomingProblem.DISCARD_FAILED -> R.string.incoming_discard_failed
         }

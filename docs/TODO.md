@@ -404,9 +404,11 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       `MainActivity` mit VIEW-/SEND-Filtern (nur `content://`, Typen aus `FileTypes`, eine Liste für Picker und
       Manifest, per Test abgeglichen); Erkennung nach Inhalt (`ContentIncomingFileClassifier`, ≤ 1 KiB); JSON → Import,
       Dokument → Dialog „Deck aus Dokument erstellen“ / „Als Unterlage zu einem Deck hinzufügen“ (bestehender Ablauf
-      `DeckDocuments.add`). Erstellen wird nicht angeboten, solange eine Erstellung offen oder unterbrochen ist.
-      Zustand im `SavedStateHandle` (Prozesstod), `onNewIntent` für den Warmstart. Screenshot
-      `incoming_document_choice`.
+      `DeckDocuments.add`). Bei unterbrochener Erstellung nennt der Dialog sie („Titel“, x von y Abschnitten) und
+      bietet „Unterbrochene fortsetzen“ oder „Unterbrochene verwerfen und neu beginnen“ (erst die bekannte Rückfrage,
+      dann Erstellen mit der Datei, auch nach Prozesstod); läuft eine Erstellung, nur ein Hinweis (kein Abbruch von
+      außen). Zustand im `SavedStateHandle` (Prozesstod), `onNewIntent` für den Warmstart. Screenshots
+      `incoming_document_choice`, `incoming_document_interrupted_job`.
 - [x] F.19 Unterlage direkt im Chat hinzufügen (Spezifikation: `docs/design/phase8-document-search.md` §9): Auswahl
       immer sichtbar; ohne Unterlage „Keine Unterlage hinterlegt“ + „Unterlage hinzufügen“, eine Unterlagen-Option
       fragt im Dialog nach; mit Unterlage „Weitere Unterlage hinzufügen“ im ⋮-Menü. Derselbe Ablauf wie im Deck-Menü

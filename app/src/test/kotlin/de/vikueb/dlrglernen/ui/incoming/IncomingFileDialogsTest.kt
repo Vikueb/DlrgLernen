@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.generation.JobSummary
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.ui.decks.DeckMessage
 import de.vikueb.dlrglernen.ui.generate.SourceProblem
@@ -39,18 +40,82 @@ class IncomingFileDialogsTest {
             override fun dismiss() {
                 calls += "dismiss"
             }
+
+            override fun resumeJob() {
+                calls += "resume"
+            }
+
+            override fun askDiscard() {
+                calls += "ask discard"
+            }
+
+            override fun discardAndCreate() {
+                calls += "discard"
+            }
+
+            override fun cancelDiscard() {
+                calls += "cancel discard"
+            }
         }
 
     private fun show(
         state: IncomingUiState,
         fontScale: Float = 1f,
+        generationOpen: Boolean = false,
     ) = compose.setThemed(fontScale) {
-        IncomingFileDialogs(state, generationOpen = false, actions = actions, onCreate = { calls += "create $it" })
+        IncomingFileDialogs(state, generationOpen = generationOpen, actions = actions, onCreate = { calls += "create $it" })
+    }
+
+    @Test
+    fun anInterruptedGenerationCanBeResumedOrDiscardedButNotSilentlyReplaced() {
+        show(IncomingUiState.ChooseAction("content://a/1", PendingJob.Interrupted(JobSummary("San A Skript", 2, 5, 12))), fontScale = 2f)
+        compose
+            .onNodeWithText(
+                "Es gibt eine unterbrochene Erstellung („San A Skript“, 2 von 5 Abschnitten fertig). Es kann immer nur eine Erstellung geben.",
+                substring = true,
+            ).assertExists()
+        compose.onNodeWithText("Deck aus Dokument erstellen").assertDoesNotExist()
+        compose.onNodeWithText("Unterbrochene fortsetzen").performScrollTo().performClick()
+        compose.onNodeWithText("Unterbrochene verwerfen und neu beginnen").performScrollTo().performClick()
+        compose.onNodeWithText("Als Unterlage zu einem Deck hinzufügen").performScrollTo().assertExists()
+        assertThat(calls).containsExactly("resume", "ask discard").inOrder()
+    }
+
+    @Test
+    fun anUnreadableJobGetsAGeneralSentenceAndTheSameWays() {
+        show(IncomingUiState.ChooseAction("content://a/1", PendingJob.Unknown))
+        compose.onNodeWithText("Möglicherweise gibt es eine unterbrochene Erstellung", substring = true).assertExists()
+        compose.onNodeWithText("Unterbrochene verwerfen und neu beginnen").performScrollTo().assertExists()
+    }
+
+    @Test
+    fun aRunningGenerationCannotBeDiscardedFromHere() {
+        show(IncomingUiState.ChooseAction("content://a/1", PendingJob.Interrupted(JobSummary("San A", 2, 5, 12))), generationOpen = true)
+        compose.onNodeWithText("Es läuft schon eine Erstellung", substring = true).assertExists()
+        compose.onNodeWithText("Unterbrochene verwerfen und neu beginnen").assertDoesNotExist()
+        compose.onNodeWithText("Unterbrochene fortsetzen").assertDoesNotExist()
+        compose.onNodeWithText("Deck aus Dokument erstellen").assertDoesNotExist()
+    }
+
+    @Test
+    fun discardingAsksWithTheDeckListsQuestion() {
+        show(IncomingUiState.ConfirmDiscard)
+        compose.onNodeWithText("Erstellung verwerfen?").assertIsDisplayed()
+        compose.onNodeWithText("Die bisher erstellten Karten", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Verwerfen").performClick()
+        compose.onNodeWithText("Abbrechen").performClick()
+        assertThat(calls).containsExactly("discard", "cancel discard").inOrder()
+    }
+
+    @Test
+    fun aFailedDiscardIsExplained() {
+        show(IncomingUiState.Problem(IncomingProblem.DISCARD_FAILED))
+        compose.onNodeWithText("konnte nicht verworfen werden", substring = true).assertIsDisplayed()
     }
 
     @Test
     fun theChoiceNamesBothWaysAndCanBeCancelled() {
-        show(IncomingUiState.ChooseAction("content://a/1", interruptedJob = false), fontScale = 2f)
+        show(IncomingUiState.ChooseAction("content://a/1", PendingJob.None), fontScale = 2f)
         compose.onNodeWithText("Datei öffnen").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         compose.onNodeWithText("Deck aus Dokument erstellen").performScrollTo().performClick()
         compose.onNodeWithText("Abbrechen").performClick()

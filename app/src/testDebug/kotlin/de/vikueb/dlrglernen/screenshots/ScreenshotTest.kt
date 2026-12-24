@@ -85,6 +85,7 @@ import de.vikueb.dlrglernen.ui.importing.StoredDeckInfo
 import de.vikueb.dlrglernen.ui.incoming.IncomingFileActions
 import de.vikueb.dlrglernen.ui.incoming.IncomingFileDialogs
 import de.vikueb.dlrglernen.ui.incoming.IncomingUiState
+import de.vikueb.dlrglernen.ui.incoming.PendingJob
 import de.vikueb.dlrglernen.ui.practice.PracticeScreen
 import de.vikueb.dlrglernen.ui.practice.PracticeUiState
 import de.vikueb.dlrglernen.ui.privacy.PrivacyScreen
@@ -632,6 +633,25 @@ class ScreenshotTest {
         }
 
     @Test
+    fun receivedDocumentWithInterruptedJobLight() = receivedDocumentWithInterruptedJob(dark = false)
+
+    @Test
+    fun receivedDocumentWithInterruptedJobDark() = receivedDocumentWithInterruptedJob(dark = true)
+
+    private fun receivedDocumentWithInterruptedJob(dark: Boolean) =
+        captureDialog("incoming_document_interrupted_job", dark) {
+            IncomingFileDialogs(
+                IncomingUiState.ChooseAction(
+                    "content://files.example/1",
+                    PendingJob.Interrupted(JobSummary("Skript Rettungsschwimmen", nextChunk = 2, chunks = 5, cards = 14)),
+                ),
+                generationOpen = false,
+                actions = NoActions,
+                onCreate = {},
+            )
+        }
+
+    @Test
     fun receivedDocumentChoiceLight() = receivedDocumentChoice(dark = false)
 
     @Test
@@ -640,7 +660,7 @@ class ScreenshotTest {
     private fun receivedDocumentChoice(dark: Boolean) =
         captureDialog("incoming_document_choice", dark) {
             IncomingFileDialogs(
-                IncomingUiState.ChooseAction("content://files.example/1", interruptedJob = false),
+                IncomingUiState.ChooseAction("content://files.example/1", PendingJob.None),
                 generationOpen = false,
                 actions = NoActions,
                 onCreate = {},
@@ -653,6 +673,14 @@ class ScreenshotTest {
         override fun attach(deck: DeckId) = Unit
 
         override fun dismiss() = Unit
+
+        override fun resumeJob() = Unit
+
+        override fun askDiscard() = Unit
+
+        override fun discardAndCreate() = Unit
+
+        override fun cancelDiscard() = Unit
     }
 
     private fun capture(
