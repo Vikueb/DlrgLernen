@@ -373,6 +373,42 @@ class ScreenshotTest {
         }
 
     @Test
+    fun chatWithoutDocument() =
+        capture("chat_no_document") {
+            CardChatScreen(
+                CardChatUiState.Content(
+                    stroke,
+                    listOf(
+                        ChatMessage(ChatMessage.Role.USER, "Wie lange dauert das?", Instant.EPOCH),
+                        ChatMessage(ChatMessage.Role.ASSISTANT, "Bis der Notarzt übernimmt.", Instant.EPOCH),
+                    ),
+                    hasKey = true,
+                ),
+                input = "Und bei Kindern?",
+                actions = mockk(relaxed = true),
+                onBack = {},
+                onOpenSettings = {},
+            )
+        }
+
+    @Test
+    fun chatDocumentNeededLight() = chatDocumentNeeded(dark = false)
+
+    @Test
+    fun chatDocumentNeededDark() = chatDocumentNeeded(dark = true)
+
+    private fun chatDocumentNeeded(dark: Boolean) =
+        captureDialog("chat_document_needed", dark) {
+            CardChatScreen(
+                CardChatUiState.Content(stroke, emptyList(), hasKey = true, documentNeeded = true),
+                input = "",
+                actions = mockk(relaxed = true),
+                onBack = {},
+                onOpenSettings = {},
+            )
+        }
+
+    @Test
     fun chatWithDocument() =
         capture("chat_document") {
             val passages =

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -22,6 +23,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -63,6 +65,7 @@ internal fun BottomBar(
     input: String,
     actions: CardChatActions,
     onOpenSettings: () -> Unit,
+    onAddDocument: () -> Unit,
 ) = Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
     Column(
         Modifier
@@ -80,16 +83,11 @@ internal fun BottomBar(
             val maxHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * TERMS_MAX_HEIGHT).toDp() }
             GeminiTermsCard(actions::confirmTerms, Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()))
         } else {
-            if (state.hasDocument) {
-                DocumentScopeSelector(state.scope, actions::selectDocumentScope)
-                ScopeNote(state)
-            } else if (state.messages.isEmpty()) {
-                IconNote(R.drawable.ic_info, stringResource(R.string.chat_privacy_note, stringResource(state.provider.text.organization)))
-                Text(
-                    stringResource(R.string.chat_document_none),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            DocumentScopeSelector(state.scope, actions::selectDocumentScope)
+            when {
+                state.addingDocument -> AddingDocument()
+                state.hasDocument -> ScopeNote(state)
+                else -> NoDocument(state, onAddDocument)
             }
             state.stopNote?.let { StopNoteBanner(it) }
             if (state.editing) EditBanner(actions::cancelEdit)
@@ -97,6 +95,37 @@ internal fun BottomBar(
         }
     }
 }
+
+/** Without a document: what goes where, and the way to add one right here. */
+@Composable
+private fun NoDocument(
+    state: Content,
+    onAddDocument: () -> Unit,
+) = Column {
+    if (state.messages.isEmpty()) {
+        IconNote(R.drawable.ic_info, stringResource(R.string.chat_privacy_note, stringResource(state.provider.text.organization)))
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Text(
+            stringResource(R.string.chat_document_none),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onAddDocument) { Text(stringResource(R.string.chat_add_document)) }
+    }
+}
+
+/** A picked document is being read; announced once. */
+@Composable
+private fun AddingDocument() =
+    Column(
+        Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        Text(stringResource(R.string.chat_adding_document), style = MaterialTheme.typography.bodySmall)
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
 
 /** Says that the input holds the last question being edited; cancelling keeps the chat as it was. */
 @Composable

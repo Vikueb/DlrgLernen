@@ -252,3 +252,22 @@ Fehlgriffe nachher: „Stroke“ (S. 50, „Symptome“ zieht woandershin), „H
 
 **Offen:** Live-Test mit echten Schlüsseln beider Anbieter; Geräte unter Android 15 nur per
 Unit-Test (Hinweis) geprüft.
+
+## 9. Unterlage im Chat hinzufügen (F.19, 2026-12-24)
+
+Bisher musste man ohne Unterlage zurück zur Deck-Liste (⋮ → „Unterlage hinzufügen“). Mehrere Unterlagen je Deck gibt
+es schon (höchstens 5, `DocumentLimits.maxDocuments`); „Passende Stellen“ sucht über alle, „Ganze Unterlage“ schickt
+alle. Das Datenmodell bleibt daher unverändert.
+
+- **Ohne Unterlage:** Die Auswahl „Nur Karte / Passende Stellen / Ganze Unterlage“ ist immer sichtbar. Darunter steht
+  „Keine Unterlage hinterlegt“ mit dem Knopf „Unterlage hinzufügen“ (ersetzt „Keine Unterlage – im Deck-Menü
+  hinzufügen“). Wer „Passende Stellen“ oder „Ganze Unterlage“ wählt, bekommt einen Dialog „Keine Unterlage hinterlegt“
+  mit „Unterlage hinzufügen“ / „Abbrechen“ statt einer Sackgasse. Danach wählt man die Option erneut (bewusst nicht
+  automatisch: bei abgebrochener Dateiauswahl bliebe sonst ein alter Wunsch hängen).
+- **Mit Unterlage:** Im Menü oben rechts (⋮) steht „Weitere Unterlage hinzufügen“ (das Menü erscheint jetzt auch ohne
+  Verlauf).
+- **Ablauf:** derselbe wie im Deck-Menü: Android-Dateiauswahl (`rememberDocumentAttachPicker`, PDF/TXT/MD), dann
+  `DeckDocuments.add` für das Deck der Karte (Lesen mit Grenzen, PDF-Text erst ab Android 15). Während des Lesens zeigt
+  die Leiste „Unterlage wird hinzugefügt …“ mit Fortschrittsbalken; das Ergebnis kommt als Snackbar mit den Texten der
+  Deck-Liste (`deckMessageText`). Der Entwurf im Eingabefeld bleibt (er liegt im ViewModel), die Auswahl erscheint
+  sofort, weil der Chat die Unterlagen des Decks beobachtet. Nichts wird dabei gesendet.

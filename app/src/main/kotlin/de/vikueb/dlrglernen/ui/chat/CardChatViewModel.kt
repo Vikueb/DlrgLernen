@@ -40,6 +40,8 @@ import de.vikueb.dlrglernen.domain.repository.summary
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.SecretStore
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
+import de.vikueb.dlrglernen.ui.decks.DeckDocuments
+import de.vikueb.dlrglernen.ui.decks.DeckMessage
 import de.vikueb.dlrglernen.ui.retryOnRefresh
 import de.vikueb.dlrglernen.ui.settings.text
 import kotlinx.coroutines.CoroutineScope
@@ -94,6 +96,15 @@ interface CardChatActions {
      */
     fun selectDocumentScope(scope: DocumentScope)
 
+    /** Closes the offer to add a document after a document scope was chosen without one. */
+    fun dismissDocumentNeeded()
+
+    /** Reads the picked [uri] and keeps it as a document of the card's deck, as from the deck menu. */
+    fun addDocument(uri: String)
+
+    /** The [CardChatUiState.Content.documentResult] was shown. */
+    fun documentResultShown()
+
     fun acceptWholeDocument()
 
     fun dismissWholeDocumentOffer()
@@ -132,6 +143,7 @@ class CardChatViewModel
         private val sourceDocuments: SourceDocumentRepository,
         private val documentSearch: DocumentSearch,
         private val geminiConsent: GeminiConsent,
+        private val deckDocuments: DeckDocuments,
     ) : ViewModel(),
         CardChatActions {
         /** Takes the route's raw ids; validated here. */
@@ -278,12 +290,35 @@ class CardChatViewModel
         private fun termsConfirmed(provider: AiProvider): Flow<Boolean> =
             if (provider == AiProvider.GEMINI) geminiConsent.confirmed.catch { emit(false) } else flowOf(true)
 
-        override fun selectDocumentScope(scope: DocumentScope) =
+        override fun selectDocumentScope(scope: DocumentScope) {
+            if (scope != DocumentScope.CARD && (state.value as? Content)?.hasDocument == false) {
+                session.update { it.copy(documentNeeded = true) }
+                return
+            }
             when (scope) {
                 DocumentScope.CARD -> documentMode.update { it.copy(use = false, consent = null) }
                 DocumentScope.PASSAGES -> documentMode.update { it.copy(use = true, consent = null) }
                 DocumentScope.WHOLE -> offerWholeDocument()
             }
+        }
+
+        override fun dismissDocumentNeeded() = session.update { it.copy(documentNeeded = false) }
+
+        override fun addDocument(uri: String) {
+            val deck = loaded?.deck ?: return
+            if (session.value.addingDocument) return
+            session.update { it.copy(documentNeeded = false, addingDocument = true) }
+            viewModelScope.launch {
+                try {
+                    val result = deckDocuments.add(deck, uri)
+                    session.update { it.copy(documentResult = result) }
+                } finally {
+                    session.update { it.copy(addingDocument = false) }
+                }
+            }
+        }
+
+        override fun documentResultShown() = session.update { it.copy(documentResult = null) }
 
         private fun offerWholeDocument() {
             val content = state.value as? Content ?: return
@@ -363,6 +398,9 @@ class CardChatViewModel
                     mode.offer,
                     edit != null,
                     termsRequired,
+                    session.documentNeeded,
+                    session.addingDocument,
+                    session.documentResult,
                 )
             }
 
@@ -639,6 +677,9 @@ class CardChatViewModel
             val status: ChatStatus = ChatStatus.IDLE,
             val notice: ChatNotice? = null,
             val stopNote: StopNote? = null,
+            val documentNeeded: Boolean = false,
+            val addingDocument: Boolean = false,
+            val documentResult: DeckMessage? = null,
         )
 
         private companion object {

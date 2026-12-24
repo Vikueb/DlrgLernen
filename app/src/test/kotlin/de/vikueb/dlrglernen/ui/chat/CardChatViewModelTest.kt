@@ -37,8 +37,17 @@ import de.vikueb.dlrglernen.testing.TEST_KEY
 import de.vikueb.dlrglernen.testing.TEST_OPENAI_KEY
 import de.vikueb.dlrglernen.testing.card
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
+import de.vikueb.dlrglernen.ui.decks.DeckDocuments
+import de.vikueb.dlrglernen.ui.decks.DeckMessage
+import de.vikueb.dlrglernen.ui.generate.SourceProblem
+import de.vikueb.dlrglernen.ui.importing.AttachResult
+import de.vikueb.dlrglernen.ui.importing.PdfText
+import de.vikueb.dlrglernen.ui.importing.SourceDocument
+import de.vikueb.dlrglernen.ui.importing.SourceReadResult
+import de.vikueb.dlrglernen.ui.importing.StoringSourceAttacher
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -70,6 +79,23 @@ class CardChatViewModelTest {
     private val sourceDocuments = FakeSourceDocumentRepository()
     private var search = DocumentSearch { deckId, query -> selectPassages(Bm25Index(sourceDocuments.passages(deckId)), query) }
 
+    private var read: SourceReadResult =
+        SourceReadResult.Read(
+            SourceDocument.Text("Skript.md", "Die stabile Seitenlage bei Bewusstlosigkeit."),
+        )
+    private var readGate: CompletableDeferred<Unit>? = null
+    private val reads = mutableListOf<String>()
+    private val deckDocuments =
+        DeckDocuments(
+            {
+                reads += it
+                readGate?.await()
+                read
+            },
+            StoringSourceAttacher(sourceDocuments, { _, _ -> PdfText.Unsupported }, Dispatchers.Unconfined),
+            sourceDocuments,
+        )
+
     private val owner = ViewModelStore()
 
     /** Owned by [owner], so [leave] clears it like leaving the screen does (cancelling its scope). */
@@ -92,6 +118,7 @@ class CardChatViewModelTest {
                             sourceDocuments,
                             search,
                             consent,
+                            deckDocuments,
                         )
                     }
                 },
@@ -151,6 +178,60 @@ class CardChatViewModelTest {
             assertThat(viewModel.content.termsRequired).isFalse()
             viewModel.send("Wie tief drücken?")
             assertThat(tutor.requests).hasSize(1)
+        }
+
+    @Test
+    fun withoutADocumentADocumentScopeOffersToAddOne() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.selectDocumentScope(DocumentScope.WHOLE)
+            assertThat(viewModel.content.documentNeeded).isTrue()
+            assertThat(viewModel.content.scope).isEqualTo(DocumentScope.CARD)
+
+            viewModel.dismissDocumentNeeded()
+            assertThat(viewModel.content.documentNeeded).isFalse()
+
+            viewModel.selectDocumentScope(DocumentScope.CARD)
+            assertThat(viewModel.content.documentNeeded).isFalse()
+        }
+
+    @Test
+    fun aDocumentAddedInTheChatJoinsThisDeckAndIsUsableAtOnceWithTheDraftKept() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.editInput("Wie lagere ich?")
+            readGate = CompletableDeferred()
+
+            viewModel.addDocument("content://docs/skript")
+            runCurrent()
+            assertThat(viewModel.content.addingDocument).isTrue()
+            viewModel.addDocument("content://docs/again")
+            readGate!!.complete(Unit)
+            runCurrent()
+
+            assertThat(reads).containsExactly("content://docs/skript")
+            assertThat(viewModel.content.addingDocument).isFalse()
+            assertThat((viewModel.content.documentResult as DeckMessage.DocumentAdded).result).isEqualTo(AttachResult.ATTACHED)
+            assertThat(viewModel.content.hasDocument).isTrue()
+            assertThat(sourceDocuments.documents.value.keys).containsExactly(deck)
+            assertThat(viewModel.input).isEqualTo("Wie lagere ich?")
+            assertThat(tutor.requests).isEmpty()
+
+            viewModel.documentResultShown()
+            assertThat(viewModel.content.documentResult).isNull()
+            viewModel.selectDocumentScope(DocumentScope.PASSAGES)
+            assertThat(viewModel.content.scope).isEqualTo(DocumentScope.PASSAGES)
+        }
+
+    @Test
+    fun anUnusableDocumentIsReportedLikeInTheDeckList() =
+        runTest {
+            read = SourceReadResult.NotSupported
+            val viewModel = viewModel()
+            viewModel.addDocument("content://docs/bild")
+            runCurrent()
+            assertThat((viewModel.content.documentResult as DeckMessage.DocumentUnusable).problem).isEqualTo(SourceProblem.NOT_SUPPORTED)
+            assertThat(viewModel.content.hasDocument).isFalse()
         }
 
     @Test

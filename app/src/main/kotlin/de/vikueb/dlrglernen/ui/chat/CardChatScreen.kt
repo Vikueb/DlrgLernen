@@ -70,6 +70,7 @@ import de.vikueb.dlrglernen.ui.components.LoadingState
 import de.vikueb.dlrglernen.ui.components.SourceReference
 import de.vikueb.dlrglernen.ui.components.StateAction
 import de.vikueb.dlrglernen.ui.components.contentWidth
+import de.vikueb.dlrglernen.ui.decks.deckMessageText
 import de.vikueb.dlrglernen.ui.theme.LocalReducedMotion
 import de.vikueb.dlrglernen.ui.theme.Spacing
 import kotlinx.coroutines.flow.first
@@ -87,6 +88,7 @@ fun CardChatScreen(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenModelChoice: () -> Unit = onOpenSettings,
+    onAddDocument: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     val content = state as? Content
@@ -107,14 +109,30 @@ fun CardChatScreen(
             actions.noticeShown()
         }
     }
+    content?.documentResult?.let { result ->
+        val text = deckMessageText(result)
+        LaunchedEffect(result) {
+            scope.launch { snackbar.showSnackbar(text) }
+            actions.documentResultShown()
+        }
+    }
     content?.wholeDocumentOffer?.let { WholeDocumentDialog(it, actions::acceptWholeDocument, actions::dismissWholeDocumentOffer) }
+    if (content?.documentNeeded == true) {
+        DocumentNeededDialog(
+            onAdd = {
+                actions.dismissDocumentNeeded()
+                onAddDocument()
+            },
+            onDismiss = actions::dismissDocumentNeeded,
+        )
+    }
     Scaffold(
         topBar = {
             BackTopAppBar(stringResource(R.string.chat_title), onBack) {
-                if (content != null && content.messages.isNotEmpty()) ChatMenu(content, actions)
+                if (content != null && (content.messages.isNotEmpty() || content.hasDocument)) ChatMenu(content, actions, onAddDocument)
             }
         },
-        bottomBar = { content?.let { BottomBar(it, input, actions, onOpenSettings) } },
+        bottomBar = { content?.let { BottomBar(it, input, actions, onOpenSettings, onAddDocument) } },
         snackbarHost = { SnackbarHost(snackbar) },
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { padding ->
@@ -147,11 +165,12 @@ fun CardChatScreen(
     }
 }
 
-/** "Verlauf löschen", with a confirmation. */
+/** "Weitere Unterlage hinzufügen" (with a document) and "Verlauf löschen" (with a confirmation). */
 @Composable
 private fun ChatMenu(
     state: Content,
     actions: CardChatActions,
+    onAddDocument: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
@@ -160,6 +179,16 @@ private fun ChatMenu(
             Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.chat_more_options))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (state.hasDocument) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.chat_add_another_document)) },
+                    enabled = !state.addingDocument,
+                    onClick = {
+                        expanded = false
+                        onAddDocument()
+                    },
+                )
+            }
             if (state.messages.isNotEmpty()) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.chat_clear)) },

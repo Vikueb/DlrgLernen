@@ -285,7 +285,11 @@ object HiltAppScreens : AppScreens {
     ) {
         val viewModel = hiltViewModel<CardChatViewModel, CardChatViewModel.Factory> { it.create(deckId, cardId) }
         val state by viewModel.state.collectAsStateWithLifecycle()
-        CardChatScreen(state, viewModel.input, viewModel, onBack, onOpenApiKey, onOpenModelChoice)
+        // The same picker as the deck menu's „Unterlage hinzufügen“, for the card's deck.
+        val pickDocument = rememberDocumentAttachPicker { _, uri -> viewModel.addDocument(uri) }
+        CardChatScreen(state, viewModel.input, viewModel, onBack, onOpenApiKey, onOpenModelChoice) {
+            DeckId.parseOrNull(deckId)?.let(pickDocument)
+        }
     }
 
     @Composable

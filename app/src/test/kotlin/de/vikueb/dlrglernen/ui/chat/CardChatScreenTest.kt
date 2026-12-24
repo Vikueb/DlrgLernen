@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -50,6 +51,8 @@ import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.testing.card
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
+import de.vikueb.dlrglernen.ui.decks.DeckMessage
+import de.vikueb.dlrglernen.ui.importing.AttachResult
 import de.vikueb.dlrglernen.ui.setThemed
 import org.junit.Rule
 import org.junit.Test
@@ -76,13 +79,21 @@ class CardChatScreenTest {
     private val actions = RecordingChatActions()
     private var backs = 0
     private var settings = 0
+    private var addDocument = 0
 
     private fun show(
         state: CardChatUiState,
         fontScale: Float = 1f,
         reducedMotion: Boolean = false,
     ) = compose.setThemed(fontScale, reducedMotion) {
-        CardChatScreen(state, actions.input, actions, onBack = { backs++ }, onOpenSettings = { settings++ })
+        CardChatScreen(
+            state,
+            actions.input,
+            actions,
+            onBack = { backs++ },
+            onOpenSettings = { settings++ },
+            onAddDocument = { addDocument++ },
+        )
     }
 
     private fun scrollTo(text: String) = compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text, substring = true))
@@ -345,12 +356,60 @@ class CardChatScreenTest {
     private fun segment(label: String) = compose.onNode(hasContentDescription(label) and hasClickAction())
 
     @Test
-    fun withoutADocumentThereIsNoSelectorJustAHintInANewChat() {
-        show(empty)
+    fun withoutADocumentTheSelectorStaysWithAHintToAddOneRightHere() {
+        show(empty.copy(messages = history))
 
-        segment("Nur Karte").assertDoesNotExist()
-        compose.onNodeWithText("Karte und Frage werden an Anthropic gesendet.").assertIsDisplayed()
-        compose.onNodeWithText("Keine Unterlage – im Deck-Menü hinzufügen", substring = true).assertIsDisplayed()
+        segment("Nur Karte").assertIsSelected()
+        compose.onNodeWithText("Keine Unterlage hinterlegt").assertIsDisplayed()
+        compose.onNodeWithText("Unterlage hinzufügen").assertTouchHeightIsAtLeast(48.dp).performClick()
+        assertThat(addDocument).isEqualTo(1)
+    }
+
+    @Test
+    fun aDocumentScopeWithoutADocumentAsksToAddOne() {
+        show(empty.copy(documentNeeded = true))
+        compose.onNode(isDialog()).assertExists()
+        compose.onNodeWithText("Für „Passende Stellen“ und „Ganze Unterlage“", substring = true).assertIsDisplayed()
+        compose.onAllNodesWithText("Unterlage hinzufügen").filterToOne(hasAnyAncestor(isDialog())).performClick()
+        assertThat(addDocument).isEqualTo(1)
+        assertThat(actions.calls).containsExactly("dismiss document needed")
+    }
+
+    @Test
+    fun aDocumentScopeWithoutADocumentCanBeLeft() {
+        show(empty.copy(documentNeeded = true))
+        compose.onNodeWithText("Abbrechen").performClick()
+        assertThat(addDocument).isEqualTo(0)
+        assertThat(actions.calls).containsExactly("dismiss document needed")
+    }
+
+    @Test
+    fun withADocumentTheMenuAddsAnother() {
+        show(empty.copy(hasDocument = true))
+        compose.onNodeWithContentDescription("Weitere Optionen").performClick()
+        compose.onNodeWithText("Weitere Unterlage hinzufügen").performClick()
+        assertThat(addDocument).isEqualTo(1)
+    }
+
+    @Test
+    fun whileADocumentIsAddedTheBarSaysSoAndTheResultIsShown() {
+        var state by mutableStateOf<CardChatUiState>(empty.copy(addingDocument = true))
+        compose.setThemed {
+            CardChatScreen(
+                state,
+                actions.input,
+                actions,
+                onBack = {},
+                onOpenSettings = {},
+                onAddDocument = { addDocument++ },
+            )
+        }
+        compose.onNodeWithText("Unterlage wird hinzugefügt …").assertIsDisplayed()
+        compose.onNodeWithText("Unterlage hinzufügen").assertDoesNotExist()
+
+        state = empty.copy(hasDocument = true, documentResult = DeckMessage.DocumentAdded(AttachResult.ATTACHED))
+        compose.onNodeWithText("Unterlage hinzugefügt", substring = true).assertIsDisplayed()
+        assertThat(actions.calls).contains("document result shown")
     }
 
     @Test
@@ -900,6 +959,18 @@ class CardChatScreenTest {
 
         override fun selectDocumentScope(scope: DocumentScope) {
             calls += "scope $scope"
+        }
+
+        override fun dismissDocumentNeeded() {
+            calls += "dismiss document needed"
+        }
+
+        override fun addDocument(uri: String) {
+            calls += "add document $uri"
+        }
+
+        override fun documentResultShown() {
+            calls += "document result shown"
         }
 
         override fun acceptWholeDocument() {

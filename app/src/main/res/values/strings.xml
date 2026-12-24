@@ -589,7 +589,12 @@
     <string name="chat_sent_card">An %1$s gesendet: Karte und Frage.</string>
     <string name="chat_sent_passages">An %1$s gesendet: Karte, Frage und bis zu 5 passende Stellen. Gesucht wird auf dem Gerät.</string>
     <string name="chat_sent_whole">An %1$s gesendet: Karte, Frage und die ganze Unterlage, mit jeder Frage.</string>
-    <string name="chat_document_none">Keine Unterlage – im Deck-Menü hinzufügen</string>
+    <string name="chat_document_none">Keine Unterlage hinterlegt</string>
+    <string name="chat_add_document">Unterlage hinzufügen</string>
+    <string name="chat_add_another_document">Weitere Unterlage hinzufügen</string>
+    <string name="chat_adding_document">Unterlage wird hinzugefügt …</string>
+    <string name="chat_document_needed_title">Keine Unterlage hinterlegt</string>
+    <string name="chat_document_needed_body">Für „Passende Stellen“ und „Ganze Unterlage“ braucht das Deck eine Unterlage: eine PDF (ab Android 15), Text- oder Markdown-Datei. Sie bleibt auf dem Gerät, bis du eine Frage mit ihr sendest.</string>
     <string name="chat_passages">Verwendete Stellen: %1$s</string>
     <string name="chat_passages_expanded">Ausgeklappt</string>
     <string name="chat_passages_collapsed">Eingeklappt</string>
