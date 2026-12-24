@@ -376,6 +376,12 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       „Datenschutz“; build-logic `bundlePrivacyNotice` kopiert die Datei bei jedem Build als Asset (offline, keine
       Abweichung möglich), gerendert mit dem Chat-Markdown (`parseTrustedMarkdown`: Links als Knöpfe „Titel · Host“
       unter ihrem Absatz). Screenshot `privacy`. README verweist nur noch darauf.
+- [x] F.18 Dateien per „Teilen“ und „Öffnen mit“ (Spezifikation mit Bedrohungsmodell: `docs/design/f18-open-and-share.md`):
+      `MainActivity` mit VIEW-/SEND-Filtern (nur `content://`, Typen aus `FileTypes`, eine Liste für Picker und
+      Manifest, per Test abgeglichen); Erkennung nach Inhalt (`ContentIncomingFileClassifier`, ≤ 1 KiB); JSON → Import,
+      Dokument → Dialog „Deck aus Dokument erstellen“ / „Als Unterlage zu einem Deck hinzufügen“ (bestehender Ablauf
+      `DeckDocuments.add`). Erstellen wird nicht angeboten, solange eine Erstellung offen oder unterbrochen ist.
+      Zustand im `SavedStateHandle` (Prozesstod), `onNewIntent` für den Warmstart. Screenshot `incoming_document_choice`.
 - [ ] F.12 (optional) Vierte Option „Internetsuche“ im Chat: serverseitige Websuche des Anbieters (Anthropic Web
       Search Tool, Gemini Grounding mit Google Search), nur nach ausdrücklicher Wahl; Zusatzkosten je Suche vor dem
       Senden anzeigen; zitierte Webquellen als von der AI vorgeschlagene, ungeprüfte Links (bestehende
