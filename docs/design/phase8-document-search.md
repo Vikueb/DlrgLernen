@@ -265,9 +265,27 @@ alle. Das Datenmodell bleibt daher unverändert.
   mit „Unterlage hinzufügen“ / „Abbrechen“ statt einer Sackgasse. Danach wählt man die Option erneut (bewusst nicht
   automatisch: bei abgebrochener Dateiauswahl bliebe sonst ein alter Wunsch hängen).
 - **Mit Unterlage:** Im Menü oben rechts (⋮) steht „Weitere Unterlage hinzufügen“ (das Menü erscheint jetzt auch ohne
-  Verlauf).
+  Verlauf; seit F.21 „Unterlagen verwalten“, siehe §10).
 - **Ablauf:** derselbe wie im Deck-Menü: Android-Dateiauswahl (`rememberDocumentAttachPicker`, PDF/TXT/MD), dann
   `DeckDocuments.add` für das Deck der Karte (Lesen mit Grenzen, PDF-Text erst ab Android 15). Während des Lesens zeigt
   die Leiste „Unterlage wird hinzugefügt …“ mit Fortschrittsbalken; das Ergebnis kommt als Snackbar mit den Texten der
   Deck-Liste (`deckMessageText`). Der Entwurf im Eingabefeld bleibt (er liegt im ViewModel), die Auswahl erscheint
   sofort, weil der Chat die Unterlagen des Decks beobachtet. Nichts wird dabei gesendet.
+
+## 10. Unterlagen verwalten (F.21, 2026-12-24)
+
+Ersetzt im Deck-Menü „Unterlage hinzufügen“ und „Unterlagen entfernen“ (bisher ein Dialog) durch einen Eintrag
+„Unterlagen verwalten“, der einen eigenen Bildschirm (`DeckDocumentsRoute(deckId)`) öffnet:
+
+- **Liste:** alle Unterlagen des Decks mit Name, Art und Umfang („PDF · 12 Seiten“ bzw. „Text · 3.456 Zeichen“) und
+  Datum des Hinzufügens (`SourceDocumentInfo.createdAt`, gibt es schon – keine neue Spalte, keine Migration). Jede
+  mit „Entfernen“ und der bisherigen Rückfrage.
+- **Hinzufügen:** derselbe Ablauf (`rememberDocumentAttachPicker`, `DeckDocuments.add`) mit Fortschritt und
+  Ergebnis-Snackbar. Bei 5 Unterlagen steht statt des Knopfs „Höchstens 5 Unterlagen je Deck. Entferne eine, um eine
+  andere hinzuzufügen.“
+- **Leer:** erklärt, wofür Unterlagen da sind (Chat: „Passende Stellen“, „Ganze Unterlage“; bleiben auf dem Gerät),
+  mit „Unterlage hinzufügen“.
+- **Chat:** ⋮ „Weitere Unterlage hinzufügen“ wird „Unterlagen verwalten“ und öffnet denselben Bildschirm; zurück im
+  Chat sind Verlauf, Auswahl und Entwurf unverändert (der Chat bleibt im Back-Stack). Der Hinweis „Unterlage
+  hinzufügen“ ohne Unterlage bleibt.
+- Die Deck-Liste verliert dafür Dialog, Fortschrittsleiste und Aktionen zum Hinzufügen/Entfernen (`DecksViewModel`).
