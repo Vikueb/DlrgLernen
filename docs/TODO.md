@@ -33,7 +33,8 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - `allowBackup=false` + `dataExtractionRules` (keine Cloud-/Device-Transfer-Backups von Key/DB).
 - Netzwerk: nur HTTPS (`networkSecurityConfig`, `cleartextTrafficPermitted=false`), einzige Gegenstellen
   `api.anthropic.com` und (nur wenn Gemini bzw. OpenAI gewählt ist) `generativelanguage.googleapis.com` bzw.
-  `api.openai.com`; Gemini-Key nur im Header `x-goog-api-key`, OpenAI-Key nur in `Authorization: Bearer`, nie in der URL; Redirects werden nie verfolgt; kein HTTP-Logging; nur `INTERNET`-Permission,
+  `api.openai.com`; Gemini-Key nur im Header `x-goog-api-key`, OpenAI-Key nur in `Authorization: Bearer`, nie in der
+  URL; Redirects werden nie verfolgt; kein HTTP-Logging; nur `INTERNET`-Permission,
   keine weiteren.
 - Uploads über Storage Access Framework (keine Storage-Permission), Größen-/MIME-Limits, Inhalte werden
   als **untrusted data** behandelt (Prompt-Injection-Schutz: klare Trennung Systemprompt ↔ Dokument,
@@ -71,9 +72,11 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - [x] 2.2 `SecretStore` für API-Key (DataStore + Keystore), Instrumented-/Robolectric-Tests
 - [x] 2.3 Room-DB mit SQLCipher, DAOs, Migrationstests (Schema-Export)
 - [x] 2.4 Repositories (Decks, Karten, Reviews, Chat-Verläufe)
-- [x] 2.5 Mitgelieferte Decks: Asset-Loader, Erstinstallation + automatisches **Updaten** bei neuer Deck-Version (seit F.20 ohne Erstinstallation)
+- [x] 2.5 Mitgelieferte Decks: Asset-Loader, Erstinstallation + automatisches **Updaten** bei neuer Deck-Version (seit
+      F.20 ohne Erstinstallation)
       (`needsBundledUpdate`). Eine Nutzerdatei (USER) darf nie implizit einem BUNDLED-Deck zugeordnet werden –
-      Updates mitgelieferter Decks kommen nur aus den Assets; Nutzerimporte in ein BUNDLED-Deck nur nach expliziter Auswahl.
+      Updates mitgelieferter Decks kommen nur aus den Assets; Nutzerimporte in ein BUNDLED-Deck nur nach expliziter
+      Auswahl.
 
 ## Phase 3 – Lern-UI
 
@@ -90,13 +93,16 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
       speichern“ nach Netz-/Server-Fehler, Anzeige nur „…AB12“, Ersetzen/Löschen mit Bestätigung), Modellauswahl in
       DataStore (`AiSettings`), „Alle Chats löschen“. Review-Punkte umgesetzt. Gerätetest mit echtem Key und Leeren
       der Zwischenablage nach dem Speichern im Live-Test (12/2026) bestätigt.
-- [~] 4.2 **Code fertig; offen nur Live-Test mit echtem Anthropic-/OpenAI-Schlüssel.** `:core:ai`: Client-Factory (Key aus SecretStore), Fehler-Mapping (401/429/5xx/Netz/Refusal)
+- [~] 4.2 **Code fertig; offen nur Live-Test mit echtem Anthropic-/OpenAI-Schlüssel.** `:core:ai`: Client-Factory (Key
+      aus SecretStore), Fehler-Mapping (401/429/5xx/Netz/Refusal)
       – umgesetzt: `AnthropicClients` (Client pro Anfrage, SDK-Logging/Telemetrie aus, 1 Retry, Timeouts),
       `AnthropicCardTutor` (Streaming über den Beta-Endpunkt, `fallbacks: "default"` für Opus/Sonnet,
       Abbruch schließt den Stream), Fehler-Mapping nach Status/`error.type`/`error_code` (nie nach Text),
-      `ApiKeyVerifier` (`GET /v1/models?limit=1`, kostet keine Tokens). Modelle: BALANCED → `claude-sonnet-5-5` (Default),
+      `ApiKeyVerifier` (`GET /v1/models?limit=1`, kostet keine Tokens). Modelle: BALANCED → `claude-sonnet-5-5`
+      (Default),
       THOROUGH → `claude-opus-5-5`, FAST → `claude-haiku-5-5`; Mapping nur in `:core:ai`.
-- [~] 4.3 **Code fertig; offen nur Live-Test mit echtem Anthropic-/OpenAI-Schlüssel.** Karten-Chat: Fragen zur aktuellen Karte, Streaming-Antworten, Kontext = Karte + Deck-Quelle;
+- [~] 4.3 **Code fertig; offen nur Live-Test mit echtem Anthropic-/OpenAI-Schlüssel.** Karten-Chat: Fragen zur aktuellen
+      Karte, Streaming-Antworten, Kontext = Karte + Deck-Quelle;
       Systemprompt: Material ist Groundtruth, Abweichungen zu aktuellen Leitlinien (z. B. ERC/GRC) hervorheben
       – Nicht-UI-Teil fertig: `TutorPrompt` (Karte escaped in `<karte>`, nur Daten; `:::abweichung`-Blöcke),
       `splitGuidelineDeviations` in `:core:domain`. UI fertig: `CardChatRoute` (aus Lernen nach dem Aufdecken
@@ -104,7 +110,8 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
       jeden `AiError`, Banner ohne Key. Review-Punkte umgesetzt. Offen: Live-Test mit echtem Key (Nutzer, inkl.
       TalkBack-Ansage), R8-Release-Lauf mit dem SDK.
 - [x] 4.4 Chat-Verlauf pro Karte speichern/löschen – Repository fertig (Status-Spalte, Room v2 + Migration,
-      max. 200 Nachrichten/Karte, an die API max. 20, alle löschen, Karten mit Chat). UI fertig: Verlauf pro Karte, „Verlauf löschen“ im Überlaufmenü,
+      max. 200 Nachrichten/Karte, an die API max. 20, alle löschen, Karten mit Chat). UI fertig: Verlauf pro Karte,
+      „Verlauf löschen“ im Überlaufmenü,
       Chat-Markierung in Kartenliste, Lernen (Badge) und Kartendetail. Review-Punkte umgesetzt.
 
 ## Phase 5 – Upload & Import
@@ -114,7 +121,8 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
         `ContentDocumentReader` (nur `content://`, max. 4 MiB + 1 Byte gelesen, striktes UTF-8 ohne NUL, BOM entfernt),
         Vorab-Scan gegen Speicher-DoS (Tiefe ≤ 16, Werte ≤ Kartenlimit × 200), `ValidationCode` + `describeLocation`
         (max. 20 Fehler, technische Details), Vorschau mit Bereich, Kollisionen (reservierte IDs inkl. aller Asset-IDs,
-        Groß-/Kleinschreibung egal, mitgeliefert → Kopie; Bundled-Sync fehlgeschlagen → Import später), Review umgesetzt.
+        Groß-/Kleinschreibung egal, mitgeliefert → Kopie; Bundled-Sync fehlgeschlagen → Import später), Review
+        umgesetzt.
   - [x] 5.1b PDF/TXT für 5.2: `ContentSourceReader` erkennt am Inhalt (`%PDF-` sonst striktes UTF-8), PDF ≤ 32 MiB
         als private Kopie in `cacheDir/import/` (neuer Lesevorgang löscht alte Kopien), ≤ 150 Seiten per `PdfRenderer`
         (verschlüsselt/beschädigt erkannt), Text ≤ 1 MiB, Anzeigename bereinigt ≤ 80 Zeichen; Eintrag
@@ -143,7 +151,8 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
         Renderer-Ausnahmen → `NotSupported`, Nicht-UTF-8-Text mit eigenem Hinweis; Export läuft nach Verlassen weiter.
 - [x] 5.4 Konflikt-Dialog bei bestehendem Deck: **Erweitern / Ersetzen / Updaten** (mit Diff-Zusammenfassung)
       – Vollbild-Schritt (keine Vorauswahl, vorberechnete `MergeSummary`, „Keine Änderungen“ → „Fertig“ ohne Schreiben,
-      „Ersetzen“ in Fehlerfarbe, Neuberechnung in der Transaktion, nie in mitgelieferte Decks; Erweitern behält Bereich).
+      „Ersetzen“ in Fehlerfarbe, Neuberechnung in der Transaktion, nie in mitgelieferte Decks; Erweitern behält
+      Bereich).
 - [x] 5.5 Neues Deck anlegen; Deck exportieren/teilen (JSON) – Neue Decks entstehen nur aus Dokumenten oder Import
       (Entscheidung 12/2026); kein manuelles Anlegen.
   - [x] 5.5a Überlaufmenü an eigenen Decks: Umbenennen, Bereich ändern, Löschen mit Bestätigung; Datenschicht ändert
@@ -156,7 +165,8 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 
 Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini, §6 OpenAI).
 
-- [~] 5b.1 **Code fertig; offen nur Live-Test mit echtem Anthropic-/OpenAI-Schlüssel.** Anbieter-Auswahl: **Anthropic und Google Gemini erledigt** – `AiProvider` + Modell-Stufe je Anbieter in
+- [~] 5b.1 **Code fertig; offen nur Live-Test mit echtem Anthropic-/OpenAI-Schlüssel.**
+      Anbieter-Auswahl: **Anthropic und Google Gemini erledigt** – `AiProvider` + Modell-Stufe je Anbieter in
       DataStore (ohne Migration, Anthropic behält `model`/`api_key`), je Anbieter eigener API-Key im SecretStore
       (Eintragsname = AAD), Formatprüfung (`sk-ant-…`; `AIza…`/`AQ.…`) und Verifikation je Anbieter, Einstellungen
       „Anbieter“ → Schlüssel → Modell, Key-Screen-Texte/Link/Kosten/Datenschutz je Anbieter, Gemini-Hinweis zur
@@ -170,14 +180,17 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Doppelgänger-Hosts mit „openai“/„chatgpt“ verworfen. Review-Nacharbeit: Admin-Schlüssel (`sk-admin-`) mit
       eigenem Fehlertext abgelehnt, 403 bei der Prüfung (eingeschränkter Schlüssel) → gespeichert, ungeprüft
       (`CheckNotAllowed`), Anleitung nennt die nötigen Berechtigungen, Mindestalter 13 (unter 18 mit Zustimmung der
-      Eltern). Offen: Live-Test mit echtem Gemini-Key im Emulator (auch: welchen Fehler liefert Neon in der
-      kostenlosen Stufe? Chat mit mehreren Runden und Anbieterwechsel mittendrin – Risiko fehlender
-      Thought-Signatures). Gemini-Klausel „nur Paid Services für Nutzer im EWR/CH/UK“ und Mindestalter 18:
+      Eltern). Gemini live getestet (12/2026: Chat, Kartenerstellung aus Markdown und PDF, Wiederaufnahme,
+      Release-Build).
+      Noch nicht live geprüft: Fehlertext von 4 Neon in der kostenlosen Stufe; Chat mit mehreren Runden und
+      Anbieterwechsel mittendrin (Risiko fehlender Thought-Signatures). Gemini-Klausel „nur Paid Services für Nutzer im
+      EWR/CH/UK“ und Mindestalter 18:
       **entschieden und umgesetzt** („Option a“, Spezifikation §4.1) – kostenlose Stufe bleibt möglich, aber eine
       einmalige Bestätigung (Checkbox mit Link zu den Bedingungen) ist Pflicht, bevor ein Gemini-Schlüssel gespeichert
       oder ein bereits gespeicherter genutzt wird; gespeichert mit Zeitpunkt und Stand der Bedingungen, erneut bei
       neuen Bedingungen oder nach Löschen des Schlüssels.
-- [~] 5b.2 **Code fertig; offen nur Live-Test mit echtem Anthropic-/OpenAI-Schlüssel.** Adapter hinter dem `CardTutor`-Port: **Gemini erledigt** – `GeminiCardTutor` (REST
+- [~] 5b.2 **Code fertig; offen nur Live-Test mit echtem Anthropic-/OpenAI-Schlüssel.**
+      Adapter hinter dem `CardTutor`-Port: **Gemini erledigt** – `GeminiCardTutor` (REST
       `streamGenerateContent?alt=sse` über OkHttp, geteilter Tutor-Prompt, `store: false`, Abbruch schließt den
       Stream, Safety-Block → `Refused`, leere Antwort → `EmptyAnswer`, Fehler-Mapping geteilt mit Anthropic, 408 →
       `Overloaded`), `GeminiKeyVerifier` (`models?pageSize=1`), MockWebServer-Tests. Härtung: keine Redirects (auch
@@ -189,15 +202,17 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       `retry-after-ms`; geteilt mit Gemini: SSE-Leser, `streamedAnswer`, `checkKey`, REST-Clients. Ganze Unterlage im
       Chat mit Cache („innerhalb von 30 Minuten“). Review-Nacharbeit: Chat-Caching explizit (Breakpoint nur bei ganzer
       Unterlage), Policy-Codes auch bei 400/403 → `Refused`, `error`-Code auch verschachtelt, unvollständige Antwort mit
-      Text → gekürzt. Offen: Live-Test (Gemini und OpenAI).
-- [~] 5b.3 **Code fertig; offen nur Live-Test mit echtem Anthropic-/OpenAI-Schlüssel.** Strukturierte Ausgaben für die Kartenerzeugung (Phase 5) je Anbieter: **Gemini erledigt** (Spezifikation
+      Text → gekürzt. Gemini live getestet; offen: Live-Test OpenAI.
+- [~] 5b.3 **Code fertig; offen nur Live-Test mit echtem Anthropic-/OpenAI-Schlüssel.**
+      Strukturierte Ausgaben für die Kartenerzeugung (Phase 5) je Anbieter: **Gemini erledigt** (Spezifikation
       §5) – gemeinsame Lauf-Logik `ChunkedGeneration` (Abschnitte, Halbieren, Kartenprüfung, Upload-Rahmen mit
       Löschen im `finally`) hinter `GenerationBackend`, `ProviderDeckGenerator` je Anbieter; `GeminiDeckGenerator`:
       resumable Upload über die Files API (Upload-URL nur mit Host `generativelanguage.googleapis.com`, ohne
       Schlüssel, Datei-id geprüft, Warten auf `ACTIVE`), `streamGenerateContent` mit `fileData` vor der Anweisung
       (implizites Caching), `responseJsonSchema` aus demselben Schema (Verweise eingesetzt), `thinkingLevel` MEDIUM,
       `store: false` (dokumentiertes Feld, §5.2), Safety → übersprungen, `MAX_TOKENS` → halbiert, `CONTINUATION` mit
-      `continuationToken` fortgesetzt (höchstens 3×, dann halbiert), 403 auf die Datei → `DocumentUnavailable`, 429 → Pause bzw.
+      `continuationToken` fortgesetzt (höchstens 3×, dann halbiert), 403 auf die Datei → `DocumentUnavailable`, 429 →
+      Pause bzw.
       `PaidTierRequired`; `PendingUploads` je Anbieter (`pending_upload_ids_gemini`), Aufräumen beim Start je
       Anbieter mit dessen Schlüssel, Ablauf 48 h; Setup mit Gemini-Modellen, -Preisen (560 Tokens/Seite, Cache-Schreiben
       1,25× ab 12.01.2027; Obergrenze ohne Cache-Treffer, da Googles impliziter Cache nicht garantiert ist) und
@@ -209,7 +224,8 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       1 400–4 000 Tokens/Seite als Spanne (OpenAI dokumentiert es nicht; Herleitung §6.8), Langprompt-Preise ab
       272 000 Tokens mit Hinweis im Setup; Token-Zähl-Endpunkt bewusst nicht genutzt (bräuchte das Dokument vor der
       Bestätigung). Offen: Live-Test mit echtem OpenAI-Schlüssel
-      (Spezifikation §6.10) und mit echtem Gemini-Schlüssel (Upload-Antwort, Meldung bei abgelaufener Datei inkl. 403, Ort von `continuationToken`, Annahme
+      (Spezifikation §6.10) und mit echtem Gemini-Schlüssel (Upload-Antwort, Meldung bei abgelaufener Datei inkl. 403,
+      Ort von `continuationToken`, Annahme
       des Schemas, Free-Tier-Limits bei großen PDFs).
 - [ ] 5b.4 Qualitätsabgleich (medizinische Antworten, Abweichungs-Marker) je Anbieter
 - [x] 5b.5 (optional) Claude-Skill „DLRG-Lernsatz erstellen“ für claude.ai/Claude Code (ohne API-Key, über das
@@ -232,8 +248,10 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
 - [x] 6.1 San A: Karten aus `material/sanitaetswesen/san-a/TeilnehmerunterlageSan_A_2021.pdf` (nur lokal, seit der
       Veröffentlichung nicht mehr im Repo) erstellen (alle Kapitel),
       fachlich prüfen, Abweichungen zu aktuellen Leitlinien (ERC 2025 u. a.) als `ContentFlag` markieren
-- [x] 6.2 Prozess dokumentieren (`docs/adding-courses.md`), wie weitere Lehrgänge (Ordner `material/<bereich>/<lehrgang>/`) ergänzt werden
-- [x] 6.3 Quellen-Links für Hinweise: Feld `links` (1–3 HTTPS-URLs) in ContentFlag/Format/Schema/DB, „Quelle öffnen“ in der UI
+- [x] 6.2 Prozess dokumentieren (`docs/adding-courses.md`), wie weitere Lehrgänge (Ordner
+      `material/<bereich>/<lehrgang>/`) ergänzt werden
+- [x] 6.3 Quellen-Links für Hinweise: Feld `links` (1–3 HTTPS-URLs) in ContentFlag/Format/Schema/DB, „Quelle öffnen“ in
+      der UI
       (Domain sichtbar), geprüfte Links für alle San-A-Hinweise übernehmen (DOI/AWMF/ERC/ESC/MSD, alle verifiziert)
 - [x] 6.4 Bereiche für Lernsätze: optionales Feld `category` im Deck-Format (feste Liste: schwimmen,
       rettungsschwimmen, sanitaetswesen, einsatz, verwaltung, sonstiges; unbekannt/fehlend → sonstiges) inkl. Schema,
@@ -247,7 +265,8 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
 
 ## Phase 7 – Release
 
-- [x] 7.1 Release-Build: R8, Signing via CI-Secrets, Versionierung – R8 an (keine eigenen Keep-Regeln nötig, minifizierter
+- [x] 7.1 Release-Build: R8, Signing via CI-Secrets, Versionierung – R8 an (keine eigenen Keep-Regeln nötig,
+      minifizierter
       Smoke-Test auf dem Emulator ohne Befund; 12/2026 zusätzlich Update über die Debug-Version mit Migration v6→v7,
       Import, Prüfungseinstellungen und Gemini-Chat ohne Befund), Version zentral in `build-logic` (`AppVersion`),
       Signierung aus `DLRG_KEYSTORE_*`-Umgebungsvariablen, sonst unsigniert. Keystore und Secrets angelegt (12/2026).
@@ -262,12 +281,14 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       `docs/release.md`. Im öffentlichen Repo: Required Reviewer auf `release`, optional Provenance-Attestation
       (dokumentiert)
 - [x] 7.3 Abschluss-Security-Review, README/Benutzerhinweise, Datenschutzhinweis – Befunde umgesetzt:
-      `taskAffinity=""`; `SecureWindow` zusätzlich mit Accessibility-Data-Sensitive (API 34+), `filterTouchesWhenObscured`
+      `taskAffinity=""`; `SecureWindow` zusätzlich mit Accessibility-Data-Sensitive (API 34+),
+      `filterTouchesWhenObscured`
       (API 26–30, ab 12 blockiert das System Overlays selbst) und Autofill-Ausschluss (`importantForAutofill`
       noExcludeDescendants am Decor-View); Key-Feld mit `IME_FLAG_NO_PERSONALIZED_LEARNING` (per
       `InterceptPlatformTextInput`, Compose hat keine KeyboardOptions dafür); Zwischenablage wird nach dem Speichern
       geleert, wenn sie genau den Schlüssel enthält (Snackbar); KI-Links im Chat als „Von der KI vorgeschlagen –
-      ungeprüft“ markiert, Anthropic/Claude-Doppelgänger-Hosts verworfen (seit 5b.1 auch Gemini/AI Studio, OpenAI/ChatGPT); Deck-Texte lehnen unsichtbare Formatzeichen
+      ungeprüft“ markiert, Anthropic/Claude-Doppelgänger-Hosts verworfen (seit 5b.1 auch Gemini/AI Studio,
+      OpenAI/ChatGPT); Deck-Texte lehnen unsichtbare Formatzeichen
       (`\p{Cf}`) ab, außer weichem Trennstrich und ZWJ (`InvisibleCharacters`, geteilt mit `UntrustedText`);
       Key-Screen-Texte korrigiert (Dokument-Erstellung braucht den Schlüssel und sendet das Dokument, Claude Console
       unter platform.claude.com). Release-APK geprüft: keine `Log.d`/`Log.v`-Aufrufe, Timber entfernt.
@@ -335,12 +356,14 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
 - [x] F.13 Erstellung robust und fortsetzbar (Live-Test 12/2026: Gemini Helium, kostenlose Stufe, 8 Seiten – viermal
       „Zu viele Anfragen“/„Überlastet“, beim vierten Mal kein „Erneut versuchen“; Spezifikation
       `docs/design/phase5b-providers.md` §5.10). Ursache: höchstens 3 Wiederholungen je Abschnitt im ViewModel, auch für
-      vorübergehende Fehler. Jetzt: `AiError.transient` (429, Überlastung, offline) bleibt immer wiederholbar; ein Fehler
+      vorübergehende Fehler. Jetzt: `AiError.transient` (429, Überlastung, offline) bleibt immer wiederholbar; ein
+      Fehler
       vor dem ersten Abschnitt setzt am Startabschnitt fort; `runGeneration` wartet je Abschnitt bis zu 3-mal von selbst
       (Server-Hinweis bzw. 5/10/20 s + bis 1 s Zufall, Hinweis über 60 s → Pause) ohne neuen Upload, mit Countdown im
       Fortschritt – für alle Anbieter. Auftrag (`GenerationJob`) in Room v5 (`generation_jobs`, `generation_job_cards`,
       Migration 4→5), Dokument mit dem Keystore-AEAD verschlüsselt in `noBackupFilesDir`; gespeichert beim Start,
-      fortgeschrieben nach jedem Abschnitt, gelöscht nach dem Speichern/Verwerfen, verfällt nach 7 Tagen. Deck-Liste bietet
+      fortgeschrieben nach jedem Abschnitt, gelöscht nach dem Speichern/Verwerfen, verfällt nach 7 Tagen. Deck-Liste
+      bietet
       „Erstellung unterbrochen“ mit Fortsetzen/Verwerfen; „Erstellung fortsetzen“ mit festen Einstellungen und den
       Kosten der restlichen Abschnitte, „Mit bisherigen Karten weiter“ (gab es schon). Live-Test 12/2026 bestanden
       (Abbrechen, Fortsetzen, automatische Wiederholung). Nach dem Review: Wiederholung je Anfrage statt je Abschnitt
@@ -376,12 +399,14 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       „Datenschutz“; build-logic `bundlePrivacyNotice` kopiert die Datei bei jedem Build als Asset (offline, keine
       Abweichung möglich), gerendert mit dem Chat-Markdown (`parseTrustedMarkdown`: Links als Knöpfe „Titel · Host“
       unter ihrem Absatz). Screenshot `privacy`. README verweist nur noch darauf.
-- [x] F.18 Dateien per „Teilen“ und „Öffnen mit“ (Spezifikation mit Bedrohungsmodell: `docs/design/f18-open-and-share.md`):
+- [x] F.18 Dateien per „Teilen“ und „Öffnen mit“ (Spezifikation mit Bedrohungsmodell:
+      `docs/design/f18-open-and-share.md`):
       `MainActivity` mit VIEW-/SEND-Filtern (nur `content://`, Typen aus `FileTypes`, eine Liste für Picker und
       Manifest, per Test abgeglichen); Erkennung nach Inhalt (`ContentIncomingFileClassifier`, ≤ 1 KiB); JSON → Import,
       Dokument → Dialog „Deck aus Dokument erstellen“ / „Als Unterlage zu einem Deck hinzufügen“ (bestehender Ablauf
       `DeckDocuments.add`). Erstellen wird nicht angeboten, solange eine Erstellung offen oder unterbrochen ist.
-      Zustand im `SavedStateHandle` (Prozesstod), `onNewIntent` für den Warmstart. Screenshot `incoming_document_choice`.
+      Zustand im `SavedStateHandle` (Prozesstod), `onNewIntent` für den Warmstart. Screenshot
+      `incoming_document_choice`.
 - [x] F.19 Unterlage direkt im Chat hinzufügen (Spezifikation: `docs/design/phase8-document-search.md` §9): Auswahl
       immer sichtbar; ohne Unterlage „Keine Unterlage hinterlegt“ + „Unterlage hinzufügen“, eine Unterlagen-Option
       fragt im Dialog nach; mit Unterlage „Weitere Unterlage hinzufügen“ im ⋮-Menü. Derselbe Ablauf wie im Deck-Menü
