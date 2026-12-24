@@ -91,10 +91,7 @@ fun DecksScreen(
     management: DeckManagement,
     options: DeckOptionsState?,
     optionsActions: DeckOptionsActions,
-    documents: DeckDocumentsState? = null,
-    documentActions: DeckDocumentActions? = null,
-    onAddDocument: (DeckId) -> Unit = {},
-    addingDocument: Boolean = false,
+    onManageDocuments: (DeckId) -> Unit = {},
     job: JobSummary? = null,
     onResumeJob: () -> Unit = {},
     onDiscardJob: () -> Unit = {},
@@ -116,7 +113,6 @@ fun DecksScreen(
             }
         },
     ) { padding ->
-        if (addingDocument) AddingDocumentNote(Modifier.padding(padding))
         Column(Modifier.padding(padding)) {
             job?.let { JobOffer(it, onResumeJob, onDiscard = { discardingJob = true }) }
             DecksContent(
@@ -133,15 +129,7 @@ fun DecksScreen(
 
                             override fun export(deck: DeckItem) = onExport(deck.id)
 
-                            override val addingDocument = addingDocument
-
-                            override fun addDocument(deck: DeckItem) {
-                                if (!addingDocument) onAddDocument(deck.id)
-                            }
-
-                            override fun openDocuments(deck: DeckItem) {
-                                documentActions?.openDocuments(deck)
-                            }
+                            override fun manageDocuments(deck: DeckItem) = onManageDocuments(deck.id)
                         },
                 ),
                 KeyLossActions(onAcknowledgeKeyLoss, onOpenApiKey),
@@ -162,9 +150,6 @@ fun DecksScreen(
         )
     }
     dialog?.let { DeckDialogHost(it, management, onDismiss = { dialog = null }) }
-    if (documents != null && documentActions != null) {
-        DeckDocumentsDialog(documents, documentActions::removeDocument, documentActions::closeDocuments)
-    }
     options?.let { opened ->
         DeckOptionsSheet(
             opened,
@@ -495,26 +480,3 @@ private fun JobOffer(
         TextButton(onClick = onResume) { Text(stringResource(R.string.generate_resume)) }
     }
 }
-
-/** Shown while a picked document is read and stored (a big PDF takes a moment); announced politely. */
-@Composable
-private fun AddingDocumentNote(modifier: Modifier) =
-    Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        shape = MaterialTheme.shapes.medium,
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.l)
-                .zIndex(1f)
-                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-    ) {
-        Row(
-            Modifier.padding(Spacing.m),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
-            Text(stringResource(R.string.document_adding), style = MaterialTheme.typography.bodyMedium)
-        }
-    }

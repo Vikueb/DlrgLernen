@@ -77,6 +77,26 @@ class DlrgLernenRootTest {
     private val shared = "content://files.example/document/7"
 
     @Test
+    fun aDecksDocumentsOpenFromTheDeckListAndLeadBack() {
+        show()
+        compose.onNodeWithText("manage documents").performClick()
+        compose.onNodeWithText("documents of san-a").assertIsDisplayed()
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+    }
+
+    @Test
+    fun theChatOpensItsDecksDocumentsAndIsThereAgainAfterwards() {
+        show()
+        compose.onNodeWithText("study san-a").performClick()
+        compose.onNodeWithText("chat c1").performClick()
+        compose.onNodeWithText("documents from chat").performClick()
+        compose.onNodeWithText("documents of san-a").assertIsDisplayed()
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("chat san-a c1").assertIsDisplayed()
+    }
+
+    @Test
     fun theCatalogOpensFromTheDeckListAndLeadsBack() {
         show()
         compose.onNodeWithText("discover").performClick()
@@ -407,9 +427,11 @@ class DlrgLernenRootTest {
             onImport: (String) -> Unit,
             onGenerate: (String) -> Unit,
             onDiscover: () -> Unit,
+            onManageDocuments: (DeckId) -> Unit,
         ) = Column {
             importFile = onImport
             Button(onClick = onDiscover) { Text("discover") }
+            Button(onClick = { onManageDocuments(DeckId("san-a")) }) { Text("manage documents") }
             Text("decks screen")
             Button(onClick = { onImport("content://docs/1") }) { Text("import file") }
             Button(onClick = { onGenerate("content://docs/9") }) { Text("generate file") }
@@ -488,8 +510,10 @@ class DlrgLernenRootTest {
             onBack: () -> Unit,
             onOpenApiKey: () -> Unit,
             onOpenModelChoice: () -> Unit,
+            onManageDocuments: () -> Unit,
         ) = Column {
             Text("chat $deckId $cardId")
+            Button(onClick = onManageDocuments) { Text("documents from chat") }
             Button(onClick = onBack) { Text("back") }
             Button(onClick = onOpenApiKey) { Text("key from chat") }
             Button(onClick = onOpenModelChoice) { Text("models from chat") }
@@ -525,6 +549,15 @@ class DlrgLernenRootTest {
                 Text("catalog screen")
                 Button(onClick = onBack) { Text("back") }
             }
+
+        @Composable
+        override fun DeckDocuments(
+            deckId: String,
+            onBack: () -> Unit,
+        ) = Column {
+            Text("documents of $deckId")
+            Button(onClick = onBack) { Text("back") }
+        }
 
         @Composable
         override fun Import(

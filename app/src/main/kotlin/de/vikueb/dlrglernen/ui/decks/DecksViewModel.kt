@@ -68,29 +68,6 @@ interface DeckManagement {
     )
 }
 
-/** The documents ("Unterlagen") of a deck, from its menu. */
-interface DeckDocumentActions {
-    /** Reads the document [uri] the user picked and keeps it for the chat of deck [id]. */
-    fun addDocument(
-        id: DeckId,
-        uri: String,
-    )
-
-    /** Opens the list of [deck]'s documents („Unterlage entfernen“). */
-    fun openDocuments(deck: DeckItem)
-
-    /** Removes a document of the open deck. */
-    fun removeDocument(documentId: Long)
-
-    fun closeDocuments()
-}
-
-/** The open list of a deck's documents. */
-data class DeckDocumentsState(
-    val deck: DeckItem,
-    val documents: List<SourceDocumentInfo>,
-)
-
 /**
  * The deck list, recounted every minute and when the screen resumes ([refresh]). The key-loss signal reads and
  * writes SharedPreferences, so it is resolved and acknowledged on [io].
@@ -109,12 +86,10 @@ class DecksViewModel
         private val reviews: ReviewRepository,
         private val messages: DeckMessages,
         private val exporter: DeckExporter,
-        private val deckDocuments: DeckDocuments,
         private val examSettings: ExamSettingsRepository,
     ) : ViewModel(),
         DeckManagement,
-        DeckOptionsActions,
-        DeckDocumentActions {
+        DeckOptionsActions {
         /** A confirmation to show once (e.g. after an import). */
         val message: StateFlow<DeckMessage?> = messages.message
 
@@ -173,55 +148,6 @@ class DecksViewModel
         override fun closeOptions() {
             optionsJob?.cancel()
             mutableOptions.value = null
-        }
-
-        private val openedDocuments = MutableStateFlow<DeckItem?>(null)
-
-        /** The open list of a deck's documents, or null. */
-        @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest
-        val documents: StateFlow<DeckDocumentsState?> =
-            openedDocuments
-                .flatMapLatest { deck ->
-                    deck?.let {
-                        deckDocuments
-                            .observe(it.id)
-                            .catch { error ->
-                                Timber.e(error, "Cannot load the documents")
-                                emit(emptyList())
-                            }.map { list -> DeckDocumentsState(it, list) }
-                    } ?: flowOf(null)
-                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
-
-        private val mutableAddingDocument = MutableStateFlow(false)
-
-        /** Whether a document is being read and stored; another one is not started meanwhile. */
-        val addingDocument: StateFlow<Boolean> = mutableAddingDocument.asStateFlow()
-
-        override fun addDocument(
-            id: DeckId,
-            uri: String,
-        ) {
-            if (!mutableAddingDocument.compareAndSet(expect = false, update = true)) return
-            viewModelScope.launch {
-                try {
-                    messages.post(deckDocuments.add(id, uri))
-                } finally {
-                    mutableAddingDocument.value = false
-                }
-            }
-        }
-
-        override fun openDocuments(deck: DeckItem) {
-            openedDocuments.value = deck
-        }
-
-        override fun removeDocument(documentId: Long) {
-            val deck = openedDocuments.value ?: return
-            viewModelScope.launch { messages.post(deckDocuments.remove(deck.id, documentId)) }
-        }
-
-        override fun closeDocuments() {
-            openedDocuments.value = null
         }
 
         /** Recounts now, e.g. when the screen is shown again after midnight; retries after a failure. */

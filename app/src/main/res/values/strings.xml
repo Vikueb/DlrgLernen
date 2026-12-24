@@ -591,7 +591,6 @@
     <string name="chat_sent_whole">An %1$s gesendet: Karte, Frage und die ganze Unterlage, mit jeder Frage.</string>
     <string name="chat_document_none">Keine Unterlage hinterlegt</string>
     <string name="chat_add_document">Unterlage hinzufügen</string>
-    <string name="chat_add_another_document">Weitere Unterlage hinzufügen</string>
     <string name="chat_adding_document">Unterlage wird hinzugefügt …</string>
     <string name="chat_document_needed_title">Keine Unterlage hinterlegt</string>
     <string name="chat_document_needed_body">Für „Passende Stellen“ und „Ganze Unterlage“ braucht das Deck eine Unterlage: eine PDF (ab Android 15), Text- oder Markdown-Datei. Sie bleibt auf dem Gerät, bis du eine Frage mit ihr sendest.</string>
@@ -813,10 +812,16 @@
     </plurals>
     <string name="generate_description">Mit AI erstellt aus „%1$s“ am %2$s</string>
     <!-- Phase 8: documents ("Unterlagen") of a deck -->
-    <string name="deck_add_document">Unterlage hinzufügen</string>
-    <string name="deck_remove_document">Unterlage entfernen</string>
+    <string name="documents_manage">Unterlagen verwalten</string>
     <string name="documents_title">Unterlagen</string>
-    <string name="documents_empty">Dieser Stapel hat keine Unterlage. Füge im Deck-Menü über „Unterlage hinzufügen“ eine eigene PDF oder Textdatei hinzu.</string>
+    <string name="documents_add">Unterlage hinzufügen</string>
+    <string name="documents_loading">Unterlagen werden geladen …</string>
+    <string name="documents_load_failed">Die Unterlagen ließen sich nicht laden.</string>
+    <string name="documents_full">Höchstens 5 Unterlagen je Deck. Entferne eine, um eine andere hinzuzufügen.</string>
+    <string name="documents_kind_pdf">PDF</string>
+    <string name="documents_kind_text">Text</string>
+    <string name="documents_details">%1$s · %2$s · hinzugefügt am %3$s</string>
+    <string name="documents_empty">Noch keine Unterlage. Mit einer eigenen PDF (ab Android 15), Text- oder Markdown-Datei kann der Chat zu einer Karte „Passende Stellen“ daraus einbeziehen oder die „Ganze Unterlage“ fragen.</string>
     <string name="documents_note">Unterlagen bleiben verschlüsselt auf diesem Gerät und werden nicht exportiert. Im Chat gehen nur auf Wunsch passende Auszüge an den AI-Anbieter, bei „Ganze Unterlage fragen“ nach Rückfrage die ganze Unterlage.</string>
     <plurals name="documents_pages">
         <item quantity="one">%d Seite</item>
@@ -828,7 +833,6 @@
     <string name="documents_remove_body">Die Unterlage wird von diesem Gerät gelöscht. Kurze Auszüge, die schon in Chats stehen, bleiben dort, bis du diese Chats löschst.</string>
     <string name="document_adding">Unterlage wird hinzugefügt …</string>
     <string name="documents_remove_description">„%1$s“ entfernen</string>
-    <string name="documents_close">Schließen</string>
     <string name="document_added">Unterlage hinzugefügt. Im Chat kannst du sie über „Unterlage“ einbeziehen.</string>
     <string name="document_kept">Die Unterlage steht im Chat bereit.</string>
     <string name="document_needs_android_15">Unterlagen-Suche für PDFs braucht Android 15</string>

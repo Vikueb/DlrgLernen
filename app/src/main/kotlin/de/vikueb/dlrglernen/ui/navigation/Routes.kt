@@ -22,6 +22,12 @@ data object PrivacyRoute
 @Serializable
 data object CatalogRoute
 
+/** „Unterlagen verwalten“ of a deck (F.21); the id is validated again when read. */
+@Serializable
+data class DeckDocumentsRoute(
+    val deckId: String,
+)
+
 /**
  * Ids travel as plain strings and are validated again when read ([de.vikueb.dlrglernen.domain.model.DeckId]).
  * [multipleChoiceOnly]: the filter „Nur Multiple Choice“.
