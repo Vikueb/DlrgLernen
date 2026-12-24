@@ -90,13 +90,13 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
       speichern“ nach Netz-/Server-Fehler, Anzeige nur „…AB12“, Ersetzen/Löschen mit Bestätigung), Modellauswahl in
       DataStore (`AiSettings`), „Alle Chats löschen“. Review-Punkte umgesetzt. Gerätetest mit echtem Key und Leeren
       der Zwischenablage nach dem Speichern im Live-Test (12/2026) bestätigt.
-- [~] 4.2 `:core:ai`: Client-Factory (Key aus SecretStore), Fehler-Mapping (401/429/5xx/Netz/Refusal)
+- [~] 4.2 **Code fertig; offen nur Live-Test mit echtem Anthropic-/OpenAI-Schlüssel.** `:core:ai`: Client-Factory (Key aus SecretStore), Fehler-Mapping (401/429/5xx/Netz/Refusal)
       – umgesetzt: `AnthropicClients` (Client pro Anfrage, SDK-Logging/Telemetrie aus, 1 Retry, Timeouts),
       `AnthropicCardTutor` (Streaming über den Beta-Endpunkt, `fallbacks: "default"` für Opus/Sonnet,
       Abbruch schließt den Stream), Fehler-Mapping nach Status/`error.type`/`error_code` (nie nach Text),
       `ApiKeyVerifier` (`GET /v1/models?limit=1`, kostet keine Tokens). Modelle: BALANCED → `claude-sonnet-5-5` (Default),
       THOROUGH → `claude-opus-5-5`, FAST → `claude-haiku-5-5`; Mapping nur in `:core:ai`.
-- [~] 4.3 Karten-Chat: Fragen zur aktuellen Karte, Streaming-Antworten, Kontext = Karte + Deck-Quelle;
+- [~] 4.3 **Code fertig; offen nur Live-Test mit echtem Anthropic-/OpenAI-Schlüssel.** Karten-Chat: Fragen zur aktuellen Karte, Streaming-Antworten, Kontext = Karte + Deck-Quelle;
       Systemprompt: Material ist Groundtruth, Abweichungen zu aktuellen Leitlinien (z. B. ERC/GRC) hervorheben
       – Nicht-UI-Teil fertig: `TutorPrompt` (Karte escaped in `<karte>`, nur Daten; `:::abweichung`-Blöcke),
       `splitGuidelineDeviations` in `:core:domain`. UI fertig: `CardChatRoute` (aus Lernen nach dem Aufdecken
@@ -156,7 +156,7 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 
 Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini, §6 OpenAI).
 
-- [~] 5b.1 Anbieter-Auswahl: **Anthropic und Google Gemini erledigt** – `AiProvider` + Modell-Stufe je Anbieter in
+- [~] 5b.1 **Code fertig; offen nur Live-Test mit echtem Anthropic-/OpenAI-Schlüssel.** Anbieter-Auswahl: **Anthropic und Google Gemini erledigt** – `AiProvider` + Modell-Stufe je Anbieter in
       DataStore (ohne Migration, Anthropic behält `model`/`api_key`), je Anbieter eigener API-Key im SecretStore
       (Eintragsname = AAD), Formatprüfung (`sk-ant-…`; `AIza…`/`AQ.…`) und Verifikation je Anbieter, Einstellungen
       „Anbieter“ → Schlüssel → Modell, Key-Screen-Texte/Link/Kosten/Datenschutz je Anbieter, Gemini-Hinweis zur
@@ -177,7 +177,7 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       einmalige Bestätigung (Checkbox mit Link zu den Bedingungen) ist Pflicht, bevor ein Gemini-Schlüssel gespeichert
       oder ein bereits gespeicherter genutzt wird; gespeichert mit Zeitpunkt und Stand der Bedingungen, erneut bei
       neuen Bedingungen oder nach Löschen des Schlüssels.
-- [~] 5b.2 Adapter hinter dem `CardTutor`-Port: **Gemini erledigt** – `GeminiCardTutor` (REST
+- [~] 5b.2 **Code fertig; offen nur Live-Test mit echtem Anthropic-/OpenAI-Schlüssel.** Adapter hinter dem `CardTutor`-Port: **Gemini erledigt** – `GeminiCardTutor` (REST
       `streamGenerateContent?alt=sse` über OkHttp, geteilter Tutor-Prompt, `store: false`, Abbruch schließt den
       Stream, Safety-Block → `Refused`, leere Antwort → `EmptyAnswer`, Fehler-Mapping geteilt mit Anthropic, 408 →
       `Overloaded`), `GeminiKeyVerifier` (`models?pageSize=1`), MockWebServer-Tests. Härtung: keine Redirects (auch
@@ -190,7 +190,7 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Chat mit Cache („innerhalb von 30 Minuten“). Review-Nacharbeit: Chat-Caching explizit (Breakpoint nur bei ganzer
       Unterlage), Policy-Codes auch bei 400/403 → `Refused`, `error`-Code auch verschachtelt, unvollständige Antwort mit
       Text → gekürzt. Offen: Live-Test (Gemini und OpenAI).
-- [~] 5b.3 Strukturierte Ausgaben für die Kartenerzeugung (Phase 5) je Anbieter: **Gemini erledigt** (Spezifikation
+- [~] 5b.3 **Code fertig; offen nur Live-Test mit echtem Anthropic-/OpenAI-Schlüssel.** Strukturierte Ausgaben für die Kartenerzeugung (Phase 5) je Anbieter: **Gemini erledigt** (Spezifikation
       §5) – gemeinsame Lauf-Logik `ChunkedGeneration` (Abschnitte, Halbieren, Kartenprüfung, Upload-Rahmen mit
       Löschen im `finally`) hinter `GenerationBackend`, `ProviderDeckGenerator` je Anbieter; `GeminiDeckGenerator`:
       resumable Upload über die Files API (Upload-URL nur mit Host `generativelanguage.googleapis.com`, ohne
@@ -382,8 +382,4 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Dokument → Dialog „Deck aus Dokument erstellen“ / „Als Unterlage zu einem Deck hinzufügen“ (bestehender Ablauf
       `DeckDocuments.add`). Erstellen wird nicht angeboten, solange eine Erstellung offen oder unterbrochen ist.
       Zustand im `SavedStateHandle` (Prozesstod), `onNewIntent` für den Warmstart. Screenshot `incoming_document_choice`.
-- [ ] F.12 (optional) Vierte Option „Internetsuche“ im Chat: serverseitige Websuche des Anbieters (Anthropic Web
-      Search Tool, Gemini Grounding mit Google Search), nur nach ausdrücklicher Wahl; Zusatzkosten je Suche vor dem
-      Senden anzeigen; zitierte Webquellen als von der AI vorgeschlagene, ungeprüfte Links (bestehende
-      Link-Filterregeln); Datenschutzhinweis, dass Suchanfragen an das Such-Backend des Anbieters gehen. Vorher aktuelle
-      Doku und Preise prüfen.
+- [x] F.12 Internetsuche im Chat: gestrichen (außerhalb des Umfangs).
