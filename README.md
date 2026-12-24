@@ -71,6 +71,11 @@ eine Deck-Datei (JSON), z. B. von deiner Ausbildungsgruppe. Über das Menü an e
 du ein Deck als Datei, um es weiterzugeben. Exportiert werden nur die Karten mit ihren Hinweisen, nicht dein Lernstand
 und nicht deine Chats. Eigene Decks kannst du dort auch umbenennen, einem anderen Bereich zuordnen oder löschen.
 
+**Teilen und „Öffnen mit“.** Eine Deck-Datei (JSON) oder ein Dokument (PDF, TXT, Markdown) kannst du auch aus einer
+anderen App an DLRG Lernen teilen oder im Dateimanager mit „Öffnen mit“ öffnen. Eine Deck-Datei landet direkt im
+Import; bei einem Dokument fragt die App, ob du daraus ein Deck erstellen oder es einem Deck als Unterlage hinzufügen
+willst. Gesendet wird dabei nichts, bevor du im Erstellen-Bildschirm selbst „Karten erstellen“ tippst.
+
 **Erweitern, Updaten, Ersetzen.** Importierst du eine Datei zu einem Deck, das du schon hast, fragt die App nach:
 
 - **Erweitern** – fügt nur Karten hinzu, die dein Deck noch nicht hat. Alles andere bleibt unverändert.
