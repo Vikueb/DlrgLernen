@@ -45,10 +45,12 @@ die App je Deck für die nächste Prüfung. Bei Fragen mit mehreren richtigen An
 Auswahl. Üben und Prüfungen ändern deinen Wiederholungsplan nicht
 und zählen nicht in der Statistik.
 
-**Mitgeliefert: Sanitätsausbildung A.** 434 Karten (davon 125 Multiple Choice) auf Grundlage der
+**Zum Hinzufügen: Sanitätsausbildung A.** 434 Karten (davon 125 Multiple Choice) auf Grundlage der
 Teilnehmerunterlage „Sanitätsausbildung A“ (3. Auflage, Oktober 2021), mit Kapitel und Seite als Quelle an jeder
-Karte. Weitere Lehrgänge können später dazukommen; mitgelieferte Decks werden mit App-Updates aktualisiert, dein
-Lernstand bleibt dabei erhalten.
+Karte. Die Lernsätze sind in der App enthalten, aber nichts wird automatisch angelegt: Unter „Decks entdecken“ (über
+„+“ oder in der leeren Deck-Liste) fügst du hinzu, was du lernen willst – ohne Internet. Hinzugefügte Decks werden mit
+App-Updates aktualisiert, dein Lernstand bleibt dabei erhalten. Brauchst du eins nicht mehr, löschst du es über das
+Deck-Menü (samt Lernstand und Chats) und kannst es später neu hinzufügen. Weitere Lehrgänge können dazukommen.
 
 **Fragen zur Unterlage.** Hänge an ein Deck deine Unterlage an (Deck-Menü „Unterlage hinzufügen“ oder direkt im Chat
 zur Karte, dort auch „Weitere Unterlage hinzufügen“; bis zu 5 je Deck: PDF ab Android 15, Text- oder Markdown-Datei;

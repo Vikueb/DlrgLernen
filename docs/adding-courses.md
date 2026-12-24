@@ -22,8 +22,11 @@ Beispiel (lokal): `material/sanitaetswesen/san-a/TeilnehmerunterlageSan_A_2021.p
 ## 2. Lernsatz-Datei erzeugen
 
 Ergebnis ist eine JSON-Datei im [Lernsatz-Format](deck-format.md) unter
-`app/src/main/assets/decks/<deck-id>.json`. Alle `*.json` in diesem Ordner werden beim App-Start automatisch
-eingerichtet; eine Registrierung im Code ist nicht nötig.
+`app/src/main/assets/decks/<deck-id>.json`. Alle gültigen `*.json` in diesem Ordner erscheinen unter „Decks
+entdecken“ (Titel, Bereich, Kartenzahl, Beschreibung); eine Registrierung im Code ist nicht nötig. Installiert wird
+nichts automatisch: Nutzer fügen ein Deck dort selbst hinzu, und beim App-Start werden nur hinzugefügte Decks
+aktualisiert (Spezifikation: [`design/f20-deck-catalog.md`](design/f20-deck-catalog.md)). Die Beschreibung sollte
+deshalb Quelle und Auflage nennen, z. B. „auf Grundlage der Teilnehmerunterlage …, 3. Auflage Oktober 2021“.
 
 Wege, die Datei zu erstellen:
 
@@ -66,7 +69,7 @@ die lokale San-A-PDF und `pdftotext`; ohne sie (z. B. auf CI) wird er übersprun
 
 - Karten-`id`s beibehalten: Lernstand und Chats hängen an der Kennung. Neue Karten bekommen neue Kennungen.
 - Entfernte Karten einfach weglassen: Installierte Apps archivieren sie (Lernstand bleibt erhalten).
-- **`deck.version` erhöhen** – sonst übernehmen installierte Apps die Änderung nicht. Das gilt auch für reine
+- **`deck.version` erhöhen** – sonst übernehmen Apps, die das Deck hinzugefügt haben, die Änderung nicht. Das gilt auch für reine
   Änderungen an Titel, Beschreibung, Bereich oder Links.
 
 ## 5. Abschließen

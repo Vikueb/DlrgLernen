@@ -71,7 +71,7 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
 - [x] 2.2 `SecretStore` für API-Key (DataStore + Keystore), Instrumented-/Robolectric-Tests
 - [x] 2.3 Room-DB mit SQLCipher, DAOs, Migrationstests (Schema-Export)
 - [x] 2.4 Repositories (Decks, Karten, Reviews, Chat-Verläufe)
-- [x] 2.5 Mitgelieferte Decks: Asset-Loader, Erstinstallation + automatisches **Updaten** bei neuer Deck-Version
+- [x] 2.5 Mitgelieferte Decks: Asset-Loader, Erstinstallation + automatisches **Updaten** bei neuer Deck-Version (seit F.20 ohne Erstinstallation)
       (`needsBundledUpdate`). Eine Nutzerdatei (USER) darf nie implizit einem BUNDLED-Deck zugeordnet werden –
       Updates mitgelieferter Decks kommen nur aus den Assets; Nutzerimporte in ein BUNDLED-Deck nur nach expliziter Auswahl.
 
@@ -388,4 +388,11 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       (`rememberDocumentAttachPicker`, `DeckDocuments.add`), Fortschritt in der Leiste, Ergebnis als Snackbar mit
       den Texten der Deck-Liste; Entwurf bleibt. Keine Datenmodell-Änderung (mehrere Unterlagen je Deck gab es schon).
       Screenshots `chat_no_document`, `chat_document_needed`.
+- [x] F.20 Mitgelieferte Decks zum Hinzufügen (Spezifikation: `docs/design/f20-deck-catalog.md`): nichts wird mehr
+      automatisch installiert; „Decks entdecken“ (über „+“ und die leere Deck-Liste) mit Titel, Bereich, Kartenzahl,
+      Beschreibung und „Hinzufügen“/„Hinzugefügt“. Port `DeckCatalog` (heute `BundledDeckCatalog` über die Assets,
+      später erweiterbar um eine signierte Fernquelle), `AddCatalogDeck`; `SyncBundledDecks` aktualisiert nur noch
+      gespeicherte Decks. „Installiert“ = Deck gespeichert (keine zweite Quelle, keine Migration). Mitgelieferte Decks
+      lassen sich löschen (eigener Rückfragetext), Umbenennen/Bereich bleiben eigenen Decks vorbehalten. Kein Netz,
+      Datenschutzhinweis unverändert. Screenshots `catalog`, `decks_empty`.
 - [x] F.12 Internetsuche im Chat: gestrichen (außerhalb des Umfangs).
