@@ -18,6 +18,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.ui.decks.DeckStart
+import de.vikueb.dlrglernen.ui.generate.RESUME_JOB_URI
 import de.vikueb.dlrglernen.ui.incoming.IncomingFileActions
 import de.vikueb.dlrglernen.ui.incoming.IncomingFileDialogs
 import de.vikueb.dlrglernen.ui.incoming.IncomingUiState
@@ -168,9 +169,16 @@ fun DlrgLernenRoot(
         }
     }
     incoming?.let { state ->
-        if (state is IncomingUiState.OpenDeckFile) {
+        val target =
+            when (state) {
+                is IncomingUiState.OpenDeckFile -> ImportRoute(state.uri)
+                is IncomingUiState.OpenGenerate -> GenerateRoute(state.uri)
+                IncomingUiState.OpenResume -> GenerateRoute(RESUME_JOB_URI)
+                else -> null
+            }
+        if (target != null) {
             LaunchedEffect(state) {
-                navController.navigate(ImportRoute(state.uri))
+                navController.navigate(target)
                 incomingActions.dismiss()
             }
         }
@@ -190,6 +198,14 @@ private object NoIncomingFile : IncomingFileActions {
     override fun attach(deck: DeckId) = Unit
 
     override fun dismiss() = Unit
+
+    override fun resumeJob() = Unit
+
+    override fun askDiscard() = Unit
+
+    override fun discardAndCreate() = Unit
+
+    override fun cancelDiscard() = Unit
 }
 
 /** The destination that starts [deck] this way. */

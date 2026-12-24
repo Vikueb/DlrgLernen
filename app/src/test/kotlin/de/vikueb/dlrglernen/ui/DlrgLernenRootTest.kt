@@ -20,6 +20,7 @@ import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.ui.decks.DeckStart
 import de.vikueb.dlrglernen.ui.incoming.IncomingFileActions
 import de.vikueb.dlrglernen.ui.incoming.IncomingUiState
+import de.vikueb.dlrglernen.ui.incoming.PendingJob
 import de.vikueb.dlrglernen.ui.navigation.AppScreens
 import de.vikueb.dlrglernen.ui.navigation.ExamRoute
 import de.vikueb.dlrglernen.ui.theme.DlrgTheme
@@ -51,6 +52,22 @@ class DlrgLernenRootTest {
             override fun dismiss() {
                 incomingCalls += "dismiss"
                 incoming = null
+            }
+
+            override fun resumeJob() {
+                incomingCalls += "resume"
+            }
+
+            override fun askDiscard() {
+                incomingCalls += "ask discard"
+            }
+
+            override fun discardAndCreate() {
+                incomingCalls += "discard"
+            }
+
+            override fun cancelDiscard() {
+                incomingCalls += "cancel discard"
             }
         }
 
@@ -84,7 +101,7 @@ class DlrgLernenRootTest {
     fun aReceivedDocumentOffersToCreateADeckAboveTheCurrentScreen() {
         showWithIncoming()
         compose.onNodeWithText("study san-a").performClick()
-        incoming = IncomingUiState.ChooseAction(shared, interruptedJob = false)
+        incoming = IncomingUiState.ChooseAction(shared, PendingJob.None)
 
         compose.onNodeWithText("Datei öffnen").assertIsDisplayed()
         compose.onNodeWithText("Deck aus Dokument erstellen").performClick()
@@ -98,24 +115,34 @@ class DlrgLernenRootTest {
     @Test
     fun aReceivedDocumentCanJoinADeckInstead() {
         showWithIncoming()
-        incoming = IncomingUiState.ChooseAction(shared, interruptedJob = false)
+        incoming = IncomingUiState.ChooseAction(shared, PendingJob.None)
         compose.onNodeWithText("Als Unterlage zu einem Deck hinzufügen").performClick()
         assertThat(incomingCalls).containsExactly("choose deck")
     }
 
     @Test
-    fun anInterruptedGenerationIsNotReplacedByAReceivedDocument() {
+    fun afterDiscardingTheGenerationOpensWithTheReceivedFile() {
         showWithIncoming()
-        incoming = IncomingUiState.ChooseAction(shared, interruptedJob = true)
-        compose.onNodeWithText("Deck aus Dokument erstellen").assertDoesNotExist()
-        compose.onNodeWithText("Es gibt eine unterbrochene Erstellung", substring = true).assertIsDisplayed()
+        incoming = IncomingUiState.OpenGenerate(shared)
+        compose.onNodeWithText("generating $shared").assertIsDisplayed()
+        assertThat(incomingCalls).containsExactly("dismiss")
+    }
+
+    @Test
+    fun resumingOpensTheInterruptedGeneration() {
+        showWithIncoming()
+        incoming = IncomingUiState.OpenResume
+        compose.onNodeWithText("generating dlrg-job:resume").assertIsDisplayed()
+        assertThat(incomingCalls).containsExactly("dismiss")
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
     }
 
     @Test
     fun anOpenGenerationIsNotReplacedByAReceivedDocument() {
         showWithIncoming()
         compose.onNodeWithText("generate file").performClick()
-        incoming = IncomingUiState.ChooseAction(shared, interruptedJob = false)
+        incoming = IncomingUiState.ChooseAction(shared, PendingJob.None)
         compose.onNodeWithText("Deck aus Dokument erstellen").assertDoesNotExist()
         compose.onNodeWithText("Es läuft schon eine Erstellung", substring = true).assertIsDisplayed()
 

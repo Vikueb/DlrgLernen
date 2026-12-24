@@ -21,9 +21,11 @@ import de.vikueb.dlrglernen.ui.importing.SourceReadResult
 import de.vikueb.dlrglernen.ui.importing.StoringSourceAttacher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
 
 class IncomingFileViewModelTest {
     @get:Rule
@@ -38,9 +40,19 @@ class IncomingFileViewModelTest {
             kind
         }
     private var job: JobSummary? = null
+    private var jobsUnreadable = false
+    private val discarded = mutableListOf<Unit>()
+    private var discardFails = false
     private val jobs =
         object : FakeGenerationJobStore() {
-            override fun observe(): Flow<JobSummary?> = flowOf(job)
+            override fun observe(): Flow<JobSummary?> =
+                if (jobsUnreadable) flow { throw IOException("locked") } else flowOf(job)
+
+            override suspend fun discard() {
+                if (discardFails) throw IOException("disk")
+                discarded += Unit
+                job = null
+            }
         }
     private val decks =
         FakeDeckRepository(
@@ -93,16 +105,92 @@ class IncomingFileViewModelTest {
     fun aDocumentAsksWhatToDo() {
         val viewModel = viewModel()
         viewModel.receive(IncomingIntent.File(uri))
-        assertThat(viewModel.state.value).isEqualTo(IncomingUiState.ChooseAction(uri, interruptedJob = false))
+        assertThat(viewModel.state.value).isEqualTo(IncomingUiState.ChooseAction(uri, PendingJob.None))
         assertThat(reads).isEmpty()
     }
 
     @Test
-    fun anInterruptedGenerationIsReportedSoItIsNotReplaced() {
+    fun anInterruptedGenerationIsDescribedSoItIsNotReplacedUnasked() {
         job = JobSummary("San A", 2, 5, 12)
         val viewModel = viewModel()
         viewModel.receive(IncomingIntent.File(uri))
-        assertThat(viewModel.state.value).isEqualTo(IncomingUiState.ChooseAction(uri, interruptedJob = true))
+        assertThat(viewModel.state.value).isEqualTo(IncomingUiState.ChooseAction(uri, PendingJob.Interrupted(job!!)))
+    }
+
+    @Test
+    fun anUnreadableJobStoreCountsAsAnUnknownJob() {
+        jobsUnreadable = true
+        val viewModel = viewModel()
+        viewModel.receive(IncomingIntent.File(uri))
+        assertThat(viewModel.state.value).isEqualTo(IncomingUiState.ChooseAction(uri, PendingJob.Unknown))
+    }
+
+    @Test
+    fun resumingOpensTheInterruptedGenerationWithoutTheFile() {
+        job = JobSummary("San A", 2, 5, 12)
+        val viewModel = viewModel()
+        viewModel.receive(IncomingIntent.File(uri))
+        viewModel.resumeJob()
+        assertThat(viewModel.state.value).isEqualTo(IncomingUiState.OpenResume)
+        assertThat(discarded).isEmpty()
+    }
+
+    @Test
+    fun discardingAsksFirstThenOpensTheGenerationWithTheFile() {
+        job = JobSummary("San A", 2, 5, 12)
+        val viewModel = viewModel()
+        viewModel.receive(IncomingIntent.File(uri))
+
+        viewModel.askDiscard()
+        assertThat(viewModel.state.value).isEqualTo(IncomingUiState.ConfirmDiscard)
+        assertThat(discarded).isEmpty()
+
+        viewModel.cancelDiscard()
+        assertThat(viewModel.state.value).isEqualTo(IncomingUiState.ChooseAction(uri, PendingJob.Interrupted(job!!)))
+
+        viewModel.askDiscard()
+        viewModel.discardAndCreate()
+        assertThat(discarded).hasSize(1)
+        assertThat(viewModel.state.value).isEqualTo(IncomingUiState.OpenGenerate(uri))
+    }
+
+    @Test
+    fun aFailedDiscardOpensNothing() {
+        job = JobSummary("San A", 2, 5, 12)
+        discardFails = true
+        val viewModel = viewModel()
+        viewModel.receive(IncomingIntent.File(uri))
+        viewModel.askDiscard()
+        viewModel.discardAndCreate()
+        assertThat(viewModel.state.value).isEqualTo(IncomingUiState.Problem(IncomingProblem.DISCARD_FAILED))
+    }
+
+    @Test
+    fun theDiscardQuestionSurvivesTheProcess() {
+        job = JobSummary("San A", 2, 5, 12)
+        val first = viewModel()
+        first.receive(IncomingIntent.File(uri))
+        first.askDiscard()
+
+        val restored = viewModel()
+        assertThat(restored.state.value).isEqualTo(IncomingUiState.ConfirmDiscard)
+        assertThat(discarded).isEmpty()
+    }
+
+    @Test
+    fun afterDiscardingTheProcessMayDieBeforeTheGenerationOpens() {
+        job = JobSummary("San A", 2, 5, 12)
+        val first = viewModel()
+        first.receive(IncomingIntent.File(uri))
+        first.askDiscard()
+        first.discardAndCreate()
+
+        // The root had not navigated yet: the restored view model opens the generation with the file, once.
+        val restored = viewModel()
+        assertThat(restored.state.value).isEqualTo(IncomingUiState.OpenGenerate(uri))
+        restored.dismiss()
+        assertThat(viewModel().state.value).isNull()
+        assertThat(discarded).hasSize(1)
     }
 
     @Test
@@ -162,7 +250,7 @@ class IncomingFileViewModelTest {
         viewModel().receive(IncomingIntent.File(uri))
 
         val restored = viewModel()
-        assertThat(restored.state.value).isEqualTo(IncomingUiState.ChooseAction(uri, interruptedJob = false))
+        assertThat(restored.state.value).isEqualTo(IncomingUiState.ChooseAction(uri, PendingJob.None))
 
         restored.chooseDeck()
         assertThat(viewModel().state.value).isInstanceOf(IncomingUiState.ChooseDeck::class.java)

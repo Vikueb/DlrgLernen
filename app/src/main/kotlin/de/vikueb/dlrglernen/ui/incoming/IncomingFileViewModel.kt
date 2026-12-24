@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.vikueb.dlrglernen.domain.generation.GenerationJobStore
+import de.vikueb.dlrglernen.domain.generation.JobSummary
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
@@ -20,7 +21,19 @@ import timber.log.Timber
 import javax.inject.Inject
 
 /** Why a received file is not opened. */
-enum class IncomingProblem { NOT_SUPPORTED, UNREADABLE }
+enum class IncomingProblem { NOT_SUPPORTED, UNREADABLE, DISCARD_FAILED }
+
+/** The generation a new one would replace: there can only be one. */
+sealed interface PendingJob {
+    data object None : PendingJob
+
+    data class Interrupted(
+        val summary: JobSummary,
+    ) : PendingJob
+
+    /** The job store could not be read: there may be one. */
+    data object Unknown : PendingJob
+}
 
 /** A deck a received document can join. */
 data class IncomingDeck(
@@ -35,11 +48,22 @@ sealed interface IncomingUiState {
         val uri: String,
     ) : IncomingUiState
 
-    /** A document: create a deck from it or keep it as an "Unterlage"; [interruptedJob] blocks creating. */
+    /** A document: create a deck from it or keep it as an "Unterlage"; with a [job], resume or discard that first. */
     data class ChooseAction(
         val uri: String,
-        val interruptedJob: Boolean,
+        val job: PendingJob,
     ) : IncomingUiState
+
+    /** Asks before the interrupted generation is discarded for the received document. */
+    data object ConfirmDiscard : IncomingUiState
+
+    /** The interrupted generation was discarded: the root opens the generation with the document. */
+    data class OpenGenerate(
+        val uri: String,
+    ) : IncomingUiState
+
+    /** The root opens the interrupted generation; the received document is not used. */
+    data object OpenResume : IncomingUiState
 
     data class ChooseDeck(
         val decks: List<IncomingDeck>,
@@ -65,6 +89,17 @@ interface IncomingFileActions {
 
     /** Closes the question or result; also after the root opened the import or the generation. */
     fun dismiss()
+
+    /** Continues the interrupted generation instead of using the received document. */
+    fun resumeJob()
+
+    /** Asks whether to discard the interrupted generation for the received document. */
+    fun askDiscard()
+
+    /** Discards the interrupted generation (after [askDiscard]) and opens the generation with the document. */
+    fun discardAndCreate()
+
+    fun cancelDiscard()
 }
 
 /**
@@ -93,6 +128,8 @@ class IncomingFileViewModel
             when (savedState.get<String>(STEP)) {
                 STEP_CHECK -> if (uri != null) check(uri)
                 STEP_DECK -> if (uri != null) chooseDeck()
+                STEP_DISCARD -> if (uri != null) mutableState.value = IncomingUiState.ConfirmDiscard
+                STEP_OPEN_GENERATE -> if (uri != null) mutableState.value = IncomingUiState.OpenGenerate(uri)
             }
         }
 
@@ -119,15 +156,53 @@ class IncomingFileViewModel
                 mutableState.value =
                     when (classifier.classify(uri)) {
                         IncomingKind.DECK_FILE -> IncomingUiState.OpenDeckFile(uri)
-                        IncomingKind.DOCUMENT -> IncomingUiState.ChooseAction(uri, interruptedJob())
+                        IncomingKind.DOCUMENT -> IncomingUiState.ChooseAction(uri, pendingJob())
                         IncomingKind.UNSUPPORTED -> IncomingUiState.Problem(IncomingProblem.NOT_SUPPORTED)
                         IncomingKind.UNREADABLE -> IncomingUiState.Problem(IncomingProblem.UNREADABLE)
                     }
             }
         }
 
-        /** An unreadable job store counts as a job: creating would replace it. */
-        private suspend fun interruptedJob(): Boolean = suspendRunCatching { jobs.observe().first() != null }.getOrDefault(true)
+        /** An unreadable job store counts as a possible job: creating would replace it. */
+        private suspend fun pendingJob(): PendingJob =
+            suspendRunCatching { jobs.observe().first() }
+                .onFailure { Timber.e(it, "Cannot read the generation job") }
+                .fold({ summary -> summary?.let(PendingJob::Interrupted) ?: PendingJob.None }, { PendingJob.Unknown })
+
+        override fun resumeJob() {
+            work?.cancel()
+            clear()
+            mutableState.value = IncomingUiState.OpenResume
+        }
+
+        override fun askDiscard() {
+            val uri = savedState.get<String>(URI) ?: return
+            remember(uri, STEP_DISCARD)
+            mutableState.value = IncomingUiState.ConfirmDiscard
+        }
+
+        override fun cancelDiscard() {
+            savedState.get<String>(URI)?.let(::check)
+        }
+
+        override fun discardAndCreate() {
+            val uri = savedState.get<String>(URI) ?: return
+            if (mutableState.value != IncomingUiState.ConfirmDiscard) return
+            launch {
+                suspendRunCatching { jobs.discard() }.fold(
+                    onSuccess = {
+                        // Survives process death until the root opened the generation (and dismissed this).
+                        remember(uri, STEP_OPEN_GENERATE)
+                        mutableState.value = IncomingUiState.OpenGenerate(uri)
+                    },
+                    onFailure = {
+                        Timber.e(it, "Cannot discard the generation job")
+                        clear()
+                        mutableState.value = IncomingUiState.Problem(IncomingProblem.DISCARD_FAILED)
+                    },
+                )
+            }
+        }
 
         override fun chooseDeck() {
             val uri = savedState.get<String>(URI) ?: return
@@ -180,5 +255,7 @@ class IncomingFileViewModel
             const val STEP = "incoming.step"
             const val STEP_CHECK = "check"
             const val STEP_DECK = "deck"
+            const val STEP_DISCARD = "discard"
+            const val STEP_OPEN_GENERATE = "open-generate"
         }
     }

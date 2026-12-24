@@ -847,7 +847,14 @@
     <string name="incoming_body">Was möchtest du mit diesem Dokument tun? Es wird nichts gesendet, bevor du eine Erstellung startest.</string>
     <string name="incoming_create">Deck aus Dokument erstellen</string>
     <string name="incoming_attach">Als Unterlage zu einem Deck hinzufügen</string>
-    <string name="incoming_job_interrupted">Es gibt eine unterbrochene Erstellung. Setze sie in der Deck-Liste fort oder verwirf sie, bevor du eine neue startest.</string>
+    <plurals name="incoming_job_interrupted">
+        <item quantity="one">Es gibt eine unterbrochene Erstellung („%1$s“, %2$d von %3$d Abschnitt fertig). Es kann immer nur eine Erstellung geben.</item>
+        <item quantity="other">Es gibt eine unterbrochene Erstellung („%1$s“, %2$d von %3$d Abschnitten fertig). Es kann immer nur eine Erstellung geben.</item>
+    </plurals>
+    <string name="incoming_job_unknown">Möglicherweise gibt es eine unterbrochene Erstellung; sie ließ sich gerade nicht lesen. Es kann immer nur eine Erstellung geben.</string>
+    <string name="incoming_resume_job">Unterbrochene fortsetzen</string>
+    <string name="incoming_discard_job">Unterbrochene verwerfen und neu beginnen</string>
+    <string name="incoming_discard_failed">Die unterbrochene Erstellung konnte nicht verworfen werden. Versuche es später noch einmal.</string>
     <string name="incoming_generation_open">Es läuft schon eine Erstellung. Schließe sie zuerst.</string>
     <string name="incoming_choose_deck">Zu welchem Deck?</string>
     <string name="incoming_no_decks">Es gibt noch kein Deck. Importiere oder erstelle zuerst eins.</string>
