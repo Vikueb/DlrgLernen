@@ -1,9 +1,10 @@
 # DLRG Lernen
 
 Eine Android-App zum Lernen mit Karteikarten für DLRG-Lehrgänge. Die App plant für dich, welche Karten du wann
-wiederholst, und weist auf Inhalte hin, die nicht mehr dem aktuellen Stand entsprechen. Wenn du möchtest, kannst du
-mit einem eigenen API-Schlüssel eine AI (Claude von Anthropic, Google Gemini oder GPT von OpenAI) zu einzelnen Karten befragen oder aus deinen
-Unterlagen neue Karten erstellen lassen. Das ist freiwillig: Ohne Schlüssel funktioniert alles andere, auch offline.
+wiederholst, und weist auf Inhalte hin, die nicht mehr dem aktuellen Stand entsprechen. Wenn du möchtest, kannst du mit
+einem eigenen API-Schlüssel eine AI (Claude von Anthropic, Google Gemini oder GPT von OpenAI) zu einzelnen Karten
+befragen oder aus deinen Unterlagen neue Karten erstellen lassen. Das ist freiwillig: Ohne Schlüssel funktioniert alles
+andere, auch offline.
 
 > Kein offizielles Angebot der DLRG; nicht von der DLRG geprüft oder autorisiert. Die App ist eine Lernhilfe, ihre
 > Inhalte ersetzen keine Ausbildung. Im Notfall 112.
@@ -39,9 +40,9 @@ Runden zu 20 Karten, zuerst die, die dir zuletzt schwergefallen sind, mit „Gew
 „Lernoptionen“ an jedem Deck kannst du außerdem nur die Multiple-Choice-Fragen lernen oder üben und eine
 Prüfungssimulation starten: 20, 30, 50, alle oder eine eigene Zahl an Multiple-Choice-Fragen in zufälliger
 Reihenfolge, ohne Rückmeldung, mit Auswertung am Ende („24 von 30 richtig (80 %)“, „Bestanden“ oder „Nicht bestanden“
-nach der Bestehensgrenze, voreingestellt 90 %) und den falschen Antworten samt Lösung. Anzahl und Grenze merkt sich die
-App je Deck für die nächste Prüfung. Bei Fragen mit mehreren
-richtigen Antworten zählt nur die genau richtige Auswahl. Üben und Prüfungen ändern deinen Wiederholungsplan nicht
+nach der Bestehensgrenze, voreingestellt 90 %) und den falschen Antworten samt Lösung. Anzahl und Grenze merkt sich
+die App je Deck für die nächste Prüfung. Bei Fragen mit mehreren richtigen Antworten zählt nur die genau richtige
+Auswahl. Üben und Prüfungen ändern deinen Wiederholungsplan nicht
 und zählen nicht in der Statistik.
 
 **Mitgeliefert: Sanitätsausbildung A.** 434 Karten (davon 125 Multiple Choice) auf Grundlage der
@@ -52,10 +53,10 @@ Lernstand bleibt dabei erhalten.
 **Fragen zur Unterlage.** Hänge an ein Deck deine Unterlage an (Deck-Menü „Unterlage hinzufügen“: PDF ab Android 15,
 Text- oder Markdown-Datei; beim Erstellen aus einem Dokument wird es automatisch behalten). Im Chat zur Karte wählst
 du dann über dem Eingabefeld, was mitgeht: „Nur Karte“ (Voreinstellung), „Passende Stellen“ (die App sucht sie auf dem
-Gerät, auch über gängige Abkürzungen und Synonyme wie „Reanimation“ für „HLW“, und unter der Antwort steht, welche verwendet wurden: „Verwendete Stellen: S. 22, S. 23“) oder „Ganze
-Unterlage“ (die ganze Unterlage geht mit jeder Frage mit; vorher zeigt die App die geschätzten Kosten). Eine Zeile
-darunter sagt, was die Wahl an der Antwort ändert; eine zweite, kleinere Zeile sagt, was an welchen Anbieter geht. Keine
-der Optionen sucht im Internet. Die
+Gerät, auch über gängige Abkürzungen und Synonyme wie „Reanimation“ für „HLW“, und unter der Antwort steht, welche
+verwendet wurden: „Verwendete Stellen: S. 22, S. 23“) oder „Ganze Unterlage“ (die ganze Unterlage geht mit jeder
+Frage mit; vorher zeigt die App die geschätzten Kosten). Eine Zeile darunter sagt, was die Wahl an der Antwort
+ändert; eine zweite, kleinere Zeile sagt, was an welchen Anbieter geht. Keine der Optionen sucht im Internet. Die
 Teilnehmerunterlage San A liegt der App nicht bei: Hänge deine eigene PDF an.
 
 **Hinweise auf veraltete Inhalte.** Wo die Unterlage nicht mehr dem aktuellen Stand entspricht (z. B. nach den
@@ -65,9 +66,9 @@ wurden mit AI-Hilfe erstellt; ihre Quellen-Links wurden geprüft. Hinweise ohne 
 erstellen“) tragen den Zusatz „Automatisch erstellt – bitte mit aktuellen Leitlinien prüfen.“ In
 der Kartenliste („Karten“) findest du sie über den Filter „Mit Hinweis“.
 
-**Eigene Decks importieren und exportieren.** Über „+“ (Deck hinzufügen) oben rechts → „Deck-Datei importieren“ lädst du eine
-Deck-Datei (JSON), z. B. von deiner Ausbildungsgruppe. Über das Menü an einem Deck (⋮) → „Exportieren“ speicherst du
-ein Deck als Datei, um es weiterzugeben. Exportiert werden nur die Karten mit ihren Hinweisen, nicht dein Lernstand
+**Eigene Decks importieren und exportieren.** Über „+“ (Deck hinzufügen) oben rechts → „Deck-Datei importieren“ lädst du
+eine Deck-Datei (JSON), z. B. von deiner Ausbildungsgruppe. Über das Menü an einem Deck (⋮) → „Exportieren“ speicherst
+du ein Deck als Datei, um es weiterzugeben. Exportiert werden nur die Karten mit ihren Hinweisen, nicht dein Lernstand
 und nicht deine Chats. Eigene Decks kannst du dort auch umbenennen, einem anderen Bereich zuordnen oder löschen.
 
 **Erweitern, Updaten, Ersetzen.** Importierst du eine Datei zu einem Deck, das du schon hast, fragt die App nach:
@@ -84,25 +85,25 @@ Vor dem Zusammenführen zeigt die App, wie viele Karten neu, aktualisiert oder a
 von aktuellen Leitlinien ab, hebt die App den Abschnitt als „Mögliche Abweichung von aktuellen Leitlinien“ hervor.
 Der Verlauf bleibt pro Karte gespeichert und lässt sich löschen.
 
-**Deck aus Dokument erstellen (AI, optional).** Über „+“ (Deck hinzufügen) oben rechts → „Aus Dokument erstellen“ wählst du eine PDF
-(bis 150 Seiten, 32 MB) oder eine Text-/Markdown-Datei. Die AI erstellt daraus Karten und markiert veraltete Inhalte.
-Unter „Kartenart“ wählst du, wie viele davon Multiple Choice werden: gemischt (etwa ein Drittel), überwiegend wie in
-der Prüfung, nur Multiple Choice oder nur Frage/Antwort.
-Bevor du speicherst, prüfst du jede Karte und kannst sie bearbeiten oder abwählen. Die Karten landen in einem neuen
-Deck oder werden einem vorhandenen hinzugefügt. Es erstellt der in den Einstellungen gewählte Anbieter (Anthropic,
-Google Gemini oder OpenAI) mit dessen Modellen, Preisen und Datenschutzhinweisen; in der kostenlosen Stufe von Google können die
-Limits die Erstellung unterbrechen. Bei „Zu viele Anfragen“, Überlastung oder fehlender Verbindung wartet die App
-von selbst kurz (bis zu dreimal je Anfrage) und versucht es erneut; danach kannst du jederzeit „Erneut versuchen“.
-Die Karten kommen abschnittsweise: Ein kleines Dokument ist nur ein Abschnitt, seine Karten erscheinen daher alle am
-Ende.
-Bricht die Erstellung ab oder schließt du die App, bietet die Deck-Liste „Erstellung unterbrochen“ an: „Fortsetzen“
-macht am selben Abschnitt mit den bisherigen Karten weiter (die Schätzung zeigt nur die restlichen Abschnitte),
-„Verwerfen“ löscht alles. Eine unterbrochene Erstellung verfällt nach 7 Tagen.
+**Deck aus Dokument erstellen (AI, optional).** Über „+“ (Deck hinzufügen) oben rechts → „Aus Dokument erstellen“ wählst
+du eine PDF (bis 150 Seiten, 32 MB) oder eine Text-/Markdown-Datei. Die AI erstellt daraus Karten und markiert veraltete
+Inhalte. Unter „Kartenart“ wählst du, wie viele davon Multiple Choice werden: gemischt (etwa ein Drittel), überwiegend
+wie in der Prüfung, nur Multiple Choice oder nur Frage/Antwort. Bevor du speicherst, prüfst du jede Karte und kannst sie
+bearbeiten oder abwählen. Die Karten landen in einem neuen Deck oder werden einem vorhandenen hinzugefügt. Es erstellt
+der in den Einstellungen gewählte Anbieter (Anthropic, Google Gemini oder OpenAI) mit dessen Modellen, Preisen und
+Datenschutzhinweisen; in der kostenlosen Stufe von Google können die Limits die Erstellung unterbrechen. Bei „Zu viele
+Anfragen“, Überlastung oder fehlender Verbindung wartet die App von selbst kurz (bis zu dreimal je Anfrage) und versucht
+es erneut; danach kannst du jederzeit „Erneut versuchen“. Die Karten kommen abschnittsweise: Ein kleines Dokument ist
+nur ein Abschnitt, seine Karten erscheinen daher alle am Ende. Bricht die Erstellung ab oder schließt du die App, bietet
+die Deck-Liste „Erstellung unterbrochen“ an: „Fortsetzen“ macht am selben Abschnitt mit den bisherigen Karten weiter
+(die Schätzung zeigt nur die restlichen Abschnitte), „Verwerfen“ löscht alles. Eine unterbrochene Erstellung verfällt
+nach 7 Tagen.
 
 ## Installation
 
-**Derzeit gibt es noch keine veröffentlichte Version.** Sobald es eine gibt, steht die APK-Datei auf der
-GitHub-Seite des Projekts unter „Releases“.
+Die APK-Datei (`dlrg-lernen-<Version>.apk`) lädst du unter
+**[Releases](https://github.com/Vikueb/DlrgLernen/releases)** herunter. Die aktuelle Version 0.1.0 ist eine
+**Vorabversion**: Sie ist getestet, aber noch jung; bekannte Einschränkungen stehen in den Release-Notes.
 
 - Voraussetzung: Android 8.0 oder neuer.
 - Die App kommt nicht aus dem Play Store. Beim Öffnen der APK fragt Android, ob du die Installation aus dieser Quelle
@@ -112,6 +113,8 @@ GitHub-Seite des Projekts unter „Releases“.
   Jede Version ist digital signiert, und Android nimmt ein Update nur an, wenn die Signatur zur installierten App passt.
   So kann niemand eine veränderte App als Update unterschieben. Eine Kopie aus einer anderen Quelle müsstest du erst
   deinstallieren – dabei gehen Lernstand und eigene Decks verloren.
+- **Prüfen (optional):** Jedes Release nennt die SHA-256-Prüfsumme der APK und den Fingerabdruck des
+  Signaturzertifikats; wie du beides prüfst, steht in den Release-Notes. Das Zertifikat ist bei jeder Version gleich.
 
 ## AI-Funktionen und API-Schlüssel
 
@@ -125,7 +128,7 @@ eigenen Schlüssel und ein eigenes Modell; beim Wechsel bleibt der andere Schlü
 
 | Anbieter | Frage zur Karte | Aus Dokument erstellen | Schlüssel von |
 |---|---|---|---|
-| Anthropic (Claude) – Voreinstellung | ja | ja | [platform.claude.com](https://platform.claude.com/) |
+| Anthropic (Claude) – Voreinstellung; noch nicht mit einem echten Schlüssel getestet | ja | ja | [platform.claude.com](https://platform.claude.com/) |
 | Google Gemini | ja | ja | [aistudio.google.com](https://aistudio.google.com/apikey) |
 | OpenAI (GPT) – noch nicht mit einem echten Schlüssel getestet | ja | ja | [platform.openai.com](https://platform.openai.com/api-keys) |
 
@@ -135,7 +138,8 @@ eigenen Schlüssel und ein eigenes Modell; beim Wechsel bleibt der andere Schlü
    [platform.claude.com](https://platform.claude.com/) (früher console.anthropic.com).
 2. Guthaben aufladen (die API wird im Voraus bezahlt). Wichtig: Ein Claude-Abo (Pro oder Max) für claude.ai enthält
    keine API-Nutzung; das API-Guthaben ist davon getrennt.
-3. Auf der Seite „API keys“ mit „Create key“ einen Schlüssel anlegen und kopieren. Er beginnt mit `sk-ant-` und wird nur einmal angezeigt.
+3. Auf der Seite „API keys“ mit „Create key“ einen Schlüssel anlegen und kopieren. Er beginnt mit `sk-ant-` und wird
+   nur einmal angezeigt.
 
 **Schlüssel von Google Gemini besorgen**
 
@@ -152,8 +156,9 @@ eigenen Schlüssel und ein eigenes Modell; beim Wechsel bleibt der andere Schlü
    hat, wird vor der nächsten Frage bzw. Erstellung einmal gefragt. Löschst du den Schlüssel, fragt die App beim
    nächsten wieder. Die App speichert dazu nur Zeitpunkt und Stand der Bedingungen auf dem Gerät. Die Bestätigung
    hält fest, worauf du hingewiesen wurdest; sie ist keine Rechtsberatung und ersetzt keine eigene Prüfung.
-4. Ohne Abrechnung nutzt du die kostenlose Stufe mit niedrigen Limits (siehe [Rate limits](https://aistudio.google.com/docs/rate-limits)). Für das Modell
-   „Gründlich“ und für bessere Datenschutzbedingungen (siehe [Datenschutzhinweise](docs/datenschutz.md#google-gemini)) aktivierst du in AI Studio
+4. Ohne Abrechnung nutzt du die kostenlose Stufe mit niedrigen Limits (siehe
+   [Rate limits](https://aistudio.google.com/docs/rate-limits)). Für das Modell „Gründlich“ und für bessere
+   Datenschutzbedingungen (siehe [Datenschutzhinweise](docs/datenschutz.md#google-gemini)) aktivierst du in AI Studio
    die Abrechnung über ein Google-Cloud-Konto.
 
 **Schlüssel von OpenAI besorgen**
@@ -171,13 +176,16 @@ eigenen Schlüssel und ein eigenes Modell; beim Wechsel bleibt der andere Schlü
    Erstellen aus Dokumenten auch für Files). Darf der Schlüssel die Modellliste nicht lesen, speichert die App ihn
    ungeprüft. Admin-Schlüssel (`sk-admin-`) nimmt die App nicht an: Sie verwalten die ganze Organisation.
 
-Die Anbindung an OpenAI ist bisher nur gegen einen nachgebauten Server getestet, noch nicht mit einem echten Schlüssel.
+Die Anbindungen an Anthropic und OpenAI sind bisher nur gegen nachgebaute Server getestet, noch nicht mit einem
+echten Schlüssel. Mit einem echten Schlüssel getestet ist bisher Google Gemini. Rückmeldungen sind über die
+[Issues](https://github.com/Vikueb/DlrgLernen/issues) willkommen.
 
 **Schlüssel eintragen:** In der App „Einstellungen“ → „AI-Assistent“ den Anbieter wählen, dann „API-Schlüssel für …“,
 Schlüssel einfügen und „Prüfen und speichern“ tippen. Beim Prüfen fragt die App beim Anbieter nach, ob der Schlüssel
-funktioniert. Der
-Schlüssel wird verschlüsselt und nur auf diesem Gerät gespeichert (mit einem Schlüssel aus dem Android Keystore). Nach
-dem Speichern zeigt die App nur noch die letzten Zeichen, und er wird nicht protokolliert. Steht der Schlüssel noch in der Zwischenablage, leert die App sie nach dem Speichern. Auf derselben Seite kannst du ihn ersetzen oder löschen.
+funktioniert. Der Schlüssel wird verschlüsselt und nur auf diesem Gerät gespeichert (mit einem Schlüssel aus dem
+Android Keystore). Nach dem Speichern zeigt die App nur noch die letzten Zeichen, und er wird nicht protokolliert.
+Steht der Schlüssel noch in der Zwischenablage, leert die App sie nach dem Speichern. Auf derselben Seite kannst du
+ihn ersetzen oder löschen.
 
 **Modell wählen:** Unter „Einstellungen“ → „Modell“, getrennt für jeden Anbieter:
 
@@ -236,9 +244,8 @@ Regeln wie „Aus Dokument erstellen“ in der App, markiert veraltete Inhalte (
 Hinweisen und nur selbst geprüften Quellen-Links und prüft die Datei mit denselben Regeln wie der Import, bevor du sie
 bekommst. Die Unterlage geht dabei an Anthropic, unter den Bedingungen deines Claude-Kontos.
 
-**Skill besorgen:** die Datei `dlrg-lernsatz.zip`. Sobald es eine veröffentlichte Version gibt, hängt sie unter
-„Releases“ neben der APK. Bis dahin finden Mitwirkende sie im Repository unter
-[`skills/dlrg-lernsatz.zip`](skills/dlrg-lernsatz.zip).
+**Skill besorgen:** die Datei `dlrg-lernsatz.zip` unter [Releases](https://github.com/Vikueb/DlrgLernen/releases)
+neben der APK. Die neueste Fassung liegt im Repository unter [`skills/dlrg-lernsatz.zip`](skills/dlrg-lernsatz.zip).
 
 **claude.ai**
 1. In den Einstellungen unter „Funktionen“ die Codeausführung einschalten („Code execution and file creation“ bzw.
@@ -251,10 +258,10 @@ bekommst. Die Unterlage geht dabei an Anthropic, unter den Bedingungen deines Cl
 
 **So geht's**
 1. Unterlage hochladen und z. B. schreiben: „Erstelle daraus einen DLRG-Lernsatz.“
-2. Claude fragt nach Titel, Bereich und Kartenart (dieselbe Auswahl wie in der App) und liefert eine Datei
-   `<name>.json`.
-3. In der App: „+“ (Deck hinzufügen) oben rechts → „Deck-Datei importieren“ → Datei wählen. Für eine neue Fassung eines vorhandenen
-   Lernsatzes beim Import „Updaten“ wählen – Lernstand und Chats bleiben erhalten.
+2. Claude fragt nach Titel, Bereich und Kartenart (dieselbe Auswahl wie in der App; was sich aus der Unterlage
+   ableiten lässt, schlägt Claude vor) und liefert nach deiner Bestätigung eine Datei `<name>.json`.
+3. In der App: „+“ (Deck hinzufügen) oben rechts → „Deck-Datei importieren“ → Datei wählen. Für eine neue Fassung
+   eines vorhandenen Lernsatzes beim Import „Updaten“ wählen – Lernstand und Chats bleiben erhalten.
 
 Die App prüft jede Datei beim Import noch einmal. Lernsätze aus Teilnehmerunterlagen sind nur für dein eigenes
 Lernen gedacht.
@@ -266,7 +273,8 @@ und ohne Backup. Inhalte gehen nur an den gewählten AI-Anbieter (Anthropic, Goo
 AI-Funktion nutzt, und nur mit deinem eigenen Schlüssel.
 
 Was die App speichert, was wann an wen geht und welche Bedingungen der Anbieter gelten, steht vollständig in den
-**[Datenschutzhinweisen](docs/datenschutz.md)**. Dieselbe Datei zeigt die App unter Einstellungen → Datenschutz
+**[Datenschutzhinweisen](docs/datenschutz.md)**. Dieselbe Datei zeigt die App unter Einstellungen → Über die App →
+Datenschutz
 (beim Build mitgeliefert, also auch offline).
 
 ## Hinweis und Haftung
@@ -303,9 +311,10 @@ Gerätetests, Dependency-Verification): [`CLAUDE.md`](CLAUDE.md).
 |---|---|
 | Deck-Übersicht mit Bereichen, Lernmodus (Karteikarte, Multiple Choice), Kartenbrowser, Statistik | fertig |
 | Deck Sanitätsausbildung A (434 Karten, 31 Hinweise mit Quellen-Links) | fertig |
-| AI-Chat zu Karten (BYOK, Claude, Gemini oder OpenAI; OpenAI noch ungetestet mit echtem Schlüssel) | fertig |
+| Üben und Prüfungssimulation (Fragenanzahl und Bestehensgrenze je Deck) | fertig |
+| AI-Chat zu Karten (BYOK, Claude, Gemini oder OpenAI; Claude und OpenAI noch ungetestet mit echtem Schlüssel) | fertig |
 | Import (JSON), Erweitern/Ersetzen/Updaten, Export, Erstellen aus PDF/TXT/MD (Claude, Gemini oder OpenAI) | fertig |
-| Release (R8, Versionierung, Signierung) | in Arbeit |
+| Release (R8, Versionierung, Signierung, signierte APK per GitHub Release) | fertig (0.1.0) |
 
 ### Build
 
