@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -15,6 +18,8 @@ import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.ui.decks.DeckStart
+import de.vikueb.dlrglernen.ui.incoming.IncomingFileActions
+import de.vikueb.dlrglernen.ui.incoming.IncomingUiState
 import de.vikueb.dlrglernen.ui.navigation.AppScreens
 import de.vikueb.dlrglernen.ui.navigation.ExamRoute
 import de.vikueb.dlrglernen.ui.theme.DlrgTheme
@@ -30,6 +35,84 @@ class DlrgLernenRootTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private fun show() = compose.setContent { DlrgTheme { DlrgLernenRoot(FakeScreens) } }
+
+    private var incoming by mutableStateOf<IncomingUiState?>(null)
+    private val incomingCalls = mutableListOf<String>()
+    private val incomingActions =
+        object : IncomingFileActions {
+            override fun chooseDeck() {
+                incomingCalls += "choose deck"
+            }
+
+            override fun attach(deck: DeckId) {
+                incomingCalls += "attach ${deck.value}"
+            }
+
+            override fun dismiss() {
+                incomingCalls += "dismiss"
+                incoming = null
+            }
+        }
+
+    private fun showWithIncoming() =
+        compose.setContent { DlrgTheme { DlrgLernenRoot(FakeScreens, incoming = incoming, incomingActions = incomingActions) } }
+
+    private val shared = "content://files.example/document/7"
+
+    @Test
+    fun aReceivedDeckFileOpensTheImportOnce() {
+        showWithIncoming()
+        incoming = IncomingUiState.OpenDeckFile(shared)
+        compose.onNodeWithText("importing $shared").assertIsDisplayed()
+        assertThat(incomingCalls).containsExactly("dismiss")
+
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+    }
+
+    @Test
+    fun aReceivedDocumentOffersToCreateADeckAboveTheCurrentScreen() {
+        showWithIncoming()
+        compose.onNodeWithText("study san-a").performClick()
+        incoming = IncomingUiState.ChooseAction(shared, interruptedJob = false)
+
+        compose.onNodeWithText("Datei öffnen").assertIsDisplayed()
+        compose.onNodeWithText("Deck aus Dokument erstellen").performClick()
+
+        compose.onNodeWithText("generating $shared").assertIsDisplayed()
+        assertThat(incomingCalls).containsExactly("dismiss")
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("studying san-a").assertIsDisplayed()
+    }
+
+    @Test
+    fun aReceivedDocumentCanJoinADeckInstead() {
+        showWithIncoming()
+        incoming = IncomingUiState.ChooseAction(shared, interruptedJob = false)
+        compose.onNodeWithText("Als Unterlage zu einem Deck hinzufügen").performClick()
+        assertThat(incomingCalls).containsExactly("choose deck")
+    }
+
+    @Test
+    fun anInterruptedGenerationIsNotReplacedByAReceivedDocument() {
+        showWithIncoming()
+        incoming = IncomingUiState.ChooseAction(shared, interruptedJob = true)
+        compose.onNodeWithText("Deck aus Dokument erstellen").assertDoesNotExist()
+        compose.onNodeWithText("Es gibt eine unterbrochene Erstellung", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun anOpenGenerationIsNotReplacedByAReceivedDocument() {
+        showWithIncoming()
+        compose.onNodeWithText("generate file").performClick()
+        incoming = IncomingUiState.ChooseAction(shared, interruptedJob = false)
+        compose.onNodeWithText("Deck aus Dokument erstellen").assertDoesNotExist()
+        compose.onNodeWithText("Es läuft schon eine Erstellung", substring = true).assertIsDisplayed()
+
+        compose.onNodeWithText("Abbrechen").performClick()
+        assertThat(incomingCalls).containsExactly("dismiss")
+        compose.onNodeWithText("generating", substring = true).assertIsDisplayed()
+    }
 
     private fun pressBack() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
 
