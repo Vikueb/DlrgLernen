@@ -422,4 +422,11 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       gespeicherte Decks. „Installiert“ = Deck gespeichert (keine zweite Quelle, keine Migration). Mitgelieferte Decks
       lassen sich löschen (eigener Rückfragetext), Umbenennen/Bereich bleiben eigenen Decks vorbehalten. Kein Netz,
       Datenschutzhinweis unverändert. Screenshots `catalog`, `decks_empty`.
+- [x] F.21 „Unterlagen verwalten“ (Spezifikation: `docs/design/phase8-document-search.md` §10): ein Eintrag im
+      Deck-Menü und im ⋮-Menü des Chats (ersetzt „Unterlage hinzufügen“/„Unterlagen entfernen“ bzw. „Weitere Unterlage
+      hinzufügen“) öffnet einen eigenen Bildschirm (`DeckDocumentsRoute`): Name, Art, Seiten bzw. Zeichen, Datum
+      (`createdAt`, keine Migration), „Entfernen“ mit Rückfrage, „Unterlage hinzufügen“ (bei 5 ein Hinweistext),
+      leerer Zustand erklärt den Zweck. Der Chat bleibt im Back-Stack (Verlauf, Entwurf bleiben). Dialog und
+      Dokument-Aktionen der Deck-Liste entfernt. Screenshots `deck_documents`, `deck_documents_empty`,
+      `deck_document_remove`.
 - [x] F.12 Internetsuche im Chat: gestrichen (außerhalb des Umfangs).

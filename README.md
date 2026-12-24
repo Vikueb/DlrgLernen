@@ -52,9 +52,10 @@ Karte. Die Lernsätze sind in der App enthalten, aber nichts wird automatisch an
 App-Updates aktualisiert, dein Lernstand bleibt dabei erhalten. Brauchst du eins nicht mehr, löschst du es über das
 Deck-Menü (samt Lernstand und Chats) und kannst es später neu hinzufügen. Weitere Lehrgänge können dazukommen.
 
-**Fragen zur Unterlage.** Hänge an ein Deck deine Unterlage an (Deck-Menü „Unterlage hinzufügen“ oder direkt im Chat
-zur Karte, dort auch „Weitere Unterlage hinzufügen“; bis zu 5 je Deck: PDF ab Android 15, Text- oder Markdown-Datei;
-beim Erstellen aus einem Dokument wird es automatisch behalten). Im Chat zur Karte wählst
+**Fragen zur Unterlage.** Hänge an ein Deck deine Unterlage an (Deck-Menü „Unterlagen verwalten“ oder direkt im Chat
+zur Karte; bis zu 5 je Deck: PDF ab Android 15, Text- oder Markdown-Datei; beim Erstellen aus einem Dokument wird es
+automatisch behalten). „Unterlagen verwalten“ (Deck-Menü oder ⋮ im Chat) zeigt alle Unterlagen eines Decks mit Art,
+Umfang und Datum; dort fügst du weitere hinzu oder entfernst einzelne. Im Chat zur Karte wählst
 du dann über dem Eingabefeld, was mitgeht: „Nur Karte“ (Voreinstellung), „Passende Stellen“ (die App sucht sie auf dem
 Gerät, auch über gängige Abkürzungen und Synonyme wie „Reanimation“ für „HLW“, und unter der Antwort steht, welche
 verwendet wurden: „Verwendete Stellen: S. 22, S. 23“) oder „Ganze Unterlage“ (die ganze Unterlage geht mit jeder
@@ -77,7 +78,9 @@ und nicht deine Chats. Eigene Decks kannst du dort auch umbenennen, einem andere
 **Teilen und „Öffnen mit“.** Eine Deck-Datei (JSON) oder ein Dokument (PDF, TXT, Markdown) kannst du auch aus einer
 anderen App an DLRG Lernen teilen oder im Dateimanager mit „Öffnen mit“ öffnen. Eine Deck-Datei landet direkt im
 Import; bei einem Dokument fragt die App, ob du daraus ein Deck erstellen oder es einem Deck als Unterlage hinzufügen
-willst. Gesendet wird dabei nichts, bevor du im Erstellen-Bildschirm selbst „Karten erstellen“ tippst.
+willst. Gibt es noch eine unterbrochene Erstellung (es kann nur eine geben), kannst du sie fortsetzen oder – nach
+Rückfrage – verwerfen und mit dem neuen Dokument beginnen. Gesendet wird dabei nichts, bevor du im
+Erstellen-Bildschirm selbst „Karten erstellen“ tippst.
 
 **Erweitern, Updaten, Ersetzen.** Importierst du eine Datei zu einem Deck, das du schon hast, fragt die App nach:
 
