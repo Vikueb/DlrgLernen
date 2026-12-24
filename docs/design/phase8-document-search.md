@@ -202,9 +202,6 @@ ausdrücklich, und die alte Antwort verschwindet erst beim Senden. Schlägt dana
 weg (wie bei jeder fehlgeschlagenen Frage bleiben Frage und Fehler sichtbar, „Erneut versuchen“ geht). Screenshot:
 `chat_edit`.
 
-**Mögliche vierte Option (offen, TODO F.12):** „Internetsuche“ über die serverseitige Websuche des Anbieters, nur nach
-ausdrücklicher Wahl und mit Kostenhinweis; bisher sucht keine Option im Internet.
-
 **Abweichungen vom Konzept:**
 
 - Seitenzahl-Heuristik erkennt auch Zahlen neben dem Kolumnentitel („22 Sanitätsausbildung A“), wie sie
