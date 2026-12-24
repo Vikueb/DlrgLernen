@@ -211,9 +211,7 @@ class ContentSourceReader(
     }
 
     private companion object {
-        const val CONTENT_SCHEME = "content"
         const val MIN_ASCII_SHARE = 0.7
-        val PDF_MAGIC = "%PDF-".toByteArray(Charsets.US_ASCII)
     }
 }
 

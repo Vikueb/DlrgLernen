@@ -8,14 +8,14 @@ import timber.log.Timber
 
 /**
  * Opens the system file picker (SAF, no storage permission) for a deck file and passes the picked URI to [onPicked];
- * cancelling does nothing. Many apps report `.json` as plain text or binary, so those types are offered too.
+ * cancelling does nothing ([FileTypes.DECK_FILE]).
  */
 @Composable
-fun rememberDeckFilePicker(onPicked: (String) -> Unit): () -> Unit = rememberDocumentPicker(DECK_FILE_TYPES, onPicked)
+fun rememberDeckFilePicker(onPicked: (String) -> Unit): () -> Unit = rememberDocumentPicker(FileTypes.DECK_FILE, onPicked)
 
 /** Opens the system file picker for a document to create cards from: PDF, plain text or Markdown. */
 @Composable
-fun rememberSourcePicker(onPicked: (String) -> Unit): () -> Unit = rememberDocumentPicker(SOURCE_TYPES, onPicked)
+fun rememberSourcePicker(onPicked: (String) -> Unit): () -> Unit = rememberDocumentPicker(FileTypes.DOCUMENT, onPicked)
 
 @Composable
 private fun rememberDocumentPicker(
@@ -31,7 +31,3 @@ private fun rememberDocumentPicker(
         }
     }
 }
-
-private val DECK_FILE_TYPES = arrayOf("application/json", "text/plain", "application/octet-stream")
-
-private val SOURCE_TYPES = arrayOf("application/pdf", "text/plain", "text/markdown", "text/x-markdown")

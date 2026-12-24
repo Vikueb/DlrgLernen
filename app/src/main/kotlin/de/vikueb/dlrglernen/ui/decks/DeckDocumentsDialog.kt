@@ -32,6 +32,7 @@ import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.ui.components.ConfirmDeleteDialog
 import de.vikueb.dlrglernen.ui.components.germanNumber
 import de.vikueb.dlrglernen.ui.importing.AttachResult
+import de.vikueb.dlrglernen.ui.importing.FileTypes
 import de.vikueb.dlrglernen.ui.theme.Spacing
 import timber.log.Timber
 
@@ -132,12 +133,10 @@ fun rememberDocumentAttachPicker(onPicked: (DeckId, String) -> Unit): (DeckId) -
     return { id ->
         pending = id.value
         try {
-            launcher.launch(DOCUMENT_TYPES)
+            launcher.launch(FileTypes.DOCUMENT)
         } catch (e: ActivityNotFoundException) {
             pending = null
             Timber.w(e, "No document picker available")
         }
     }
 }
-
-private val DOCUMENT_TYPES = arrayOf("application/pdf", "text/plain", "text/markdown", "text/x-markdown")

@@ -75,10 +75,6 @@ class ContentDocumentReader
                     if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
                 }
             }.getOrNull()
-
-        private companion object {
-            const val CONTENT_SCHEME = "content"
-        }
     }
 
 private const val BUFFER_SIZE = 8 * 1024

@@ -242,70 +242,71 @@ private fun MessageSnackbar(
     snackbar: SnackbarHostState,
     onShown: (DeckMessage) -> Unit,
 ) {
-    val text =
-        when (message) {
-            null -> {
-                return
-            }
-
-            is DeckMessage.Imported -> {
-                stringResource(R.string.import_done, message.title)
-            }
-
-            is DeckMessage.Updated -> {
-                stringResource(R.string.import_updated, message.title)
-            }
-
-            is DeckMessage.Deleted -> {
-                stringResource(R.string.deck_deleted)
-            }
-
-            is DeckMessage.Generated -> {
-                val saved = pluralStringResource(R.plurals.review_saved, message.count, message.count)
-                message.document?.let { stringResource(R.string.generated_with_document, saved, stringResource(it.text)) } ?: saved
-            }
-
-            is DeckMessage.DocumentAdded -> {
-                stringResource(if (message.result == AttachResult.ATTACHED) R.string.document_added else message.result.text)
-            }
-
-            is DeckMessage.DocumentUnusable -> {
-                stringResource(message.problem.text)
-            }
-
-            is DeckMessage.DocumentRemoved -> {
-                stringResource(R.string.document_removed)
-            }
-
-            is DeckMessage.DocumentRemoveFailed -> {
-                stringResource(R.string.document_remove_failed)
-            }
-
-            is DeckMessage.ChangeFailed -> {
-                stringResource(R.string.deck_change_failed)
-            }
-
-            is DeckMessage.DeleteFailed -> {
-                stringResource(R.string.deck_delete_failed)
-            }
-
-            is DeckMessage.Exported -> {
-                stringResource(R.string.deck_exported)
-            }
-
-            is DeckMessage.ExportTooLarge -> {
-                stringResource(R.string.deck_export_too_large)
-            }
-
-            is DeckMessage.ExportFailed -> {
-                stringResource(R.string.deck_export_failed)
-            }
-        }
+    if (message == null) return
+    val text = deckMessageText(message)
     LaunchedEffect(message) {
         snackbar.showSnackbar(text)
         onShown(message)
     }
 }
+
+/** The text of [message], as the snackbar of the deck list shows it (also used for files shared with the app). */
+@Composable
+internal fun deckMessageText(message: DeckMessage): String =
+    when (message) {
+        is DeckMessage.Imported -> {
+            stringResource(R.string.import_done, message.title)
+        }
+
+        is DeckMessage.Updated -> {
+            stringResource(R.string.import_updated, message.title)
+        }
+
+        is DeckMessage.Deleted -> {
+            stringResource(R.string.deck_deleted)
+        }
+
+        is DeckMessage.Generated -> {
+            val saved = pluralStringResource(R.plurals.review_saved, message.count, message.count)
+            message.document?.let { stringResource(R.string.generated_with_document, saved, stringResource(it.text)) } ?: saved
+        }
+
+        is DeckMessage.DocumentAdded -> {
+            stringResource(if (message.result == AttachResult.ATTACHED) R.string.document_added else message.result.text)
+        }
+
+        is DeckMessage.DocumentUnusable -> {
+            stringResource(message.problem.text)
+        }
+
+        is DeckMessage.DocumentRemoved -> {
+            stringResource(R.string.document_removed)
+        }
+
+        is DeckMessage.DocumentRemoveFailed -> {
+            stringResource(R.string.document_remove_failed)
+        }
+
+        is DeckMessage.ChangeFailed -> {
+            stringResource(R.string.deck_change_failed)
+        }
+
+        is DeckMessage.DeleteFailed -> {
+            stringResource(R.string.deck_delete_failed)
+        }
+
+        is DeckMessage.Exported -> {
+            stringResource(R.string.deck_exported)
+        }
+
+        is DeckMessage.ExportTooLarge -> {
+            stringResource(R.string.deck_export_too_large)
+        }
+
+        is DeckMessage.ExportFailed -> {
+            stringResource(R.string.deck_export_failed)
+        }
+    }
 
 /** The ways to add a deck: import a deck file, or create one from a document with the AI. */
 @OptIn(ExperimentalMaterial3Api::class)
