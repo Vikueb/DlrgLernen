@@ -382,4 +382,10 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Dokument → Dialog „Deck aus Dokument erstellen“ / „Als Unterlage zu einem Deck hinzufügen“ (bestehender Ablauf
       `DeckDocuments.add`). Erstellen wird nicht angeboten, solange eine Erstellung offen oder unterbrochen ist.
       Zustand im `SavedStateHandle` (Prozesstod), `onNewIntent` für den Warmstart. Screenshot `incoming_document_choice`.
+- [x] F.19 Unterlage direkt im Chat hinzufügen (Spezifikation: `docs/design/phase8-document-search.md` §9): Auswahl
+      immer sichtbar; ohne Unterlage „Keine Unterlage hinterlegt“ + „Unterlage hinzufügen“, eine Unterlagen-Option
+      fragt im Dialog nach; mit Unterlage „Weitere Unterlage hinzufügen“ im ⋮-Menü. Derselbe Ablauf wie im Deck-Menü
+      (`rememberDocumentAttachPicker`, `DeckDocuments.add`), Fortschritt in der Leiste, Ergebnis als Snackbar mit
+      den Texten der Deck-Liste; Entwurf bleibt. Keine Datenmodell-Änderung (mehrere Unterlagen je Deck gab es schon).
+      Screenshots `chat_no_document`, `chat_document_needed`.
 - [x] F.12 Internetsuche im Chat: gestrichen (außerhalb des Umfangs).
