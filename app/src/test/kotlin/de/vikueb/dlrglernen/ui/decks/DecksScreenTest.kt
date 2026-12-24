@@ -125,6 +125,7 @@ class DecksScreenTest {
         }
 
     private var addingDocument = false
+    private var discovered = 0
 
     private fun show(
         state: DecksUiState,
@@ -159,6 +160,7 @@ class DecksScreenTest {
             job = job,
             onResumeJob = { jobCalls += "resume" },
             onDiscardJob = { jobCalls += "discard" },
+            onDiscover = { discovered++ },
         )
     }
 
@@ -223,14 +225,24 @@ class DecksScreenTest {
     }
 
     @Test
-    fun bundledDecksCanOnlyBeExported() {
+    fun bundledDecksCanBeExportedAndRemovedButNotRenamed() {
         show(DecksUiState.Content(listOf(sanA)))
         compose.onNodeWithContentDescription("Weitere Optionen für San A").performClick()
         compose.onNodeWithText("Umbenennen").assertDoesNotExist()
         compose.onNodeWithText("Bereich ändern").assertDoesNotExist()
-        compose.onNodeWithText("Löschen").assertDoesNotExist()
+        compose.onNodeWithText("Löschen").assertIsDisplayed()
         compose.onNodeWithText("Exportieren").performClick()
         assertThat(exported).containsExactly(sanA.id)
+    }
+
+    @Test
+    fun removingABundledDeckSaysItCanBeAddedAgain() {
+        show(DecksUiState.Content(listOf(sanA)))
+        compose.onNodeWithContentDescription("Weitere Optionen für San A").performClick()
+        compose.onNodeWithText("Löschen").performClick()
+        compose.onNodeWithText("unter „Decks entdecken“ jederzeit neu hinzufügen", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Löschen").performClick()
+        assertThat(management.deleted).containsExactly(sanA.id)
     }
 
     @Test
@@ -308,12 +320,21 @@ class DecksScreenTest {
     }
 
     @Test
-    fun noDecksShowsTheEmptyStateWithTheAddAction() {
+    fun noDecksExplainsTheCatalogAndLinksThere() {
         show(DecksUiState.Empty)
         compose.onNodeWithText("Noch keine Decks").assertIsDisplayed()
+        compose.onNodeWithText("„Decks entdecken“", substring = true).assertIsDisplayed()
         // A visible, labelled button in the empty list besides the "+" above, so new users find it.
-        compose.onNodeWithText("Deck hinzufügen").assertIsDisplayed().performClick()
-        compose.onNodeWithText("Deck-Datei importieren").assertIsDisplayed()
+        compose.onNodeWithText("Decks entdecken").assertIsDisplayed().performClick()
+        assertThat(discovered).isEqualTo(1)
+    }
+
+    @Test
+    fun theAddSheetOffersTheCatalogFirst() {
+        show(DecksUiState.Content(listOf(own)))
+        compose.onNodeWithContentDescription("Deck hinzufügen").performClick()
+        compose.onNodeWithText("Decks entdecken").performClick()
+        assertThat(discovered).isEqualTo(1)
     }
 
     // Compose UI's German "close_sheet" is "Tabelle schließen" ("sheet" as in spreadsheet); TalkBack read it for the

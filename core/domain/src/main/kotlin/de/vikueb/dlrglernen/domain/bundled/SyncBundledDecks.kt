@@ -28,7 +28,6 @@ fun interface BundledDeckSource {
  * bundled deck, installed or not: these ids are reserved, a user import must not take them.
  */
 data class BundledDeckSyncReport(
-    val installed: List<DeckId> = emptyList(),
     val updated: List<DeckId> = emptyList(),
     val invalidFiles: List<String> = emptyList(),
     val blockedByUserDeck: List<DeckId> = emptyList(),
@@ -37,9 +36,10 @@ data class BundledDeckSyncReport(
 )
 
 /**
- * Installs bundled decks missing from [decks] and updates stored ones whose bundled version is newer (strategy
+ * Updates the stored bundled decks whose bundled version is newer (strategy
  * UPDATE in one transaction: progress is kept, author cards missing from the asset are archived, cards the user
- * added stay). A USER deck with the same id is never touched.
+ * added stay). A bundled deck that is not stored is never installed: the user adds it from the catalog
+ * ([AddCatalogDeck]), and one they removed stays removed. A USER deck with the same id is never touched.
  *
  * Invalid files and decks that fail to sync are skipped and reported. With [failOnInvalidFile] (debug builds,
  * tests) they are programming errors instead: an invalid file throws before anything is written, a failing deck
@@ -75,7 +75,6 @@ class SyncBundledDecks(
             outcomes.getOrPut(outcome, ::mutableListOf) += asset.id
         }
         return BundledDeckSyncReport(
-            installed = outcomes[Outcome.INSTALLED].orEmpty(),
             updated = outcomes[Outcome.UPDATED].orEmpty(),
             invalidFiles = invalid.map { it.first },
             blockedByUserDeck = outcomes[Outcome.BLOCKED_BY_USER_DECK].orEmpty(),
@@ -96,20 +95,7 @@ class SyncBundledDecks(
                 null
             }
         }
-        return outcome ?: Outcome.INSTALLED.also {
-            decks.create(
-                Deck(
-                    asset.id,
-                    asset.title,
-                    asset.description,
-                    asset.version,
-                    Deck.Origin.BUNDLED,
-                    asset.cards,
-                    asset.category,
-                    asset.passPercent,
-                ),
-            )
-        }
+        return outcome ?: Outcome.NOT_INSTALLED
     }
 
     private fun decide(
@@ -122,5 +108,5 @@ class SyncBundledDecks(
             else -> Outcome.UP_TO_DATE
         }
 
-    private enum class Outcome { INSTALLED, UPDATED, UP_TO_DATE, BLOCKED_BY_USER_DECK, FAILED }
+    private enum class Outcome { NOT_INSTALLED, UPDATED, UP_TO_DATE, BLOCKED_BY_USER_DECK, FAILED }
 }

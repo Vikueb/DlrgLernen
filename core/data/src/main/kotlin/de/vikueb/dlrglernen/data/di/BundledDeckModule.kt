@@ -8,6 +8,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import de.vikueb.dlrglernen.data.bundled.AssetDeckSource
+import de.vikueb.dlrglernen.domain.bundled.AddCatalogDeck
+import de.vikueb.dlrglernen.domain.bundled.BundledDeckCatalog
+import de.vikueb.dlrglernen.domain.bundled.DeckCatalog
 import de.vikueb.dlrglernen.domain.bundled.SyncBundledDecks
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import kotlinx.coroutines.CoroutineScope
@@ -33,4 +36,16 @@ internal object BundledDeckModule {
         decks = decks,
         failOnInvalidFile = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
     )
+
+    /** The decks to add under „Decks entdecken“: today the shipped ones (no network). */
+    @Provides
+    fun deckCatalog(
+        @ApplicationContext context: Context,
+    ): DeckCatalog = BundledDeckCatalog(AssetDeckSource(context.assets, Dispatchers.IO))
+
+    @Provides
+    fun addCatalogDeck(
+        catalog: DeckCatalog,
+        decks: DeckRepository,
+    ) = AddCatalogDeck(catalog, decks)
 }

@@ -14,6 +14,8 @@ import de.vikueb.dlrglernen.ui.browser.CardBrowserScreen
 import de.vikueb.dlrglernen.ui.browser.CardBrowserViewModel
 import de.vikueb.dlrglernen.ui.browser.CardDetailScreen
 import de.vikueb.dlrglernen.ui.browser.CardDetailViewModel
+import de.vikueb.dlrglernen.ui.catalog.CatalogScreen
+import de.vikueb.dlrglernen.ui.catalog.CatalogViewModel
 import de.vikueb.dlrglernen.ui.chat.CardChatScreen
 import de.vikueb.dlrglernen.ui.chat.CardChatViewModel
 import de.vikueb.dlrglernen.ui.decks.DeckStart
@@ -56,6 +58,7 @@ interface AppScreens {
         onOpenApiKey: () -> Unit,
         onImport: (String) -> Unit,
         onGenerate: (String) -> Unit,
+        onDiscover: () -> Unit,
     )
 
     @Composable
@@ -137,6 +140,10 @@ interface AppScreens {
 
     @Composable
     fun Privacy(onBack: () -> Unit)
+
+    /** „Decks entdecken“ (F.20). */
+    @Composable
+    fun Catalog(onBack: () -> Unit)
 }
 
 /** The real screens with their Hilt view models. */
@@ -148,6 +155,7 @@ object HiltAppScreens : AppScreens {
         onOpenApiKey: () -> Unit,
         onImport: (String) -> Unit,
         onGenerate: (String) -> Unit,
+        onDiscover: () -> Unit,
     ) {
         val viewModel: DecksViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
@@ -183,7 +191,15 @@ object HiltAppScreens : AppScreens {
             job = job,
             onResumeJob = { onGenerate(RESUME_JOB_URI) },
             onDiscardJob = offer::discard,
+            onDiscover = onDiscover,
         )
+    }
+
+    @Composable
+    override fun Catalog(onBack: () -> Unit) {
+        val viewModel: CatalogViewModel = hiltViewModel()
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        CatalogScreen(state, viewModel, onBack)
     }
 
     @Composable

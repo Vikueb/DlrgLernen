@@ -93,8 +93,9 @@ internal interface DeckDao {
         category: DeckCategory,
     ): Int
 
-    @Query("DELETE FROM decks WHERE id = :id AND origin = 'USER'")
-    suspend fun deleteUserDeck(id: String): Int
+    /** Any deck, also a bundled one (F.20: it can be added again from the catalog). */
+    @Query("DELETE FROM decks WHERE id = :id")
+    suspend fun deleteDeck(id: String): Int
 }
 
 internal data class CardWithState(

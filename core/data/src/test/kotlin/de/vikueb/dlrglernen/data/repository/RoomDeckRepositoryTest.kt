@@ -222,7 +222,7 @@ class RoomDeckRepositoryTest {
         }
 
     @Test
-    fun bundledAndMissingDecksAreNeitherChangedNorDeleted() =
+    fun bundledAndMissingDecksAreNeitherRenamedNorRecategorized() =
         runTest {
             val bundled = deck(qa("1"))
             decks.create(bundled)
@@ -232,9 +232,23 @@ class RoomDeckRepositoryTest {
                 assertThat(
                     runCatching { decks.changeCategory(id, DeckCategory.EINSATZ) }.exceptionOrNull(),
                 ).isInstanceOf(IllegalStateException::class.java)
-                assertThat(runCatching { decks.delete(id) }.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
             }
             assertThat(decks.deck(sanA)).isEqualTo(bundled)
+            assertThat(runCatching { decks.delete(DeckId("missing")) }.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
+        }
+
+    @Test
+    fun deletesABundledDeckWithItsCardsProgressAndChats() =
+        runTest {
+            decks.create(deck(qa("1")))
+            reviews.saveReview(sanA, CardId("1"), firstReview())
+            chats.appendExchange(sanA, CardId("1"), "Frage", "Antwort", ChatMessage.Status.COMPLETE)
+
+            decks.delete(sanA)
+
+            assertThat(decks.deck(sanA)).isNull()
+            assertThat(db.rowCount("cards")).isEqualTo(0)
+            assertNoProgressOrChatsLeft()
         }
 
     @Test

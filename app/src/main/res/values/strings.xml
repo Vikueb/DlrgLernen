@@ -27,7 +27,7 @@
     <string name="decks_load_failed_title">Decks konnten nicht angezeigt werden</string>
     <string name="decks_load_failed_body">Deine gespeicherten Daten ließen sich gerade nicht lesen.</string>
     <string name="decks_empty_title">Noch keine Decks</string>
-    <string name="decks_empty_body">Es sind keine Lernkarten vorhanden.</string>
+    <string name="decks_empty_body">Füge mitgelieferte Lernsätze unter „Decks entdecken“ hinzu – oder importiere über „+“ eine Deck-Datei oder erstelle ein Deck aus einem Dokument.</string>
     <string name="decks_sync_partial">Einige mitgelieferte Decks konnten nicht aktualisiert werden. Dein Lernfortschritt ist davon nicht betroffen.</string>
     <!-- German adjectives after numbers do not inflect ("1 fällig", "3 fällig"). -->
     <string name="deck_due_new" tools:ignore="PluralsCandidate">%1$d fällig · %2$d neu</string>
@@ -855,4 +855,21 @@
     <string name="incoming_ok">OK</string>
     <string name="incoming_not_supported">Diese Datei kann DLRG Lernen nicht öffnen. Möglich sind Deck-Dateien (JSON) und Dokumente (PDF, TXT, Markdown).</string>
     <string name="incoming_unreadable">Die Datei konnte nicht gelesen werden. Teile sie noch einmal oder wähle sie in der Deck-Liste über „+“ aus.</string>
+    <!-- Deck catalog (F.20) -->
+    <string name="catalog_title">Decks entdecken</string>
+    <string name="catalog_intro">Diese Lernsätze sind in der App enthalten; Hinzufügen braucht kein Internet. Hinzugefügte Decks findest du in der Deck-Liste.</string>
+    <string name="catalog_loading">Decks werden geladen …</string>
+    <string name="catalog_load_failed">Die Decks konnten nicht geladen werden</string>
+    <string name="catalog_counts" tools:ignore="PluralsCandidate">%1$s · %2$d Karten</string>
+    <string name="catalog_counts_mc" tools:ignore="PluralsCandidate">%1$s · %2$d Karten, davon %3$d Multiple Choice</string>
+    <string name="catalog_add">Hinzufügen</string>
+    <string name="catalog_add_description">Hinzufügen: %1$s</string>
+    <string name="catalog_added">Hinzugefügt</string>
+    <string name="catalog_added_description">Hinzugefügt: %1$s</string>
+    <string name="catalog_added_message">„%1$s“ hinzugefügt. Du findest es in der Deck-Liste.</string>
+    <string name="catalog_blocked">Ein eigenes Deck nutzt schon diese Kennung. Lösche es oder benenne es um, um das mitgelieferte hinzuzufügen.</string>
+    <string name="catalog_add_failed">Das Deck konnte nicht hinzugefügt werden.</string>
+    <string name="add_discover_title">Decks entdecken</string>
+    <string name="add_discover_body">Mitgelieferte Lernsätze, z. B. Sanitätsausbildung A</string>
+    <string name="deck_delete_body_bundled">„%1$s“ wird mit deinem Lernstand und den Chats zu diesen Karten gelöscht. Deine Lernstatistik bleibt erhalten. Du kannst es unter „Decks entdecken“ jederzeit neu hinzufügen, dann ohne Lernstand.</string>
 </resources>

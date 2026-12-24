@@ -52,8 +52,8 @@ interface DeckRepository {
     )
 
     /**
-     * Deletes the user's deck with its cards, review progress and chats (the review history stays); fails like
-     * [rename].
+     * Deletes the deck, own or bundled, with its cards, review progress and chats (the review history stays); fails
+     * if there is no such deck. A bundled deck can be added again from the catalog, starting fresh.
      */
     suspend fun delete(id: DeckId)
 }

@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import de.vikueb.dlrglernen.R
+import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.TextField
 import de.vikueb.dlrglernen.ui.components.ConfirmDeleteDialog
@@ -69,7 +70,10 @@ fun DeckDialogHost(
     is DeckDialog.Delete -> {
         ConfirmDeleteDialog(
             stringResource(R.string.deck_delete_title),
-            stringResource(R.string.deck_delete_body, dialog.deck.title),
+            stringResource(
+                if (dialog.deck.origin == Deck.Origin.BUNDLED) R.string.deck_delete_body_bundled else R.string.deck_delete_body,
+                dialog.deck.title,
+            ),
             onConfirm = { management.delete(dialog.deck) },
             onDismiss = onDismiss,
         )

@@ -27,6 +27,7 @@ import de.vikueb.dlrglernen.ui.navigation.AppScreens
 import de.vikueb.dlrglernen.ui.navigation.CardBrowserRoute
 import de.vikueb.dlrglernen.ui.navigation.CardChatRoute
 import de.vikueb.dlrglernen.ui.navigation.CardDetailRoute
+import de.vikueb.dlrglernen.ui.navigation.CatalogRoute
 import de.vikueb.dlrglernen.ui.navigation.DecksRoute
 import de.vikueb.dlrglernen.ui.navigation.ExamRoute
 import de.vikueb.dlrglernen.ui.navigation.GenerateRoute
@@ -67,8 +68,10 @@ fun DlrgLernenRoot(
                     // The picker's result arrives before the list is resumed again.
                     onImport = { entry.whenOnTop(navController) { navController.navigate(ImportRoute(it)) } },
                     onGenerate = { entry.whenOnTop(navController) { navController.navigate(GenerateRoute(it)) } },
+                    onDiscover = { entry.whenResumed { navController.navigate(CatalogRoute) } },
                 )
             }
+            composable<CatalogRoute> { entry -> screens.Catalog(onBack = { entry.whenResumed { navController.navigateUp() } }) }
             composable<GenerateRoute> { entry ->
                 screens.Generate(
                     entry.toRoute<GenerateRoute>().uri,

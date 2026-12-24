@@ -66,7 +66,7 @@ class FakeDeckRepository(
     ) = store(userDeck(id).copy(category = category))
 
     override suspend fun delete(id: DeckId) {
-        userDeck(id)
+        checkNotNull(decks.value[id]) { "no deck" }
         writes++
         decks.value -= id
     }

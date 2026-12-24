@@ -18,6 +18,10 @@ data object ApiKeyRoute
 @Serializable
 data object PrivacyRoute
 
+/** „Decks entdecken“ (F.20). */
+@Serializable
+data object CatalogRoute
+
 /**
  * Ids travel as plain strings and are validated again when read ([de.vikueb.dlrglernen.domain.model.DeckId]).
  * [multipleChoiceOnly]: the filter „Nur Multiple Choice“.

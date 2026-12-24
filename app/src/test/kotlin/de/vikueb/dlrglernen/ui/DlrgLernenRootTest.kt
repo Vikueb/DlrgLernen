@@ -60,6 +60,16 @@ class DlrgLernenRootTest {
     private val shared = "content://files.example/document/7"
 
     @Test
+    fun theCatalogOpensFromTheDeckListAndLeadsBack() {
+        show()
+        compose.onNodeWithText("discover").performClick()
+        compose.onNodeWithText("catalog screen").assertIsDisplayed()
+        compose.onNodeWithText("Statistik").assertDoesNotExist()
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+    }
+
+    @Test
     fun aReceivedDeckFileOpensTheImportOnce() {
         showWithIncoming()
         incoming = IncomingUiState.OpenDeckFile(shared)
@@ -369,8 +379,10 @@ class DlrgLernenRootTest {
             onOpenApiKey: () -> Unit,
             onImport: (String) -> Unit,
             onGenerate: (String) -> Unit,
+            onDiscover: () -> Unit,
         ) = Column {
             importFile = onImport
+            Button(onClick = onDiscover) { Text("discover") }
             Text("decks screen")
             Button(onClick = { onImport("content://docs/1") }) { Text("import file") }
             Button(onClick = { onGenerate("content://docs/9") }) { Text("generate file") }
@@ -477,6 +489,13 @@ class DlrgLernenRootTest {
         override fun Privacy(onBack: () -> Unit) =
             Column {
                 Text("privacy screen")
+                Button(onClick = onBack) { Text("back") }
+            }
+
+        @Composable
+        override fun Catalog(onBack: () -> Unit) =
+            Column {
+                Text("catalog screen")
                 Button(onClick = onBack) { Text("back") }
             }
 

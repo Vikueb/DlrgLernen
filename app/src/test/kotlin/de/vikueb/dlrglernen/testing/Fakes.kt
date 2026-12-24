@@ -152,7 +152,7 @@ class FakeDeckRepository(
 
     override suspend fun delete(id: DeckId) {
         write()
-        userDeck(id)
+        check(id in decks || summaries.value.any { it.id == id }) { "no deck" }
         deleted += id
         decks -= id
         summaries.value = summaries.value.filterNot { it.id == id }
