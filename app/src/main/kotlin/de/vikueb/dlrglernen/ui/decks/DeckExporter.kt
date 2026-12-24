@@ -10,6 +10,7 @@ import de.vikueb.dlrglernen.domain.format.DeckFormat
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
+import de.vikueb.dlrglernen.ui.importing.CONTENT_SCHEME
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -71,9 +72,5 @@ class ContentDeckExporter
                     },
                 )
             }
-        }
-
-        private companion object {
-            const val CONTENT_SCHEME = "content"
         }
     }
