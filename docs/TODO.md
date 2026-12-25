@@ -270,9 +270,9 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Smoke-Test auf dem Emulator ohne Befund; 12/2026 zusätzlich Update über die Debug-Version mit Migration v6→v7,
       Import, Prüfungseinstellungen und Gemini-Chat ohne Befund), Version zentral in `build-logic` (`AppVersion`),
       Signierung aus `DLRG_KEYSTORE_*`-Umgebungsvariablen, sonst unsigniert. Keystore und Secrets angelegt (12/2026).
-- [~] 7.2 GitHub Release mit signierter APK – Workflow fertig; Repo öffentlich, Environment `release` (Required
+- [x] 7.2 GitHub Release mit signierter APK – Workflow fertig; Repo öffentlich, Environment `release` (Required
       Reviewer, nur Tags `v*`), Rulesets `release-tags` und `main`, Secrets und `DLRG_CERT_SHA256` eingerichtet
-      (12/2026). Offen: erstes Release `v0.1.0` (Pre-release; Anthropic und OpenAI ohne Live-Test).
+      (12/2026). `v0.1.0` als Pre-release erschienen (Anthropic und OpenAI ohne Live-Test), `v0.2.0` folgt.
       `.github/workflows/release.yml`: Tag `v*` muss `AppVersion` entsprechen, Commit auf `main` mit grüner CI
       (kein zweites `build`), signierter Build im Environment `release` (Secrets nur dort, Keystore in `$RUNNER_TEMP`
       mit umask 077, immer gelöscht, ohne Configuration-/Build-Cache), `apksigner`-Prüfung gegen die Variable
