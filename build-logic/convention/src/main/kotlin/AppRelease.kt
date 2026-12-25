@@ -6,7 +6,7 @@ import org.gradle.api.Project
  * (minor and patch stay below 100), so every release raises it.
  */
 internal object AppVersion {
-    const val NAME = "0.1.0"
+    const val NAME = "0.2.0"
 
     val code: Int =
         NAME.split('.').map(String::toInt).let { (major, minor, patch) ->

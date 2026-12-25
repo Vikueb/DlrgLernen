@@ -113,7 +113,7 @@ nach 7 Tagen.
 ## Installation
 
 Die APK-Datei (`dlrg-lernen-<Version>.apk`) lädst du unter
-**[Releases](https://github.com/Vikueb/DlrgLernen/releases)** herunter. Die aktuelle Version 0.1.0 ist eine
+**[Releases](https://github.com/Vikueb/DlrgLernen/releases)** herunter. Die aktuelle Version 0.2.0 ist eine
 **Vorabversion**: Sie ist getestet, aber noch jung; bekannte Einschränkungen stehen in den Release-Notes.
 
 - Voraussetzung: Android 8.0 oder neuer.
@@ -325,7 +325,7 @@ Gerätetests, Dependency-Verification): [`CLAUDE.md`](CLAUDE.md).
 | Üben und Prüfungssimulation (Fragenanzahl und Bestehensgrenze je Deck) | fertig |
 | AI-Chat zu Karten (BYOK, Claude, Gemini oder OpenAI; Claude und OpenAI noch ungetestet mit echtem Schlüssel) | fertig |
 | Import (JSON), Erweitern/Ersetzen/Updaten, Export, Erstellen aus PDF/TXT/MD (Claude, Gemini oder OpenAI) | fertig |
-| Release (R8, Versionierung, Signierung, signierte APK per GitHub Release) | fertig (0.1.0) |
+| Release (R8, Versionierung, Signierung, signierte APK per GitHub Release) | fertig (0.2.0) |
 
 ### Build
 
