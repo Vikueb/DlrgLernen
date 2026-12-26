@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark window (and splash screen) background in dark mode, so the start does not flash white. -->
+    <style name="Base.Theme.DlrgLernen" parent="android:Theme.Material.NoActionBar" />
+</resources>

@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="Theme.DlrgLernen" parent="android:Theme.Material.Light.NoActionBar" />
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Base.Theme.DlrgLernen" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.DlrgLernen" parent="Base.Theme.DlrgLernen">
+        <item name="android:windowBackground">@color/window_background</item>
+        <!-- The splash screen shows only the icon's foreground; the yellow circle matches the launcher icon. -->
+        <item name="android:windowSplashScreenIconBackgroundColor" tools:targetApi="31">@color/ic_launcher_background</item>
+    </style>
 </resources>

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#E30613</color>
+    <color name="ic_launcher_background">#FFED00</color>
+    <!-- The theme's background: behind the splash screen and the start animation. -->
+    <color name="window_background">#FFFBFF</color>
 </resources>
