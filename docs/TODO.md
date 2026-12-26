@@ -439,4 +439,17 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Neuaufbau der Activity. Der Startbildschirm bleibt bis zum ersten Intro-Bild und verschwindet ohne Überblendung;
       die App baut sich erst beim stehenden letzten Bild auf (kein Ruckeln). Quelle `art/intro/eagle-intro.mp4`,
       erzeugt von `scripts/build_intro.py`.
+- [ ] F.23 Update-Hinweis für neue Versionen auf GitHub (Wunsch 12/2026): Die App erkennt ein neueres Release und
+      zeigt einen Dialog „Neue Version verfügbar“ mit „Aktualisieren“, „Nicht jetzt“ (und Wegklicken). Danach steht
+      unter Einstellungen → Über die App bei der Version „Update verfügbar“, dort lässt es sich ebenfalls anstoßen.
+      Zu klären/umsetzen:
+      – Abfrage der GitHub-API (`/repos/Vikueb/DlrgLernen/releases`, nicht `/latest`: das liefert keine Pre-releases),
+        höchstens einmal am Tag beim Start, ohne Konto/Token; Host-Allowlist exakt wie bei den AI-Anbietern
+      – Versionsvergleich über `versionCode`/`AppVersion`, Release-Notes als untrusted Text (nur Klartext anzeigen)
+      – Update: APK und `.sha256` laden, Prüfsumme prüfen, Installation über `PackageInstaller` (Berechtigung
+        `REQUEST_INSTALL_PACKAGES`, Android fragt einmal nach „Unbekannte Apps installieren“); Android selbst lehnt
+        ein Update mit anderem Signaturzertifikat ab
+      – „Nicht jetzt“ merkt sich die Version (kein erneuter Dialog für dieselbe Version); Schalter in den
+        Einstellungen „Nach Updates suchen“ (aus = keine Anfrage an GitHub)
+      – Datenschutzhinweis ergänzen (GitHub sieht die IP-Adresse bei der Abfrage) und Berechtigungsliste anpassen
 - [x] F.12 Internetsuche im Chat: gestrichen (außerhalb des Umfangs).
