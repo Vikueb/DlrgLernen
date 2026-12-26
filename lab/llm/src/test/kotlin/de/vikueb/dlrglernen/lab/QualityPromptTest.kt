@@ -1,6 +1,7 @@
 package de.vikueb.dlrglernen.lab
 
 import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.ai.DeviationMarker
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.Provenance
@@ -41,6 +42,23 @@ class QualityPromptTest {
 
         assertThat(prompt.user).contains("<stelle seite=\"S. 27\">")
         assertThat(prompt.system).contains("<unterlage>")
+    }
+
+    @Test
+    fun `the local prompt has no guideline block but the same card and passages`() {
+        val passages = documentPassages(text).take(1)
+
+        val prompt = localPrompt(card, "San A", "Warum die Arme?", passages)
+
+        assertThat(prompt.system).doesNotContain(DeviationMarker.OPEN)
+        assertThat(prompt.system.length).isLessThan(qualityPrompt(card, "San A", "Warum die Arme?", passages).system.length / 2)
+        assertThat(prompt.user).isEqualTo(qualityPrompt(card, "San A", "Warum die Arme?", passages).user)
+    }
+
+    @Test
+    fun `the model name picks the model file`() {
+        assertThat(modelFile("e4b")).isEqualTo("gemma-4-E4B-it.litertlm")
+        assertThat(modelFile(null)).isEqualTo("gemma-4-E2B-it.litertlm")
     }
 
     @Test

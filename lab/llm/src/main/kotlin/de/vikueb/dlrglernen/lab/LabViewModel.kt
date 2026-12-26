@@ -20,8 +20,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** File name of the model, pushed by `adb push` into the app's external files folder. */
-const val MODEL_FILE = "gemma-4-E2B-it.litertlm"
+/** The file of the model named `e2b` (default) or `e4b`, pushed by `adb push` into the app's external files folder. */
+fun modelFile(name: String?) = if (name == "e4b") "gemma-4-E4B-it.litertlm" else "gemma-4-E2B-it.litertlm"
 
 /** Runs the probes and measurements and writes them to `results.csv` and `answers.md` next to the model. */
 class LabViewModel(
@@ -35,47 +35,57 @@ class LabViewModel(
     fun checkNano() = work { report(probeNano()) }
 
     /** Speed: the three short questions of [LAB_QUESTIONS] on the [gpu] or the CPU. */
-    fun measureGemma(gpu: Boolean) =
-        withGemma(gpu) { runner, engine, loadSeconds ->
-            LAB_QUESTIONS.forEachIndexed { index, question ->
-                val prompt = LabPrompt(SYSTEM_INSTRUCTION, question)
-                record("results", measure(runner, prompt, engine, index + 1, loadSeconds), question)
-            }
+    fun measureGemma(
+        gpu: Boolean,
+        model: String? = null,
+    ) = withGemma(gpu, model) { runner, engine, loadSeconds ->
+        LAB_QUESTIONS.forEachIndexed { index, question ->
+            val prompt = LabPrompt(SYSTEM_INSTRUCTION, question)
+            record("results", measure(runner, prompt, engine, index + 1, loadSeconds), question)
         }
+    }
 
     /**
      * Quality (9.4): every item of [QUALITY_SET] with the app's chat prompt, once with the card only and once with
-     * the passages the app would select from `san-a.txt` (pushed by adb, the text of the San A handbook).
+     * the passages the app would select from `san-a.txt` (pushed by adb, the text of the San A handbook). [local]
+     * uses [LOCAL_SYSTEM] instead of the app's prompt; [passagesOnly] skips the mode "Nur Karte".
      */
-    fun measureQuality() =
-        withGemma(gpu = true) { runner, engine, loadSeconds ->
-            val document = File(folder, "san-a.txt")
-            if (!document.isFile) return@withGemma report("Unterlage fehlt: ${document.path}")
-            val deck =
-                getApplication<Application>()
-                    .assets
-                    .open("san-a.json")
-                    .reader()
-                    .use { sanADeck(it.readText()) }
-            val index = Bm25Index(documentPassages(document.readText()))
-            QUALITY_SET.forEachIndexed { number, item ->
-                val card = deck.cards.single { it.id.value == item.cardId }
-                val passages = selectPassages(index, passageQuery(card, item.question, null))
-                listOf("Karte" to emptyList(), "Stellen" to passages).forEach { (mode, sent) ->
-                    val prompt = qualityPrompt(card, deck.title, item.question, sent)
-                    val metrics = measure(runner, prompt, "$engine $mode", number + 1, loadSeconds)
-                    val heading = "${card.question}\n\nFrage: ${item.question}\n\nStellen: ${sent.joinToString { it.citation }}"
-                    record("quality", metrics, heading)
-                }
+    fun measureQuality(
+        model: String? = null,
+        local: Boolean = false,
+        passagesOnly: Boolean = false,
+    ) = withGemma(gpu = true, model) { runner, engine, loadSeconds ->
+        val document = File(folder, "san-a.txt")
+        if (!document.isFile) return@withGemma report("Unterlage fehlt: ${document.path}")
+        val deck =
+            getApplication<Application>()
+                .assets
+                .open("san-a.json")
+                .reader()
+                .use { sanADeck(it.readText()) }
+        val index = Bm25Index(documentPassages(document.readText()))
+        QUALITY_SET.forEachIndexed { number, item ->
+            val card = deck.cards.single { it.id.value == item.cardId }
+            val passages = selectPassages(index, passageQuery(card, item.question, null))
+            val modes = listOf("Karte" to emptyList(), "Stellen" to passages)
+            (if (passagesOnly) modes.drop(1) else modes).forEach { (mode, sent) ->
+                val build = if (local) ::localPrompt else ::qualityPrompt
+                val prompt = build(card, deck.title, item.question, sent)
+                val label = "$engine $mode" + if (local) " lokal" else ""
+                val metrics = measure(runner, prompt, label, number + 1, loadSeconds)
+                val heading = "${card.question}\n\nFrage: ${item.question}\n\nStellen: ${sent.joinToString { it.citation }}"
+                record("quality", metrics, heading)
             }
         }
+    }
 
     private fun withGemma(
         gpu: Boolean,
+        modelName: String?,
         block: suspend (GemmaRunner, String, Double) -> Unit,
     ) = work {
-        val engine = if (gpu) "Gemma GPU" else "Gemma CPU"
-        val model = File(folder, MODEL_FILE)
+        val engine = (if (modelName == "e4b") "E4B" else "E2B") + if (gpu) " GPU" else " CPU"
+        val model = File(folder, modelFile(modelName))
         if (!model.isFile) return@work report("Modell fehlt: ${model.path}")
         withContext(Dispatchers.Default) {
             GemmaRunner(model.path, getApplication<Application>().cacheDir.path).use { runner ->

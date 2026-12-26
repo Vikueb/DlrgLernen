@@ -26,7 +26,8 @@ import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON as KEEP_SCREE
 /**
  * The prototype screen. Also started by adb for unattended runs:
  * `adb shell am start -n de.vikueb.dlrglernen.llmlab/de.vikueb.dlrglernen.lab.LabActivity --es run gpu`
- * (`nano`, `gpu`, `cpu` or `quality`); force-stop the app between runs so that the peak memory belongs to one backend.
+ * (`nano`, `gpu`, `cpu` or `quality`; options `--es model e4b`, for `quality` also `--es prompt local` and
+ * `--ez passagesOnly true`); force-stop the app between runs so that the peak memory belongs to one backend.
  * The GPU stalls while the screen is off, so the lab turns the screen on over the lock screen and keeps it on while
  * it measures (a lab app only; DLRG Lernen itself never does this).
  */
@@ -41,11 +42,12 @@ class LabActivity : ComponentActivity() {
             setTurnScreenOn(true)
         }
         if (savedInstanceState == null) {
+            val model = intent.getStringExtra("model")
             when (intent.getStringExtra("run")) {
                 "nano" -> lab.checkNano()
-                "gpu" -> lab.measureGemma(gpu = true)
-                "cpu" -> lab.measureGemma(gpu = false)
-                "quality" -> lab.measureQuality()
+                "gpu" -> lab.measureGemma(gpu = true, model)
+                "cpu" -> lab.measureGemma(gpu = false, model)
+                "quality" -> lab.measureQuality(model, intent.getStringExtra("prompt") == "local", intent.hasExtra("passagesOnly"))
             }
         }
         setContent {
@@ -66,7 +68,7 @@ class LabActivity : ComponentActivity() {
                         Button(onClick = { lab.measureGemma(gpu = false) }, enabled = !lab.busy) {
                             Text(stringResource(R.string.measure_cpu))
                         }
-                        Button(onClick = lab::measureQuality, enabled = !lab.busy) {
+                        Button(onClick = { lab.measureQuality() }, enabled = !lab.busy) {
                             Text(stringResource(R.string.measure_quality))
                         }
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {

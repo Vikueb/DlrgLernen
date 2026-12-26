@@ -476,7 +476,8 @@ nach der Auswertung (9.6) wird entschieden, ob und wie es in die App kommt. Test
       falsch / erfunden, Deutsch sauber?), Vergleich mit Gemini über die Cloud
       – Nur Karte 8/8/4, Passende Stellen 7/11/2 (richtig/teilweise/falsch); Leitlinien-Block in 6 von 40 Antworten
         grundlos; Cloud-Vergleich nicht gemessen (braucht einen Schlüssel)
-- [ ] 9.5 Grenzen festlegen: Eingabe- und Antwortlänge, Kürzen des Verlaufs, Abbrechen, eine Anfrage zur Zeit
+- [~] 9.5 Grenzen festlegen: Eingabe- und Antwortlänge, Kürzen des Verlaufs, Abbrechen, eine Anfrage zur Zeit
+      – kurzer lokaler Prompt erprobt (`LOCAL_SYSTEM`); Vorschlag in `docs/design/local-llm.md` („Folgerungen“)
 - [ ] 9.6 Auswertung in `docs/design/local-llm.md` und Entscheidung: lohnt es sich, mit welcher Engine, ab welchen
       Geräten?
 

@@ -119,12 +119,45 @@ Bewertung durch Claude gegen Karte und Unterlage (kein Vergleich mit einem Cloud
   (Hyperventilation/Rückatmung) wurde er richtig wiedergegeben.
 - Deutsch flüssig, vereinzelt Grammatik- und Wortfehler.
 
+### E2B gegen E4B und kurzer lokaler Prompt (27.12.2026)
+
+Gemma 4 E4B (`gemma-4-E4B-it.litertlm`, 3,49 GB) und ein kurzer Prompt für lokale Modelle (`LOCAL_SYSTEM`, ohne
+Leitlinien-Block, ~500 Tokens weniger), je 20 Fragen im Modus „Passende Stellen“ (`--es prompt local --ez
+passagesOnly true`):
+
+| | E2B, App-Prompt | E2B, kurzer Prompt | E4B, kurzer Prompt |
+|---|---|---|---|
+| richtig / teilweise / falsch | 7 / 11 / 2 | 9 / 9 / 2 | **14 / 5 / 1** |
+| grundlose Leitlinien-Blöcke | 4 (+2 bei „Nur Karte“) | 0 | 0 |
+| Eingabe (Median) | ~1.950 Tokens | ~1.470 Tokens | ~1.470 Tokens |
+| erstes Wort nach | ~7 s | ~6 s | ~13 s |
+| Antworten | 8,2 Tokens/s | 8,2 Tokens/s | 4,0 Tokens/s |
+| Antwortlänge (Median) | ~170 Tokens | ~80 Tokens | ~80 Tokens |
+| ganze Antwort | ~25–30 s | ~16 s | ~33 s |
+| Spitzen-Speicher | 3,4 GB | 3,2 GB | 4,2 GB |
+| Chip-Temperatur am Ende | 39 °C | – | 63 °C |
+
+- **Der kurze Prompt** beseitigt die grundlosen Leitlinien-Blöcke, halbiert die Antwortlänge (schneller fertig)
+  und hebt E2B leicht. Er erklärt die `<hinweise>` der Karte nicht – der echte Hinweis zur Rückatmung fiel dadurch
+  weg; in die nächste Fassung gehört eine Zeile dazu.
+- **E4B ist klar besser:** begründet die Warum-Fragen meist aus der Unterlage (Kreislaufzentralisation, Zecken
+  leichter erkennen, Hirnhautreizung beim Sonnenstich), sagt ehrlich, wenn etwas nicht in der Unterlage steht.
+  Kosten: doppelte Antwortzeit, 1 GB mehr Speicher, deutlich wärmer.
+- **Beide** antworteten auf „Muss ich den Notruf wählen, wenn die Ausfälle schon wieder weg sind?“ mit dem kurzen
+  Prompt gefährlich falsch („Nein“), obwohl die Karte „sehr ernst“ sagt. Lokale Antworten brauchen deshalb in jedem
+  Fall den Warnhinweis; medizinische Handlungsfragen bleiben ein Risiko.
+- Mit dem App-Prompt war E4B bei den ersten 7 Karten in beiden Modi besser als E2B (auch „Nur Karte“: z. B. die
+  10 s für die Atemprüfung ohne Unterlage), setzte den Leitlinien-Block aber weiter grundlos. Dieser Lauf blieb
+  nach 15 Antworten stehen; die Ursache ist nicht belegt (das Protokoll ging beim Neustart verloren).
+
 ### Folgerungen (Vorschlag für 9.5/9.6)
 
 - Lokal nur **„Passende Stellen“** anbieten (oder als Standard), weil die Unterlage die Fakten liefert;
   „Nur Karte“ höchstens mit deutlichem Hinweis.
-- Für lokale Modelle einen **eigenen, kürzeren Prompt** ohne Leitlinien-Block; Abweichungs-Markierungen aus lokalen
-  Antworten nicht als Leitlinien-Hinweis anzeigen. Der kürzere Prompt spart auch ~400 Tokens (~2 s).
+- Für lokale Modelle der **kurze Prompt** (`LOCAL_SYSTEM`, plus eine Zeile zu den `<hinweise>`); Abweichungs-
+  Markierungen aus lokalen Antworten nicht als Leitlinien-Hinweis anzeigen.
+- Modell: **E4B als Standard, wo Speicher und Tempo reichen** (Qualität deutlich besser), E2B als schnellere,
+  kleinere Wahl für schwächere Geräte – oder nur eines anbieten, um die App einfach zu halten (Entscheidung 9.6).
 - Sichtbarer Hinweis „Lokales Modell – kann sich irren, prüfe mit der Unterlage“ an jeder Antwort.
 - Grenzen: Eingabe ≤ 3.000 Tokens (Stellen-Budget wie heute, ~1.600 Tokens), Antwort ≤ 512 Tokens, Kontext 4.096
   statt 8.192 (spart Speicher), eine Anfrage zur Zeit, Abbrechen, Pausieren bei gesperrtem Bildschirm, Antwort
