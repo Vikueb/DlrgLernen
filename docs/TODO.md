@@ -432,4 +432,11 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       leerer Zustand erklärt den Zweck. Der Chat bleibt im Back-Stack (Verlauf, Entwurf bleiben). Dialog und
       Dokument-Aktionen der Deck-Liste entfernt. Screenshots `deck_documents`, `deck_documents_empty`,
       `deck_document_remove`.
+- [x] F.22 App-Symbol und Start-Animation (12/2026, Bilder vom Projektinhaber): Symbol = Kopf des denkenden Adlers
+      (erstes Bild der Animation, mit einfarbiger Variante), gelber Kreis auch im Startbildschirm. Beim Start über das
+      Symbol öffnet sich der Kreis über den Bildschirm, der Adler zoomt heraus, schaut her und zwinkert (~4,5 s, Tippen
+      überspringt). Kein Intro bei „Animationen entfernen“, vor Android 9, beim Öffnen/Teilen einer Datei und nach dem
+      Neuaufbau der Activity. Der Startbildschirm bleibt bis zum ersten Intro-Bild und verschwindet ohne Überblendung;
+      die App baut sich erst beim stehenden letzten Bild auf (kein Ruckeln). Quelle `art/intro/eagle-intro.mp4`,
+      erzeugt von `scripts/build_intro.py`.
 - [x] F.12 Internetsuche im Chat: gestrichen (außerhalb des Umfangs).

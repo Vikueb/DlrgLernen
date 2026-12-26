@@ -26,6 +26,11 @@ Claude-Skill (`skills/dlrg-lernsatz/`): Nach Änderungen an `generation-rules.md
 Kartenart-/Bereichs-Texten in `strings.xml` oder `docs/deck-format.schema.json` `python3 scripts/build_skill.py`
 ausführen und die neu erzeugten Skill-Dateien samt ZIP mitcommitten; `checkSkill` (Teil von `build`) erzwingt das.
 
+App-Symbol und Start-Animation: aus `art/intro/eagle-intro.mp4` erzeugt `python3 scripts/build_intro.py` (Pillow,
+GStreamer) `res/raw/intro.webp` und die Symbol-Ebenen in `res/drawable-nodpi/`; Ausschnitt und Tempo stehen im Skript.
+Neu erzeugte Dateien mitcommitten (nicht in CI geprüft). Auf dem Emulator sind Animationen aus (Intro übersprungen);
+zum Ansehen `settings put global animator_duration_scale 1`, danach wieder `0`.
+
 Release: `assembleRelease` mit R8; Version nur in `build-logic/.../AppRelease.kt` (`AppVersion`); signiert nur mit
 den Umgebungsvariablen `DLRG_KEYSTORE_FILE`, `DLRG_KEYSTORE_PASSWORD`, `DLRG_KEY_ALIAS`, `DLRG_KEY_PASSWORD`.
 

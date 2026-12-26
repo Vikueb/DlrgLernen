@@ -305,6 +305,8 @@ Datenschutz
 - **Lernsätze und Kartentexte** (`app/src/main/assets/decks/*.json`, auch die Hinweise mit ihren Quellenangaben):
   [Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0 International](LICENSES/CC-BY-SA-4.0.txt)
   (CC BY-SA 4.0).
+- **App-Symbol und Start-Animation** (`art/`, daraus erzeugt `app/src/main/res/raw/intro.webp` und die
+  Symbol-Ebenen): eigene Bilder des Projektinhabers, wie der Code unter GPL-3.0.
 - **Quellmaterial** wie die Teilnehmerunterlagen der DLRG ist nicht Teil des Repositorys und steht nicht unter diesen
   Lizenzen; die Rechte daran liegen bei ihren Inhabern. Leitlinien und Studien, auf die Hinweise verlinken, gehören
   ihren Herausgebern.
@@ -325,6 +327,7 @@ Gerätetests, Dependency-Verification): [`CLAUDE.md`](CLAUDE.md).
 | Üben und Prüfungssimulation (Fragenanzahl und Bestehensgrenze je Deck) | fertig |
 | AI-Chat zu Karten (BYOK, Claude, Gemini oder OpenAI; Claude und OpenAI noch ungetestet mit echtem Schlüssel) | fertig |
 | Import (JSON), Erweitern/Ersetzen/Updaten, Export, Erstellen aus PDF/TXT/MD (Claude, Gemini oder OpenAI) | fertig |
+| App-Symbol und Start-Animation (denkender Adler) | fertig |
 | Release (R8, Versionierung, Signierung, signierte APK per GitHub Release) | fertig (0.2.0) |
 
 ### Build
