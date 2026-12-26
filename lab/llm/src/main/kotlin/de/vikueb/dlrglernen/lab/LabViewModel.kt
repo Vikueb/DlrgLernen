@@ -12,6 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import de.vikueb.dlrglernen.domain.document.Bm25Index
+import de.vikueb.dlrglernen.domain.document.passageQuery
+import de.vikueb.dlrglernen.domain.document.selectPassages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -31,46 +34,94 @@ class LabViewModel(
 
     fun checkNano() = work { report(probeNano()) }
 
+    /** Speed: the three short questions of [LAB_QUESTIONS] on the [gpu] or the CPU. */
     fun measureGemma(gpu: Boolean) =
-        work {
-            val engine = if (gpu) "Gemma GPU" else "Gemma CPU"
-            val model = File(folder, MODEL_FILE)
-            if (!model.isFile) return@work report("Modell fehlt: ${model.path}")
-            withContext(Dispatchers.Default) {
-                GemmaRunner(model.path, getApplication<Application>().cacheDir.path).use { runner ->
-                    report("$engine: lädt …")
-                    val loadSeconds = runner.load(gpu)
-                    report("$engine: geladen in ${"%.1f".format(loadSeconds)} s")
-                    LAB_QUESTIONS.forEachIndexed { index, question ->
-                        val (answer, info) = runner.ask(question)
-                        val metrics =
-                            RunMetrics(
-                                engine = engine,
-                                question = index + 1,
-                                loadSeconds = loadSeconds,
-                                firstTokenSeconds = info.timeToFirstTokenInSecond,
-                                prefillTokens = info.lastPrefillTokenCount,
-                                prefillPerSecond = info.lastPrefillTokensPerSecond,
-                                decodeTokens = info.lastDecodeTokenCount,
-                                decodePerSecond = info.lastDecodeTokensPerSecond,
-                                peakMemoryMb = peakResidentMb(File("/proc/self/status").readText()),
-                                batteryCelsius = batteryCelsius(),
-                            )
-                        record(metrics, question, answer)
-                    }
+        withGemma(gpu) { runner, engine, loadSeconds ->
+            LAB_QUESTIONS.forEachIndexed { index, question ->
+                val prompt = LabPrompt(SYSTEM_INSTRUCTION, question)
+                record("results", measure(runner, prompt, engine, index + 1, loadSeconds), question)
+            }
+        }
+
+    /**
+     * Quality (9.4): every item of [QUALITY_SET] with the app's chat prompt, once with the card only and once with
+     * the passages the app would select from `san-a.txt` (pushed by adb, the text of the San A handbook).
+     */
+    fun measureQuality() =
+        withGemma(gpu = true) { runner, engine, loadSeconds ->
+            val document = File(folder, "san-a.txt")
+            if (!document.isFile) return@withGemma report("Unterlage fehlt: ${document.path}")
+            val deck =
+                getApplication<Application>()
+                    .assets
+                    .open("san-a.json")
+                    .reader()
+                    .use { sanADeck(it.readText()) }
+            val index = Bm25Index(documentPassages(document.readText()))
+            QUALITY_SET.forEachIndexed { number, item ->
+                val card = deck.cards.single { it.id.value == item.cardId }
+                val passages = selectPassages(index, passageQuery(card, item.question, null))
+                listOf("Karte" to emptyList(), "Stellen" to passages).forEach { (mode, sent) ->
+                    val prompt = qualityPrompt(card, deck.title, item.question, sent)
+                    val metrics = measure(runner, prompt, "$engine $mode", number + 1, loadSeconds)
+                    val heading = "${card.question}\n\nFrage: ${item.question}\n\nStellen: ${sent.joinToString { it.citation }}"
+                    record("quality", metrics, heading)
                 }
             }
         }
 
+    private fun withGemma(
+        gpu: Boolean,
+        block: suspend (GemmaRunner, String, Double) -> Unit,
+    ) = work {
+        val engine = if (gpu) "Gemma GPU" else "Gemma CPU"
+        val model = File(folder, MODEL_FILE)
+        if (!model.isFile) return@work report("Modell fehlt: ${model.path}")
+        withContext(Dispatchers.Default) {
+            GemmaRunner(model.path, getApplication<Application>().cacheDir.path).use { runner ->
+                report("$engine: lädt …")
+                val loadSeconds = runner.load(gpu)
+                report("$engine: geladen in ${"%.1f".format(loadSeconds)} s")
+                block(runner, engine, loadSeconds)
+            }
+        }
+    }
+
+    private fun measure(
+        runner: GemmaRunner,
+        prompt: LabPrompt,
+        engine: String,
+        question: Int,
+        loadSeconds: Double,
+    ): Pair<RunMetrics, String> {
+        val (answer, info) = runner.ask(prompt)
+        val metrics =
+            RunMetrics(
+                engine = engine,
+                question = question,
+                loadSeconds = loadSeconds,
+                firstTokenSeconds = info.timeToFirstTokenInSecond,
+                prefillTokens = info.lastPrefillTokenCount,
+                prefillPerSecond = info.lastPrefillTokensPerSecond,
+                decodeTokens = info.lastDecodeTokenCount,
+                decodePerSecond = info.lastDecodeTokensPerSecond,
+                peakMemoryMb = peakResidentMb(File("/proc/self/status").readText()),
+                batteryCelsius = batteryCelsius(),
+            )
+        return metrics to answer
+    }
+
+    /** Appends a measurement to `<name>.csv` and the answer to `<name>.md`. */
     private suspend fun record(
-        metrics: RunMetrics,
-        question: String,
-        answer: String,
+        name: String,
+        measured: Pair<RunMetrics, String>,
+        heading: String,
     ) {
-        val results = File(folder, "results.csv")
+        val (metrics, answer) = measured
+        val results = File(folder, "$name.csv")
         if (!results.exists()) results.writeText("$CSV_HEADER\n")
         results.appendText("${metrics.toCsvRow()}\n")
-        File(folder, "answers.md").appendText("## ${metrics.engine}, Frage ${metrics.question}\n\n$question\n\n$answer\n\n")
+        File(folder, "$name.md").appendText("## ${metrics.engine}, Frage ${metrics.question}\n\n$heading\n\n$answer\n\n")
         report("${metrics.toCsvRow()}\n$answer")
     }
 

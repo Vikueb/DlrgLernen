@@ -467,12 +467,15 @@ nach der Auswertung (9.6) wird entschieden, ob und wie es in die App kommt. Test
       – Motorola Edge 50 Neo: „nicht verfügbar“ (kein Google AICore)
 - [x] 9.2 Gemma 4 E2B mit LiteRT-LM laden: Abhängigkeit (Verification-Metadata), Modelldatei für den Prototyp per
       `adb push` (noch keine Download-Verwaltung), Backends GPU und CPU
-- [~] 9.3 Messen je Engine und Backend: Ladezeit, Tempo beim Lesen (Prefill) und Antworten (Decode, Tokens/s),
+- [x] 9.3 Messen je Engine und Backend: Ladezeit, Tempo beim Lesen (Prefill) und Antworten (Decode, Tokens/s),
       Spitzen-Speicher, grob Akku und Wärme bei 10 Antworten hintereinander
-      – erste Werte mit kurzen Fragen in `docs/design/local-llm.md`; offen: langer Prompt (~3.000 Tokens), Dauerlast
-- [ ] 9.4 Qualität: 20 echte San-A-Fragen in den Modi „Nur Karte“ und „Passende Stellen“ (vorhandene
+      – Ergebnisse in `docs/design/local-llm.md` (GPU 8 Tokens/s, erstes Wort nach 3–7 s, kein Drosseln über 40
+        Antworten); Akkuverbrauch nicht messbar (am Kabel)
+- [x] 9.4 Qualität: 20 echte San-A-Fragen in den Modi „Nur Karte“ und „Passende Stellen“ (vorhandene
       `DocumentSearch`, Eingabe höchstens ~3.000 Tokens), Antworten speichern und bewerten (richtig / teilweise /
       falsch / erfunden, Deutsch sauber?), Vergleich mit Gemini über die Cloud
+      – Nur Karte 8/8/4, Passende Stellen 7/11/2 (richtig/teilweise/falsch); Leitlinien-Block in 6 von 40 Antworten
+        grundlos; Cloud-Vergleich nicht gemessen (braucht einen Schlüssel)
 - [ ] 9.5 Grenzen festlegen: Eingabe- und Antwortlänge, Kürzen des Verlaufs, Abbrechen, eine Anfrage zur Zeit
 - [ ] 9.6 Auswertung in `docs/design/local-llm.md` und Entscheidung: lohnt es sich, mit welcher Engine, ab welchen
       Geräten?

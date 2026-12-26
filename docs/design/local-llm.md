@@ -75,12 +75,60 @@ App „LLM-Labor“ (`:lab:llm`), Messung per `adb shell am start … --es run g
 | GPU, weitere Starts | 8,7 s | 0,5–0,6 s | 247–262 Tokens/s | 8–9 Tokens/s | 2,1–2,2 GB |
 | CPU | 23 s | 3,6–4,1 s | 29–32 Tokens/s | ~5 Tokens/s | 1,5–1,7 GB |
 
-Hochgerechnet: eine Antwort mit 300 Tokens dauert auf der GPU ~35 s, auf der CPU ~60 s. Ein „Passende Stellen“-Prompt
-mit 3.000 Tokens braucht vor dem ersten Wort ~12 s (GPU) bzw. ~100 s (CPU) – noch zu messen (9.3).
+Erster Eindruck mit diesem kurzen Prompt: Kernaussage meist richtig, Deutsch flüssig, aber mit Fehlgriffen
+(„Airway-weg“, „Atmungsieffizienz“, „Herz-Kreislauf-Ernährung“).
 
-Erster Eindruck der Antworten (9.4 folgt systematisch): Kernaussage meist richtig, Deutsch flüssig, aber mit
-Fehlgriffen („Airway-weg“, „Atmungsieffizienz“, „Herz-Kreislauf-Ernährung“) und unscharfer Begründung (stabile
-Seitenlage: Abfluss von Erbrochenem/Schutz vor Aspiration nicht klar benannt).
+### Realistischer Chat und Dauerlast (9.3), GPU
+
+`--es run quality`: 20 Karten des San-A-Stapels, je eine Rückfrage, jeweils „Nur Karte“ und „Passende Stellen“ –
+mit dem echten Chat-Prompt der App (`TutorPrompt`) und der echten Stellensuche (`selectPassages` über den Text der
+Teilnehmerunterlage, per `pdftotext` ausgelesen und nur per adb aufs Gerät kopiert). 40 Antworten am Stück, ~22 min,
+Kontext 8.192 Tokens.
+
+| Modus | Eingabe | Erstes Wort nach | Antworten | Antwortlänge (Median) |
+|---|---|---|---|---|
+| Nur Karte | 580–900 Tokens | ~3 s | 8,2 Tokens/s | ~120 Tokens → ~15 s |
+| Passende Stellen | 1.600–2.400 Tokens | ~7 s | 8,2 Tokens/s | ~170 Tokens → ~20 s |
+
+- Kein Drosseln über die 40 Antworten (Decode konstant 8,2 Tokens/s). CPU 39 °C, Akku 25 → 29 °C (am USB-Kabel,
+  Akkuverbrauch daher nicht messbar).
+- Spitzen-Speicher wächst von 2,7 auf 3,4 GB (8.192er Kontext); auf Geräten mit 6 GB RAM knapp.
+- Der Bildschirm muss an sein: Bei gesperrtem Gerät steht die GPU-Ausführung still (die App müsste den Chat dann
+  pausieren oder abbrechen).
+
+### Qualität (9.4)
+
+Bewertung durch Claude gegen Karte und Unterlage (kein Vergleich mit einem Cloud-Modell gemessen):
+
+| Modus | richtig | teilweise | falsch |
+|---|---|---|---|
+| Nur Karte | 8 | 8 | 4 |
+| Passende Stellen | 7 | 11 | 2 |
+
+- **Passende Stellen hilft deutlich bei Fakten aus der Unterlage:** „Wie lange Atmung prüfen?“ – nur Karte
+  ausweichend, mit Stellen richtig (höchstens 10 s, Sehen/Hören/Fühlen, S. 10); Guedeltubus-Größe – mit Stellen
+  richtig (Mundwinkel bis Ohrläppchen, S. 22); TIA – nur Karte **gefährlich falsch** („Notruf erst, wenn die
+  Symptome wiederkommen“), mit Stellen richtig (sofort 112). Seitenangaben stimmen meist.
+- **Typische Fehler:** Frage nicht beantwortet, nur die Karte wiederholt (Warum ist die Haut blass? Warum
+  Eigenschutz zuerst?); erfundene Begründungen (Rautekgriff „bei Schulterverletzungen“; Verrenkung als „Zerrung der
+  Bänder“); widersprüchliche Sätze (Rautek: „nur, wenn es eine andere Transportmöglichkeit gibt“); verdrehte Sätze
+  (Zecken: „damit man als Zecke besser wahrgenommen wird“); einmal ein Stück Prompt-Markup in der Antwort.
+- **Der Leitlinien-Block wird missbraucht:** 6 von 40 Antworten enthalten einen `:::abweichung`-Block ohne echte
+  Abweichung, teils mit falscher Behauptung (Sofort-Kältekompresse „muss vorgekühlt werden“). In der App würde das
+  als „Weicht von aktuellen Leitlinien ab“ hervorgehoben – das wäre irreführend. Bei der Karte mit echtem Hinweis
+  (Hyperventilation/Rückatmung) wurde er richtig wiedergegeben.
+- Deutsch flüssig, vereinzelt Grammatik- und Wortfehler.
+
+### Folgerungen (Vorschlag für 9.5/9.6)
+
+- Lokal nur **„Passende Stellen“** anbieten (oder als Standard), weil die Unterlage die Fakten liefert;
+  „Nur Karte“ höchstens mit deutlichem Hinweis.
+- Für lokale Modelle einen **eigenen, kürzeren Prompt** ohne Leitlinien-Block; Abweichungs-Markierungen aus lokalen
+  Antworten nicht als Leitlinien-Hinweis anzeigen. Der kürzere Prompt spart auch ~400 Tokens (~2 s).
+- Sichtbarer Hinweis „Lokales Modell – kann sich irren, prüfe mit der Unterlage“ an jeder Antwort.
+- Grenzen: Eingabe ≤ 3.000 Tokens (Stellen-Budget wie heute, ~1.600 Tokens), Antwort ≤ 512 Tokens, Kontext 4.096
+  statt 8.192 (spart Speicher), eine Anfrage zur Zeit, Abbrechen, Pausieren bei gesperrtem Bildschirm, Antwort
+  Wort für Wort anzeigen (das erste Wort nach 3–7 s statt der ganzen Antwort nach 20–30 s).
 
 Weitere Beobachtungen:
 

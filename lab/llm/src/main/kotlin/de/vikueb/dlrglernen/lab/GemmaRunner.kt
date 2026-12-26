@@ -1,6 +1,7 @@
 package de.vikueb.dlrglernen.lab
 
 import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.BenchmarkInfo
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.ConversationConfig
@@ -10,8 +11,8 @@ import com.google.ai.edge.litertlm.ExperimentalApi
 import com.google.ai.edge.litertlm.ExperimentalFlags
 import com.google.ai.edge.litertlm.Message
 
-/** Context length of the engine (prompt + answer); the app would cap the prompt at ~3,000 tokens. */
-private const val MAX_TOKENS = 4096
+/** Context length of the engine (prompt + answer): the app's chat prompt with passages needs ~3,000-4,000 tokens. */
+private const val MAX_TOKENS = 8192
 
 /** Upper bound of one answer. */
 private const val MAX_OUTPUT_TOKENS = 512
@@ -36,13 +37,12 @@ class GemmaRunner(
         return (System.nanoTime() - started) / 1e9
     }
 
-    /** Answers [question] in a fresh conversation; returns the text and the engine's own measurements. */
-    fun ask(question: String): Pair<String, com.google.ai.edge.litertlm.BenchmarkInfo> {
+    /** Answers [prompt] in a fresh conversation; returns the text and the engine's own measurements. */
+    fun ask(prompt: LabPrompt): Pair<String, BenchmarkInfo> {
         val loaded = checkNotNull(engine) { "model not loaded" }
-        val config =
-            ConversationConfig(systemInstruction = Contents.of(SYSTEM_INSTRUCTION), maxOutputToken = MAX_OUTPUT_TOKENS)
+        val config = ConversationConfig(systemInstruction = Contents.of(prompt.system), maxOutputToken = MAX_OUTPUT_TOKENS)
         return loaded.createConversation(config).use { conversation ->
-            val reply = conversation.sendMessage(question)
+            val reply = conversation.sendMessage(prompt.user)
             reply.text() to conversation.getBenchmarkInfo()
         }
     }
