@@ -440,3 +440,34 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       die App baut sich erst beim stehenden letzten Bild auf (kein Ruckeln). Quelle `art/intro/eagle-intro.mp4`,
       erzeugt von `scripts/build_intro.py`.
 - [x] F.12 Internetsuche im Chat: gestrichen (außerhalb des Umfangs).
+
+## Phase 9 – Lokales Modell auf dem Gerät (Prototyp, Branch `prototype/local-llm`)
+
+Ziel: AI-Chat ohne API-Schlüssel, Daten bleiben auf dem Gerät. Recherche und Begründung:
+`docs/design/local-llm.md`. Der Prototyp ist ein Debug-Bildschirm (nur im Debug-Build, nicht im Release); erst
+nach der Auswertung (9.6) wird entschieden, ob und wie es in die App kommt. Testgeräte: Motorola Edge 50 Neo
+(Dimensity 7300, Mittelklasse) und Emulator `dlrg37`.
+
+- [ ] 9.1 Gemini Nano prüfen: ML Kit Prompt API (nur Debug) einbinden, Status abfragen (nicht verfügbar /
+      herunterladbar / lädt / verfügbar) und Basismodell anzeigen; auf Motorola und Emulator ausprobieren
+- [ ] 9.2 Gemma 4 E2B mit LiteRT-LM laden: Abhängigkeit (Verification-Metadata), Modelldatei für den Prototyp per
+      `adb push` (noch keine Download-Verwaltung), Backends GPU und CPU
+- [ ] 9.3 Messen je Engine und Backend: Ladezeit, Tempo beim Lesen (Prefill) und Antworten (Decode, Tokens/s),
+      Spitzen-Speicher, grob Akku und Wärme bei 10 Antworten hintereinander
+- [ ] 9.4 Qualität: 20 echte San-A-Fragen in den Modi „Nur Karte“ und „Passende Stellen“ (vorhandene
+      `DocumentSearch`, Eingabe höchstens ~3.000 Tokens), Antworten speichern und bewerten (richtig / teilweise /
+      falsch / erfunden, Deutsch sauber?), Vergleich mit Gemini über die Cloud
+- [ ] 9.5 Grenzen festlegen: Eingabe- und Antwortlänge, Kürzen des Verlaufs, Abbrechen, eine Anfrage zur Zeit
+- [ ] 9.6 Auswertung in `docs/design/local-llm.md` und Entscheidung: lohnt es sich, mit welcher Engine, ab welchen
+      Geräten?
+
+Bei positiver Entscheidung (danach, nicht Teil des Prototyps):
+
+- [ ] 9.7 Anbieter „Auf dem Gerät“: die App wählt selbst Gemini Nano (wenn verfügbar oder vom System ladbar) oder
+      Gemma; Kosten-Anzeige „lokal, kostenlos“; nur „Nur Karte“ und „Passende Stellen“
+- [ ] 9.8 Modell-Download in den Einstellungen (~2,6 GB): fortsetzbar, optional nur WLAN, feste Prüfsumme,
+      Löschen, Hinweis auf Speicher und Akku; Datenschutzhinweis ergänzen (Download von Hugging Face)
+- [ ] 9.9 Ausgrauen statt Fehlermeldung: Funktionen, die mit dem gewählten Anbieter nicht gehen („Ganze Unterlage“
+      und „Aus Dokument erstellen“ lokal; Chat und Erstellen ohne Schlüssel), sind sichtbar deaktiviert und nennen
+      den Grund. Auch unabhängig vom lokalen Modell sinnvoll (heute erscheint der Hinweis erst im Chat bzw. im
+      Erstellen-Bildschirm).
