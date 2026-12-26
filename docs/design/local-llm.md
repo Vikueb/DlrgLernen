@@ -61,4 +61,31 @@ Bedarf selbst (Hugging Face, feste Prüfsumme) – neuer Netzzugriff, gehört in
 
 ## Ergebnisse des Prototyps
 
-(folgt mit 9.3–9.6)
+App „LLM-Labor“ (`:lab:llm`), Messung per `adb shell am start … --es run gpu|cpu|nano`; Ergebnisse in
+`results.csv` und `answers.md` im App-Ordner (`/sdcard/Android/data/de.vikueb.dlrglernen.llmlab/files/`).
+
+### Motorola Edge 50 Neo (Dimensity 7300, Mali-G615 MC2, 12 GB RAM, Android 16), 26.12.2026
+
+- Gemini Nano: **nicht verfügbar** (kein Google AICore, nur Motorolas eigenes `com.motorola.aicore`).
+- Gemma 4 E2B (`gemma-4-E2B-it.litertlm`, 2,48 GB), drei kurze Karten-Fragen (~110 Tokens Eingabe, ~70 Antwort):
+
+| Backend | Laden | Erstes Token | Lesen (Prefill) | Antworten (Decode) | Spitzen-Speicher (RSS) |
+|---|---|---|---|---|---|
+| GPU, erster Start | 121 s (Shader werden übersetzt, danach im Cache) | 0,8–1,9 s | 64–159 Tokens/s | 7–8 Tokens/s | 2,2–2,3 GB |
+| GPU, weitere Starts | 8,7 s | 0,5–0,6 s | 247–262 Tokens/s | 8–9 Tokens/s | 2,1–2,2 GB |
+| CPU | 23 s | 3,6–4,1 s | 29–32 Tokens/s | ~5 Tokens/s | 1,5–1,7 GB |
+
+Hochgerechnet: eine Antwort mit 300 Tokens dauert auf der GPU ~35 s, auf der CPU ~60 s. Ein „Passende Stellen“-Prompt
+mit 3.000 Tokens braucht vor dem ersten Wort ~12 s (GPU) bzw. ~100 s (CPU) – noch zu messen (9.3).
+
+Erster Eindruck der Antworten (9.4 folgt systematisch): Kernaussage meist richtig, Deutsch flüssig, aber mit
+Fehlgriffen („Airway-weg“, „Atmungsieffizienz“, „Herz-Kreislauf-Ernährung“) und unscharfer Begründung (stabile
+Seitenlage: Abfluss von Erbrochenem/Schutz vor Aspiration nicht klar benannt).
+
+Weitere Beobachtungen:
+
+- ML Kit GenAI bringt Googles Telemetrie-Bibliotheken mit (`datatransport`, `firebase-encoders`); vor einer
+  Übernahme klären, was gesendet wird (Datenschutzhinweis). LiteRT-LM hat keine solche Abhängigkeit.
+- LiteRT-LM liefert die Messwerte selbst (`ExperimentalFlags.enableBenchmark`, `Conversation.getBenchmarkInfo()`).
+- Der GPU-Cache (`cacheDir`) macht den ersten Start einmalig langsam; die App müsste das als „Modell wird
+  vorbereitet“ zeigen.

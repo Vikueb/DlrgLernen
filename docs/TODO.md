@@ -457,16 +457,19 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
 ## Phase 9 – Lokales Modell auf dem Gerät (Prototyp, Branch `prototype/local-llm`)
 
 Ziel: AI-Chat ohne API-Schlüssel, Daten bleiben auf dem Gerät. Recherche und Begründung:
-`docs/design/local-llm.md`. Der Prototyp ist ein Debug-Bildschirm (nur im Debug-Build, nicht im Release); erst
+`docs/design/local-llm.md`. Der Prototyp ist die eigene App „LLM-Labor“ (Modul `:lab:llm`, Paket
+`de.vikueb.dlrglernen.llmlab`): installiert sich neben DLRG Lernen, ohne deren Daten anzufassen; nie im Release. Erst
 nach der Auswertung (9.6) wird entschieden, ob und wie es in die App kommt. Testgeräte: Motorola Edge 50 Neo
 (Dimensity 7300, Mittelklasse) und Emulator `dlrg37`.
 
-- [ ] 9.1 Gemini Nano prüfen: ML Kit Prompt API (nur Debug) einbinden, Status abfragen (nicht verfügbar /
+- [x] 9.1 Gemini Nano prüfen: ML Kit Prompt API (nur Debug) einbinden, Status abfragen (nicht verfügbar /
       herunterladbar / lädt / verfügbar) und Basismodell anzeigen; auf Motorola und Emulator ausprobieren
-- [ ] 9.2 Gemma 4 E2B mit LiteRT-LM laden: Abhängigkeit (Verification-Metadata), Modelldatei für den Prototyp per
+      – Motorola Edge 50 Neo: „nicht verfügbar“ (kein Google AICore)
+- [x] 9.2 Gemma 4 E2B mit LiteRT-LM laden: Abhängigkeit (Verification-Metadata), Modelldatei für den Prototyp per
       `adb push` (noch keine Download-Verwaltung), Backends GPU und CPU
-- [ ] 9.3 Messen je Engine und Backend: Ladezeit, Tempo beim Lesen (Prefill) und Antworten (Decode, Tokens/s),
+- [~] 9.3 Messen je Engine und Backend: Ladezeit, Tempo beim Lesen (Prefill) und Antworten (Decode, Tokens/s),
       Spitzen-Speicher, grob Akku und Wärme bei 10 Antworten hintereinander
+      – erste Werte mit kurzen Fragen in `docs/design/local-llm.md`; offen: langer Prompt (~3.000 Tokens), Dauerlast
 - [ ] 9.4 Qualität: 20 echte San-A-Fragen in den Modi „Nur Karte“ und „Passende Stellen“ (vorhandene
       `DocumentSearch`, Eingabe höchstens ~3.000 Tokens), Antworten speichern und bewerten (richtig / teilweise /
       falsch / erfunden, Deutsch sauber?), Vergleich mit Gemini über die Cloud

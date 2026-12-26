@@ -19,3 +19,4 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 rootProject.name = "DlrgLernen"
 include(":app", ":core:domain", ":core:data", ":core:ai", ":core:security")
+include(":lab:llm") // prototype, docs/TODO.md phase 9

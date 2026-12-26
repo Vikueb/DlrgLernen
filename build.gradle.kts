@@ -27,7 +27,9 @@ spotless {
 }
 
 dependencies {
-    subprojects.filter { it.buildFile.exists() }.forEach { kover(it) }
+    // The prototype lab (:lab:llm) wraps native model runtimes that only run on a phone; its pure parts have unit
+    // tests, but it is not counted towards the app's coverage gate.
+    subprojects.filter { it.buildFile.exists() && !it.path.startsWith(":lab") }.forEach { kover(it) }
 }
 
 kover.reports {
