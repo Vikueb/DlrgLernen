@@ -282,6 +282,18 @@ class DlrgLernenRootTest {
     }
 
     @Test
+    fun theOnDeviceModelIsFullScreenAboveTheSettings() {
+        show()
+        compose.onNodeWithText("Einstellungen").performClick()
+        compose.onNodeWithText("open model").performClick()
+        compose.onNodeWithText("model screen").assertIsDisplayed()
+        compose.onNodeWithText("Statistik").assertDoesNotExist()
+
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("settings screen").assertIsDisplayed()
+    }
+
+    @Test
     fun thePrivacyNoticeIsFullScreenAboveTheSettings() {
         show()
         compose.onNodeWithText("Einstellungen").performClick()
@@ -530,11 +542,20 @@ class DlrgLernenRootTest {
         override fun Settings(
             onOpenApiKey: () -> Unit,
             onOpenPrivacy: () -> Unit,
+            onOpenOnDeviceModel: () -> Unit,
         ) = Column {
             Text("settings screen")
             Button(onClick = onOpenApiKey) { Text("open key") }
             Button(onClick = onOpenPrivacy) { Text("open privacy") }
+            Button(onClick = onOpenOnDeviceModel) { Text("open model") }
         }
+
+        @Composable
+        override fun OnDeviceModel(onBack: () -> Unit) =
+            Column {
+                Text("model screen")
+                Button(onClick = onBack) { Text("back") }
+            }
 
         @Composable
         override fun Privacy(onBack: () -> Unit) =

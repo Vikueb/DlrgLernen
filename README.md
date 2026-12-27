@@ -130,7 +130,8 @@ Die APK-Datei (`dlrg-lernen-<Version>.apk`) lädst du unter
 ## AI-Funktionen und API-Schlüssel
 
 Die AI-Funktionen sind **freiwillig**. Lernen, Statistik, Hinweise, Import und Export funktionieren ohne Schlüssel und
-ohne Internet. Nur „Frage zur Karte“ und „Aus Dokument erstellen“ brauchen einen API-Schlüssel. Du nutzt deinen
+ohne Internet. Nur „Frage zur Karte“ und „Aus Dokument erstellen“ brauchen einen API-Schlüssel (die Frage zur Karte geht
+auch ohne, mit dem Modell auf dem Gerät). Du nutzt deinen
 eigenen Schlüssel und bezahlst die Nutzung direkt beim Anbieter; die App selbst kostet nichts und verdient daran
 nichts.
 
@@ -142,6 +143,14 @@ eigenen Schlüssel und ein eigenes Modell; beim Wechsel bleibt der andere Schlü
 | Anthropic (Claude) – Voreinstellung; noch nicht mit einem echten Schlüssel getestet | ja | ja | [platform.claude.com](https://platform.claude.com/) |
 | Google Gemini | ja | ja | [aistudio.google.com](https://aistudio.google.com/apikey) |
 | OpenAI (GPT) – noch nicht mit einem echten Schlüssel getestet | ja | ja | [platform.openai.com](https://platform.openai.com/api-keys) |
+| Auf dem Gerät (experimentell): Gemma 4, ohne Schlüssel und ohne Internet | ja (ohne „Ganze Unterlage“) | nein | – (einmaliger Download) |
+
+**Auf dem Gerät (experimentell):** Ein Sprachmodell (Gemma 4 von Google, Apache 2.0) läuft direkt auf dem Handy,
+kostenlos und ohne dass Fragen, Karten oder Unterlagen das Gerät verlassen. Unter „Einstellungen“ → „Modell auf dem
+Gerät“ lädst du es einmal herunter: Gemma 4 E4B (3,5 GB) auf Geräten mit mindestens 8 GB Arbeitsspeicher, sonst E2B
+(2,5 GB, ab 6 GB); nötig ist ein 64-Bit-Prozessor. Eine Antwort dauert auf einem Mittelklasse-Handy etwa eine halbe
+Minute, und das Modell irrt sich öfter als die Cloud-Anbieter – mit „Passende Stellen“ antwortet es verlässlicher.
+Karten aus Dokumenten erstellt es nicht. Messungen und Auswahl: [`docs/design/local-llm.md`](docs/design/local-llm.md).
 
 **Schlüssel von Anthropic besorgen**
 
@@ -281,7 +290,7 @@ Lernen gedacht.
 
 Kurz: kein eigener Server, kein Konto, kein Tracking; Lernstand, Decks und Chats bleiben verschlüsselt auf dem Gerät
 und ohne Backup. Inhalte gehen nur an den gewählten AI-Anbieter (Anthropic, Google Gemini oder OpenAI), wenn du eine
-AI-Funktion nutzt, und nur mit deinem eigenen Schlüssel.
+AI-Funktion nutzt, und nur mit deinem eigenen Schlüssel; mit dem Modell auf dem Gerät gehen sie nirgendwohin.
 
 Was die App speichert, was wann an wen geht und welche Bedingungen der Anbieter gelten, steht vollständig in den
 **[Datenschutzhinweisen](docs/datenschutz.md)**. Dieselbe Datei zeigt die App unter Einstellungen → Über die App →
@@ -326,6 +335,7 @@ Gerätetests, Dependency-Verification): [`CLAUDE.md`](CLAUDE.md).
 | Deck Sanitätsausbildung A (434 Karten, 31 Hinweise mit Quellen-Links) | fertig |
 | Üben und Prüfungssimulation (Fragenanzahl und Bestehensgrenze je Deck) | fertig |
 | AI-Chat zu Karten (BYOK, Claude, Gemini oder OpenAI; Claude und OpenAI noch ungetestet mit echtem Schlüssel) | fertig |
+| AI-Chat mit Gemma 4 auf dem Gerät (ohne Schlüssel, ohne Internet) | experimentell |
 | Import (JSON), Erweitern/Ersetzen/Updaten, Export, Erstellen aus PDF/TXT/MD (Claude, Gemini oder OpenAI) | fertig |
 | App-Symbol und Start-Animation (denkender Adler) | fertig |
 | Release (R8, Versionierung, Signierung, signierte APK per GitHub Release) | fertig (0.3.0) |

@@ -35,6 +35,7 @@ import de.vikueb.dlrglernen.ui.navigation.ExamRoute
 import de.vikueb.dlrglernen.ui.navigation.GenerateRoute
 import de.vikueb.dlrglernen.ui.navigation.HiltAppScreens
 import de.vikueb.dlrglernen.ui.navigation.ImportRoute
+import de.vikueb.dlrglernen.ui.navigation.OnDeviceModelRoute
 import de.vikueb.dlrglernen.ui.navigation.PracticeCardsRoute
 import de.vikueb.dlrglernen.ui.navigation.PracticeRoute
 import de.vikueb.dlrglernen.ui.navigation.PrivacyRoute
@@ -105,8 +106,10 @@ fun DlrgLernenRoot(
                 screens.Settings(
                     onOpenApiKey = { entry.whenResumed { navController.navigate(ApiKeyRoute) } },
                     onOpenPrivacy = { entry.whenResumed { navController.navigate(PrivacyRoute) } },
+                    onOpenOnDeviceModel = { entry.whenResumed { navController.navigate(OnDeviceModelRoute) } },
                 )
             }
+            composable<OnDeviceModelRoute> { entry -> screens.OnDeviceModel(onBack = { entry.whenResumed { navController.navigateUp() } }) }
             composable<ApiKeyRoute> { entry -> screens.ApiKey(onBack = { entry.whenResumed { navController.navigateUp() } }) }
             composable<PrivacyRoute> { entry -> screens.Privacy(onBack = { entry.whenResumed { navController.navigateUp() } }) }
             composable<StudyRoute> { entry ->

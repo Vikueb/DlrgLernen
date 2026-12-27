@@ -32,6 +32,10 @@ fun AiModelChoice.title(provider: AiProvider): Int =
                 AiModelChoice.FAST -> R.string.model_fast_title_openai
             }
         }
+
+        AiProvider.ON_DEVICE -> {
+            noTiers()
+        }
     }
 
 /** What the tier means; OpenAI's tiers are described like Anthropic's (paid only, no free tier). */
@@ -53,4 +57,11 @@ fun AiModelChoice.description(provider: AiProvider): Int =
                 AiModelChoice.FAST -> R.string.model_fast_desc_gemini
             }
         }
+
+        AiProvider.ON_DEVICE -> {
+            noTiers()
+        }
     }
+
+/** The on-device model is chosen by the device, not by tier; its settings show no tier choice. */
+private fun noTiers(): Nothing = throw IllegalArgumentException("the on-device model has no tiers")

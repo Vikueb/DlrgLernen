@@ -23,6 +23,7 @@ class ProviderRoutingTest {
             anthropic = CardTutor { flowOf(AiEvent.Delta("anthropic")) },
             gemini = CardTutor { flowOf(AiEvent.Delta("gemini")) },
             openAi = CardTutor { flowOf(AiEvent.Delta("openai")) },
+            onDevice = CardTutor { flowOf(AiEvent.Delta("on device")) },
         )
 
     @Test
@@ -31,6 +32,8 @@ class ProviderRoutingTest {
             assertThat(tutor.ask(request(model = AiModelChoice.FAST)).single()).isEqualTo(AiEvent.Delta("anthropic"))
             assertThat(tutor.ask(geminiRequest()).single()).isEqualTo(AiEvent.Delta("gemini"))
             assertThat(tutor.ask(openAiRequest()).single()).isEqualTo(AiEvent.Delta("openai"))
+            val onDevice = request().copy(selection = AiSelection(AiProvider.ON_DEVICE, AiModelChoice.DEFAULT))
+            assertThat(tutor.ask(onDevice).single()).isEqualTo(AiEvent.Delta("on device"))
         }
 
     @Test
@@ -56,6 +59,7 @@ class ProviderRoutingTest {
             assertThat(verifier.verify(AiProvider.ANTHROPIC, TEST_KEY)).isNull()
             assertThat(verifier.verify(AiProvider.GEMINI, TEST_GEMINI_KEY)).isEqualTo(AiError.Unauthorized)
             assertThat(verifier.verify(AiProvider.OPENAI, TEST_OPENAI_KEY)).isEqualTo(AiError.Billing)
+            assertThat(verifier.verify(AiProvider.ON_DEVICE, TEST_KEY)).isEqualTo(AiError.InvalidRequest)
             assertThat(checked)
                 .containsExactly("anthropic ${TEST_KEY.suffix}", "gemini ${TEST_GEMINI_KEY.suffix}", "openai ${TEST_OPENAI_KEY.suffix}")
                 .inOrder()
@@ -77,6 +81,7 @@ class ProviderRoutingTest {
             assertThat(run(AiProvider.ANTHROPIC).single()).isEqualTo(GenerationEvent.Failed(AiError.Unauthorized))
             assertThat(run(AiProvider.GEMINI).single()).isEqualTo(GenerationEvent.Failed(AiError.PaidTierRequired))
             assertThat(run(AiProvider.OPENAI).single()).isEqualTo(GenerationEvent.Failed(AiError.Billing))
+            assertThat(run(AiProvider.ON_DEVICE).single()).isEqualTo(GenerationEvent.Failed(AiError.InvalidRequest))
         }
 
     @Test

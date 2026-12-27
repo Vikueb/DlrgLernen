@@ -1,6 +1,7 @@
 package de.vikueb.dlrglernen.security
 
 import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiProvider.ANTHROPIC
 import de.vikueb.dlrglernen.domain.ai.AiProvider.GEMINI
 import de.vikueb.dlrglernen.domain.ai.AiProvider.OPENAI
@@ -135,5 +136,11 @@ class ApiKeyTest {
         assertThat(ApiKey.parse("sk-ant-a!b", ANTHROPIC)).isNotNull()
         assertThat(ApiKey.parse("AIza!b", GEMINI)).isNotNull()
         assertThat(ApiKey.parse("sk-a!b", OPENAI)).isNotNull()
+    }
+
+    @Test
+    fun theOnDeviceModelTakesNoKey() {
+        assertThat(ApiKey.parse("sk-ant-api03-abcdefghijklmnop", AiProvider.ON_DEVICE)).isNull()
+        assertThat(ApiKey.parseInput("AIzaSyA1234567890abcdefghijklmnopqrstuv", AiProvider.ON_DEVICE)).isNull()
     }
 }

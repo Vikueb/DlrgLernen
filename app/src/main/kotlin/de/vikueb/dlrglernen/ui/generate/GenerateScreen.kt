@@ -70,8 +70,8 @@ import de.vikueb.dlrglernen.ui.components.contentWidth
 import de.vikueb.dlrglernen.ui.components.euros
 import de.vikueb.dlrglernen.ui.components.germanNumber
 import de.vikueb.dlrglernen.ui.components.pricesAsOf
-import de.vikueb.dlrglernen.ui.settings.ProviderText
 import de.vikueb.dlrglernen.ui.settings.description
+import de.vikueb.dlrglernen.ui.settings.generationText
 import de.vikueb.dlrglernen.ui.settings.text
 import de.vikueb.dlrglernen.ui.settings.title
 import de.vikueb.dlrglernen.ui.theme.Spacing
@@ -160,17 +160,20 @@ private fun SetupContent(
         DocumentSection(state.document, navigation.onChooseOther)
         TargetSection(state, actions)
         CardMixSection(state.cardMix, actions::setCardMix)
-        ModelSection(state.provider, state.model, actions::setModel)
-        if (state.hasKey) {
+        if (!state.provider.capabilities.deckGeneration) {
+            NoGenerationBanner(navigation.onOpenModelChoice)
+        } else if (state.hasKey) {
+            ModelSection(state.provider, state.model, actions::setModel)
             val text = state.provider.text
-            CostBanner(state.cost, state.chunks, text)
-            IconNote(R.drawable.ic_info, stringResource(text.generatePrivacy))
+            CostBanner(state.cost, state.chunks, state.provider)
+            IconNote(R.drawable.ic_info, stringResource(state.provider.generationText.privacy))
             text.terms?.let { IconNote(R.drawable.ic_info, stringResource(it)) }
             if (state.termsRequired) GeminiTermsCard(actions::confirmTerms)
             Button(onClick = actions::start, enabled = state.canStart, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(R.string.generate_start))
             }
         } else {
+            ModelSection(state.provider, state.model, actions::setModel)
             NoKeyBanner(state.provider, navigation.onOpenApiKey)
         }
     }
@@ -226,9 +229,9 @@ private fun ResumeContent(
         }
         if (state.hasKey) {
             val text = state.provider.text
-            CostBanner(state.cost, state.chunks - state.nextChunk, text)
+            CostBanner(state.cost, state.chunks - state.nextChunk, state.provider)
             if (state.document.pages != null) IconNote(R.drawable.ic_info, stringResource(R.string.generate_resume_reupload))
-            IconNote(R.drawable.ic_info, stringResource(text.generatePrivacy))
+            IconNote(R.drawable.ic_info, stringResource(state.provider.generationText.privacy))
             text.terms?.let { IconNote(R.drawable.ic_info, stringResource(it)) }
             if (state.termsRequired) GeminiTermsCard(actions::confirmTerms)
         } else {
@@ -365,9 +368,9 @@ private fun RadioRow(
 private fun CostBanner(
     cost: EuroRange,
     chunks: Int,
-    provider: ProviderText,
+    provider: AiProvider,
 ) = Banner(R.drawable.ic_info, MaterialTheme.colorScheme.secondaryContainer) {
-    val organization = stringResource(provider.organization)
+    val organization = stringResource(provider.text.organization)
     val text =
         if (cost.minCents == cost.maxCents) {
             // Both ends at the 10-cent floor: the run costs less than that.
@@ -376,8 +379,16 @@ private fun CostBanner(
             pluralStringResource(R.plurals.generate_cost, chunks, euros(cost.minCents), euros(cost.maxCents), chunks, organization)
         }
     Text(text, style = MaterialTheme.typography.bodyMedium)
-    Text(stringResource(provider.generateCostNote, pricesAsOf()), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(provider.generationText.costNote, pricesAsOf()), style = MaterialTheme.typography.bodySmall)
 }
+
+/** The active provider (the on-device model) cannot generate decks; a cloud provider is chosen in the settings. */
+@Composable
+private fun NoGenerationBanner(onOpenSettings: () -> Unit) =
+    Banner(R.drawable.ic_info, MaterialTheme.colorScheme.secondaryContainer, title = stringResource(R.string.generate_on_device_title)) {
+        Text(stringResource(R.string.generate_on_device_body), style = MaterialTheme.typography.bodyMedium)
+        TextButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.chat_to_settings)) }
+    }
 
 @Composable
 private fun NoKeyBanner(

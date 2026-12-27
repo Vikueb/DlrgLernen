@@ -42,13 +42,15 @@ private val SEGMENTS =
 /**
  * The choice what of the deck's document goes with a question: a single-choice segmented row (a radio group for
  * TalkBack: "Passende Stellen, ausgewählt, 2 von 3"). From [LARGE_FONT] on the segments show their icon only; their
- * name stays the content description.
+ * name stays the content description. Without [wholeAvailable] (the on-device model) the whole document is shown but
+ * disabled, so it is clear what the setting cannot do.
  */
 @OptIn(ExperimentalMaterial3Api::class) // SegmentedButton is still experimental in Material 3
 @Composable
 internal fun DocumentScopeSelector(
     selected: DocumentScope,
     onSelect: (DocumentScope) -> Unit,
+    wholeAvailable: Boolean = true,
 ) {
     val iconOnly = LocalDensity.current.fontScale >= LARGE_FONT
     SingleChoiceSegmentedButtonRow(
@@ -62,6 +64,7 @@ internal fun DocumentScopeSelector(
             SegmentedButton(
                 selected = scope == selected,
                 onClick = { onSelect(scope) },
+                enabled = wholeAvailable || scope != DocumentScope.WHOLE,
                 shape = SegmentedButtonDefaults.itemShape(index, SEGMENTS.size),
                 // Equal heights even when one label wraps and another does not.
                 modifier =
@@ -89,6 +92,7 @@ internal fun DocumentScopeSelector(
 @Composable
 internal fun ScopeNote(state: CardChatUiState.Content) {
     val provider = stringResource(state.provider.text.organization)
+    val local = !state.provider.usesKey
     val (effect, sent) =
         when (state.scope) {
             DocumentScope.CARD -> {
@@ -107,7 +111,7 @@ internal fun ScopeNote(state: CardChatUiState.Content) {
         Text(effect, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         // Secondary: smaller, regular weight (labelSmall alone is medium and would stand out more than the effect).
         Text(
-            stringResource(sent, provider),
+            if (local) stringResource(R.string.chat_sent_on_device) else stringResource(sent, provider),
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

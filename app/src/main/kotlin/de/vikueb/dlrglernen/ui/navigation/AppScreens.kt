@@ -42,6 +42,8 @@ import de.vikueb.dlrglernen.ui.privacy.PrivacyScreen
 import de.vikueb.dlrglernen.ui.privacy.readPrivacyNotice
 import de.vikueb.dlrglernen.ui.settings.ApiKeyScreen
 import de.vikueb.dlrglernen.ui.settings.ApiKeyViewModel
+import de.vikueb.dlrglernen.ui.settings.OnDeviceModelScreen
+import de.vikueb.dlrglernen.ui.settings.OnDeviceModelViewModel
 import de.vikueb.dlrglernen.ui.settings.SettingsScreen
 import de.vikueb.dlrglernen.ui.settings.SettingsViewModel
 import de.vikueb.dlrglernen.ui.stats.StatsScreen
@@ -137,10 +139,14 @@ interface AppScreens {
     fun Settings(
         onOpenApiKey: () -> Unit,
         onOpenPrivacy: () -> Unit,
+        onOpenOnDeviceModel: () -> Unit,
     )
 
     @Composable
     fun ApiKey(onBack: () -> Unit)
+
+    @Composable
+    fun OnDeviceModel(onBack: () -> Unit)
 
     @Composable
     fun Privacy(onBack: () -> Unit)
@@ -349,10 +355,18 @@ object HiltAppScreens : AppScreens {
     override fun Settings(
         onOpenApiKey: () -> Unit,
         onOpenPrivacy: () -> Unit,
+        onOpenOnDeviceModel: () -> Unit,
     ) {
         val viewModel: SettingsViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
-        SettingsScreen(BuildConfig.VERSION_NAME, state, viewModel, onOpenApiKey, onOpenPrivacy)
+        SettingsScreen(BuildConfig.VERSION_NAME, state, viewModel, onOpenApiKey, onOpenPrivacy, onOpenOnDeviceModel)
+    }
+
+    @Composable
+    override fun OnDeviceModel(onBack: () -> Unit) {
+        val viewModel: OnDeviceModelViewModel = hiltViewModel()
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        OnDeviceModelScreen(state, viewModel, onBack)
     }
 
     @Composable

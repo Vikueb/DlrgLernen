@@ -6,6 +6,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSettings
+import de.vikueb.dlrglernen.domain.ai.OnDeviceModelState
+import de.vikueb.dlrglernen.domain.ai.OnDeviceModels
 import de.vikueb.dlrglernen.domain.ai.selection
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.domain.settings.AppearanceSettings
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -26,7 +29,8 @@ import javax.inject.Inject
 
 /**
  * What the settings overview shows: the active [provider] with its [model] tier and, per provider, only the suffix of
- * the stored key ([keySuffixes], absent without a key), never a key; the design ([themeMode]). [notice] is shown once.
+ * the stored key ([keySuffixes], absent without a key), never a key; the on-device model ([onDevice]); the design
+ * ([themeMode]). [notice] is shown once.
  */
 data class SettingsUiState(
     val provider: AiProvider = AiProvider.DEFAULT,
@@ -35,6 +39,8 @@ data class SettingsUiState(
     val chatCount: Int = 0,
     val notice: SettingsNotice? = null,
     val themeMode: ThemeMode = ThemeMode.DEFAULT,
+    /** Where the on-device model stands; null while unknown. */
+    val onDevice: OnDeviceModelState? = null,
 ) {
     /** The suffix of the active provider's key. */
     val keySuffix: String? get() = keySuffixes[provider]
@@ -66,6 +72,7 @@ class SettingsViewModel
         private val aiSettings: AiSettings,
         private val chats: ChatRepository,
         private val appearance: AppearanceSettings,
+        onDeviceModels: OnDeviceModels,
     ) : ViewModel(),
         SettingsActions {
         private val chatCount =
@@ -84,15 +91,24 @@ class SettingsViewModel
 
         private val notice = MutableStateFlow<SettingsNotice?>(null)
 
-        val state: StateFlow<SettingsUiState> =
+        private val ai =
             combine(
                 aiSettings.selection(),
                 keySuffixes,
+                onDeviceModels.state.map<OnDeviceModelState, OnDeviceModelState?> { it }.catch {
+                    Timber.e(it, "Cannot read the on-device model")
+                    emit(null)
+                },
+            ) { selection, suffixes, onDevice -> Triple(selection, suffixes, onDevice) }
+
+        val state: StateFlow<SettingsUiState> =
+            combine(
+                ai,
                 chatCount,
                 notice,
                 appearance.themeMode.catch { emit(ThemeMode.DEFAULT) },
-            ) { selection, suffixes, chatCount, notice, themeMode ->
-                SettingsUiState(selection.provider, suffixes, selection.model, chatCount, notice, themeMode)
+            ) { (selection, suffixes, onDevice), chatCount, notice, themeMode ->
+                SettingsUiState(selection.provider, suffixes, selection.model, chatCount, notice, themeMode, onDevice)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SettingsUiState())
 
         override fun selectProvider(provider: AiProvider) {

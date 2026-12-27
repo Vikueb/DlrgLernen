@@ -38,7 +38,8 @@ import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import de.vikueb.dlrglernen.domain.repository.SourceDocumentRepository
 import de.vikueb.dlrglernen.domain.repository.summary
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
-import de.vikueb.dlrglernen.security.SecretStore
+import de.vikueb.dlrglernen.ui.ai.AiAccess
+import de.vikueb.dlrglernen.ui.ai.AiReadiness
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
 import de.vikueb.dlrglernen.ui.decks.DeckDocuments
 import de.vikueb.dlrglernen.ui.decks.DeckMessage
@@ -138,7 +139,7 @@ class CardChatViewModel
         private val chats: ChatRepository,
         private val tutor: CardTutor,
         private val aiSettings: AiSettings,
-        secretStore: SecretStore,
+        aiAccess: AiAccess,
         @param:ApplicationScope private val appScope: CoroutineScope,
         private val sourceDocuments: SourceDocumentRepository,
         private val documentSearch: DocumentSearch,
@@ -166,11 +167,11 @@ class CardChatViewModel
         private val retries = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         private val provider = aiSettings.provider.catch { emit(AiProvider.DEFAULT) }
 
-        /** The active provider, whether a key is stored for it and whether its terms still need confirming. */
+        /** The active provider, whether it can answer now and whether its terms still need confirming. */
         private val access =
             provider.flatMapLatest { provider ->
-                combine(secretStore.hasApiKey(provider).catch { emit(false) }, termsConfirmed(provider)) { hasKey, confirmed ->
-                    Access(provider, hasKey, !confirmed)
+                combine(aiAccess.readiness(provider), termsConfirmed(provider)) { readiness, confirmed ->
+                    Access(provider, readiness, !confirmed)
                 }
             }
         private val documentMode = MutableStateFlow(DocumentMode())
@@ -298,7 +299,7 @@ class CardChatViewModel
             when (scope) {
                 DocumentScope.CARD -> documentMode.update { it.copy(use = false, consent = null) }
                 DocumentScope.PASSAGES -> documentMode.update { it.copy(use = true, consent = null) }
-                DocumentScope.WHOLE -> offerWholeDocument()
+                DocumentScope.WHOLE -> if (state.value.wholeDocumentAvailable) offerWholeDocument()
             }
         }
 
@@ -381,11 +382,11 @@ class CardChatViewModel
                 // Without a document (also one removed meanwhile) nothing of it is used.
                 combine(hasDocument, documentMode) { has, mode -> (if (has) mode else DocumentMode()) to has },
                 edit,
-            ) { messages, (provider, hasKey, termsRequired), session, (mode, hasDocument), edit ->
+            ) { messages, (provider, readiness, termsRequired), session, (mode, hasDocument), edit ->
                 Content(
                     loaded.card,
                     messages,
-                    hasKey,
+                    readiness,
                     session.pending,
                     session.error,
                     session.status,
@@ -393,7 +394,8 @@ class CardChatViewModel
                     provider,
                     session.stopNote,
                     hasDocument,
-                    mode.scope,
+                    // A provider that reads no whole documents (on the device) gets the passages instead.
+                    mode.scope.takeUnless { it == DocumentScope.WHOLE && !provider.capabilities.wholeDocument } ?: DocumentScope.PASSAGES,
                     mode.consent?.let { WholeDocument.tokens(it.chars) },
                     mode.offer,
                     edit != null,
@@ -413,7 +415,7 @@ class CardChatViewModel
             replacing: String? = null,
         ): Boolean {
             val content = state.value as? Content ?: return false
-            if (!content.hasKey || content.termsRequired || streamingPending() != null) return false
+            if (!content.readiness.ready || content.termsRequired || streamingPending() != null) return false
             val question = UntrustedText.sanitize(text.trim(), ChatLimits.MAX_QUESTION_CHARS)
             if (UntrustedText.isBlank(question)) return false
             start(question, replacing)
@@ -692,6 +694,9 @@ class CardChatViewModel
 
 private data class Access(
     val provider: AiProvider,
-    val hasKey: Boolean,
+    val readiness: AiReadiness,
     val termsRequired: Boolean,
 )
+
+/** Whether the shown provider can take the whole document along (not the on-device model). */
+private val CardChatUiState.wholeDocumentAvailable get() = (this as? Content)?.provider?.capabilities?.wholeDocument == true

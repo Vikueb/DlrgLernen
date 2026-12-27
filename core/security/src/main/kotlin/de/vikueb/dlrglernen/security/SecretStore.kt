@@ -13,11 +13,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Stores the user's API keys, one per provider, encrypted at rest. */
+/** Stores the user's API keys, one per provider that [AiProvider.usesKey], encrypted at rest. */
 interface SecretStore {
     fun hasApiKey(provider: AiProvider): Flow<Boolean>
 
@@ -45,10 +46,13 @@ class DataStoreSecretStore(
     private val encryptor: Encryptor,
     private val ioDispatcher: CoroutineDispatcher,
 ) : SecretStore {
-    override fun hasApiKey(provider: AiProvider): Flow<Boolean> = dataStore.data.map { provider.entry in it }.distinctUntilChanged()
+    override fun hasApiKey(provider: AiProvider): Flow<Boolean> {
+        val entry = provider.entry ?: return flowOf(false)
+        return dataStore.data.map { entry in it }.distinctUntilChanged()
+    }
 
     override suspend fun apiKey(provider: AiProvider): ApiKey? {
-        val entry = provider.entry
+        val entry = provider.entry ?: return null
         val ciphertext = dataStore.data.first()[entry] ?: return null
         val key = withContext(ioDispatcher) { decrypt(ciphertext, entry) }?.let { ApiKey.parse(it, provider) }
         if (key == null) dataStore.edit { if (it[entry].contentEquals(ciphertext)) it.remove(entry) }
@@ -59,13 +63,14 @@ class DataStoreSecretStore(
         provider: AiProvider,
         key: ApiKey,
     ) {
-        val entry = provider.entry
+        val entry = requireNotNull(provider.entry) { "$provider takes no key" }
         val ciphertext = withContext(ioDispatcher) { encryptor.encrypt(key.value.encodeToByteArray(), entry.associatedData) }
         dataStore.edit { it[entry] = ciphertext }
     }
 
     override suspend fun clearApiKey(provider: AiProvider) {
-        dataStore.edit { it.remove(provider.entry) }
+        val entry = provider.entry ?: return
+        dataStore.edit { it.remove(entry) }
     }
 
     private fun decrypt(
@@ -79,12 +84,14 @@ class DataStoreSecretStore(
         }
 
     companion object {
+        /** The entry of the provider's key; null for a provider without one. */
         private val AiProvider.entry
             get() =
                 when (this) {
                     AiProvider.ANTHROPIC -> byteArrayPreferencesKey("api_key")
                     AiProvider.GEMINI -> byteArrayPreferencesKey("api_key_gemini")
                     AiProvider.OPENAI -> byteArrayPreferencesKey("api_key_openai")
+                    AiProvider.ON_DEVICE -> null
                 }
 
         private val Preferences.Key<ByteArray>.associatedData get() = name.encodeToByteArray()

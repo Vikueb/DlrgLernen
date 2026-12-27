@@ -112,4 +112,8 @@ private val AiProvider.format: KeyFormat
             AiProvider.ANTHROPIC -> ANTHROPIC_FORMAT
             AiProvider.GEMINI -> GEMINI_FORMAT
             AiProvider.OPENAI -> OPENAI_FORMAT
+            AiProvider.ON_DEVICE -> NO_KEY
         }
+
+/** For providers without a key ([AiProvider.usesKey] false): matches nothing. */
+private val NO_KEY = KeyFormat(stored = Regex("(?!)"), input = Regex("(?!)"))

@@ -10,7 +10,7 @@ import org.junit.Test
 class AiProviderTest {
     @Test
     fun storedNamesAreStable() {
-        assertThat(AiProvider.entries.map { it.name }).containsExactly("ANTHROPIC", "GEMINI", "OPENAI")
+        assertThat(AiProvider.entries.map { it.name }).containsExactly("ANTHROPIC", "GEMINI", "OPENAI", "ON_DEVICE")
     }
 
     @Test
@@ -20,6 +20,20 @@ class AiProviderTest {
         assertThat(AiProvider.fromStored("MISTRAL")).isEqualTo(AiProvider.ANTHROPIC)
         assertThat(AiProvider.fromStored("GEMINI")).isEqualTo(AiProvider.GEMINI)
         assertThat(AiProvider.fromStored("OPENAI")).isEqualTo(AiProvider.OPENAI)
+        assertThat(AiProvider.fromStored("ON_DEVICE")).isEqualTo(AiProvider.ON_DEVICE)
+    }
+
+    @Test
+    fun onlyTheCloudProvidersUseAKey() {
+        assertThat(AiProvider.entries.filter { it.usesKey }).containsExactly(AiProvider.ANTHROPIC, AiProvider.GEMINI, AiProvider.OPENAI)
+    }
+
+    @Test
+    fun theOnDeviceModelNeitherReadsWholeDocumentsNorGeneratesDecks() {
+        assertThat(AiProvider.ON_DEVICE.capabilities).isEqualTo(AiCapabilities(wholeDocument = false, deckGeneration = false))
+        AiProvider.entries.filter { it.usesKey }.forEach {
+            assertThat(it.capabilities).isEqualTo(AiCapabilities(wholeDocument = true, deckGeneration = true))
+        }
     }
 
     @Test

@@ -51,8 +51,13 @@ internal class DataStoreAiSettings(
             get() =
                 when (this) {
                     AiProvider.ANTHROPIC -> stringPreferencesKey("model")
+
                     AiProvider.GEMINI -> stringPreferencesKey("model_gemini")
+
                     AiProvider.OPENAI -> stringPreferencesKey("model_openai")
+
+                    // The on-device model is picked by the device, not by tier; the entry stays for a uniform API.
+                    AiProvider.ON_DEVICE -> stringPreferencesKey("model_on_device")
                 }
 
         /** A corrupt file is replaced by an empty one: the settings fall back to their defaults. */

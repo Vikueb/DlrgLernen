@@ -51,6 +51,7 @@ import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
 import de.vikueb.dlrglernen.domain.ai.UntrustedText
+import de.vikueb.dlrglernen.ui.ai.AiReadiness
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
 import de.vikueb.dlrglernen.ui.components.Banner
 import de.vikueb.dlrglernen.ui.components.GeminiTermsCard
@@ -75,15 +76,15 @@ internal fun BottomBar(
         verticalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
         // A running answer can always be stopped, even if the key was deleted meanwhile.
-        if (!state.hasKey && !state.streaming) {
-            NoKeyBanner(state.provider, onOpenSettings)
+        if (!state.readiness.ready && !state.streaming) {
+            NotReadyBanner(state.provider, state.readiness, onOpenSettings)
         } else if (state.termsRequired && !state.streaming) {
             // A key stored before the confirmation existed: nothing goes to Google until it is given.
             // At most about 60 % of the window (its text is long at 200 % font size), the rest scrolls.
             val maxHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * TERMS_MAX_HEIGHT).toDp() }
             GeminiTermsCard(actions::confirmTerms, Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()))
         } else {
-            DocumentScopeSelector(state.scope, actions::selectDocumentScope)
+            DocumentScopeSelector(state.scope, actions::selectDocumentScope, wholeAvailable = state.provider.capabilities.wholeDocument)
             when {
                 state.addingDocument -> AddingDocument()
                 state.hasDocument -> ScopeNote(state)
@@ -103,7 +104,13 @@ private fun NoDocument(
     onAddDocument: () -> Unit,
 ) = Column {
     if (state.messages.isEmpty()) {
-        IconNote(R.drawable.ic_info, stringResource(R.string.chat_privacy_note, stringResource(state.provider.text.organization)))
+        val note =
+            if (state.provider.usesKey) {
+                stringResource(R.string.chat_privacy_note, stringResource(state.provider.text.organization))
+            } else {
+                stringResource(R.string.chat_privacy_note_on_device)
+            }
+        IconNote(R.drawable.ic_info, note)
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Text(
@@ -161,16 +168,35 @@ private fun StopNoteBanner(note: StopNote) =
         )
     }
 
+/** Why [provider] cannot answer ([readiness]) and the way to the settings, where it is fixed. */
 @Composable
-private fun NoKeyBanner(
+private fun NotReadyBanner(
     provider: AiProvider,
+    readiness: AiReadiness,
     onOpenSettings: () -> Unit,
-) = Banner(R.drawable.ic_key, MaterialTheme.colorScheme.secondaryContainer, title = stringResource(R.string.chat_no_key_title)) {
-    Text(
-        stringResource(R.string.chat_no_key_body, stringResource(provider.text.organization)),
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    Button(onClick = onOpenSettings, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.chat_to_settings)) }
+) {
+    val (icon, title, body) =
+        when (readiness) {
+            AiReadiness.NEEDS_MODEL -> {
+                Triple(R.drawable.ic_download, R.string.chat_no_model_title, stringResource(R.string.chat_no_model_body))
+            }
+
+            AiReadiness.UNSUPPORTED -> {
+                Triple(R.drawable.ic_info, R.string.chat_unsupported_title, stringResource(R.string.chat_unsupported_body))
+            }
+
+            AiReadiness.NEEDS_KEY, AiReadiness.READY -> {
+                Triple(
+                    R.drawable.ic_key,
+                    R.string.chat_no_key_title,
+                    stringResource(R.string.chat_no_key_body, stringResource(provider.text.organization)),
+                )
+            }
+        }
+    Banner(icon, MaterialTheme.colorScheme.secondaryContainer, title = stringResource(title)) {
+        Text(body, style = MaterialTheme.typography.bodyMedium)
+        Button(onClick = onOpenSettings, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.chat_to_settings)) }
+    }
 }
 
 @Composable
