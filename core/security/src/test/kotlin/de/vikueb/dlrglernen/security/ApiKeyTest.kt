@@ -141,6 +141,6 @@ class ApiKeyTest {
     @Test
     fun theOnDeviceModelTakesNoKey() {
         assertThat(ApiKey.parse("sk-ant-api03-abcdefghijklmnop", AiProvider.ON_DEVICE)).isNull()
-        assertThat(ApiKey.parseInput("AIzaSyA1234567890abcdefghijklmnopqrstuv", AiProvider.ON_DEVICE)).isNull()
+        assertThat(ApiKey.parseInput(CLASSIC_GEMINI, AiProvider.ON_DEVICE)).isNull()
     }
 }
