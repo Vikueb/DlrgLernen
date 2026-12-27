@@ -139,7 +139,7 @@ private fun Downloading(
     val progress = stringResource(R.string.on_device_progress, gigabytes(state.bytes), gigabytes(state.model.bytes))
     ProgressBar(state.bytes.toFloat() / state.model.bytes, Modifier.fillMaxWidth(), description = progress)
     Text(
-        if (state.waitingForWifi) stringResource(R.string.on_device_waiting_for_wifi) else progress,
+        if (state.waiting) stringResource(R.string.on_device_waiting) else progress,
         style = MaterialTheme.typography.bodyMedium,
     )
     OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.on_device_cancel)) }

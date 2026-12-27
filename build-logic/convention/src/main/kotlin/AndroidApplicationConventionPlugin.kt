@@ -13,6 +13,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 defaultConfig.versionCode = AppVersion.code
                 defaultConfig.versionName = AppVersion.NAME
                 configureReleaseSigning(this)
+                configureDeviceCheck(this)
             }
             bundlePrivacyNotice()
         }

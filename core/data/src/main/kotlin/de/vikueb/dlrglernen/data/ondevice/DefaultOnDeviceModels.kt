@@ -105,7 +105,7 @@ internal class DefaultOnDeviceModels(
             while (true) {
                 when (val status = downloads.status(download.id)) {
                     is DownloadStatus.Running -> {
-                        emit(OnDeviceModelState.Downloading(download.model, status.bytes, status.waitingForWifi))
+                        emit(OnDeviceModelState.Downloading(download.model, status.bytes, status.waiting))
                     }
 
                     is DownloadStatus.Done -> {

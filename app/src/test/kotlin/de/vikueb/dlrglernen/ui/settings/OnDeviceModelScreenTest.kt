@@ -59,6 +59,13 @@ class OnDeviceModelScreenTest {
     }
 
     @Test
+    fun mentionsTheSetupOnTheFirstStartAndItsSpace() {
+        show(OnDeviceModelState.Installed(OnDeviceModel.E4B))
+
+        compose.onNodeWithText("etwa 2\u00a0GB zusätzlich", substring = true).assertExists()
+    }
+
+    @Test
     fun showsTheProgressAndCancels() {
         show(OnDeviceModelState.Downloading(OnDeviceModel.E4B, 1_200_000_000))
 
@@ -69,9 +76,9 @@ class OnDeviceModelScreenTest {
 
     @Test
     fun saysWhenItWaitsForWifi() {
-        show(OnDeviceModelState.Downloading(OnDeviceModel.E2B, 0, waitingForWifi = true))
+        show(OnDeviceModelState.Downloading(OnDeviceModel.E2B, 0, waiting = true))
 
-        compose.onNodeWithText("Wartet auf WLAN").assertIsDisplayed()
+        compose.onNodeWithText("Wartet auf eine Verbindung (bei „Nur über WLAN“ auf WLAN)").assertIsDisplayed()
     }
 
     @Test
@@ -99,7 +106,7 @@ class OnDeviceModelScreenTest {
             OnDeviceModelScreen(OnDeviceModelUiState(OnDeviceModelState.Unsupported, emptyList()), actions, onBack = {})
         }
 
-        compose.onNodeWithText("mindestens 6 GB Arbeitsspeicher", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("mindestens 6\u00a0GB Arbeitsspeicher", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Herunterladen", substring = true).assertDoesNotExist()
     }
 

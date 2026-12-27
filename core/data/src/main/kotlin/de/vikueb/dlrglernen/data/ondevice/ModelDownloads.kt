@@ -22,7 +22,7 @@ internal interface ModelDownloads {
 internal sealed interface DownloadStatus {
     data class Running(
         val bytes: Long,
-        val waitingForWifi: Boolean = false,
+        val waiting: Boolean = false,
     ) : DownloadStatus
 
     data class Done(

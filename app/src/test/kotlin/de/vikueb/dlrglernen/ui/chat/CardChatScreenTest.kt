@@ -612,6 +612,23 @@ class CardChatScreenTest {
     }
 
     @Test
+    fun anOnDeviceModelThatDoesNotLoadSaysSoWithoutAnAccount() {
+        show(
+            empty.copy(
+                provider = AiProvider.ON_DEVICE,
+                readiness = AiReadiness.READY,
+                pending = PendingExchange("Q", "", AnswerState.FAILED),
+                error = ChatError(AiError.ModelUnavailable),
+            ),
+        )
+        scrollTo("Modell nicht verfügbar")
+        compose
+            .onNodeWithText("Das Modell auf dem Gerät ließ sich nicht laden.", substring = true, useUnmergedTree = true)
+            .assertExists()
+        compose.onNodeWithText("Konto", substring = true, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
     fun anUnavailableModelLeadsToTheModelChoice() {
         var models = 0
         compose.setThemed {

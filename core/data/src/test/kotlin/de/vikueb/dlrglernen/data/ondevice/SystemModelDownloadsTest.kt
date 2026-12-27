@@ -59,6 +59,20 @@ class SystemModelDownloadsTest {
     }
 
     @Test
+    fun aPendingOrPausedDownloadWaitsForAConnection() {
+        val id = downloads.enqueue(OnDeviceModel.E4B, wifiOnly = true)
+        val request = request(id)
+
+        // Without Wi-Fi, a Wi-Fi-only download stays pending: the system does not start it.
+        request.status = DownloadManager.STATUS_PENDING
+        assertThat(downloads.status(id)).isEqualTo(DownloadStatus.Running(0, waiting = true))
+
+        request.status = DownloadManager.STATUS_PAUSED
+        request.bytesSoFar = 500
+        assertThat(downloads.status(id)).isEqualTo(DownloadStatus.Running(500, waiting = true))
+    }
+
+    @Test
     fun anUnknownOrRemovedDownloadHasNoStatus() {
         val id = downloads.enqueue(OnDeviceModel.E2B, wifiOnly = false)
 

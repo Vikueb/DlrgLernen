@@ -81,8 +81,8 @@ class DefaultOnDeviceModelsTest {
             assertThat(downloads.enqueued.single()).isEqualTo(Triple(1L, E4B, true))
 
             models.state.test {
-                downloads.statuses[1] = DownloadStatus.Running(bytes = 0, waitingForWifi = true)
-                assertThat(awaitItem()).isEqualTo(OnDeviceModelState.Downloading(E4B, 0, waitingForWifi = true))
+                downloads.statuses[1] = DownloadStatus.Running(bytes = 0, waiting = true)
+                assertThat(awaitItem()).isEqualTo(OnDeviceModelState.Downloading(E4B, 0, waiting = true))
                 downloads.statuses[1] = DownloadStatus.Running(bytes = 1_000)
                 assertThat(awaitItem()).isEqualTo(OnDeviceModelState.Downloading(E4B, 1_000))
                 downloads.statuses[1] = DownloadStatus.Done(folder.newFile().apply { writeText("modell") })

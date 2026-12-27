@@ -39,11 +39,11 @@ sealed interface OnDeviceModelState {
         val model: OnDeviceModel,
     ) : OnDeviceModelState
 
-    /** [model] is being fetched: [bytes] of [OnDeviceModel.bytes]; [waitingForWifi] if it pauses until Wi-Fi. */
+    /** [model] is being fetched: [bytes] of [OnDeviceModel.bytes]; [waiting] while it waits for a network (Wi-Fi if so chosen). */
     data class Downloading(
         val model: OnDeviceModel,
         val bytes: Long,
-        val waitingForWifi: Boolean = false,
+        val waiting: Boolean = false,
     ) : OnDeviceModelState
 
     /** The download of [model] is complete and its checksum is being checked. */

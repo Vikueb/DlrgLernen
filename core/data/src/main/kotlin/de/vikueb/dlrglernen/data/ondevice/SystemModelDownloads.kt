@@ -57,7 +57,8 @@ internal class SystemModelDownloads(
                 else -> {
                     DownloadStatus.Running(
                         bytes = cursor.long(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR),
-                        waitingForWifi = cursor.int(DownloadManager.COLUMN_REASON) == DownloadManager.PAUSED_QUEUED_FOR_WIFI,
+                        // Pending: not started, e.g. a Wi-Fi-only download without Wi-Fi; paused: lost its network.
+                        waiting = cursor.int(DownloadManager.COLUMN_STATUS) != DownloadManager.STATUS_RUNNING,
                     )
                 }
             }

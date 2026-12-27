@@ -94,11 +94,16 @@ Googles Telemetrie-Bibliotheken mit; später möglich, ohne dass sich die Bedien
 
 ## 5. Release
 
-- LiteRT-LM bringt ~23 MB native Bibliotheken je ABI. Im Release nur `arm64-v8a` (Debug zusätzlich `x86_64` für den
-  Emulator); die APK wächst von ~14 auf ~37 MB.
+- LiteRT-LM bringt ~23 MB native Bibliotheken je 64-Bit-ABI (`armeabi-v7a` nur LiteRT ohne LM, nutzlos); die APK
+  wächst auf ~83 MB mit allen ABIs. Offen: Release auf `arm64-v8a` (und `x86_64`) beschränken.
 - R8: LiteRT-LM bringt keine eigenen Regeln mit, seine native Bibliothek sucht aber Klassen und Felder per Namen
   (`LiteRtLmJniException`, `BenchmarkInfo`, …): `-keep class com.google.ai.edge.litertlm.** { *; }` in
-  `core/ai/consumer-rules.pro` (LiteRT selbst hat eigene Regeln). Geprüft mit einem Release-Build auf dem Motorola.
+  `core/ai/consumer-rules.pro` (LiteRT selbst hat eigene Regeln). Geprüft am 27.12. mit einem Release-Build auf dem
+  Motorola (GPU, E4B: erste Antwort mit Einrichtung ~75 s, danach ~40 s).
+- GPU-Zwischenspeicher: LiteRT-LM legt beim ersten Start kompilierte Shader und umgewandelte Gewichte ab (E4B
+  ~2,2 GB) und verlangt dafür einen vorhandenen Ordner. Er liegt neben der Modelldatei: Löschen des Modells entfernt
+  ihn mit, und der Ordner existiert immer, wenn das Modell da ist.
 - OpenCL: `<uses-native-library android:name="libOpenCL.so" android:required="false"/>` im Manifest von `:core:ai`
   (ab Android 12 nötig, sonst nur CPU).
-- Debug-Builds bekommen `applicationIdSuffix ".debug"`, damit sie neben der installierten Release-App laufen.
+- Gerätetest neben der installierten Release-App: `-Pdlrg.deviceCheck` baut das Release (R8) mit Paket `.check`,
+  Debug-Signatur und `debuggable` (für `run-as`); siehe CLAUDE.md.

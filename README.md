@@ -148,7 +148,8 @@ eigenen Schlüssel und ein eigenes Modell; beim Wechsel bleibt der andere Schlü
 **Auf dem Gerät (experimentell):** Ein Sprachmodell (Gemma 4 von Google, Apache 2.0) läuft direkt auf dem Handy,
 kostenlos und ohne dass Fragen, Karten oder Unterlagen das Gerät verlassen. Unter „Einstellungen“ → „Modell auf dem
 Gerät“ lädst du es einmal herunter: Gemma 4 E4B (3,5 GB) auf Geräten mit mindestens 8 GB Arbeitsspeicher, sonst E2B
-(2,5 GB, ab 6 GB); nötig ist ein 64-Bit-Prozessor. Eine Antwort dauert auf einem Mittelklasse-Handy etwa eine halbe
+(2,5 GB, ab 6 GB); nötig ist ein 64-Bit-Prozessor. Beim ersten Start richtet es sich für den Grafikprozessor ein (bis
+zu zwei Minuten, etwa 2 GB zusätzlicher Speicher). Eine Antwort dauert auf einem Mittelklasse-Handy etwa eine halbe
 Minute, und das Modell irrt sich öfter als die Cloud-Anbieter – mit „Passende Stellen“ antwortet es verlässlicher.
 Karten aus Dokumenten erstellt es nicht. Messungen und Auswahl: [`docs/design/local-llm.md`](docs/design/local-llm.md).
 

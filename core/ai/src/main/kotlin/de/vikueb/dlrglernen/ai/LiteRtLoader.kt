@@ -1,5 +1,6 @@
 package de.vikueb.dlrglernen.ai
 
+import android.util.Log
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
@@ -18,11 +19,11 @@ import java.io.File
 
 /**
  * Loads a Gemma model with LiteRT-LM on [io]: on the GPU (OpenCL), or on the CPU if that fails (about half as fast).
- * The GPU compiles its shaders on the first start (up to two minutes) and keeps them in [cacheDir].
+ * The GPU compiles its shaders on the first start (up to two minutes) and keeps them, with converted weights (about
+ * 2 GB), next to the model file: the folder exists, and deleting the model deletes them too.
  * Only runs on a device (native code); its logic is kept in [OnDeviceCardTutor] and [LocalLlmHost], tested there.
  */
 internal class LiteRtLoader(
-    private val cacheDir: File,
     private val io: CoroutineDispatcher,
 ) : LocalLlmLoader {
     override suspend fun load(file: File): LocalLlm =
@@ -30,7 +31,9 @@ internal class LiteRtLoader(
             val engine =
                 try {
                     engine(file, Backend.GPU())
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    // Paths and engine states only, nothing of the user's.
+                    Log.w(TAG, "GPU backend failed, using the CPU", e)
                     engine(file, Backend.CPU())
                 }
             LiteRtLlm(engine, io)
@@ -39,9 +42,11 @@ internal class LiteRtLoader(
     private fun engine(
         file: File,
         backend: Backend,
-    ) = Engine(EngineConfig(modelPath = file.path, backend = backend, maxNumTokens = LOCAL_CONTEXT_TOKENS, cacheDir = cacheDir.path))
+    ) = Engine(EngineConfig(modelPath = file.path, backend = backend, maxNumTokens = LOCAL_CONTEXT_TOKENS, cacheDir = file.parent))
         .apply { initialize() }
 }
+
+private const val TAG = "LiteRtLoader"
 
 /** One loaded engine; each answer runs in a new conversation that gets the history as its first messages. */
 private class LiteRtLlm(

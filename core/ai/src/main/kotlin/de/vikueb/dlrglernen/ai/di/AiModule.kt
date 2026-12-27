@@ -1,10 +1,8 @@
 package de.vikueb.dlrglernen.ai.di
 
-import android.content.Context
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import de.vikueb.dlrglernen.ai.AnthropicCardTutor
 import de.vikueb.dlrglernen.ai.AnthropicClients
@@ -38,7 +36,6 @@ import de.vikueb.dlrglernen.security.SecretStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import java.io.File
 import java.time.Clock
 import javax.inject.Singleton
 
@@ -61,11 +58,9 @@ internal object AiModule {
     /** One per app: it holds the loaded model (gigabytes) and lets one question at a time use it. */
     @Provides
     @Singleton
-    fun localLlmHost(
-        @ApplicationContext context: Context,
-    ): LocalLlmHost =
+    fun localLlmHost(): LocalLlmHost =
         LocalLlmHost(
-            LiteRtLoader(File(context.cacheDir, "litert"), Dispatchers.IO),
+            LiteRtLoader(Dispatchers.IO),
             CoroutineScope(SupervisorJob() + Dispatchers.Default),
         )
 

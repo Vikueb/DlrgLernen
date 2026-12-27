@@ -484,14 +484,15 @@ nach der Auswertung (9.6) wird entschieden, ob und wie es in die App kommt. Test
 
 Einbau (Spezifikation: `docs/design/phase9-on-device.md`, Branch `feature/on-device-model`):
 
-- [~] 9.7 Anbieter „Auf dem Gerät“: Gemma 4 E4B, auf Geräten mit weniger Arbeitsspeicher E2B (Gemini Nano vorerst
+- [x] 9.7 Anbieter „Auf dem Gerät“: Gemma 4 E4B, auf Geräten mit weniger Arbeitsspeicher E2B (Gemini Nano vorerst
       nicht); nur „Nur Karte“ und „Passende Stellen“. Erledigt: Domäne (Anbieter, Fähigkeiten, Modell-Katalog),
       lokaler Tutor (LiteRT-LM, kurzer Prompt, Streaming, ohne Leitlinien-Block), Chat, Erstellen und Einstellungen
-      (Anbieter ausgegraut auf ungeeigneten Geräten). Offen: Test auf dem Gerät (Release-Build mit R8, GPU)
+      (Anbieter ausgegraut auf ungeeigneten Geräten). Auf dem Motorola getestet (27.12., Release-Build mit R8, GPU,
+      E4B): Chat, Verlauf, Löschen, Warten auf WLAN
 - [~] 9.8 Modell-Download in den Einstellungen (E4B 3,5 GB, E2B 2,5 GB): fortsetzbar, optional nur WLAN, feste
       Prüfsumme, Löschen, Hinweis auf Speicher und Akku; Datenschutzhinweis ergänzen (Download von Hugging Face).
       Erledigt: Download (System-DownloadManager), Prüfung, Übernahme in den internen Speicher, Bildschirm „Modell
-      auf dem Gerät“, Datenschutzhinweis, README. Offen: Download und Prüfung auf dem Gerät; entscheiden, ob das
+      auf dem Gerät“, Datenschutzhinweis, README. Offen: vollständiger Download über WLAN auf dem Gerät; entscheiden, ob das
       Release nur noch arm64-v8a (und x86_64) enthält (LiteRT-LM hat keine 32-Bit-Bibliothek, ~13 MB je ABI)
 - [ ] 9.9 Ausgrauen statt Fehlermeldung: Funktionen, die mit dem gewählten Anbieter nicht gehen („Ganze Unterlage“
       und „Aus Dokument erstellen“ lokal; Chat und Erstellen ohne Schlüssel), sind sichtbar deaktiviert und nennen
