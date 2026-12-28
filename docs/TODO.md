@@ -387,8 +387,8 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
 - [x] TalkBack-Test auf echtem Gerät (12/2026) ohne Befund bis auf einen Punkt: Im Lernmodus las TalkBack das
       Chat-Symbol (nach „Antwort zeigen“) beim Fokussieren nicht vor. Im Emulator wird es vorgelesen, Beschriftung und
       Semantik stimmen; vermutlich überlagert die automatische Ansage der Antwort (Live-Region) die Ansage.
-- [ ] Chat-Symbol im Lernmodus auf dem Handy erneut mit TalkBack prüfen: nur direkt nach „Antwort zeigen“ oder auch
-      nach kurzer Pause? Mit oder ohne vorhandenen Chat (Punkt am Symbol)?
+- [x] Chat-Symbol im Lernmodus auf dem Handy erneut mit TalkBack prüfen: nur direkt nach „Antwort zeigen“ oder auch
+      nach kurzer Pause? Mit oder ohne vorhandenen Chat (Punkt am Symbol)? – geprüft 28.12., funktioniert
 - [x] F.16 Bottom Sheets: TalkBack las den Hintergrund (Scrim) als „Tabelle schließen“ – die deutsche Übersetzung von
       Compose UI (`close_sheet`, privat, von Material 3 für den Scrim von `ModalBottomSheet` genutzt) übersetzt „sheet“
       als Tabelle. Überschrieben in `values-de` und `values` mit „Menü schließen“ (`tools:ignore="PrivateResource"`,
@@ -476,8 +476,10 @@ nach der Auswertung (9.6) wird entschieden, ob und wie es in die App kommt. Test
       falsch / erfunden, Deutsch sauber?), Vergleich mit Gemini über die Cloud
       – Nur Karte 8/8/4, Passende Stellen 7/11/2 (richtig/teilweise/falsch); Leitlinien-Block in 6 von 40 Antworten
         grundlos; Cloud-Vergleich nicht gemessen (braucht einen Schlüssel)
-- [~] 9.5 Grenzen festlegen: Eingabe- und Antwortlänge, Kürzen des Verlaufs, Abbrechen, eine Anfrage zur Zeit
-      – kurzer lokaler Prompt erprobt (`LOCAL_SYSTEM`); Vorschlag in `docs/design/local-llm.md` („Folgerungen“)
+- [x] 9.5 Grenzen festlegen: Eingabe- und Antwortlänge, Kürzen des Verlaufs, Abbrechen, eine Anfrage zur Zeit
+      – umgesetzt in `OnDevicePrompt` und `LocalLlmHost`: Eingabe höchstens 10 000 Zeichen (ältester Verlauf fällt
+      zuerst weg), Kontext 4 096 und Antwort 512 Token, Abbrechen stoppt das Modell, eine Frage zur Zeit, Entladen nach
+      2 Minuten ohne Frage
 - [x] 9.6 Auswertung in `docs/design/local-llm.md` und Entscheidung: lohnt es sich, mit welcher Engine, ab welchen
       Geräten? – **Entschieden 27.12.: einbauen, Gemma 4 E4B als Standard, E2B als Fallback** (LiteRT-LM; Gemini
       Nano vorerst nicht)
@@ -489,11 +491,11 @@ Einbau (Spezifikation: `docs/design/phase9-on-device.md`, Branch `feature/on-dev
       lokaler Tutor (LiteRT-LM, kurzer Prompt, Streaming, ohne Leitlinien-Block), Chat, Erstellen und Einstellungen
       (Anbieter ausgegraut auf ungeeigneten Geräten). Auf dem Motorola getestet (27.12., Release-Build mit R8, GPU,
       E4B): Chat, Verlauf, Löschen, Warten auf WLAN
-- [~] 9.8 Modell-Download in den Einstellungen (E4B 3,5 GB, E2B 2,5 GB): fortsetzbar, optional nur WLAN, feste
+- [x] 9.8 Modell-Download in den Einstellungen (E4B 3,5 GB, E2B 2,5 GB): fortsetzbar, optional nur WLAN, feste
       Prüfsumme, Löschen, Hinweis auf Speicher und Akku; Datenschutzhinweis ergänzen (Download von Hugging Face).
       Erledigt: Download (System-DownloadManager), Prüfung, Übernahme in den internen Speicher, Bildschirm „Modell
       auf dem Gerät“, Datenschutzhinweis, README. Nur noch 64-Bit (arm64-v8a, x86_64;
-      entschieden 28.12.). Offen: vollständiger Download über WLAN auf dem Gerät
+      entschieden 28.12.). Download über WLAN auf dem Motorola geprüft (28.12., 3,5 GB in ~2 min)
 - [x] 9.9 Ausgrauen statt Fehlermeldung: Funktionen, die mit dem gewählten Anbieter nicht gehen („Ganze Unterlage“
       und „Aus Dokument erstellen“ lokal; Chat und Erstellen ohne Schlüssel), sind sichtbar deaktiviert und nennen
       den Grund. Umgesetzt: „Ganze Unterlage“ im Chat, „Aus Dokument erstellen“ im „+“-Menü (ausgegraut, Grund
