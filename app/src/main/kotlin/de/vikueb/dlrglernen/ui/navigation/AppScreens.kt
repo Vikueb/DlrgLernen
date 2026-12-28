@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.vikueb.dlrglernen.BuildConfig
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.ui.ai.GenerationAccessViewModel
 import de.vikueb.dlrglernen.ui.browser.CardBrowserScreen
 import de.vikueb.dlrglernen.ui.browser.CardBrowserViewModel
 import de.vikueb.dlrglernen.ui.browser.CardDetailScreen
@@ -181,6 +182,7 @@ object HiltAppScreens : AppScreens {
         val options by viewModel.options.collectAsStateWithLifecycle()
         val offer: JobOfferViewModel = hiltViewModel()
         val job by offer.job.collectAsStateWithLifecycle()
+        val generation by hiltViewModel<GenerationAccessViewModel>().state.collectAsStateWithLifecycle()
         LifecycleResumeEffect(viewModel) {
             viewModel.refresh()
             onPauseOrDispose {}
@@ -205,6 +207,7 @@ object HiltAppScreens : AppScreens {
             onResumeJob = { onGenerate(RESUME_JOB_URI) },
             onDiscardJob = offer::discard,
             onDiscover = onDiscover,
+            generation = generation,
         )
     }
 

@@ -56,10 +56,12 @@ import de.vikueb.dlrglernen.domain.generation.JobSummary
 import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.security.KeyLoss
+import de.vikueb.dlrglernen.ui.ai.GenerationAccess
 import de.vikueb.dlrglernen.ui.components.Banner
 import de.vikueb.dlrglernen.ui.components.Disclaimer
 import de.vikueb.dlrglernen.ui.components.EmptyState
 import de.vikueb.dlrglernen.ui.components.ErrorState
+import de.vikueb.dlrglernen.ui.components.IconNote
 import de.vikueb.dlrglernen.ui.components.LoadingState
 import de.vikueb.dlrglernen.ui.components.StateAction
 import de.vikueb.dlrglernen.ui.components.TopLevelScaffold
@@ -96,6 +98,7 @@ fun DecksScreen(
     onResumeJob: () -> Unit = {},
     onDiscardJob: () -> Unit = {},
     onDiscover: () -> Unit = {},
+    generation: GenerationAccess = GenerationAccess.AVAILABLE,
 ) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var discardingJob by rememberSaveable { mutableStateOf(false) }
@@ -174,6 +177,7 @@ fun DecksScreen(
                 adding = false
                 onGenerateFile()
             },
+            generation = generation,
             onDismiss = { adding = false },
         )
     }
@@ -298,13 +302,17 @@ internal fun deckMessageText(message: DeckMessage): String =
         }
     }
 
-/** The ways to add a deck: a shipped one from the catalog, import a deck file, or create one from a document with the AI. */
+/**
+ * The ways to add a deck: a shipped one from the catalog, import a deck file, or create one from a document with the AI.
+ * Without [generation] the last is greyed out, with the reason below it at full contrast.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddDeckSheet(
     onDiscover: () -> Unit,
     onImportFile: () -> Unit,
     onGenerateFile: () -> Unit,
+    generation: GenerationAccess,
     onDismiss: () -> Unit,
 ) = ModalBottomSheet(onDismissRequest = onDismiss) {
     ListItem(
@@ -317,12 +325,22 @@ private fun AddDeckSheet(
         supportingContent = { Text(stringResource(R.string.add_import_body)) },
         leadingContent = { Icon(painterResource(R.drawable.ic_upload_file), contentDescription = null) },
     ) { Text(stringResource(R.string.add_import_title)) }
+    val missing =
+        when (generation) {
+            GenerationAccess.AVAILABLE -> null
+            GenerationAccess.NEEDS_KEY -> R.string.add_generate_needs_key
+            GenerationAccess.NOT_WITH_PROVIDER -> R.string.add_generate_not_on_device
+        }
     ListItem(
         onClick = onGenerateFile,
+        enabled = missing == null,
         supportingContent = { Text(stringResource(R.string.add_generate_body)) },
         leadingContent = { Icon(painterResource(R.drawable.ic_auto_awesome), contentDescription = null) },
-        modifier = Modifier.padding(bottom = Spacing.l),
+        modifier = Modifier.padding(bottom = if (missing == null) Spacing.l else 0.dp),
     ) { Text(stringResource(R.string.add_generate_title)) }
+    missing?.let {
+        IconNote(R.drawable.ic_info, stringResource(it), Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.l))
+    }
 }
 
 @Composable

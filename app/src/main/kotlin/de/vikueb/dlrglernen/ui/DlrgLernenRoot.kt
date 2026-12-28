@@ -17,6 +17,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.ui.ai.GenerationAccess
 import de.vikueb.dlrglernen.ui.decks.DeckStart
 import de.vikueb.dlrglernen.ui.generate.RESUME_JOB_URI
 import de.vikueb.dlrglernen.ui.incoming.IncomingFileActions
@@ -55,6 +56,7 @@ fun DlrgLernenRoot(
     navController: NavHostController = rememberNavController(),
     incoming: IncomingUiState? = null,
     incomingActions: IncomingFileActions = NoIncomingFile,
+    generation: GenerationAccess = GenerationAccess.AVAILABLE,
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val current =
@@ -196,7 +198,7 @@ fun DlrgLernenRoot(
         }
         // Recomputed whenever the back stack changes (backStackEntry is observed above).
         val generationOpen = remember(backStackEntry) { runCatching { navController.getBackStackEntry<GenerateRoute>() }.isSuccess }
-        IncomingFileDialogs(state, generationOpen, incomingActions) { uri ->
+        IncomingFileDialogs(state, generationOpen, generation, incomingActions) { uri ->
             navController.navigate(GenerateRoute(uri))
             incomingActions.dismiss()
         }

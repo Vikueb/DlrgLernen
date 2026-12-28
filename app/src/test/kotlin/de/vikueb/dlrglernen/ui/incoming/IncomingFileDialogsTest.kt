@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performScrollTo
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.generation.JobSummary
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.ui.ai.GenerationAccess
 import de.vikueb.dlrglernen.ui.decks.DeckMessage
 import de.vikueb.dlrglernen.ui.generate.SourceProblem
 import de.vikueb.dlrglernen.ui.importing.AttachResult
@@ -62,8 +63,9 @@ class IncomingFileDialogsTest {
         state: IncomingUiState,
         fontScale: Float = 1f,
         generationOpen: Boolean = false,
+        generation: GenerationAccess = GenerationAccess.AVAILABLE,
     ) = compose.setThemed(fontScale) {
-        IncomingFileDialogs(state, generationOpen = generationOpen, actions = actions, onCreate = { calls += "create $it" })
+        IncomingFileDialogs(state, generationOpen, generation, actions = actions, onCreate = { calls += "create $it" })
     }
 
     @Test
@@ -95,6 +97,23 @@ class IncomingFileDialogsTest {
         compose.onNodeWithText("Unterbrochene verwerfen und neu beginnen").assertDoesNotExist()
         compose.onNodeWithText("Unterbrochene fortsetzen").assertDoesNotExist()
         compose.onNodeWithText("Deck aus Dokument erstellen").assertDoesNotExist()
+    }
+
+    @Test
+    fun withoutAKeyTheDocumentCanOnlyBeAttached() {
+        show(IncomingUiState.ChooseAction("content://a/1", PendingJob.None), generation = GenerationAccess.NEEDS_KEY)
+        compose.onNodeWithText("Braucht einen API-Schlüssel", substring = true).assertExists()
+        compose.onNodeWithText("Deck aus Dokument erstellen").assertDoesNotExist()
+        compose.onNodeWithText("Als Unterlage zu einem Deck hinzufügen").performScrollTo().assertExists()
+    }
+
+    @Test
+    fun theOnDeviceModelOffersNoGenerationNorAnInterruptedOne() {
+        val job = PendingJob.Interrupted(JobSummary("San A", 2, 5, 12))
+        show(IncomingUiState.ChooseAction("content://a/1", job), generation = GenerationAccess.NOT_WITH_PROVIDER)
+        compose.onNodeWithText("nicht mit dem Modell auf dem Gerät", substring = true).assertExists()
+        compose.onNodeWithText("Deck aus Dokument erstellen").assertDoesNotExist()
+        compose.onNodeWithText("Unterbrochene fortsetzen").assertDoesNotExist()
     }
 
     @Test

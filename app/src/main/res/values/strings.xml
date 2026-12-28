@@ -724,6 +724,8 @@
     <string name="decks_job_discard_body">Die bisher erstellten Karten und die gespeicherte Kopie des Dokuments werden gelöscht.</string>
     <string name="add_generate_title">Aus Dokument erstellen</string>
     <string name="add_generate_body">PDF, Text oder Markdown · nutzt deinen API-Schlüssel</string>
+    <string name="add_generate_needs_key">Braucht einen API-Schlüssel: Hinterlege ihn unter Einstellungen → AI-Assistent.</string>
+    <string name="add_generate_not_on_device">Geht nicht mit dem Modell auf dem Gerät: Wähle dafür unter Einstellungen → Anbieter einen Cloud-Anbieter.</string>
     <string name="generate_title">Aus Dokument erstellen</string>
     <string name="generate_on_device_title">Nicht mit dem Modell auf dem Gerät</string>
     <string name="generate_on_device_body">Karten aus einem Dokument erstellt nur ein Cloud-Anbieter (Anthropic, Google oder OpenAI) mit deinem API-Schlüssel. Wechsle dafür in den Einstellungen den Anbieter.</string>

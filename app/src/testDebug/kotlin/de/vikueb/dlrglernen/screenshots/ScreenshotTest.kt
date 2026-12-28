@@ -58,6 +58,7 @@ import de.vikueb.dlrglernen.domain.session.StudyCounts
 import de.vikueb.dlrglernen.domain.session.StudyOptions
 import de.vikueb.dlrglernen.domain.stats.summarizeStats
 import de.vikueb.dlrglernen.ui.ai.AiReadiness
+import de.vikueb.dlrglernen.ui.ai.GenerationAccess
 import de.vikueb.dlrglernen.ui.browser.CardBrowserScreen
 import de.vikueb.dlrglernen.ui.browser.CardBrowserUiState
 import de.vikueb.dlrglernen.ui.browser.CardRow
@@ -783,6 +784,7 @@ class ScreenshotTest {
                     PendingJob.Interrupted(JobSummary("Skript Rettungsschwimmen", nextChunk = 2, chunks = 5, cards = 14)),
                 ),
                 generationOpen = false,
+                generation = GenerationAccess.AVAILABLE,
                 actions = NoActions,
                 onCreate = {},
             )
@@ -799,6 +801,7 @@ class ScreenshotTest {
             IncomingFileDialogs(
                 IncomingUiState.ChooseAction("content://files.example/1", PendingJob.None),
                 generationOpen = false,
+                generation = GenerationAccess.AVAILABLE,
                 actions = NoActions,
                 onCreate = {},
             )

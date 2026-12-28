@@ -492,9 +492,10 @@ Einbau (Spezifikation: `docs/design/phase9-on-device.md`, Branch `feature/on-dev
 - [~] 9.8 Modell-Download in den Einstellungen (E4B 3,5 GB, E2B 2,5 GB): fortsetzbar, optional nur WLAN, feste
       Prüfsumme, Löschen, Hinweis auf Speicher und Akku; Datenschutzhinweis ergänzen (Download von Hugging Face).
       Erledigt: Download (System-DownloadManager), Prüfung, Übernahme in den internen Speicher, Bildschirm „Modell
-      auf dem Gerät“, Datenschutzhinweis, README. Offen: vollständiger Download über WLAN auf dem Gerät; entscheiden, ob das
-      Release nur noch arm64-v8a (und x86_64) enthält (LiteRT-LM hat keine 32-Bit-Bibliothek, ~13 MB je ABI)
-- [ ] 9.9 Ausgrauen statt Fehlermeldung: Funktionen, die mit dem gewählten Anbieter nicht gehen („Ganze Unterlage“
+      auf dem Gerät“, Datenschutzhinweis, README. Nur noch 64-Bit (arm64-v8a, x86_64;
+      entschieden 28.12.). Offen: vollständiger Download über WLAN auf dem Gerät
+- [x] 9.9 Ausgrauen statt Fehlermeldung: Funktionen, die mit dem gewählten Anbieter nicht gehen („Ganze Unterlage“
       und „Aus Dokument erstellen“ lokal; Chat und Erstellen ohne Schlüssel), sind sichtbar deaktiviert und nennen
-      den Grund. Auch unabhängig vom lokalen Modell sinnvoll (heute erscheint der Hinweis erst im Chat bzw. im
-      Erstellen-Bildschirm).
+      den Grund. Umgesetzt: „Ganze Unterlage“ im Chat, „Aus Dokument erstellen“ im „+“-Menü (ausgegraut, Grund
+      darunter in voller Lesbarkeit) und im Dialog für geteilte Dateien (Grund statt Knopf). Der Chat bleibt
+      erreichbar, damit gespeicherte Verläufe lesbar bleiben; er nennt den Grund selbst und führt zu den Einstellungen.
