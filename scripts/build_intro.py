@@ -29,7 +29,8 @@ RES = ROOT / "app/src/main/res"
 YELLOW = (0xFF, 0xED, 0x00)  # tertiaryContainer and the icon background
 RED = (0xE3, 0x06, 0x13)  # the former icon's red
 OUT = 720  # animation size in px
-HEAD = (300, 175, 410)  # crop centre x, y and side in the first frame
+# Crop centre x, y and side in the first frame; its right edge crosses the wing instead of running along a stroke.
+HEAD = (290, 175, 410)
 BODY = (390, 185, 450)  # crop once the whole eagle is visible (reaches beyond the frame, padded)
 PAN = (10, 22)  # frames during which the crop moves from HEAD to BODY
 # Display time per frame in ms: the zoom runs a little faster than the video, the wink (frames 25, 26) slower.
