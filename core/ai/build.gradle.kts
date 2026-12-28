@@ -11,5 +11,6 @@ dependencies {
     implementation(libs.anthropic.java)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.litertlm.android)
     testImplementation(libs.okhttp.mockwebserver)
 }

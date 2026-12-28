@@ -18,6 +18,10 @@ data object ApiKeyRoute
 @Serializable
 data object PrivacyRoute
 
+/** „Modell auf dem Gerät“ (docs/design/phase9-on-device.md §4). */
+@Serializable
+data object OnDeviceModelRoute
+
 /** „Decks entdecken“ (F.20). */
 @Serializable
 data object CatalogRoute

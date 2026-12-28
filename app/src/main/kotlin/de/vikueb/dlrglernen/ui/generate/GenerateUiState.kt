@@ -94,7 +94,7 @@ sealed interface GenerateUiState {
         val termsRequired: Boolean = false,
     ) : GenerateUiState {
         val titleValid: Boolean get() = target != GenerateTarget.NewDeck || TextField.TITLE.violation(title.trim()) == null
-        val canStart: Boolean get() = hasKey && titleValid && !termsRequired
+        val canStart: Boolean get() = hasKey && titleValid && !termsRequired && provider.capabilities.deckGeneration
     }
 
     /**

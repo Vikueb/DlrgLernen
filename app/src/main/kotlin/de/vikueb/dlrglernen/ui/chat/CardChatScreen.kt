@@ -270,9 +270,13 @@ private fun LazyListScope.chatItems(
 ) {
     val item = Modifier.contentWidth().padding(horizontal = Spacing.l)
     item(key = "disclaimer") { IconNote(R.drawable.ic_info, stringResource(R.string.chat_disclaimer), item) }
+    if (!state.provider.usesKey) {
+        // A small model errs more often than the cloud ones (docs/design/local-llm.md); said once, above the chat.
+        item(key = "local") { IconNote(R.drawable.ic_info, stringResource(R.string.chat_local_model_note), item) }
+    }
     item(key = "card") { CardContext(state.card, item) }
-    if (state.messages.isEmpty() && state.pending == null && state.hasKey && !state.termsRequired) {
-        item(key = "suggestions") { Suggestions(actions::send, item) }
+    if (state.messages.isEmpty() && state.pending == null && state.readiness.ready && !state.termsRequired) {
+        item(key = "suggestions") { Suggestions(actions::send, item, askCurrency = state.provider.usesKey) }
     }
     items(state.messages.size) { index ->
         val message = state.messages[index]
@@ -395,10 +399,15 @@ private fun CardContext(
 private fun Suggestions(
     onSend: (String) -> Unit,
     modifier: Modifier,
+    askCurrency: Boolean,
 ) = Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
     Text(stringResource(R.string.chat_suggestions_intro), style = MaterialTheme.typography.bodyMedium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        listOf(R.string.chat_suggestion_explain, R.string.chat_suggestion_why, R.string.chat_suggestion_current).forEach {
+        // "Ist das noch aktuell?" only for the cloud: the on-device model knows no current guidelines.
+        val suggestions =
+            listOf(R.string.chat_suggestion_explain, R.string.chat_suggestion_why) +
+                if (askCurrency) listOf(R.string.chat_suggestion_current) else emptyList()
+        suggestions.forEach {
             val text = stringResource(it)
             SuggestionChip(onClick = { onSend(text) }, label = { Text(text) })
         }

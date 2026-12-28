@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LLM-Labor</string>
+    <string name="check_nano">Gemini Nano prüfen</string>
+    <string name="measure_gpu">Gemma messen (GPU)</string>
+    <string name="measure_cpu">Gemma messen (CPU)</string>
+    <string name="measure_quality">Qualität prüfen (20 Karten)</string>
+</resources>

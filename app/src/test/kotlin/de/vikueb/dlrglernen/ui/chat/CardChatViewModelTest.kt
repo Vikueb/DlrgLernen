@@ -12,6 +12,8 @@ import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.ai.ChatLimits
+import de.vikueb.dlrglernen.domain.ai.OnDeviceModel
+import de.vikueb.dlrglernen.domain.ai.OnDeviceModelState
 import de.vikueb.dlrglernen.domain.document.Bm25Index
 import de.vikueb.dlrglernen.domain.document.DocumentSearch
 import de.vikueb.dlrglernen.domain.document.WholeDocument
@@ -28,6 +30,7 @@ import de.vikueb.dlrglernen.testing.FakeCardTutor
 import de.vikueb.dlrglernen.testing.FakeChatRepository
 import de.vikueb.dlrglernen.testing.FakeDeckRepository
 import de.vikueb.dlrglernen.testing.FakeGeminiConsent
+import de.vikueb.dlrglernen.testing.FakeOnDeviceModels
 import de.vikueb.dlrglernen.testing.FakeReviewRepository
 import de.vikueb.dlrglernen.testing.FakeSecretStore
 import de.vikueb.dlrglernen.testing.FakeSourceDocumentRepository
@@ -36,6 +39,8 @@ import de.vikueb.dlrglernen.testing.TEST_GEMINI_KEY
 import de.vikueb.dlrglernen.testing.TEST_KEY
 import de.vikueb.dlrglernen.testing.TEST_OPENAI_KEY
 import de.vikueb.dlrglernen.testing.card
+import de.vikueb.dlrglernen.ui.ai.AiAccess
+import de.vikueb.dlrglernen.ui.ai.AiReadiness
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
 import de.vikueb.dlrglernen.ui.decks.DeckDocuments
 import de.vikueb.dlrglernen.ui.decks.DeckMessage
@@ -74,6 +79,7 @@ class CardChatViewModelTest {
     private val tutor = FakeCardTutor()
     private val settings = FakeAiSettings(AiModelChoice.FAST)
     private val secrets = FakeSecretStore(TEST_KEY)
+    private val onDevice = FakeOnDeviceModels()
     private val consent = FakeGeminiConsent(confirmed = true)
     private val appJob = Job()
     private val sourceDocuments = FakeSourceDocumentRepository()
@@ -113,7 +119,7 @@ class CardChatViewModelTest {
                             chats,
                             tutor,
                             settings,
-                            secrets,
+                            AiAccess(secrets, onDevice),
                             CoroutineScope(appJob + main.dispatcher),
                             sourceDocuments,
                             search,
@@ -144,7 +150,7 @@ class CardChatViewModelTest {
 
             assertThat(content.card).isEqualTo(cardA)
             assertThat(content.messages.map { it.text }).containsExactly("Frage?", "Antwort").inOrder()
-            assertThat(content.hasKey).isTrue()
+            assertThat(content.readiness).isEqualTo(AiReadiness.READY)
             assertThat(content.pending).isNull()
         }
 
@@ -424,6 +430,57 @@ class CardChatViewModelTest {
             assertThat(tutor.requests.last().passages).isEmpty()
         }
 
+    @Test
+    fun theOnDeviceModelAnswersOnceItIsInstalled() =
+        runTest {
+            settings.setProvider(AiProvider.ON_DEVICE)
+            val viewModel = viewModel()
+            assertThat(viewModel.content.readiness).isEqualTo(AiReadiness.NEEDS_MODEL)
+            viewModel.send("Warum?")
+            assertThat(tutor.requests).isEmpty()
+
+            onDevice.current.value = OnDeviceModelState.Installed(OnDeviceModel.E4B)
+            assertThat(viewModel.content.readiness).isEqualTo(AiReadiness.READY)
+            viewModel.send("Warum?")
+            assertThat(
+                tutor.requests
+                    .single()
+                    .selection.provider,
+            ).isEqualTo(AiProvider.ON_DEVICE)
+        }
+
+    @Test
+    fun anUnsuitedDeviceIsReported() =
+        runTest {
+            settings.setProvider(AiProvider.ON_DEVICE)
+            onDevice.current.value = OnDeviceModelState.Unsupported
+
+            assertThat(viewModel().content.readiness).isEqualTo(AiReadiness.UNSUPPORTED)
+        }
+
+    @Test
+    fun theOnDeviceModelTakesPassagesInsteadOfTheWholeDocument() =
+        runTest {
+            val viewModel = consentedToTheWholeDocument()
+            settings.setProvider(AiProvider.ON_DEVICE)
+            onDevice.current.value = OnDeviceModelState.Installed(OnDeviceModel.E2B)
+            assertThat(viewModel.content.scope).isEqualTo(DocumentScope.PASSAGES)
+
+            viewModel.send("Seite eins?")
+            assertThat(tutor.requests.single().wholeDocument).isFalse()
+            assertThat(
+                tutor.requests
+                    .single()
+                    .passages
+                    .map { it.text },
+            ).contains("Seite eins.")
+
+            viewModel.selectDocumentScope(DocumentScope.CARD)
+            viewModel.selectDocumentScope(DocumentScope.WHOLE)
+            assertThat(viewModel.content.wholeDocumentOffer).isNull()
+            assertThat(viewModel.content.scope).isEqualTo(DocumentScope.CARD)
+        }
+
     private fun TestScope.consentedToTheWholeDocument(): CardChatViewModel {
         sourceDocuments.put(deck, "San A", "Seite eins.", "Seite zwei.")
         secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
@@ -621,7 +678,7 @@ class CardChatViewModelTest {
         runTest {
             secrets.key.value = null
             val viewModel = viewModel()
-            assertThat(viewModel.content.hasKey).isFalse()
+            assertThat(viewModel.content.readiness).isEqualTo(AiReadiness.NEEDS_KEY)
 
             viewModel.send("Warum?")
             assertThat(tutor.requests).isEmpty()
@@ -652,13 +709,13 @@ class CardChatViewModelTest {
             val viewModel = viewModel()
             settings.setProvider(AiProvider.GEMINI)
             assertThat(viewModel.content.provider).isEqualTo(AiProvider.GEMINI)
-            assertThat(viewModel.content.hasKey).isFalse()
+            assertThat(viewModel.content.readiness).isEqualTo(AiReadiness.NEEDS_KEY)
 
             viewModel.send("Warum?")
             assertThat(tutor.requests).isEmpty()
 
             secrets.key(AiProvider.GEMINI).value = TEST_GEMINI_KEY
-            assertThat(viewModel.content.hasKey).isTrue()
+            assertThat(viewModel.content.readiness).isEqualTo(AiReadiness.READY)
         }
 
     @Test

@@ -4,6 +4,8 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.ai.OnDeviceModel
+import de.vikueb.dlrglernen.domain.ai.OnDeviceModelState
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.DeckId
@@ -11,10 +13,12 @@ import de.vikueb.dlrglernen.domain.settings.ThemeMode
 import de.vikueb.dlrglernen.testing.FakeAiSettings
 import de.vikueb.dlrglernen.testing.FakeAppearanceSettings
 import de.vikueb.dlrglernen.testing.FakeChatRepository
+import de.vikueb.dlrglernen.testing.FakeOnDeviceModels
 import de.vikueb.dlrglernen.testing.FakeSecretStore
 import de.vikueb.dlrglernen.testing.MainDispatcherRule
 import de.vikueb.dlrglernen.testing.TEST_GEMINI_KEY
 import de.vikueb.dlrglernen.testing.TEST_KEY
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -29,7 +33,9 @@ class SettingsViewModelTest {
     private val chats = FakeChatRepository()
     private val appearance = FakeAppearanceSettings()
 
-    private fun viewModel() = SettingsViewModel(secrets, settings, chats, appearance)
+    private val onDevice = FakeOnDeviceModels()
+
+    private fun viewModel() = SettingsViewModel(secrets, settings, chats, appearance, onDevice)
 
     private fun message() = ChatMessage(ChatMessage.Role.USER, "Frage", Instant.EPOCH)
 
@@ -41,7 +47,9 @@ class SettingsViewModelTest {
             viewModel().state.test {
                 assertThat(
                     expectMostRecentItem(),
-                ).isEqualTo(SettingsUiState(model = AiModelChoice.BALANCED, chatCount = 2))
+                ).isEqualTo(
+                    SettingsUiState(model = AiModelChoice.BALANCED, chatCount = 2, onDevice = OnDeviceModelState.Absent(OnDeviceModel.E4B)),
+                )
                 secrets.key.value = TEST_KEY
                 assertThat(awaitItem().keySuffix).isEqualTo("AB12")
             }
@@ -101,7 +109,7 @@ class SettingsViewModelTest {
                 assertThat(expectMostRecentItem().model).isEqualTo(AiModelChoice.THOROUGH)
             }
             assertThat(settings.provider.value).isEqualTo(AiProvider.GEMINI)
-            assertThat(settings.models.value)
+            assertThat(settings.models.value - AiProvider.ON_DEVICE)
                 .containsExactly(
                     AiProvider.ANTHROPIC,
                     AiModelChoice.BALANCED,
@@ -150,10 +158,21 @@ class SettingsViewModelTest {
             secrets.key.value = TEST_KEY
             secrets.failing = true
             chats.failing = true
-            viewModel().state.test {
+            val viewModel = SettingsViewModel(secrets, settings, chats, appearance, FakeOnDeviceModels(states = flow { error("disk") }))
+            viewModel.state.test {
                 assertThat(
                     expectMostRecentItem(),
                 ).isEqualTo(SettingsUiState(model = AiModelChoice.BALANCED, chatCount = 0))
+            }
+        }
+
+    @Test
+    fun showsTheOnDeviceModel() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.state.test {
+                onDevice.current.value = OnDeviceModelState.Installed(OnDeviceModel.E2B)
+                assertThat(expectMostRecentItem().onDevice).isEqualTo(OnDeviceModelState.Installed(OnDeviceModel.E2B))
             }
         }
 }

@@ -125,9 +125,14 @@ fun AiError.body(provider: AiProvider): String {
     return if (seconds > 0) {
         pluralStringResource(R.plurals.chat_error_rate_limit_body, seconds, seconds)
     } else {
-        stringResource(texts().body, stringResource(provider.text.organization))
+        stringResource(bodyRes(provider), stringResource(provider.text.organization))
     }
 }
+
+/** Without a key there is no account: an unavailable model is one that did not load on the device. */
+@StringRes
+private fun AiError.bodyRes(provider: AiProvider): Int =
+    if (this == AiError.ModelUnavailable && !provider.usesKey) R.string.chat_error_on_device_model_body else texts().body
 
 /** "Erneut versuchen", with the seconds left while a wait runs. */
 @Composable

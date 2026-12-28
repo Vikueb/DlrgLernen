@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.ai.OnDeviceModelState
 import de.vikueb.dlrglernen.domain.settings.ThemeMode
 import de.vikueb.dlrglernen.ui.components.Banner
 import de.vikueb.dlrglernen.ui.components.ConfirmDeleteDialog
@@ -60,6 +62,7 @@ fun SettingsScreen(
     actions: SettingsActions,
     onOpenApiKey: () -> Unit,
     onOpenPrivacy: () -> Unit,
+    onOpenOnDeviceModel: () -> Unit,
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -90,8 +93,12 @@ fun SettingsScreen(
                     notice.lines.forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) }
                 }
             }
-            ApiKeyItem(state.provider, state.keySuffix, onOpenApiKey)
-            ModelChoice(state.provider, state.model, actions::selectModel)
+            if (state.provider.usesKey) {
+                ApiKeyItem(state.provider, state.keySuffix, onOpenApiKey)
+                ModelChoice(state.provider, state.model, actions::selectModel)
+            } else {
+                OnDeviceItem(state.onDevice, onOpenOnDeviceModel)
+            }
             DeleteAllChatsItem(state.chatCount, actions::deleteAllChats)
             Section(R.string.settings_section_appearance)
             ThemeChoice(state.themeMode, actions::selectThemeMode)
@@ -117,7 +124,7 @@ fun SettingsScreen(
 fun maskedKey(
     provider: AiProvider,
     suffix: String,
-): String = stringResource(provider.text.maskedKey, suffix)
+): String = stringResource(provider.keyText.maskedKey, suffix)
 
 @Composable
 private fun ApiKeyItem(
@@ -145,12 +152,38 @@ private fun ProviderChoice(
         val suffix = state.keySuffixes[provider]
         RadioOption(
             stringResource(provider.text.name),
-            suffix?.let { stringResource(R.string.settings_provider_key_stored, maskedKey(provider, it)) }
-                ?: stringResource(R.string.settings_provider_key_none),
+            if (provider.usesKey) {
+                suffix?.let { stringResource(R.string.settings_provider_key_stored, maskedKey(provider, it)) }
+                    ?: stringResource(R.string.settings_provider_key_none)
+            } else {
+                onDeviceStatus(state.onDevice)
+            },
             provider == state.provider,
+            // A device that cannot run the model shows the provider greyed out, with the reason.
+            enabled = provider.usesKey || state.onDevice != OnDeviceModelState.Unsupported || provider == state.provider,
         ) { onSelect(provider) }
     },
 )
+
+/** The on-device model in a few words, for the provider choice and the settings item. */
+@Composable
+private fun onDeviceStatus(state: OnDeviceModelState?): String =
+    when (state) {
+        is OnDeviceModelState.Installed -> stringResource(R.string.settings_on_device_installed, state.model.displayName)
+        is OnDeviceModelState.Downloading, is OnDeviceModelState.Verifying -> stringResource(R.string.settings_on_device_loading)
+        OnDeviceModelState.Unsupported -> stringResource(R.string.chat_unsupported_title)
+        is OnDeviceModelState.Absent, is OnDeviceModelState.Failed, null -> stringResource(R.string.settings_on_device_absent)
+    }
+
+@Composable
+private fun OnDeviceItem(
+    state: OnDeviceModelState?,
+    onOpen: () -> Unit,
+) = ListItem(
+    supportingContent = { Text(onDeviceStatus(state)) },
+    trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
+    modifier = Modifier.clickable(role = Role.Button, onClick = onOpen),
+) { Text(stringResource(R.string.on_device_title)) }
 
 @Composable
 private fun ModelChoice(
@@ -187,6 +220,7 @@ private class RadioOption(
     val title: String,
     val description: String?,
     val selected: Boolean,
+    val enabled: Boolean = true,
     val onSelect: () -> Unit,
 )
 
@@ -207,13 +241,14 @@ private fun RadioGroup(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
-                    .selectable(selected = option.selected, role = Role.RadioButton, onClick = option.onSelect)
+                    .selectable(selected = option.selected, enabled = option.enabled, role = Role.RadioButton, onClick = option.onSelect)
                     .padding(horizontal = Spacing.l, vertical = Spacing.s),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.m),
             ) {
-                RadioButton(selected = option.selected, onClick = null)
-                Column(Modifier.weight(1f)) {
+                RadioButton(selected = option.selected, onClick = null, enabled = option.enabled)
+                val alpha = if (option.enabled) 1f else DISABLED_ALPHA
+                Column(Modifier.weight(1f).alpha(alpha)) {
                     Text(option.title, style = MaterialTheme.typography.bodyLarge)
                     option.description?.let {
                         Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

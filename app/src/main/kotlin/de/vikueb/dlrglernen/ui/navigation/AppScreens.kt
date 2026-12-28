@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.vikueb.dlrglernen.BuildConfig
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.ui.ai.GenerationAccessViewModel
 import de.vikueb.dlrglernen.ui.browser.CardBrowserScreen
 import de.vikueb.dlrglernen.ui.browser.CardBrowserViewModel
 import de.vikueb.dlrglernen.ui.browser.CardDetailScreen
@@ -42,6 +43,8 @@ import de.vikueb.dlrglernen.ui.privacy.PrivacyScreen
 import de.vikueb.dlrglernen.ui.privacy.readPrivacyNotice
 import de.vikueb.dlrglernen.ui.settings.ApiKeyScreen
 import de.vikueb.dlrglernen.ui.settings.ApiKeyViewModel
+import de.vikueb.dlrglernen.ui.settings.OnDeviceModelScreen
+import de.vikueb.dlrglernen.ui.settings.OnDeviceModelViewModel
 import de.vikueb.dlrglernen.ui.settings.SettingsScreen
 import de.vikueb.dlrglernen.ui.settings.SettingsViewModel
 import de.vikueb.dlrglernen.ui.stats.StatsScreen
@@ -137,10 +140,14 @@ interface AppScreens {
     fun Settings(
         onOpenApiKey: () -> Unit,
         onOpenPrivacy: () -> Unit,
+        onOpenOnDeviceModel: () -> Unit,
     )
 
     @Composable
     fun ApiKey(onBack: () -> Unit)
+
+    @Composable
+    fun OnDeviceModel(onBack: () -> Unit)
 
     @Composable
     fun Privacy(onBack: () -> Unit)
@@ -175,6 +182,7 @@ object HiltAppScreens : AppScreens {
         val options by viewModel.options.collectAsStateWithLifecycle()
         val offer: JobOfferViewModel = hiltViewModel()
         val job by offer.job.collectAsStateWithLifecycle()
+        val generation by hiltViewModel<GenerationAccessViewModel>().state.collectAsStateWithLifecycle()
         LifecycleResumeEffect(viewModel) {
             viewModel.refresh()
             onPauseOrDispose {}
@@ -199,6 +207,7 @@ object HiltAppScreens : AppScreens {
             onResumeJob = { onGenerate(RESUME_JOB_URI) },
             onDiscardJob = offer::discard,
             onDiscover = onDiscover,
+            generation = generation,
         )
     }
 
@@ -349,10 +358,18 @@ object HiltAppScreens : AppScreens {
     override fun Settings(
         onOpenApiKey: () -> Unit,
         onOpenPrivacy: () -> Unit,
+        onOpenOnDeviceModel: () -> Unit,
     ) {
         val viewModel: SettingsViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
-        SettingsScreen(BuildConfig.VERSION_NAME, state, viewModel, onOpenApiKey, onOpenPrivacy)
+        SettingsScreen(BuildConfig.VERSION_NAME, state, viewModel, onOpenApiKey, onOpenPrivacy, onOpenOnDeviceModel)
+    }
+
+    @Composable
+    override fun OnDeviceModel(onBack: () -> Unit) {
+        val viewModel: OnDeviceModelViewModel = hiltViewModel()
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        OnDeviceModelScreen(state, viewModel, onBack)
     }
 
     @Composable

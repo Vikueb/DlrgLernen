@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import de.vikueb.dlrglernen.domain.settings.AppearanceSettings
 import de.vikueb.dlrglernen.ui.DlrgLernenRoot
+import de.vikueb.dlrglernen.ui.ai.GenerationAccessViewModel
 import de.vikueb.dlrglernen.ui.incoming.IncomingFileViewModel
 import de.vikueb.dlrglernen.ui.incoming.incomingFile
 import de.vikueb.dlrglernen.ui.intro.IntroOverlay
@@ -30,6 +31,7 @@ class MainActivity : ComponentActivity() {
     lateinit var appearance: AppearanceSettings
 
     private val incoming: IncomingFileViewModel by viewModels()
+    private val generation: GenerationAccessViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,7 +52,8 @@ class MainActivity : ComponentActivity() {
                     AppTheme(appearance) {
                         SideEffect { appComposed = true }
                         val state by incoming.state.collectAsStateWithLifecycle()
-                        DlrgLernenRoot(incoming = state, incomingActions = incoming)
+                        val generationAccess by generation.state.collectAsStateWithLifecycle()
+                        DlrgLernenRoot(incoming = state, incomingActions = incoming, generation = generationAccess)
                     }
                 }
                 if (showIntro) {

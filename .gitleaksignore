@@ -1,0 +1,3 @@
+# Findings that are not secrets. One gitleaks fingerprint per line (commit:file:rule:line), each with its reason.
+# Made-up Gemini key in a test (feature/on-device-model, 43af204); replaced by the split constant in the next commit.
+43af20485c592ef68c00b551eaf3ccbc5ed327a8:core/security/src/test/kotlin/de/vikueb/dlrglernen/security/ApiKeyTest.kt:gcp-api-key:144

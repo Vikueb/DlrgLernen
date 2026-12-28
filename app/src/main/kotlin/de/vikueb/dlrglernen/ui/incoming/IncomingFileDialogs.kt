@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.generation.JobSummary
+import de.vikueb.dlrglernen.ui.ai.GenerationAccess
 import de.vikueb.dlrglernen.ui.decks.deckMessageText
 import de.vikueb.dlrglernen.ui.generate.DiscardJobDialog
 import de.vikueb.dlrglernen.ui.theme.Spacing
@@ -33,12 +34,15 @@ import de.vikueb.dlrglernen.ui.theme.Spacing
 /**
  * The dialogs for a file received by „Öffnen mit“ or „Teilen“, above whatever screen is open. [onCreate] opens the
  * generation with the document. With an interrupted generation the dialog offers to resume it or (asked first) discard
- * it for the document; while one is open ([generationOpen]) neither, since only the generation screen can stop it. A deck file needs no dialog (the root opens the import).
+ * it for the document; while one is open ([generationOpen]) neither, since only the generation screen can stop it.
+ * Without [generation] (no key, or the on-device model) the dialog says why instead. A deck file needs no dialog (the
+ * root opens the import).
  */
 @Composable
 fun IncomingFileDialogs(
     state: IncomingUiState,
     generationOpen: Boolean,
+    generation: GenerationAccess,
     actions: IncomingFileActions,
     onCreate: (String) -> Unit,
 ) {
@@ -48,7 +52,7 @@ fun IncomingFileDialogs(
         }
 
         is IncomingUiState.ChooseAction -> {
-            ChooseAction(state, generationOpen, actions, onCreate)
+            ChooseAction(state, generationOpen, generation, actions, onCreate)
         }
 
         IncomingUiState.ConfirmDiscard -> {
@@ -81,6 +85,7 @@ fun IncomingFileDialogs(
 private fun ChooseAction(
     state: IncomingUiState.ChooseAction,
     generationOpen: Boolean,
+    generation: GenerationAccess,
     actions: IncomingFileActions,
     onCreate: (String) -> Unit,
 ) {
@@ -94,6 +99,14 @@ private fun ChooseAction(
                 when {
                     generationOpen -> {
                         Note(stringResource(R.string.incoming_generation_open))
+                    }
+
+                    generation == GenerationAccess.NEEDS_KEY -> {
+                        Note(stringResource(R.string.add_generate_needs_key))
+                    }
+
+                    generation == GenerationAccess.NOT_WITH_PROVIDER -> {
+                        Note(stringResource(R.string.add_generate_not_on_device))
                     }
 
                     state.job is PendingJob.Interrupted -> {

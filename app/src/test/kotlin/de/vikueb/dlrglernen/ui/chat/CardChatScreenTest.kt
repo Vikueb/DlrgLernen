@@ -50,6 +50,7 @@ import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.testing.card
+import de.vikueb.dlrglernen.ui.ai.AiReadiness
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
 import de.vikueb.dlrglernen.ui.decks.DeckMessage
 import de.vikueb.dlrglernen.ui.importing.AttachResult
@@ -68,7 +69,7 @@ class CardChatScreenTest {
     val compose = createComposeRule()
 
     private val qa = card("a").copy(sourceReference = "Teilnehmerunterlage S. 12")
-    private val empty = Content(qa, emptyList(), hasKey = true)
+    private val empty = Content(qa, emptyList(), readiness = AiReadiness.READY)
     private val history =
         listOf(
             ChatMessage(Role.USER, "Warum 30:2?", Instant.EPOCH),
@@ -569,8 +570,32 @@ class CardChatScreenTest {
 
     @Test
     fun withoutAKeyItAsksForTheActiveProvidersKey() {
-        show(empty.copy(provider = AiProvider.GEMINI, hasKey = false))
+        show(empty.copy(provider = AiProvider.GEMINI, readiness = AiReadiness.NEEDS_KEY))
         compose.onNodeWithText("Hinterlege deinen API-Schlüssel für Google, um Fragen zu stellen.").assertIsDisplayed()
+    }
+
+    @Test
+    fun withoutTheModelItPointsToItsDownload() {
+        show(empty.copy(provider = AiProvider.ON_DEVICE, readiness = AiReadiness.NEEDS_MODEL))
+        compose.onNodeWithText("Modell nicht geladen").assertIsDisplayed()
+        compose.onNodeWithText("Zu den Einstellungen").assertIsDisplayed()
+    }
+
+    @Test
+    fun anUnsuitedDeviceSaysSo() {
+        show(empty.copy(provider = AiProvider.ON_DEVICE, readiness = AiReadiness.UNSUPPORTED))
+        compose.onNodeWithText("Auf diesem Gerät nicht verfügbar").assertIsDisplayed()
+    }
+
+    @Test
+    fun theOnDeviceModelSendsNothingAndCannotReadTheWholeDocument() {
+        show(empty.copy(provider = AiProvider.ON_DEVICE))
+        compose.onNodeWithText("Karte und Frage bleiben auf deinem Gerät.").assertIsDisplayed()
+        compose.onNodeWithText("Es irrt sich öfter", substring = true).assertIsDisplayed()
+        segment("Ganze Unterlage").assertIsNotEnabled()
+        segment("Passende Stellen").assertIsEnabled()
+        compose.onNodeWithText("Warum ist das so?").assertExists()
+        compose.onNodeWithText("Ist das noch aktuell?").assertDoesNotExist()
     }
 
     @Test
@@ -584,6 +609,23 @@ class CardChatScreenTest {
         )
         scrollTo("Schlüssel abgelehnt")
         compose.onNodeWithText("Google hat deinen API-Schlüssel abgelehnt.", substring = true, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun anOnDeviceModelThatDoesNotLoadSaysSoWithoutAnAccount() {
+        show(
+            empty.copy(
+                provider = AiProvider.ON_DEVICE,
+                readiness = AiReadiness.READY,
+                pending = PendingExchange("Q", "", AnswerState.FAILED),
+                error = ChatError(AiError.ModelUnavailable),
+            ),
+        )
+        scrollTo("Modell nicht verfügbar")
+        compose
+            .onNodeWithText("Das Modell auf dem Gerät ließ sich nicht laden.", substring = true, useUnmergedTree = true)
+            .assertExists()
+        compose.onNodeWithText("Konto", substring = true, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
@@ -627,7 +669,7 @@ class CardChatScreenTest {
 
     @Test
     fun withoutAKeyThereIsNoInputButTheHistoryStays() {
-        show(empty.copy(messages = history, hasKey = false))
+        show(empty.copy(messages = history, readiness = AiReadiness.NEEDS_KEY))
         compose.onNode(hasSetTextAction()).assertDoesNotExist()
         compose.onNodeWithText("API-Schlüssel fehlt").assertIsDisplayed()
         compose.onNodeWithContentDescription("Du: Warum 30:2?").assertExists()
@@ -661,7 +703,7 @@ class CardChatScreenTest {
 
     @Test
     fun withoutAKeyThereAreNoSuggestions() {
-        show(empty.copy(hasKey = false))
+        show(empty.copy(readiness = AiReadiness.NEEDS_KEY))
         compose.onNodeWithText("Du kannst zum Beispiel fragen:").assertDoesNotExist()
     }
 
@@ -858,7 +900,7 @@ class CardChatScreenTest {
 
     @Test
     fun aStreamingAnswerCanBeStoppedEvenWhenTheKeyIsGone() {
-        show(empty.copy(hasKey = false, pending = PendingExchange("Warum?"), status = ChatStatus.TYPING))
+        show(empty.copy(readiness = AiReadiness.NEEDS_KEY, pending = PendingExchange("Warum?"), status = ChatStatus.TYPING))
         compose.onNodeWithContentDescription("Antwort stoppen").performClick()
         assertThat(actions.calls).containsExactly("stop")
     }

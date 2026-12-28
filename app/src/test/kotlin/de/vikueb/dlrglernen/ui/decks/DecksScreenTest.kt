@@ -45,6 +45,7 @@ import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.session.StudyCounts
 import de.vikueb.dlrglernen.domain.session.StudyOptions
 import de.vikueb.dlrglernen.security.KeyLoss
+import de.vikueb.dlrglernen.ui.ai.GenerationAccess
 import de.vikueb.dlrglernen.ui.format.NextDue
 import de.vikueb.dlrglernen.ui.generate.SourceProblem
 import de.vikueb.dlrglernen.ui.importing.AttachResult
@@ -131,9 +132,11 @@ class DecksScreenTest {
             onResumeJob = { jobCalls += "resume" },
             onDiscardJob = { jobCalls += "discard" },
             onDiscover = { discovered++ },
+            generation = generation,
         )
     }
 
+    private var generation = GenerationAccess.AVAILABLE
     private var job: JobSummary? = null
     private val jobCalls = mutableListOf<String>()
 
@@ -346,6 +349,28 @@ class DecksScreenTest {
 
         assertThat(generatedFiles).isEqualTo(1)
         compose.onNodeWithText("Aus Dokument erstellen").assertDoesNotExist()
+    }
+
+    @Test
+    fun withoutAKeyTheGenerationIsGreyedOutAndSaysWhy() {
+        generation = GenerationAccess.NEEDS_KEY
+        show(DecksUiState.Content(listOf(sanA)))
+        compose.onNodeWithContentDescription("Deck hinzufügen").performClick()
+
+        compose.onNodeWithText("Aus Dokument erstellen").assertIsNotEnabled().performClick()
+        compose.onNodeWithText("Braucht einen API-Schlüssel", substring = true).assertIsDisplayed()
+
+        assertThat(generatedFiles).isEqualTo(0)
+    }
+
+    @Test
+    fun theOnDeviceModelCannotCreateDecks() {
+        generation = GenerationAccess.NOT_WITH_PROVIDER
+        show(DecksUiState.Content(listOf(sanA)))
+        compose.onNodeWithContentDescription("Deck hinzufügen").performClick()
+
+        compose.onNodeWithText("Aus Dokument erstellen").assertIsNotEnabled()
+        compose.onNodeWithText("nicht mit dem Modell auf dem Gerät", substring = true).assertIsDisplayed()
     }
 
     @Test

@@ -12,7 +12,11 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 defaultConfig.targetSdk = BuildConfig.COMPILE_SDK
                 defaultConfig.versionCode = AppVersion.code
                 defaultConfig.versionName = AppVersion.NAME
+                // 64-bit only: LiteRT-LM (on-device model) has no 32-bit library, and 32-bit Android phones are rare.
+                // Saves ~13 MB of unused native code (docs/design/phase9-on-device.md, § 5).
+                defaultConfig.ndk.abiFilters += setOf("arm64-v8a", "x86_64")
                 configureReleaseSigning(this)
+                configureDeviceCheck(this)
             }
             bundlePrivacyNotice()
         }

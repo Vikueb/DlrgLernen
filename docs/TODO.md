@@ -453,3 +453,49 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
         Einstellungen „Nach Updates suchen“ (aus = keine Anfrage an GitHub)
       – Datenschutzhinweis ergänzen (GitHub sieht die IP-Adresse bei der Abfrage) und Berechtigungsliste anpassen
 - [x] F.12 Internetsuche im Chat: gestrichen (außerhalb des Umfangs).
+
+## Phase 9 – Lokales Modell auf dem Gerät (Prototyp, Branch `prototype/local-llm`)
+
+Ziel: AI-Chat ohne API-Schlüssel, Daten bleiben auf dem Gerät. Recherche und Begründung:
+`docs/design/local-llm.md`. Der Prototyp ist die eigene App „LLM-Labor“ (Modul `:lab:llm`, Paket
+`de.vikueb.dlrglernen.llmlab`): installiert sich neben DLRG Lernen, ohne deren Daten anzufassen; nie im Release. Erst
+nach der Auswertung (9.6) wird entschieden, ob und wie es in die App kommt. Testgeräte: Motorola Edge 50 Neo
+(Dimensity 7300, Mittelklasse) und Emulator `dlrg37`.
+
+- [x] 9.1 Gemini Nano prüfen: ML Kit Prompt API (nur Debug) einbinden, Status abfragen (nicht verfügbar /
+      herunterladbar / lädt / verfügbar) und Basismodell anzeigen; auf Motorola und Emulator ausprobieren
+      – Motorola Edge 50 Neo: „nicht verfügbar“ (kein Google AICore)
+- [x] 9.2 Gemma 4 E2B mit LiteRT-LM laden: Abhängigkeit (Verification-Metadata), Modelldatei für den Prototyp per
+      `adb push` (noch keine Download-Verwaltung), Backends GPU und CPU
+- [x] 9.3 Messen je Engine und Backend: Ladezeit, Tempo beim Lesen (Prefill) und Antworten (Decode, Tokens/s),
+      Spitzen-Speicher, grob Akku und Wärme bei 10 Antworten hintereinander
+      – Ergebnisse in `docs/design/local-llm.md` (GPU 8 Tokens/s, erstes Wort nach 3–7 s, kein Drosseln über 40
+        Antworten); Akkuverbrauch nicht messbar (am Kabel)
+- [x] 9.4 Qualität: 20 echte San-A-Fragen in den Modi „Nur Karte“ und „Passende Stellen“ (vorhandene
+      `DocumentSearch`, Eingabe höchstens ~3.000 Tokens), Antworten speichern und bewerten (richtig / teilweise /
+      falsch / erfunden, Deutsch sauber?), Vergleich mit Gemini über die Cloud
+      – Nur Karte 8/8/4, Passende Stellen 7/11/2 (richtig/teilweise/falsch); Leitlinien-Block in 6 von 40 Antworten
+        grundlos; Cloud-Vergleich nicht gemessen (braucht einen Schlüssel)
+- [~] 9.5 Grenzen festlegen: Eingabe- und Antwortlänge, Kürzen des Verlaufs, Abbrechen, eine Anfrage zur Zeit
+      – kurzer lokaler Prompt erprobt (`LOCAL_SYSTEM`); Vorschlag in `docs/design/local-llm.md` („Folgerungen“)
+- [x] 9.6 Auswertung in `docs/design/local-llm.md` und Entscheidung: lohnt es sich, mit welcher Engine, ab welchen
+      Geräten? – **Entschieden 27.12.: einbauen, Gemma 4 E4B als Standard, E2B als Fallback** (LiteRT-LM; Gemini
+      Nano vorerst nicht)
+
+Einbau (Spezifikation: `docs/design/phase9-on-device.md`, Branch `feature/on-device-model`):
+
+- [x] 9.7 Anbieter „Auf dem Gerät“: Gemma 4 E4B, auf Geräten mit weniger Arbeitsspeicher E2B (Gemini Nano vorerst
+      nicht); nur „Nur Karte“ und „Passende Stellen“. Erledigt: Domäne (Anbieter, Fähigkeiten, Modell-Katalog),
+      lokaler Tutor (LiteRT-LM, kurzer Prompt, Streaming, ohne Leitlinien-Block), Chat, Erstellen und Einstellungen
+      (Anbieter ausgegraut auf ungeeigneten Geräten). Auf dem Motorola getestet (27.12., Release-Build mit R8, GPU,
+      E4B): Chat, Verlauf, Löschen, Warten auf WLAN
+- [~] 9.8 Modell-Download in den Einstellungen (E4B 3,5 GB, E2B 2,5 GB): fortsetzbar, optional nur WLAN, feste
+      Prüfsumme, Löschen, Hinweis auf Speicher und Akku; Datenschutzhinweis ergänzen (Download von Hugging Face).
+      Erledigt: Download (System-DownloadManager), Prüfung, Übernahme in den internen Speicher, Bildschirm „Modell
+      auf dem Gerät“, Datenschutzhinweis, README. Nur noch 64-Bit (arm64-v8a, x86_64;
+      entschieden 28.12.). Offen: vollständiger Download über WLAN auf dem Gerät
+- [x] 9.9 Ausgrauen statt Fehlermeldung: Funktionen, die mit dem gewählten Anbieter nicht gehen („Ganze Unterlage“
+      und „Aus Dokument erstellen“ lokal; Chat und Erstellen ohne Schlüssel), sind sichtbar deaktiviert und nennen
+      den Grund. Umgesetzt: „Ganze Unterlage“ im Chat, „Aus Dokument erstellen“ im „+“-Menü (ausgegraut, Grund
+      darunter in voller Lesbarkeit) und im Dialog für geteilte Dateien (Grund statt Knopf). Der Chat bleibt
+      erreichbar, damit gespeicherte Verläufe lesbar bleiben; er nennt den Grund selbst und führt zu den Einstellungen.
