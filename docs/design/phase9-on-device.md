@@ -95,7 +95,8 @@ Googles Telemetrie-Bibliotheken mit; später möglich, ohne dass sich die Bedien
 ## 5. Release
 
 - LiteRT-LM bringt ~23 MB native Bibliotheken je 64-Bit-ABI (`armeabi-v7a` nur LiteRT ohne LM, nutzlos); die APK
-  wächst auf ~83 MB mit allen ABIs. Offen: Release auf `arm64-v8a` (und `x86_64`) beschränken.
+  wächst auf ~83 MB mit allen ABIs. Entschieden 28.12.: nur `arm64-v8a` und `x86_64` (Emulator), per `abiFilters` im
+  Convention Plugin; 32-Bit-Geräte können die App ab 0.4.0 nicht mehr installieren.
 - R8: LiteRT-LM bringt keine eigenen Regeln mit, seine native Bibliothek sucht aber Klassen und Felder per Namen
   (`LiteRtLmJniException`, `BenchmarkInfo`, …): `-keep class com.google.ai.edge.litertlm.** { *; }` in
   `core/ai/consumer-rules.pro` (LiteRT selbst hat eigene Regeln). Geprüft am 27.12. mit einem Release-Build auf dem

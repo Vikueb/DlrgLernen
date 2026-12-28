@@ -116,7 +116,7 @@ Die APK-Datei (`dlrg-lernen-<Version>.apk`) lädst du unter
 **[Releases](https://github.com/Vikueb/DlrgLernen/releases)** herunter. Die aktuelle Version 0.3.0 ist eine
 **Vorabversion**: Sie ist getestet, aber noch jung; bekannte Einschränkungen stehen in den Release-Notes.
 
-- Voraussetzung: Android 8.0 oder neuer.
+- Voraussetzung: Android 8.0 oder neuer auf einem 64-Bit-Gerät (ab Version 0.4.0; das sind fast alle Handys seit 2017).
 - Die App kommt nicht aus dem Play Store. Beim Öffnen der APK fragt Android, ob du die Installation aus dieser Quelle
   (z. B. deinem Browser oder Dateimanager) erlauben willst – „Installation aus unbekannten Quellen“ bzw.
   „Unbekannte Apps installieren“. Erlaube das nur für diesen Vorgang und lade die APK nur von der Projektseite.
