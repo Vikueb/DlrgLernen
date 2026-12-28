@@ -38,8 +38,11 @@ import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import de.vikueb.dlrglernen.domain.repository.SourceDocumentRepository
 import de.vikueb.dlrglernen.domain.repository.summary
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
-import de.vikueb.dlrglernen.security.SecretStore
+import de.vikueb.dlrglernen.ui.ai.AiAccess
+import de.vikueb.dlrglernen.ui.ai.AiReadiness
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
+import de.vikueb.dlrglernen.ui.decks.DeckDocuments
+import de.vikueb.dlrglernen.ui.decks.DeckMessage
 import de.vikueb.dlrglernen.ui.retryOnRefresh
 import de.vikueb.dlrglernen.ui.settings.text
 import kotlinx.coroutines.CoroutineScope
@@ -94,6 +97,15 @@ interface CardChatActions {
      */
     fun selectDocumentScope(scope: DocumentScope)
 
+    /** Closes the offer to add a document after a document scope was chosen without one. */
+    fun dismissDocumentNeeded()
+
+    /** Reads the picked [uri] and keeps it as a document of the card's deck, as from the deck menu. */
+    fun addDocument(uri: String)
+
+    /** The [CardChatUiState.Content.documentResult] was shown. */
+    fun documentResultShown()
+
     fun acceptWholeDocument()
 
     fun dismissWholeDocumentOffer()
@@ -127,11 +139,12 @@ class CardChatViewModel
         private val chats: ChatRepository,
         private val tutor: CardTutor,
         private val aiSettings: AiSettings,
-        secretStore: SecretStore,
+        aiAccess: AiAccess,
         @param:ApplicationScope private val appScope: CoroutineScope,
         private val sourceDocuments: SourceDocumentRepository,
         private val documentSearch: DocumentSearch,
         private val geminiConsent: GeminiConsent,
+        private val deckDocuments: DeckDocuments,
     ) : ViewModel(),
         CardChatActions {
         /** Takes the route's raw ids; validated here. */
@@ -154,11 +167,11 @@ class CardChatViewModel
         private val retries = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         private val provider = aiSettings.provider.catch { emit(AiProvider.DEFAULT) }
 
-        /** The active provider, whether a key is stored for it and whether its terms still need confirming. */
+        /** The active provider, whether it can answer now and whether its terms still need confirming. */
         private val access =
             provider.flatMapLatest { provider ->
-                combine(secretStore.hasApiKey(provider).catch { emit(false) }, termsConfirmed(provider)) { hasKey, confirmed ->
-                    Access(provider, hasKey, !confirmed)
+                combine(aiAccess.readiness(provider), termsConfirmed(provider)) { readiness, confirmed ->
+                    Access(provider, readiness, !confirmed)
                 }
             }
         private val documentMode = MutableStateFlow(DocumentMode())
@@ -278,12 +291,35 @@ class CardChatViewModel
         private fun termsConfirmed(provider: AiProvider): Flow<Boolean> =
             if (provider == AiProvider.GEMINI) geminiConsent.confirmed.catch { emit(false) } else flowOf(true)
 
-        override fun selectDocumentScope(scope: DocumentScope) =
+        override fun selectDocumentScope(scope: DocumentScope) {
+            if (scope != DocumentScope.CARD && (state.value as? Content)?.hasDocument == false) {
+                session.update { it.copy(documentNeeded = true) }
+                return
+            }
             when (scope) {
                 DocumentScope.CARD -> documentMode.update { it.copy(use = false, consent = null) }
                 DocumentScope.PASSAGES -> documentMode.update { it.copy(use = true, consent = null) }
-                DocumentScope.WHOLE -> offerWholeDocument()
+                DocumentScope.WHOLE -> if (state.value.wholeDocumentAvailable) offerWholeDocument()
             }
+        }
+
+        override fun dismissDocumentNeeded() = session.update { it.copy(documentNeeded = false) }
+
+        override fun addDocument(uri: String) {
+            val deck = loaded?.deck ?: return
+            if (session.value.addingDocument) return
+            session.update { it.copy(documentNeeded = false, addingDocument = true) }
+            viewModelScope.launch {
+                try {
+                    val result = deckDocuments.add(deck, uri)
+                    session.update { it.copy(documentResult = result) }
+                } finally {
+                    session.update { it.copy(addingDocument = false) }
+                }
+            }
+        }
+
+        override fun documentResultShown() = session.update { it.copy(documentResult = null) }
 
         private fun offerWholeDocument() {
             val content = state.value as? Content ?: return
@@ -346,11 +382,11 @@ class CardChatViewModel
                 // Without a document (also one removed meanwhile) nothing of it is used.
                 combine(hasDocument, documentMode) { has, mode -> (if (has) mode else DocumentMode()) to has },
                 edit,
-            ) { messages, (provider, hasKey, termsRequired), session, (mode, hasDocument), edit ->
+            ) { messages, (provider, readiness, termsRequired), session, (mode, hasDocument), edit ->
                 Content(
                     loaded.card,
                     messages,
-                    hasKey,
+                    readiness,
                     session.pending,
                     session.error,
                     session.status,
@@ -358,11 +394,15 @@ class CardChatViewModel
                     provider,
                     session.stopNote,
                     hasDocument,
-                    mode.scope,
+                    // A provider that reads no whole documents (on the device) gets the passages instead.
+                    mode.scope.takeUnless { it == DocumentScope.WHOLE && !provider.capabilities.wholeDocument } ?: DocumentScope.PASSAGES,
                     mode.consent?.let { WholeDocument.tokens(it.chars) },
                     mode.offer,
                     edit != null,
                     termsRequired,
+                    session.documentNeeded,
+                    session.addingDocument,
+                    session.documentResult,
                 )
             }
 
@@ -375,7 +415,7 @@ class CardChatViewModel
             replacing: String? = null,
         ): Boolean {
             val content = state.value as? Content ?: return false
-            if (!content.hasKey || content.termsRequired || streamingPending() != null) return false
+            if (!content.readiness.ready || content.termsRequired || streamingPending() != null) return false
             val question = UntrustedText.sanitize(text.trim(), ChatLimits.MAX_QUESTION_CHARS)
             if (UntrustedText.isBlank(question)) return false
             start(question, replacing)
@@ -639,6 +679,9 @@ class CardChatViewModel
             val status: ChatStatus = ChatStatus.IDLE,
             val notice: ChatNotice? = null,
             val stopNote: StopNote? = null,
+            val documentNeeded: Boolean = false,
+            val addingDocument: Boolean = false,
+            val documentResult: DeckMessage? = null,
         )
 
         private companion object {
@@ -651,6 +694,9 @@ class CardChatViewModel
 
 private data class Access(
     val provider: AiProvider,
-    val hasKey: Boolean,
+    val readiness: AiReadiness,
     val termsRequired: Boolean,
 )
+
+/** Whether the shown provider can take the whole document along (not the on-device model). */
+private val CardChatUiState.wholeDocumentAvailable get() = (this as? Content)?.provider?.capabilities?.wholeDocument == true

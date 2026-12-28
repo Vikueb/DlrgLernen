@@ -28,7 +28,7 @@ class StoredNamesTest {
         assertThat(ChatMessage.Role.entries.map { it.name }).containsExactly("USER", "ASSISTANT").inOrder()
         assertThat(ChatMessage.Status.entries.map { it.name }).containsExactly("COMPLETE", "STOPPED", "TRUNCATED").inOrder()
         // A resumable generation job stores its provider, model and card mix.
-        assertThat(AiProvider.entries.map { it.name }).containsExactly("ANTHROPIC", "GEMINI", "OPENAI").inOrder()
+        assertThat(AiProvider.entries.map { it.name }).containsExactly("ANTHROPIC", "GEMINI", "OPENAI", "ON_DEVICE").inOrder()
         assertThat(AiModelChoice.entries.map { it.name }).containsExactly("BALANCED", "THOROUGH", "FAST").inOrder()
         assertThat(CardMix.entries.map { it.name }).containsExactly("MIXED", "MOSTLY_MC", "ONLY_MC", "ONLY_QA").inOrder()
     }

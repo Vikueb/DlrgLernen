@@ -70,6 +70,7 @@ import de.vikueb.dlrglernen.ui.components.LoadingState
 import de.vikueb.dlrglernen.ui.components.SourceReference
 import de.vikueb.dlrglernen.ui.components.StateAction
 import de.vikueb.dlrglernen.ui.components.contentWidth
+import de.vikueb.dlrglernen.ui.decks.deckMessageText
 import de.vikueb.dlrglernen.ui.theme.LocalReducedMotion
 import de.vikueb.dlrglernen.ui.theme.Spacing
 import kotlinx.coroutines.flow.first
@@ -87,6 +88,8 @@ fun CardChatScreen(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenModelChoice: () -> Unit = onOpenSettings,
+    onAddDocument: () -> Unit = {},
+    onManageDocuments: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     val content = state as? Content
@@ -107,14 +110,30 @@ fun CardChatScreen(
             actions.noticeShown()
         }
     }
+    content?.documentResult?.let { result ->
+        val text = deckMessageText(result)
+        LaunchedEffect(result) {
+            scope.launch { snackbar.showSnackbar(text) }
+            actions.documentResultShown()
+        }
+    }
     content?.wholeDocumentOffer?.let { WholeDocumentDialog(it, actions::acceptWholeDocument, actions::dismissWholeDocumentOffer) }
+    if (content?.documentNeeded == true) {
+        DocumentNeededDialog(
+            onAdd = {
+                actions.dismissDocumentNeeded()
+                onAddDocument()
+            },
+            onDismiss = actions::dismissDocumentNeeded,
+        )
+    }
     Scaffold(
         topBar = {
             BackTopAppBar(stringResource(R.string.chat_title), onBack) {
-                if (content != null && content.messages.isNotEmpty()) ChatMenu(content, actions)
+                if (content != null && (content.messages.isNotEmpty() || content.hasDocument)) ChatMenu(content, actions, onManageDocuments)
             }
         },
-        bottomBar = { content?.let { BottomBar(it, input, actions, onOpenSettings) } },
+        bottomBar = { content?.let { BottomBar(it, input, actions, onOpenSettings, onAddDocument) } },
         snackbarHost = { SnackbarHost(snackbar) },
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { padding ->
@@ -147,11 +166,12 @@ fun CardChatScreen(
     }
 }
 
-/** "Verlauf löschen", with a confirmation. */
+/** "Weitere Unterlage hinzufügen" (with a document) and "Verlauf löschen" (with a confirmation). */
 @Composable
 private fun ChatMenu(
     state: Content,
     actions: CardChatActions,
+    onManageDocuments: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
@@ -160,6 +180,15 @@ private fun ChatMenu(
             Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.chat_more_options))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (state.hasDocument) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.documents_manage)) },
+                    onClick = {
+                        expanded = false
+                        onManageDocuments()
+                    },
+                )
+            }
             if (state.messages.isNotEmpty()) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.chat_clear)) },
@@ -241,9 +270,13 @@ private fun LazyListScope.chatItems(
 ) {
     val item = Modifier.contentWidth().padding(horizontal = Spacing.l)
     item(key = "disclaimer") { IconNote(R.drawable.ic_info, stringResource(R.string.chat_disclaimer), item) }
+    if (!state.provider.usesKey) {
+        // A small model errs more often than the cloud ones (docs/design/local-llm.md); said once, above the chat.
+        item(key = "local") { IconNote(R.drawable.ic_info, stringResource(R.string.chat_local_model_note), item) }
+    }
     item(key = "card") { CardContext(state.card, item) }
-    if (state.messages.isEmpty() && state.pending == null && state.hasKey && !state.termsRequired) {
-        item(key = "suggestions") { Suggestions(actions::send, item) }
+    if (state.messages.isEmpty() && state.pending == null && state.readiness.ready && !state.termsRequired) {
+        item(key = "suggestions") { Suggestions(actions::send, item, askCurrency = state.provider.usesKey) }
     }
     items(state.messages.size) { index ->
         val message = state.messages[index]
@@ -366,10 +399,15 @@ private fun CardContext(
 private fun Suggestions(
     onSend: (String) -> Unit,
     modifier: Modifier,
+    askCurrency: Boolean,
 ) = Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
     Text(stringResource(R.string.chat_suggestions_intro), style = MaterialTheme.typography.bodyMedium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        listOf(R.string.chat_suggestion_explain, R.string.chat_suggestion_why, R.string.chat_suggestion_current).forEach {
+        // "Ist das noch aktuell?" only for the cloud: the on-device model knows no current guidelines.
+        val suggestions =
+            listOf(R.string.chat_suggestion_explain, R.string.chat_suggestion_why) +
+                if (askCurrency) listOf(R.string.chat_suggestion_current) else emptyList()
+        suggestions.forEach {
             val text = stringResource(it)
             SuggestionChip(onClick = { onSend(text) }, label = { Text(text) })
         }

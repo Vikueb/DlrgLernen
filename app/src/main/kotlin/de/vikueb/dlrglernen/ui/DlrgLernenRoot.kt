@@ -1,7 +1,9 @@
 package de.vikueb.dlrglernen.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
@@ -15,18 +17,26 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.ui.ai.GenerationAccess
 import de.vikueb.dlrglernen.ui.decks.DeckStart
+import de.vikueb.dlrglernen.ui.generate.RESUME_JOB_URI
+import de.vikueb.dlrglernen.ui.incoming.IncomingFileActions
+import de.vikueb.dlrglernen.ui.incoming.IncomingFileDialogs
+import de.vikueb.dlrglernen.ui.incoming.IncomingUiState
 import de.vikueb.dlrglernen.ui.navigation.ApiKeyRoute
 import de.vikueb.dlrglernen.ui.navigation.AppNavigationScaffold
 import de.vikueb.dlrglernen.ui.navigation.AppScreens
 import de.vikueb.dlrglernen.ui.navigation.CardBrowserRoute
 import de.vikueb.dlrglernen.ui.navigation.CardChatRoute
 import de.vikueb.dlrglernen.ui.navigation.CardDetailRoute
+import de.vikueb.dlrglernen.ui.navigation.CatalogRoute
+import de.vikueb.dlrglernen.ui.navigation.DeckDocumentsRoute
 import de.vikueb.dlrglernen.ui.navigation.DecksRoute
 import de.vikueb.dlrglernen.ui.navigation.ExamRoute
 import de.vikueb.dlrglernen.ui.navigation.GenerateRoute
 import de.vikueb.dlrglernen.ui.navigation.HiltAppScreens
 import de.vikueb.dlrglernen.ui.navigation.ImportRoute
+import de.vikueb.dlrglernen.ui.navigation.OnDeviceModelRoute
 import de.vikueb.dlrglernen.ui.navigation.PracticeCardsRoute
 import de.vikueb.dlrglernen.ui.navigation.PracticeRoute
 import de.vikueb.dlrglernen.ui.navigation.PrivacyRoute
@@ -35,11 +45,18 @@ import de.vikueb.dlrglernen.ui.navigation.StatsRoute
 import de.vikueb.dlrglernen.ui.navigation.StudyRoute
 import de.vikueb.dlrglernen.ui.navigation.TopLevelDestination
 
-/** Single-activity navigation: decks, statistics and settings as tabs; studying and browsing full screen above them. */
+/**
+ * Single-activity navigation: decks, statistics and settings as tabs; studying and browsing full screen above them.
+ * A file opened or shared with the app ([incoming]) opens the import or the generation above the current screen,
+ * through the same routes as the pickers; nothing else is reachable from outside.
+ */
 @Composable
 fun DlrgLernenRoot(
     screens: AppScreens = HiltAppScreens,
     navController: NavHostController = rememberNavController(),
+    incoming: IncomingUiState? = null,
+    incomingActions: IncomingFileActions = NoIncomingFile,
+    generation: GenerationAccess = GenerationAccess.AVAILABLE,
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val current =
@@ -56,6 +73,15 @@ fun DlrgLernenRoot(
                     // The picker's result arrives before the list is resumed again.
                     onImport = { entry.whenOnTop(navController) { navController.navigate(ImportRoute(it)) } },
                     onGenerate = { entry.whenOnTop(navController) { navController.navigate(GenerateRoute(it)) } },
+                    onDiscover = { entry.whenResumed { navController.navigate(CatalogRoute) } },
+                    onManageDocuments = { entry.whenResumed { navController.navigate(DeckDocumentsRoute(it.value)) } },
+                )
+            }
+            composable<CatalogRoute> { entry -> screens.Catalog(onBack = { entry.whenResumed { navController.navigateUp() } }) }
+            composable<DeckDocumentsRoute> { entry ->
+                screens.DeckDocuments(
+                    entry.toRoute<DeckDocumentsRoute>().deckId,
+                    onBack = { entry.whenResumed { navController.navigateUp() } },
                 )
             }
             composable<GenerateRoute> { entry ->
@@ -82,8 +108,10 @@ fun DlrgLernenRoot(
                 screens.Settings(
                     onOpenApiKey = { entry.whenResumed { navController.navigate(ApiKeyRoute) } },
                     onOpenPrivacy = { entry.whenResumed { navController.navigate(PrivacyRoute) } },
+                    onOpenOnDeviceModel = { entry.whenResumed { navController.navigate(OnDeviceModelRoute) } },
                 )
             }
+            composable<OnDeviceModelRoute> { entry -> screens.OnDeviceModel(onBack = { entry.whenResumed { navController.navigateUp() } }) }
             composable<ApiKeyRoute> { entry -> screens.ApiKey(onBack = { entry.whenResumed { navController.navigateUp() } }) }
             composable<PrivacyRoute> { entry -> screens.Privacy(onBack = { entry.whenResumed { navController.navigateUp() } }) }
             composable<StudyRoute> { entry ->
@@ -149,10 +177,49 @@ fun DlrgLernenRoot(
                     onBack = { entry.whenResumed { navController.navigateUp() } },
                     onOpenApiKey = { entry.whenResumed { navController.navigate(ApiKeyRoute) } },
                     onOpenModelChoice = { entry.whenResumed { navController.navigateToTopLevel(TopLevelDestination.SETTINGS) } },
+                    onManageDocuments = { entry.whenResumed { navController.navigate(DeckDocumentsRoute(route.deckId)) } },
                 )
             }
         }
     }
+    incoming?.let { state ->
+        val target =
+            when (state) {
+                is IncomingUiState.OpenDeckFile -> ImportRoute(state.uri)
+                is IncomingUiState.OpenGenerate -> GenerateRoute(state.uri)
+                IncomingUiState.OpenResume -> GenerateRoute(RESUME_JOB_URI)
+                else -> null
+            }
+        if (target != null) {
+            LaunchedEffect(state) {
+                navController.navigate(target)
+                incomingActions.dismiss()
+            }
+        }
+        // Recomputed whenever the back stack changes (backStackEntry is observed above).
+        val generationOpen = remember(backStackEntry) { runCatching { navController.getBackStackEntry<GenerateRoute>() }.isSuccess }
+        IncomingFileDialogs(state, generationOpen, generation, incomingActions) { uri ->
+            navController.navigate(GenerateRoute(uri))
+            incomingActions.dismiss()
+        }
+    }
+}
+
+/** Without a received file nothing is asked. */
+private object NoIncomingFile : IncomingFileActions {
+    override fun chooseDeck() = Unit
+
+    override fun attach(deck: DeckId) = Unit
+
+    override fun dismiss() = Unit
+
+    override fun resumeJob() = Unit
+
+    override fun askDiscard() = Unit
+
+    override fun discardAndCreate() = Unit
+
+    override fun cancelDiscard() = Unit
 }
 
 /** The destination that starts [deck] this way. */
@@ -160,7 +227,7 @@ private fun DeckStart.route(deck: DeckId): Any =
     when (this) {
         is DeckStart.Study -> StudyRoute(deck.value, multipleChoiceOnly)
         is DeckStart.Practice -> PracticeRoute(deck.value, multipleChoiceOnly)
-        is DeckStart.Exam -> ExamRoute(deck.value, questions)
+        is DeckStart.Exam -> ExamRoute(deck.value, questions, passPercent)
     }
 
 /** Switches tabs keeping each tab's state; back from any tab leads to the decks. */

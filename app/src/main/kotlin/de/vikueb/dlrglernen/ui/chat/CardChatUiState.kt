@@ -7,6 +7,8 @@ import de.vikueb.dlrglernen.domain.ai.AiSelection
 import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.ChatMessage
+import de.vikueb.dlrglernen.ui.ai.AiReadiness
+import de.vikueb.dlrglernen.ui.decks.DeckMessage
 
 sealed interface CardChatUiState {
     data object Loading : CardChatUiState
@@ -19,15 +21,17 @@ sealed interface CardChatUiState {
      * The card with its stored [messages] (oldest first). [pending] is the question being answered, or one whose
      * answer failed or is not stored yet; [error] explains the last failure. [status] is announced to TalkBack;
      * [notice] is a one-off message for the snackbar; [stopNote] briefly confirms a stopped answer at the input.
-     * [provider] answers the next question; [hasKey] says whether a key is stored for it. [hasDocument] says whether
+     * [provider] answers the next question; [readiness] says whether it can (a stored key, an installed model). [hasDocument] says whether
      * the deck has a document; [scope] says what of it goes with the next question ([wholeDocumentTokens]: the
      * document's rough size in whole mode). [wholeDocumentOffer] asks before the whole document is used.
      * [termsRequired]: the provider's terms (Gemini's) must be confirmed before anything is sent.
+     * [documentNeeded]: a document scope was chosen without a document, so the chat offers to add one;
+     * [addingDocument]: a picked document is being read; [documentResult]: its outcome, shown once.
      */
     data class Content(
         val card: Card,
         val messages: List<ChatMessage>,
-        val hasKey: Boolean,
+        val readiness: AiReadiness,
         val pending: PendingExchange? = null,
         val error: ChatError? = null,
         val status: ChatStatus = ChatStatus.IDLE,
@@ -40,6 +44,9 @@ sealed interface CardChatUiState {
         val wholeDocumentOffer: WholeDocumentOffer? = null,
         val editing: Boolean = false,
         val termsRequired: Boolean = false,
+        val documentNeeded: Boolean = false,
+        val addingDocument: Boolean = false,
+        val documentResult: DeckMessage? = null,
     ) : CardChatUiState {
         val streaming: Boolean get() = pending?.state == AnswerState.STREAMING
 

@@ -56,7 +56,7 @@ internal class RoomDeckRepository
             category: DeckCategory,
         ) = checkUserDeck(db.read { deckDao().changeUserDeckCategory(id.value, category) })
 
-        override suspend fun delete(id: DeckId) = checkUserDeck(db.read { deckDao().deleteUserDeck(id.value) })
+        override suspend fun delete(id: DeckId) = check(db.read { deckDao().deleteDeck(id.value) } == 1) { "no deck with this id" }
 
         private fun checkUserDeck(changedRows: Int) = check(changedRows == 1) { "no user deck with this id" }
 

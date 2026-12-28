@@ -21,6 +21,8 @@ import androidx.compose.ui.test.performScrollTo
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.ai.OnDeviceModel
+import de.vikueb.dlrglernen.domain.ai.OnDeviceModelState
 import de.vikueb.dlrglernen.domain.settings.ThemeMode
 import de.vikueb.dlrglernen.ui.setThemed
 import org.junit.Rule
@@ -73,10 +75,14 @@ class SettingsScreenTest {
         state: SettingsUiState = SettingsUiState(),
         fontScale: Float = 1f,
     ) = compose.setThemed(fontScale) {
-        SettingsScreen("1.2.3", state, actions, onOpenApiKey = { calls += "api key" }, onOpenPrivacy = {
-            calls +=
-                "privacy"
-        })
+        SettingsScreen(
+            "1.2.3",
+            state,
+            actions,
+            onOpenApiKey = { calls += "api key" },
+            onOpenPrivacy = { calls += "privacy" },
+            onOpenOnDeviceModel = { calls += "model" },
+        )
     }
 
     @Test
@@ -136,8 +142,9 @@ class SettingsScreenTest {
         compose.onNode(radio and hasText("Anthropic (Claude)")).assertIsSelected()
         compose.onNode(radio and hasText("Google Gemini")).assertIsNotSelected()
         compose.onNodeWithText("Schlüssel hinterlegt · …GE34").assertIsDisplayed()
-        // Anthropic and OpenAI have none.
+        // Anthropic and OpenAI have none; the on-device model needs none.
         compose.onAllNodesWithText("Kein Schlüssel hinterlegt").assertCountEquals(2)
+        compose.onNodeWithText("Modell nicht geladen").assertIsDisplayed()
         compose.onNodeWithText("Datennutzung bei Google").assertDoesNotExist()
         compose.onNodeWithText("Datennutzung bei OpenAI").assertDoesNotExist()
         compose.onNode(radio and hasText("OpenAI (GPT)")).assertIsNotSelected()
@@ -190,6 +197,27 @@ class SettingsScreenTest {
         compose.onNode(radio and hasText("Gründlich (GPT-6.3 Astra)")).performScrollTo().assertIsNotSelected()
         compose.onNode(radio and hasText("Schnell (GPT-6 Luna)")).performScrollTo().assertIsNotSelected()
         compose.onNodeWithText("Für knifflige Fragen. Höchste Kosten.").assertExists()
+    }
+
+    @Test
+    fun theOnDeviceModelReplacesKeyAndTiers() {
+        show(SettingsUiState(provider = AiProvider.ON_DEVICE, onDevice = OnDeviceModelState.Installed(OnDeviceModel.E4B)))
+        val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        compose.onNode(radio and hasText("Auf dem Gerät (experimentell)")).performScrollTo().assertIsSelected()
+        compose.onAllNodesWithText("Gemma 4 E4B geladen").assertCountEquals(2)
+        compose.onNodeWithText("API-Schlüssel für", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Ausgewogen (Sonnet)").assertDoesNotExist()
+
+        compose.onNodeWithText("Modell auf dem Gerät").performScrollTo().performClick()
+        assertThat(calls).containsExactly("model")
+    }
+
+    @Test
+    fun anUnsuitedDeviceGreysTheOnDeviceProviderOut() {
+        show(SettingsUiState(onDevice = OnDeviceModelState.Unsupported))
+        val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        compose.onNode(radio and hasText("Auf dem Gerät (experimentell)")).performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Auf diesem Gerät nicht verfügbar").assertIsDisplayed()
     }
 
     @Test

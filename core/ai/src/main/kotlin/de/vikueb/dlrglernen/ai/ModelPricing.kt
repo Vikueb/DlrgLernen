@@ -142,8 +142,11 @@ object ModelPricing {
      */
     fun pdfPageTokenRange(provider: AiProvider): LongRange =
         when (provider) {
-            AiProvider.ANTHROPIC -> TOKENS_PER_PDF_PAGE..TOKENS_PER_PDF_PAGE
+            // The on-device model generates no decks; Anthropic's flat rate keeps the function total.
+            AiProvider.ANTHROPIC, AiProvider.ON_DEVICE -> TOKENS_PER_PDF_PAGE..TOKENS_PER_PDF_PAGE
+
             AiProvider.GEMINI -> GEMINI_TOKENS_PER_PDF_PAGE..GEMINI_TOKENS_PER_PDF_PAGE
+
             AiProvider.OPENAI -> OPENAI_MIN_TOKENS_PER_PDF_PAGE..OPENAI_MAX_TOKENS_PER_PDF_PAGE
         }
 
@@ -182,6 +185,7 @@ object ModelPricing {
                 AiProvider.ANTHROPIC -> price(selection.model, estimate.largestPromptTokens)
                 AiProvider.GEMINI -> geminiPrice(selection.model)
                 AiProvider.OPENAI -> openAiPrice(selection.model, estimate.largestPromptTokens)
+                AiProvider.ON_DEVICE -> FREE
             }
         return (
             estimate.inputTokens * price.input +
@@ -211,6 +215,7 @@ object ModelPricing {
             when (selection.provider) {
                 AiProvider.ANTHROPIC -> estimate
                 AiProvider.GEMINI, AiProvider.OPENAI -> estimate.withoutCacheHits()
+                AiProvider.ON_DEVICE -> return EuroRange(0, 0)
             }
         return EuroRange(roundUp(cents(estimate, selection) * LOW), roundUp(cents(worst, selection) * HIGH))
     }
@@ -222,6 +227,9 @@ object ModelPricing {
 
     /** Every cache read missed: the tokens are written to the cache again instead. */
     private fun TokenEstimate.withoutCacheHits() = copy(cacheWriteTokens = cacheWriteTokens + cacheReadTokens, cacheReadTokens = 0)
+
+    /** The on-device model costs nothing per token. */
+    private val FREE = ModelPrice(input = 0.0, cacheWrite = 0.0, cacheRead = 0.0, output = 0.0)
 
     private fun roundUp(cents: Double): Long = (ceil(cents / CENTS_STEP - 1e-9) * CENTS_STEP).toLong().coerceAtLeast(CENTS_STEP.toLong())
 }

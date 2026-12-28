@@ -18,6 +18,20 @@ data object ApiKeyRoute
 @Serializable
 data object PrivacyRoute
 
+/** „Modell auf dem Gerät“ (docs/design/phase9-on-device.md §4). */
+@Serializable
+data object OnDeviceModelRoute
+
+/** „Decks entdecken“ (F.20). */
+@Serializable
+data object CatalogRoute
+
+/** „Unterlagen verwalten“ of a deck (F.21); the id is validated again when read. */
+@Serializable
+data class DeckDocumentsRoute(
+    val deckId: String,
+)
+
 /**
  * Ids travel as plain strings and are validated again when read ([de.vikueb.dlrglernen.domain.model.DeckId]).
  * [multipleChoiceOnly]: the filter „Nur Multiple Choice“.
@@ -47,11 +61,15 @@ data class PracticeCardsRoute(
     val cards: List<CardId> get() = cardIds.split(',').mapNotNull(CardId::parseOrNull)
 }
 
-/** An exam simulation of [questions] random multiple-choice cards (all, if the deck has fewer). */
+/**
+ * An exam simulation of [questions] random multiple-choice cards (all, if the deck has fewer), passed with
+ * [passPercent] percent.
+ */
 @Serializable
 data class ExamRoute(
     val deckId: String,
     val questions: Int,
+    val passPercent: Int,
 )
 
 @Serializable

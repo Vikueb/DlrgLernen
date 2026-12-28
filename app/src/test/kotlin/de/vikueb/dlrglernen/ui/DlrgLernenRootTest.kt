@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -15,6 +18,9 @@ import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.ui.decks.DeckStart
+import de.vikueb.dlrglernen.ui.incoming.IncomingFileActions
+import de.vikueb.dlrglernen.ui.incoming.IncomingUiState
+import de.vikueb.dlrglernen.ui.incoming.PendingJob
 import de.vikueb.dlrglernen.ui.navigation.AppScreens
 import de.vikueb.dlrglernen.ui.navigation.ExamRoute
 import de.vikueb.dlrglernen.ui.theme.DlrgTheme
@@ -30,6 +36,140 @@ class DlrgLernenRootTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private fun show() = compose.setContent { DlrgTheme { DlrgLernenRoot(FakeScreens) } }
+
+    private var incoming by mutableStateOf<IncomingUiState?>(null)
+    private val incomingCalls = mutableListOf<String>()
+    private val incomingActions =
+        object : IncomingFileActions {
+            override fun chooseDeck() {
+                incomingCalls += "choose deck"
+            }
+
+            override fun attach(deck: DeckId) {
+                incomingCalls += "attach ${deck.value}"
+            }
+
+            override fun dismiss() {
+                incomingCalls += "dismiss"
+                incoming = null
+            }
+
+            override fun resumeJob() {
+                incomingCalls += "resume"
+            }
+
+            override fun askDiscard() {
+                incomingCalls += "ask discard"
+            }
+
+            override fun discardAndCreate() {
+                incomingCalls += "discard"
+            }
+
+            override fun cancelDiscard() {
+                incomingCalls += "cancel discard"
+            }
+        }
+
+    private fun showWithIncoming() =
+        compose.setContent { DlrgTheme { DlrgLernenRoot(FakeScreens, incoming = incoming, incomingActions = incomingActions) } }
+
+    private val shared = "content://files.example/document/7"
+
+    @Test
+    fun aDecksDocumentsOpenFromTheDeckListAndLeadBack() {
+        show()
+        compose.onNodeWithText("manage documents").performClick()
+        compose.onNodeWithText("documents of san-a").assertIsDisplayed()
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+    }
+
+    @Test
+    fun theChatOpensItsDecksDocumentsAndIsThereAgainAfterwards() {
+        show()
+        compose.onNodeWithText("study san-a").performClick()
+        compose.onNodeWithText("chat c1").performClick()
+        compose.onNodeWithText("documents from chat").performClick()
+        compose.onNodeWithText("documents of san-a").assertIsDisplayed()
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("chat san-a c1").assertIsDisplayed()
+    }
+
+    @Test
+    fun theCatalogOpensFromTheDeckListAndLeadsBack() {
+        show()
+        compose.onNodeWithText("discover").performClick()
+        compose.onNodeWithText("catalog screen").assertIsDisplayed()
+        compose.onNodeWithText("Statistik").assertDoesNotExist()
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+    }
+
+    @Test
+    fun aReceivedDeckFileOpensTheImportOnce() {
+        showWithIncoming()
+        incoming = IncomingUiState.OpenDeckFile(shared)
+        compose.onNodeWithText("importing $shared").assertIsDisplayed()
+        assertThat(incomingCalls).containsExactly("dismiss")
+
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+    }
+
+    @Test
+    fun aReceivedDocumentOffersToCreateADeckAboveTheCurrentScreen() {
+        showWithIncoming()
+        compose.onNodeWithText("study san-a").performClick()
+        incoming = IncomingUiState.ChooseAction(shared, PendingJob.None)
+
+        compose.onNodeWithText("Datei öffnen").assertIsDisplayed()
+        compose.onNodeWithText("Deck aus Dokument erstellen").performClick()
+
+        compose.onNodeWithText("generating $shared").assertIsDisplayed()
+        assertThat(incomingCalls).containsExactly("dismiss")
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("studying san-a").assertIsDisplayed()
+    }
+
+    @Test
+    fun aReceivedDocumentCanJoinADeckInstead() {
+        showWithIncoming()
+        incoming = IncomingUiState.ChooseAction(shared, PendingJob.None)
+        compose.onNodeWithText("Als Unterlage zu einem Deck hinzufügen").performClick()
+        assertThat(incomingCalls).containsExactly("choose deck")
+    }
+
+    @Test
+    fun afterDiscardingTheGenerationOpensWithTheReceivedFile() {
+        showWithIncoming()
+        incoming = IncomingUiState.OpenGenerate(shared)
+        compose.onNodeWithText("generating $shared").assertIsDisplayed()
+        assertThat(incomingCalls).containsExactly("dismiss")
+    }
+
+    @Test
+    fun resumingOpensTheInterruptedGeneration() {
+        showWithIncoming()
+        incoming = IncomingUiState.OpenResume
+        compose.onNodeWithText("generating dlrg-job:resume").assertIsDisplayed()
+        assertThat(incomingCalls).containsExactly("dismiss")
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("decks screen").assertIsDisplayed()
+    }
+
+    @Test
+    fun anOpenGenerationIsNotReplacedByAReceivedDocument() {
+        showWithIncoming()
+        compose.onNodeWithText("generate file").performClick()
+        incoming = IncomingUiState.ChooseAction(shared, PendingJob.None)
+        compose.onNodeWithText("Deck aus Dokument erstellen").assertDoesNotExist()
+        compose.onNodeWithText("Es läuft schon eine Erstellung", substring = true).assertIsDisplayed()
+
+        compose.onNodeWithText("Abbrechen").performClick()
+        assertThat(incomingCalls).containsExactly("dismiss")
+        compose.onNodeWithText("generating", substring = true).assertIsDisplayed()
+    }
 
     private fun pressBack() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
 
@@ -87,13 +227,13 @@ class DlrgLernenRootTest {
     fun theWrongAnswersOfAnExamArePractisedAndBackReturnsToTheResult() {
         show()
         compose.onNodeWithText("exam").performClick()
-        compose.onNodeWithText("exam san-a 20").assertIsDisplayed()
+        compose.onNodeWithText("exam san-a 20 75").assertIsDisplayed()
         compose.onNodeWithText("Statistik").assertDoesNotExist()
         compose.onNodeWithText("practise wrong").performClick()
         compose.onNodeWithText("practising san-a false c1, c2").assertIsDisplayed()
 
         pressBack()
-        compose.onNodeWithText("exam san-a 20").assertIsDisplayed()
+        compose.onNodeWithText("exam san-a 20 75").assertIsDisplayed()
         compose.onNodeWithText("back").performClick()
         compose.onNodeWithText("decks screen").assertIsDisplayed()
     }
@@ -135,6 +275,18 @@ class DlrgLernenRootTest {
         compose.onNodeWithText("Einstellungen").performClick()
         compose.onNodeWithText("open key").performClick()
         compose.onNodeWithText("api key screen").assertIsDisplayed()
+        compose.onNodeWithText("Statistik").assertDoesNotExist()
+
+        compose.onNodeWithText("back").performClick()
+        compose.onNodeWithText("settings screen").assertIsDisplayed()
+    }
+
+    @Test
+    fun theOnDeviceModelIsFullScreenAboveTheSettings() {
+        show()
+        compose.onNodeWithText("Einstellungen").performClick()
+        compose.onNodeWithText("open model").performClick()
+        compose.onNodeWithText("model screen").assertIsDisplayed()
         compose.onNodeWithText("Statistik").assertDoesNotExist()
 
         compose.onNodeWithText("back").performClick()
@@ -286,8 +438,12 @@ class DlrgLernenRootTest {
             onOpenApiKey: () -> Unit,
             onImport: (String) -> Unit,
             onGenerate: (String) -> Unit,
+            onDiscover: () -> Unit,
+            onManageDocuments: (DeckId) -> Unit,
         ) = Column {
             importFile = onImport
+            Button(onClick = onDiscover) { Text("discover") }
+            Button(onClick = { onManageDocuments(DeckId("san-a")) }) { Text("manage documents") }
             Text("decks screen")
             Button(onClick = { onImport("content://docs/1") }) { Text("import file") }
             Button(onClick = { onGenerate("content://docs/9") }) { Text("generate file") }
@@ -295,7 +451,7 @@ class DlrgLernenRootTest {
             Button(onClick = { repeat(2) { onStart(DeckId("san-a"), DeckStart.Study()) } }) { Text("study san-a twice") }
             Button(onClick = { onStart(DeckId("san-a"), DeckStart.Study(multipleChoiceOnly = true)) }) { Text("study mc") }
             Button(onClick = { onStart(DeckId("san-a"), DeckStart.Practice(multipleChoiceOnly = true)) }) { Text("practise mc") }
-            Button(onClick = { onStart(DeckId("san-a"), DeckStart.Exam(questions = 20)) }) { Text("exam") }
+            Button(onClick = { onStart(DeckId("san-a"), DeckStart.Exam(questions = 20, passPercent = 75)) }) { Text("exam") }
             Button(onClick = { onBrowse(DeckId("san-a")) }) { Text("browse san-a") }
             Button(onClick = onOpenApiKey) { Text("key from decks") }
         }
@@ -331,7 +487,7 @@ class DlrgLernenRootTest {
             onBack: () -> Unit,
             onPracticeWrong: (List<CardId>) -> Unit,
         ) = Column {
-            Text("exam ${route.deckId} ${route.questions}")
+            Text("exam ${route.deckId} ${route.questions} ${route.passPercent}")
             Button(onClick = onBack) { Text("back") }
             Button(onClick = { onPracticeWrong(listOf(CardId("c1"), CardId("c2"))) }) { Text("practise wrong") }
         }
@@ -366,8 +522,10 @@ class DlrgLernenRootTest {
             onBack: () -> Unit,
             onOpenApiKey: () -> Unit,
             onOpenModelChoice: () -> Unit,
+            onManageDocuments: () -> Unit,
         ) = Column {
             Text("chat $deckId $cardId")
+            Button(onClick = onManageDocuments) { Text("documents from chat") }
             Button(onClick = onBack) { Text("back") }
             Button(onClick = onOpenApiKey) { Text("key from chat") }
             Button(onClick = onOpenModelChoice) { Text("models from chat") }
@@ -384,11 +542,20 @@ class DlrgLernenRootTest {
         override fun Settings(
             onOpenApiKey: () -> Unit,
             onOpenPrivacy: () -> Unit,
+            onOpenOnDeviceModel: () -> Unit,
         ) = Column {
             Text("settings screen")
             Button(onClick = onOpenApiKey) { Text("open key") }
             Button(onClick = onOpenPrivacy) { Text("open privacy") }
+            Button(onClick = onOpenOnDeviceModel) { Text("open model") }
         }
+
+        @Composable
+        override fun OnDeviceModel(onBack: () -> Unit) =
+            Column {
+                Text("model screen")
+                Button(onClick = onBack) { Text("back") }
+            }
 
         @Composable
         override fun Privacy(onBack: () -> Unit) =
@@ -396,6 +563,22 @@ class DlrgLernenRootTest {
                 Text("privacy screen")
                 Button(onClick = onBack) { Text("back") }
             }
+
+        @Composable
+        override fun Catalog(onBack: () -> Unit) =
+            Column {
+                Text("catalog screen")
+                Button(onClick = onBack) { Text("back") }
+            }
+
+        @Composable
+        override fun DeckDocuments(
+            deckId: String,
+            onBack: () -> Unit,
+        ) = Column {
+            Text("documents of $deckId")
+            Button(onClick = onBack) { Text("back") }
+        }
 
         @Composable
         override fun Import(

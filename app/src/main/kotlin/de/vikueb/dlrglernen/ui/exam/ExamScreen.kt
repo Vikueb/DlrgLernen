@@ -218,17 +218,16 @@ private fun Result(
             verticalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
             item {
-                // Keyboard and TalkBack users land on the score once the exam is submitted.
-                // With a pass mark, the verdict comes first and gets the focus instead.
+                // Keyboard and TalkBack users land on the verdict, which comes first, once the exam is submitted.
                 val focus = remember { FocusRequester() }
                 LaunchedEffect(Unit) { focus.requestFocus() }
                 val focusTarget = Modifier.focusRequester(focus).focusable()
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    state.passPercent?.let { mark -> PassVerdict(state.passed == true, mark, focusTarget) }
+                    PassVerdict(state.passed, state.passPercent, focusTarget)
                     Text(
                         stringResource(R.string.exam_score, result.correct, result.total, result.percent),
                         style = MaterialTheme.typography.headlineSmall,
-                        modifier = (if (state.passPercent == null) focusTarget else Modifier).semantics { heading() },
+                        modifier = Modifier.semantics { heading() },
                     )
                     Text(
                         stringResource(R.string.exam_not_counted),

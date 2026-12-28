@@ -116,20 +116,20 @@ fun ApiKeyScreen(
             ) {
                 StatusCard(state, actions)
                 if (state.entryVisible) KeyEntryField(state, actions)
-                HowTo(text)
+                HowTo(state.provider.keyText)
                 Banner(
                     R.drawable.ic_info,
                     MaterialTheme.colorScheme.secondaryContainer,
                     title = stringResource(R.string.api_key_cost_title),
                 ) {
-                    Text(stringResource(text.cost), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(state.provider.keyText.cost), style = MaterialTheme.typography.bodyMedium)
                 }
                 Banner(
                     R.drawable.ic_info,
                     MaterialTheme.colorScheme.secondaryContainer,
                     title = stringResource(R.string.api_key_privacy_title),
                 ) {
-                    Text(stringResource(text.privacy), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(state.provider.keyText.privacy), style = MaterialTheme.typography.bodyMedium)
                     text.terms?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) }
                 }
             }
@@ -303,11 +303,12 @@ private fun KeyEntryField(
     }
 
     val text = provider.text
+    val keyText = provider.keyText
     val error =
         when {
             formatError && ApiKey.isAdminKey(field.text.toString(), provider) -> stringResource(R.string.api_key_error_admin)
-            formatError -> stringResource(text.keyFormatError)
-            failure != null -> stringResource(failure.message(text), stringResource(text.organization))
+            formatError -> stringResource(keyText.keyFormatError)
+            failure != null -> stringResource(failure.message(keyText), stringResource(text.organization))
             else -> null
         }
     InterceptPlatformTextInput(NoPersonalizedLearning) {
@@ -317,7 +318,7 @@ private fun KeyEntryField(
             enabled = !verifying,
             inputTransformation = InputTransformation.maxLengthTrim(MAX_INPUT_CHARS),
             label = { Text(stringResource(R.string.api_key_field_label)) },
-            placeholder = { Text(stringResource(text.keyPlaceholder)) },
+            placeholder = { Text(stringResource(keyText.keyPlaceholder)) },
             trailingIcon = {
                 IconButton(onClick = { visible = !visible }) {
                     Icon(
@@ -381,7 +382,7 @@ private object NoPersonalizedLearning : PlatformTextInputInterceptor {
 }
 
 /** The message for this error; texts with a `%1$s` take the provider's organization. */
-private fun EntryError.message(text: ProviderText): Int =
+private fun EntryError.message(text: KeyText): Int =
     when (this) {
         EntryError.REJECTED -> text.keyRejected
         EntryError.NETWORK -> R.string.api_key_error_network
@@ -390,7 +391,7 @@ private fun EntryError.message(text: ProviderText): Int =
     }
 
 @Composable
-private fun HowTo(text: ProviderText) =
+private fun HowTo(text: KeyText) =
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Text(
             stringResource(R.string.api_key_howto_title),

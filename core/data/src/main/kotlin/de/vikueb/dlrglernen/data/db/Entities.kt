@@ -31,6 +31,17 @@ internal data class DeckEntity(
     val passPercent: Int?,
 )
 
+/** The exam settings last used for a deck; deleted with it. */
+@Entity(
+    tableName = "exam_settings",
+    foreignKeys = [ForeignKey(DeckEntity::class, ["id"], ["deckId"], onDelete = ForeignKey.CASCADE)],
+)
+internal data class ExamSettingsEntity(
+    @PrimaryKey val deckId: String,
+    val questions: Int,
+    val passPercent: Int,
+)
+
 /**
  * A card row. Progress and chats reference the surrogate [rowId], so they survive a change of [cardId]
  * (e.g. when an update matches a card by its question).

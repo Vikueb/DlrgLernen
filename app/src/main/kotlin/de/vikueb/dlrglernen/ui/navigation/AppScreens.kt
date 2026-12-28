@@ -10,10 +10,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.vikueb.dlrglernen.BuildConfig
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.ui.ai.GenerationAccessViewModel
 import de.vikueb.dlrglernen.ui.browser.CardBrowserScreen
 import de.vikueb.dlrglernen.ui.browser.CardBrowserViewModel
 import de.vikueb.dlrglernen.ui.browser.CardDetailScreen
 import de.vikueb.dlrglernen.ui.browser.CardDetailViewModel
+import de.vikueb.dlrglernen.ui.catalog.CatalogScreen
+import de.vikueb.dlrglernen.ui.catalog.CatalogViewModel
 import de.vikueb.dlrglernen.ui.chat.CardChatScreen
 import de.vikueb.dlrglernen.ui.chat.CardChatViewModel
 import de.vikueb.dlrglernen.ui.decks.DeckStart
@@ -22,6 +25,8 @@ import de.vikueb.dlrglernen.ui.decks.DecksViewModel
 import de.vikueb.dlrglernen.ui.decks.JobOfferViewModel
 import de.vikueb.dlrglernen.ui.decks.rememberDeckExportPicker
 import de.vikueb.dlrglernen.ui.decks.rememberDocumentAttachPicker
+import de.vikueb.dlrglernen.ui.documents.DeckDocumentsScreen
+import de.vikueb.dlrglernen.ui.documents.DeckDocumentsViewModel
 import de.vikueb.dlrglernen.ui.exam.ExamScreen
 import de.vikueb.dlrglernen.ui.exam.ExamViewModel
 import de.vikueb.dlrglernen.ui.generate.GenerateNavigation
@@ -38,6 +43,8 @@ import de.vikueb.dlrglernen.ui.privacy.PrivacyScreen
 import de.vikueb.dlrglernen.ui.privacy.readPrivacyNotice
 import de.vikueb.dlrglernen.ui.settings.ApiKeyScreen
 import de.vikueb.dlrglernen.ui.settings.ApiKeyViewModel
+import de.vikueb.dlrglernen.ui.settings.OnDeviceModelScreen
+import de.vikueb.dlrglernen.ui.settings.OnDeviceModelViewModel
 import de.vikueb.dlrglernen.ui.settings.SettingsScreen
 import de.vikueb.dlrglernen.ui.settings.SettingsViewModel
 import de.vikueb.dlrglernen.ui.stats.StatsScreen
@@ -56,6 +63,8 @@ interface AppScreens {
         onOpenApiKey: () -> Unit,
         onImport: (String) -> Unit,
         onGenerate: (String) -> Unit,
+        onDiscover: () -> Unit,
+        onManageDocuments: (DeckId) -> Unit,
     )
 
     @Composable
@@ -121,6 +130,7 @@ interface AppScreens {
         onBack: () -> Unit,
         onOpenApiKey: () -> Unit,
         onOpenModelChoice: () -> Unit,
+        onManageDocuments: () -> Unit,
     )
 
     @Composable
@@ -130,13 +140,28 @@ interface AppScreens {
     fun Settings(
         onOpenApiKey: () -> Unit,
         onOpenPrivacy: () -> Unit,
+        onOpenOnDeviceModel: () -> Unit,
     )
 
     @Composable
     fun ApiKey(onBack: () -> Unit)
 
     @Composable
+    fun OnDeviceModel(onBack: () -> Unit)
+
+    @Composable
     fun Privacy(onBack: () -> Unit)
+
+    /** „Decks entdecken“ (F.20). */
+    @Composable
+    fun Catalog(onBack: () -> Unit)
+
+    /** „Unterlagen verwalten“ (F.21). */
+    @Composable
+    fun DeckDocuments(
+        deckId: String,
+        onBack: () -> Unit,
+    )
 }
 
 /** The real screens with their Hilt view models. */
@@ -148,15 +173,16 @@ object HiltAppScreens : AppScreens {
         onOpenApiKey: () -> Unit,
         onImport: (String) -> Unit,
         onGenerate: (String) -> Unit,
+        onDiscover: () -> Unit,
+        onManageDocuments: (DeckId) -> Unit,
     ) {
         val viewModel: DecksViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
         val message by viewModel.message.collectAsStateWithLifecycle()
         val options by viewModel.options.collectAsStateWithLifecycle()
-        val documents by viewModel.documents.collectAsStateWithLifecycle()
-        val addingDocument by viewModel.addingDocument.collectAsStateWithLifecycle()
         val offer: JobOfferViewModel = hiltViewModel()
         val job by offer.job.collectAsStateWithLifecycle()
+        val generation by hiltViewModel<GenerationAccessViewModel>().state.collectAsStateWithLifecycle()
         LifecycleResumeEffect(viewModel) {
             viewModel.refresh()
             onPauseOrDispose {}
@@ -176,14 +202,31 @@ object HiltAppScreens : AppScreens {
             management = viewModel,
             options = options,
             optionsActions = viewModel,
-            documents = documents,
-            documentActions = viewModel,
-            onAddDocument = rememberDocumentAttachPicker(viewModel::addDocument),
-            addingDocument = addingDocument,
+            onManageDocuments = onManageDocuments,
             job = job,
             onResumeJob = { onGenerate(RESUME_JOB_URI) },
             onDiscardJob = offer::discard,
+            onDiscover = onDiscover,
+            generation = generation,
         )
+    }
+
+    @Composable
+    override fun Catalog(onBack: () -> Unit) {
+        val viewModel: CatalogViewModel = hiltViewModel()
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        CatalogScreen(state, viewModel, onBack)
+    }
+
+    @Composable
+    override fun DeckDocuments(
+        deckId: String,
+        onBack: () -> Unit,
+    ) {
+        val viewModel = hiltViewModel<DeckDocumentsViewModel, DeckDocumentsViewModel.Factory> { it.create(deckId) }
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        val pickDocument = rememberDocumentAttachPicker { _, uri -> viewModel.add(uri) }
+        DeckDocumentsScreen(state, viewModel, onAdd = { DeckId.parseOrNull(deckId)?.let(pickDocument) }, onBack)
     }
 
     @Composable
@@ -247,7 +290,7 @@ object HiltAppScreens : AppScreens {
         onBack: () -> Unit,
         onPracticeWrong: (List<CardId>) -> Unit,
     ) {
-        val viewModel = hiltViewModel<ExamViewModel, ExamViewModel.Factory> { it.create(route.deckId, route.questions) }
+        val viewModel = hiltViewModel<ExamViewModel, ExamViewModel.Factory> { it.create(route.deckId, route.questions, route.passPercent) }
         val state by viewModel.state.collectAsStateWithLifecycle()
         ExamScreen(state, viewModel, onBack, onPracticeWrong)
     }
@@ -282,10 +325,22 @@ object HiltAppScreens : AppScreens {
         onBack: () -> Unit,
         onOpenApiKey: () -> Unit,
         onOpenModelChoice: () -> Unit,
+        onManageDocuments: () -> Unit,
     ) {
         val viewModel = hiltViewModel<CardChatViewModel, CardChatViewModel.Factory> { it.create(deckId, cardId) }
         val state by viewModel.state.collectAsStateWithLifecycle()
-        CardChatScreen(state, viewModel.input, viewModel, onBack, onOpenApiKey, onOpenModelChoice)
+        // The same picker as „Unterlagen verwalten“, for the card's deck.
+        val pickDocument = rememberDocumentAttachPicker { _, uri -> viewModel.addDocument(uri) }
+        CardChatScreen(
+            state,
+            viewModel.input,
+            viewModel,
+            onBack,
+            onOpenApiKey,
+            onOpenModelChoice,
+            onAddDocument = { DeckId.parseOrNull(deckId)?.let(pickDocument) },
+            onManageDocuments = onManageDocuments,
+        )
     }
 
     @Composable
@@ -303,10 +358,18 @@ object HiltAppScreens : AppScreens {
     override fun Settings(
         onOpenApiKey: () -> Unit,
         onOpenPrivacy: () -> Unit,
+        onOpenOnDeviceModel: () -> Unit,
     ) {
         val viewModel: SettingsViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
-        SettingsScreen(BuildConfig.VERSION_NAME, state, viewModel, onOpenApiKey, onOpenPrivacy)
+        SettingsScreen(BuildConfig.VERSION_NAME, state, viewModel, onOpenApiKey, onOpenPrivacy, onOpenOnDeviceModel)
+    }
+
+    @Composable
+    override fun OnDeviceModel(onBack: () -> Unit) {
+        val viewModel: OnDeviceModelViewModel = hiltViewModel()
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        OnDeviceModelScreen(state, viewModel, onBack)
     }
 
     @Composable

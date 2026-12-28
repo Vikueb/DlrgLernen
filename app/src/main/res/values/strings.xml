@@ -27,7 +27,7 @@
     <string name="decks_load_failed_title">Decks konnten nicht angezeigt werden</string>
     <string name="decks_load_failed_body">Deine gespeicherten Daten ließen sich gerade nicht lesen.</string>
     <string name="decks_empty_title">Noch keine Decks</string>
-    <string name="decks_empty_body">Es sind keine Lernkarten vorhanden.</string>
+    <string name="decks_empty_body">Füge mitgelieferte Lernsätze unter „Decks entdecken“ hinzu – oder importiere über „+“ eine Deck-Datei oder erstelle ein Deck aus einem Dokument.</string>
     <string name="decks_sync_partial">Einige mitgelieferte Decks konnten nicht aktualisiert werden. Dein Lernfortschritt ist davon nicht betroffen.</string>
     <!-- German adjectives after numbers do not inflect ("1 fällig", "3 fällig"). -->
     <string name="deck_due_new" tools:ignore="PluralsCandidate">%1$d fällig · %2$d neu</string>
@@ -306,6 +306,12 @@
     <string name="exam_body">Zufällige Multiple-Choice-Fragen ohne Rückmeldung, Auswertung am Ende. Zählt nicht für den Lernplan.</string>
     <string name="exam_size_label">Anzahl Fragen (verfügbar: %d)</string>
     <string name="exam_size_all">Alle</string>
+    <string name="exam_custom_size">Eigene Anzahl</string>
+    <string name="exam_custom_size_hint">1 bis %d</string>
+    <string name="exam_size_error">Bitte eine Zahl eingeben, erlaubt: 1 bis %d</string>
+    <string name="exam_pass_mark_label" formatted="false">Bestehensgrenze in %</string>
+    <string name="exam_pass_mark_hint">Bestanden ab diesem Anteil richtiger Antworten</string>
+    <string name="exam_pass_mark_error">Bitte eine Zahl eingeben, erlaubt: 1 bis 100</string>
     <string name="exam_start">Prüfung starten</string>
     <string name="exam_top_title">Prüfung</string>
     <string name="exam_progress" tools:ignore="PluralsCandidate">Frage %1$d von %2$d</string>
@@ -467,6 +473,35 @@
     <string name="provider_org_gemini">Google</string>
     <string name="provider_openai">OpenAI (GPT)</string>
     <string name="provider_org_openai">OpenAI</string>
+    <string name="provider_on_device">Auf dem Gerät (experimentell)</string>
+    <string name="provider_org_on_device">dein Gerät</string>
+    <string name="on_device_title">Modell auf dem Gerät</string>
+    <string name="on_device_intro">Ein Sprachmodell (Gemma 4 von Google) läuft direkt auf deinem Handy: ohne Internet, ohne API-Schlüssel, kostenlos. Es ist langsamer und ungenauer als die Cloud-Anbieter – eine Antwort dauert etwa eine halbe Minute – und beantwortet Fragen zu Karten, auf Wunsch mit passenden Stellen deiner Unterlage. Karten aus Dokumenten erstellt es nicht.</string>
+    <string name="on_device_unsupported_body">Dafür braucht das Handy mindestens 6&#160;GB Arbeitsspeicher und einen 64-Bit-Prozessor.</string>
+    <string name="on_device_model_line">%1$s · %2$s</string>
+    <string name="on_device_trait_e4b">genauer, etwa 30 Sekunden je Antwort</string>
+    <string name="on_device_trait_e2b">schneller, macht mehr Fehler</string>
+    <string name="on_device_download">Herunterladen (%1$s)</string>
+    <string name="on_device_wifi_only">Nur über WLAN herunterladen</string>
+    <string name="on_device_progress">%1$s von %2$s</string>
+    <string name="on_device_waiting">Wartet auf eine Verbindung (bei „Nur über WLAN“ auf WLAN)</string>
+    <string name="on_device_cancel">Download abbrechen</string>
+    <string name="on_device_verifying">Wird geprüft …</string>
+    <string name="on_device_installed">Geladen. Fragen im Kartenchat beantwortet jetzt dieses Modell.</string>
+    <string name="on_device_delete">Modell löschen</string>
+    <string name="on_device_delete_title">Modell löschen?</string>
+    <string name="on_device_delete_body">Gibt %1$s Speicher frei. Du kannst es später wieder herunterladen.</string>
+    <string name="on_device_failed_title">Download fehlgeschlagen</string>
+    <string name="on_device_failed_space">Nicht genug freier Speicher. Während des Downloads braucht das Modell kurz den doppelten Platz.</string>
+    <string name="on_device_failed_network">Die Verbindung ist abgebrochen oder der Server hat abgelehnt.</string>
+    <string name="on_device_failed_checksum">Die Datei ist beschädigt oder nicht die erwartete. Sie wurde verworfen.</string>
+    <string name="on_device_retry">Erneut versuchen</string>
+    <string name="on_device_use_other">Stattdessen %1$s laden (%2$s, %3$s)</string>
+    <string name="on_device_battery_note">Antworten rechnen auf dem Grafikprozessor: Das braucht spürbar Akku, das Handy wird dabei warm. Beim ersten Start richtet sich das Modell darauf ein; das dauert bis zu zwei Minuten und braucht etwa 2&#160;GB zusätzlich, die mit dem Modell gelöscht werden.</string>
+    <string name="on_device_privacy_note">Der Download kommt von Hugging Face (huggingface.co), das dabei deine IP-Adresse sieht. Danach verlassen Fragen, Karten und Unterlagen das Handy nicht. Der Download läuft im Hintergrund weiter und setzt nach Abbrüchen fort.</string>
+    <string name="settings_on_device_installed">%1$s geladen</string>
+    <string name="settings_on_device_loading">Modell wird geladen …</string>
+    <string name="settings_on_device_absent">Modell nicht geladen</string>
     <string name="model_balanced_title_openai">Ausgewogen (GPT-6.2 Sol)</string>
     <string name="model_thorough_title_openai">Gründlich (GPT-6.3 Astra)</string>
     <string name="model_fast_title_openai">Schnell (GPT-6 Luna)</string>
@@ -574,6 +609,8 @@
     <string name="chat_stop">Antwort stoppen</string>
     <string name="chat_scroll_to_end">Zum Ende</string>
     <string name="chat_privacy_note">Karte und Frage werden an %1$s gesendet.</string>
+    <string name="chat_privacy_note_on_device">Karte und Frage bleiben auf deinem Gerät.</string>
+    <string name="chat_local_model_note">Antworten kommen vom Modell auf deinem Gerät. Es irrt sich öfter als die Cloud-Anbieter: Prüfe sie mit Karte und Unterlage. Mit „Passende Stellen“ antwortet es verlässlicher.</string>
     <string name="chat_scope_card">Nur Karte</string>
     <string name="chat_scope_passages">Passende Stellen</string>
     <string name="chat_scope_whole">Ganze Unterlage</string>
@@ -582,8 +619,13 @@
     <string name="chat_effect_whole">Die AI liest die ganze Unterlage: gründlicher, aber teurer (≈ %1$s Tokens je Frage).</string>
     <string name="chat_sent_card">An %1$s gesendet: Karte und Frage.</string>
     <string name="chat_sent_passages">An %1$s gesendet: Karte, Frage und bis zu 5 passende Stellen. Gesucht wird auf dem Gerät.</string>
+    <string name="chat_sent_on_device">Bleibt auf deinem Gerät, nichts wird gesendet. „Ganze Unterlage“ geht nur mit einem Cloud-Anbieter.</string>
     <string name="chat_sent_whole">An %1$s gesendet: Karte, Frage und die ganze Unterlage, mit jeder Frage.</string>
-    <string name="chat_document_none">Keine Unterlage – im Deck-Menü hinzufügen</string>
+    <string name="chat_document_none">Keine Unterlage hinterlegt</string>
+    <string name="chat_add_document">Unterlage hinzufügen</string>
+    <string name="chat_adding_document">Unterlage wird hinzugefügt …</string>
+    <string name="chat_document_needed_title">Keine Unterlage hinterlegt</string>
+    <string name="chat_document_needed_body">Für „Passende Stellen“ und „Ganze Unterlage“ braucht das Deck eine Unterlage: eine PDF (ab Android 15), Text- oder Markdown-Datei. Sie bleibt auf dem Gerät, bis du eine Frage mit ihr sendest.</string>
     <string name="chat_passages">Verwendete Stellen: %1$s</string>
     <string name="chat_passages_expanded">Ausgeklappt</string>
     <string name="chat_passages_collapsed">Eingeklappt</string>
@@ -634,11 +676,16 @@
     <string name="chat_to_settings">Zu den Einstellungen</string>
     <string name="chat_no_key_title">API-Schlüssel fehlt</string>
     <string name="chat_no_key_body">Hinterlege deinen API-Schlüssel für %1$s, um Fragen zu stellen.</string>
+    <string name="chat_no_model_title">Modell nicht geladen</string>
+    <string name="chat_no_model_body">Lade das Modell für „Auf dem Gerät“ in den Einstellungen herunter, um Fragen zu stellen.</string>
+    <string name="chat_unsupported_title">Auf diesem Gerät nicht verfügbar</string>
+    <string name="chat_unsupported_body">Dieses Gerät kann kein Modell selbst ausführen. Wähle in den Einstellungen einen anderen Anbieter.</string>
     <string name="chat_error_unauthorized_title">Schlüssel abgelehnt</string>
     <string name="chat_error_unauthorized_body">%1$s hat deinen API-Schlüssel abgelehnt. Prüfe ihn in den Einstellungen.</string>
     <string name="chat_error_forbidden_title">Zugriff verweigert</string>
     <string name="chat_error_forbidden_body">Dein API-Schlüssel darf diese Anfrage nicht stellen, z. B. wegen einer Einschränkung oder fehlenden Abrechnung deines Kontos bei %1$s. Prüfe ihn dort.</string>
     <string name="chat_error_model_title">Modell nicht verfügbar</string>
+    <string name="chat_error_on_device_model_body">Das Modell auf dem Gerät ließ sich nicht laden. Ist genug Speicher frei? Sonst lösch es in den Einstellungen und lade es neu herunter.</string>
     <string name="chat_error_model_body">Das gewählte Modell steht deinem Konto bei %1$s nicht zur Verfügung. Wähle in den Einstellungen ein anderes Modell.</string>
     <string name="chat_error_rate_limit_title">Zu viele Anfragen</string>
     <plurals name="chat_error_rate_limit_body">
@@ -677,7 +724,11 @@
     <string name="decks_job_discard_body">Die bisher erstellten Karten und die gespeicherte Kopie des Dokuments werden gelöscht.</string>
     <string name="add_generate_title">Aus Dokument erstellen</string>
     <string name="add_generate_body">PDF, Text oder Markdown · nutzt deinen API-Schlüssel</string>
+    <string name="add_generate_needs_key">Braucht einen API-Schlüssel: Hinterlege ihn unter Einstellungen → AI-Assistent.</string>
+    <string name="add_generate_not_on_device">Geht nicht mit dem Modell auf dem Gerät: Wähle dafür unter Einstellungen → Anbieter einen Cloud-Anbieter.</string>
     <string name="generate_title">Aus Dokument erstellen</string>
+    <string name="generate_on_device_title">Nicht mit dem Modell auf dem Gerät</string>
+    <string name="generate_on_device_body">Karten aus einem Dokument erstellt nur ein Cloud-Anbieter (Anthropic, Google oder OpenAI) mit deinem API-Schlüssel. Wechsle dafür in den Einstellungen den Anbieter.</string>
     <string name="generate_reading">Dokument wird gelesen …</string>
     <plurals name="generate_doc_pdf">
         <item quantity="one">PDF · %d Seite</item>
@@ -802,10 +853,16 @@
     </plurals>
     <string name="generate_description">Mit AI erstellt aus „%1$s“ am %2$s</string>
     <!-- Phase 8: documents ("Unterlagen") of a deck -->
-    <string name="deck_add_document">Unterlage hinzufügen</string>
-    <string name="deck_remove_document">Unterlage entfernen</string>
+    <string name="documents_manage">Unterlagen verwalten</string>
     <string name="documents_title">Unterlagen</string>
-    <string name="documents_empty">Dieser Stapel hat keine Unterlage. Füge im Deck-Menü über „Unterlage hinzufügen“ eine eigene PDF oder Textdatei hinzu.</string>
+    <string name="documents_add">Unterlage hinzufügen</string>
+    <string name="documents_loading">Unterlagen werden geladen …</string>
+    <string name="documents_load_failed">Die Unterlagen ließen sich nicht laden.</string>
+    <string name="documents_full">Höchstens 5 Unterlagen je Deck. Entferne eine, um eine andere hinzuzufügen.</string>
+    <string name="documents_kind_pdf">PDF</string>
+    <string name="documents_kind_text">Text</string>
+    <string name="documents_details">%1$s · %2$s · hinzugefügt am %3$s</string>
+    <string name="documents_empty">Noch keine Unterlage. Mit einer eigenen PDF (ab Android 15), Text- oder Markdown-Datei kann der Chat zu einer Karte „Passende Stellen“ daraus einbeziehen oder die „Ganze Unterlage“ fragen.</string>
     <string name="documents_note">Unterlagen bleiben verschlüsselt auf diesem Gerät und werden nicht exportiert. Im Chat gehen nur auf Wunsch passende Auszüge an den AI-Anbieter, bei „Ganze Unterlage fragen“ nach Rückfrage die ganze Unterlage.</string>
     <plurals name="documents_pages">
         <item quantity="one">%d Seite</item>
@@ -817,7 +874,6 @@
     <string name="documents_remove_body">Die Unterlage wird von diesem Gerät gelöscht. Kurze Auszüge, die schon in Chats stehen, bleiben dort, bis du diese Chats löschst.</string>
     <string name="document_adding">Unterlage wird hinzugefügt …</string>
     <string name="documents_remove_description">„%1$s“ entfernen</string>
-    <string name="documents_close">Schließen</string>
     <string name="document_added">Unterlage hinzugefügt. Im Chat kannst du sie über „Unterlage“ einbeziehen.</string>
     <string name="document_kept">Die Unterlage steht im Chat bereit.</string>
     <string name="document_needs_android_15">Unterlagen-Suche für PDFs braucht Android 15</string>
@@ -831,4 +887,41 @@
     <string name="document_removed">Unterlage entfernt</string>
     <string name="document_remove_failed">Die Unterlage ließ sich nicht entfernen.</string>
     <string name="generated_with_document">%1$s. %2$s</string>
+    <!-- Files opened or shared with the app (F.18) -->
+    <string name="incoming_title">Datei öffnen</string>
+    <string name="incoming_body">Was möchtest du mit diesem Dokument tun? Es wird nichts gesendet, bevor du eine Erstellung startest.</string>
+    <string name="incoming_create">Deck aus Dokument erstellen</string>
+    <string name="incoming_attach">Als Unterlage zu einem Deck hinzufügen</string>
+    <plurals name="incoming_job_interrupted">
+        <item quantity="one">Es gibt eine unterbrochene Erstellung („%1$s“, %2$d von %3$d Abschnitt fertig). Es kann immer nur eine Erstellung geben.</item>
+        <item quantity="other">Es gibt eine unterbrochene Erstellung („%1$s“, %2$d von %3$d Abschnitten fertig). Es kann immer nur eine Erstellung geben.</item>
+    </plurals>
+    <string name="incoming_job_unknown">Möglicherweise gibt es eine unterbrochene Erstellung; sie ließ sich gerade nicht lesen. Es kann immer nur eine Erstellung geben.</string>
+    <string name="incoming_resume_job">Unterbrochene fortsetzen</string>
+    <string name="incoming_discard_job">Unterbrochene verwerfen und neu beginnen</string>
+    <string name="incoming_discard_failed">Die unterbrochene Erstellung konnte nicht verworfen werden. Versuche es später noch einmal.</string>
+    <string name="incoming_generation_open">Es läuft schon eine Erstellung. Schließe sie zuerst.</string>
+    <string name="incoming_choose_deck">Zu welchem Deck?</string>
+    <string name="incoming_no_decks">Es gibt noch kein Deck. Importiere oder erstelle zuerst eins.</string>
+    <string name="incoming_attaching">Unterlage wird hinzugefügt …</string>
+    <string name="incoming_ok">OK</string>
+    <string name="incoming_not_supported">Diese Datei kann DLRG Lernen nicht öffnen. Möglich sind Deck-Dateien (JSON) und Dokumente (PDF, TXT, Markdown).</string>
+    <string name="incoming_unreadable">Die Datei konnte nicht gelesen werden. Teile sie noch einmal oder wähle sie in der Deck-Liste über „+“ aus.</string>
+    <!-- Deck catalog (F.20) -->
+    <string name="catalog_title">Decks entdecken</string>
+    <string name="catalog_intro">Diese Lernsätze sind in der App enthalten; Hinzufügen braucht kein Internet. Hinzugefügte Decks findest du in der Deck-Liste.</string>
+    <string name="catalog_loading">Decks werden geladen …</string>
+    <string name="catalog_load_failed">Die Decks konnten nicht geladen werden</string>
+    <string name="catalog_counts" tools:ignore="PluralsCandidate">%1$s · %2$d Karten</string>
+    <string name="catalog_counts_mc" tools:ignore="PluralsCandidate">%1$s · %2$d Karten, davon %3$d Multiple Choice</string>
+    <string name="catalog_add">Hinzufügen</string>
+    <string name="catalog_add_description">Hinzufügen: %1$s</string>
+    <string name="catalog_added">Hinzugefügt</string>
+    <string name="catalog_added_description">Hinzugefügt: %1$s</string>
+    <string name="catalog_added_message">„%1$s“ hinzugefügt. Du findest es in der Deck-Liste.</string>
+    <string name="catalog_blocked">Ein eigenes Deck nutzt schon diese Kennung. Lösche es oder benenne es um, um das mitgelieferte hinzuzufügen.</string>
+    <string name="catalog_add_failed">Das Deck konnte nicht hinzugefügt werden.</string>
+    <string name="add_discover_title">Decks entdecken</string>
+    <string name="add_discover_body">Mitgelieferte Lernsätze, z. B. Sanitätsausbildung A</string>
+    <string name="deck_delete_body_bundled">„%1$s“ wird mit deinem Lernstand und den Chats zu diesen Karten gelöscht. Deine Lernstatistik bleibt erhalten. Du kannst es unter „Decks entdecken“ jederzeit neu hinzufügen, dann ohne Lernstand.</string>
 </resources>

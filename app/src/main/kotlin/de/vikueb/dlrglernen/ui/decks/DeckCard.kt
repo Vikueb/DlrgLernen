@@ -47,14 +47,8 @@ interface DeckMenu {
     /** Exports the deck as a file (any deck). */
     fun export(deck: DeckItem)
 
-    /** Whether a document is being added just now; no second one starts meanwhile. */
-    val addingDocument: Boolean get() = false
-
-    /** Picks a document to keep for the deck's chat (any deck). */
-    fun addDocument(deck: DeckItem)
-
-    /** Lists the deck's documents to remove one (any deck). */
-    fun openDocuments(deck: DeckItem)
+    /** Opens „Unterlagen verwalten“ for the deck's documents (any deck). */
+    fun manageDocuments(deck: DeckItem)
 }
 
 /**
@@ -167,29 +161,22 @@ private fun OverflowMenu(
             leadingIcon = { Icon(painterResource(R.drawable.ic_download), contentDescription = null) },
         )
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.deck_add_document)) },
-            enabled = !menu.addingDocument,
+            text = { Text(stringResource(R.string.documents_manage)) },
             onClick = {
                 expanded = false
-                menu.addDocument(deck)
+                menu.manageDocuments(deck)
             },
             leadingIcon = { Icon(painterResource(R.drawable.ic_upload_file), contentDescription = null) },
         )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.deck_remove_document)) },
-            onClick = {
-                expanded = false
-                menu.openDocuments(deck)
-            },
-        )
+        // Title and category of a bundled deck come from its file (the sync would overwrite them); removing it is fine.
         if (deck.origin == Deck.Origin.USER) {
             DropdownMenuItem(text = { Text(stringResource(R.string.deck_rename)) }, onClick = { item(DeckDialog.Rename(deck)) })
             DropdownMenuItem(text = { Text(stringResource(R.string.deck_change_category)) }, onClick = { item(DeckDialog.Category(deck)) })
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.deck_delete), color = MaterialTheme.colorScheme.error) },
-                onClick = { item(DeckDialog.Delete(deck)) },
-            )
         }
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.deck_delete), color = MaterialTheme.colorScheme.error) },
+            onClick = { item(DeckDialog.Delete(deck)) },
+        )
     }
 }
 

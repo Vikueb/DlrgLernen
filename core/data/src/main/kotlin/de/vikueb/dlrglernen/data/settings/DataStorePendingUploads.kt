@@ -52,12 +52,16 @@ internal class DataStorePendingUploads(
         val GEMINI_IDS = stringSetPreferencesKey("pending_upload_ids_gemini")
         val OPENAI_IDS = stringSetPreferencesKey("pending_upload_ids_openai")
 
+        // The on-device model uploads nothing; its entry stays empty.
+        val ON_DEVICE_IDS = stringSetPreferencesKey("pending_upload_ids_on_device")
+
         val AiProvider.ids: Preferences.Key<Set<String>>
             get() =
                 when (this) {
                     AiProvider.ANTHROPIC -> ANTHROPIC_IDS
                     AiProvider.GEMINI -> GEMINI_IDS
                     AiProvider.OPENAI -> OPENAI_IDS
+                    AiProvider.ON_DEVICE -> ON_DEVICE_IDS
                 }
 
         /** Not part of Anthropic file ids (letters, digits, underscores) nor Gemini's (`files/` + `[a-z0-9-]`). */

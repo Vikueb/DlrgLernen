@@ -11,7 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -21,9 +23,15 @@ import com.github.takahirom.roborazzi.checkRoboAccessibility
 import de.vikueb.dlrglernen.ai.EuroRange
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
+import de.vikueb.dlrglernen.domain.ai.OnDeviceModel
+import de.vikueb.dlrglernen.domain.ai.OnDeviceModelState
 import de.vikueb.dlrglernen.domain.browse.CardFilter
+import de.vikueb.dlrglernen.domain.bundled.CatalogDeck
 import de.vikueb.dlrglernen.domain.document.PassageRef
+import de.vikueb.dlrglernen.domain.document.SourceDocumentInfo
+import de.vikueb.dlrglernen.domain.document.SourceKind
 import de.vikueb.dlrglernen.domain.exam.ExamAnswer
+import de.vikueb.dlrglernen.domain.exam.ExamSettings
 import de.vikueb.dlrglernen.domain.exam.scoreExam
 import de.vikueb.dlrglernen.domain.generation.CardMix
 import de.vikueb.dlrglernen.domain.generation.JobSummary
@@ -49,10 +57,15 @@ import de.vikueb.dlrglernen.domain.model.SourceLink
 import de.vikueb.dlrglernen.domain.session.StudyCounts
 import de.vikueb.dlrglernen.domain.session.StudyOptions
 import de.vikueb.dlrglernen.domain.stats.summarizeStats
+import de.vikueb.dlrglernen.ui.ai.AiReadiness
+import de.vikueb.dlrglernen.ui.ai.GenerationAccess
 import de.vikueb.dlrglernen.ui.browser.CardBrowserScreen
 import de.vikueb.dlrglernen.ui.browser.CardBrowserUiState
 import de.vikueb.dlrglernen.ui.browser.CardRow
 import de.vikueb.dlrglernen.ui.browser.CardStatus
+import de.vikueb.dlrglernen.ui.catalog.CatalogItem
+import de.vikueb.dlrglernen.ui.catalog.CatalogScreen
+import de.vikueb.dlrglernen.ui.catalog.CatalogUiState
 import de.vikueb.dlrglernen.ui.chat.CardChatScreen
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState
 import de.vikueb.dlrglernen.ui.chat.DocumentScope
@@ -61,6 +74,10 @@ import de.vikueb.dlrglernen.ui.decks.DeckOptionsContent
 import de.vikueb.dlrglernen.ui.decks.DeckOptionsState
 import de.vikueb.dlrglernen.ui.decks.DecksScreen
 import de.vikueb.dlrglernen.ui.decks.DecksUiState
+import de.vikueb.dlrglernen.ui.documents.DeckDocumentsActions
+import de.vikueb.dlrglernen.ui.documents.DeckDocumentsScreen
+import de.vikueb.dlrglernen.ui.documents.DeckDocumentsUiState
+import de.vikueb.dlrglernen.ui.documents.RemoveDocumentDialog
 import de.vikueb.dlrglernen.ui.exam.ExamScreen
 import de.vikueb.dlrglernen.ui.exam.ExamUiState
 import de.vikueb.dlrglernen.ui.format.Interval
@@ -75,12 +92,18 @@ import de.vikueb.dlrglernen.ui.importing.ImportScreen
 import de.vikueb.dlrglernen.ui.importing.ImportUiState
 import de.vikueb.dlrglernen.ui.importing.MergeOption
 import de.vikueb.dlrglernen.ui.importing.StoredDeckInfo
+import de.vikueb.dlrglernen.ui.incoming.IncomingFileActions
+import de.vikueb.dlrglernen.ui.incoming.IncomingFileDialogs
+import de.vikueb.dlrglernen.ui.incoming.IncomingUiState
+import de.vikueb.dlrglernen.ui.incoming.PendingJob
 import de.vikueb.dlrglernen.ui.practice.PracticeScreen
 import de.vikueb.dlrglernen.ui.practice.PracticeUiState
 import de.vikueb.dlrglernen.ui.privacy.PrivacyScreen
 import de.vikueb.dlrglernen.ui.privacy.readPrivacyNotice
 import de.vikueb.dlrglernen.ui.settings.ApiKeyScreen
 import de.vikueb.dlrglernen.ui.settings.ApiKeyUiState
+import de.vikueb.dlrglernen.ui.settings.OnDeviceModelScreen
+import de.vikueb.dlrglernen.ui.settings.OnDeviceModelUiState
 import de.vikueb.dlrglernen.ui.settings.SettingsScreen
 import de.vikueb.dlrglernen.ui.settings.SettingsUiState
 import de.vikueb.dlrglernen.ui.stats.StatsScreen
@@ -138,12 +161,16 @@ class ScreenshotTest {
     // The content of the bottom sheet (a sheet is a window of its own, which the capture would miss); taller, so the
     // exam section fits.
     @Test
-    @Config(qualifiers = "w360dp-h1000dp-xhdpi")
+    @Config(qualifiers = "w360dp-h1300dp-xhdpi")
     fun deckOptions() =
         capture("deck_options") {
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 DeckOptionsContent(
-                    DeckOptionsState.Loaded(sanA, StudyOptions(StudyCounts(12, 20, null), StudyCounts(4, 6, null), 125, 434)),
+                    DeckOptionsState.Loaded(
+                        sanA,
+                        StudyOptions(StudyCounts(12, 20, null), StudyCounts(4, 6, null), 125, 434),
+                        ExamSettings(20, 90),
+                    ),
                     onStart = {},
                     modifier = Modifier.padding(top = Spacing.xl),
                 )
@@ -197,6 +224,7 @@ class ScreenshotTest {
                     scoreExam(
                         listOf(ExamAnswer(recovery, setOf(0, 1))) + right + ExamAnswer(recovery.copy(id = CardId("open")), emptySet()),
                     ),
+                    passPercent = 90,
                 ),
                 mockk(relaxed = true),
                 onBack = {},
@@ -262,7 +290,8 @@ class ScreenshotTest {
     @Test
     fun settings() =
         capture("settings") {
-            SettingsScreen("0.1.0", SettingsUiState(chatCount = 3), mockk(relaxed = true), onOpenApiKey = {}, onOpenPrivacy = {})
+            SettingsScreen("0.1.0", SettingsUiState(chatCount = 3), mockk(relaxed = true), onOpenApiKey = {
+            }, onOpenPrivacy = {}, onOpenOnDeviceModel = {})
         }
 
     @Test
@@ -278,6 +307,7 @@ class ScreenshotTest {
                 mockk(relaxed = true),
                 onOpenApiKey = {},
                 onOpenPrivacy = {},
+                onOpenOnDeviceModel = {},
             )
         }
 
@@ -294,6 +324,67 @@ class ScreenshotTest {
                 mockk(relaxed = true),
                 onOpenApiKey = {},
                 onOpenPrivacy = {},
+                onOpenOnDeviceModel = {},
+            )
+        }
+
+    @Test
+    fun settingsOnDevice() =
+        capture("settings_on_device") {
+            SettingsScreen(
+                "0.1.0",
+                SettingsUiState(
+                    provider = AiProvider.ON_DEVICE,
+                    keySuffixes = mapOf(AiProvider.ANTHROPIC to "AB12"),
+                    chatCount = 3,
+                    onDevice = OnDeviceModelState.Installed(OnDeviceModel.E4B),
+                ),
+                mockk(relaxed = true),
+                onOpenApiKey = {},
+                onOpenPrivacy = {},
+                onOpenOnDeviceModel = {},
+            )
+        }
+
+    @Test
+    fun onDeviceModelOffer() =
+        capture("on_device_model") {
+            OnDeviceModelScreen(
+                OnDeviceModelUiState(OnDeviceModelState.Absent(OnDeviceModel.E4B), listOf(OnDeviceModel.E4B, OnDeviceModel.E2B)),
+                mockk(relaxed = true),
+                onBack = {},
+            )
+        }
+
+    @Test
+    fun onDeviceModelDownloading() =
+        capture("on_device_model_downloading") {
+            OnDeviceModelScreen(
+                OnDeviceModelUiState(
+                    OnDeviceModelState.Downloading(OnDeviceModel.E4B, 1_200_000_000),
+                    listOf(OnDeviceModel.E4B, OnDeviceModel.E2B),
+                ),
+                mockk(relaxed = true),
+                onBack = {},
+            )
+        }
+
+    @Test
+    fun chatOnDevice() =
+        capture("chat_on_device") {
+            CardChatScreen(
+                CardChatUiState.Content(
+                    stroke,
+                    emptyList(),
+                    readiness = AiReadiness.READY,
+                    provider = AiProvider.ON_DEVICE,
+                    hasDocument = true,
+                    scope = DocumentScope.PASSAGES,
+                ),
+                input = "",
+                actions = mockk(relaxed = true),
+                onBack = {},
+                onOpenSettings = {},
             )
         }
 
@@ -301,7 +392,7 @@ class ScreenshotTest {
     fun chatWithoutKey() =
         capture("chat") {
             CardChatScreen(
-                CardChatUiState.Content(stroke, emptyList(), hasKey = false),
+                CardChatUiState.Content(stroke, emptyList(), readiness = AiReadiness.NEEDS_KEY),
                 input = "",
                 actions = mockk(relaxed = true),
                 onBack = {},
@@ -315,7 +406,13 @@ class ScreenshotTest {
     fun chatAskingForGeminiTerms() =
         capture("chat_gemini_terms") {
             CardChatScreen(
-                CardChatUiState.Content(stroke, emptyList(), hasKey = true, provider = AiProvider.GEMINI, termsRequired = true),
+                CardChatUiState.Content(
+                    stroke,
+                    emptyList(),
+                    readiness = AiReadiness.READY,
+                    provider = AiProvider.GEMINI,
+                    termsRequired = true,
+                ),
                 input = "",
                 actions = mockk(relaxed = true),
                 onBack = {},
@@ -351,10 +448,46 @@ class ScreenshotTest {
                         ChatMessage(ChatMessage.Role.USER, "Wie lange dauert das?", Instant.EPOCH),
                         ChatMessage(ChatMessage.Role.ASSISTANT, "Das kommt darauf an, was du meinst.", Instant.EPOCH),
                     ),
-                    hasKey = true,
+                    readiness = AiReadiness.READY,
                     editing = true,
                 ),
                 input = "Wie lange dauert das?",
+                actions = mockk(relaxed = true),
+                onBack = {},
+                onOpenSettings = {},
+            )
+        }
+
+    @Test
+    fun chatWithoutDocument() =
+        capture("chat_no_document") {
+            CardChatScreen(
+                CardChatUiState.Content(
+                    stroke,
+                    listOf(
+                        ChatMessage(ChatMessage.Role.USER, "Wie lange dauert das?", Instant.EPOCH),
+                        ChatMessage(ChatMessage.Role.ASSISTANT, "Bis der Notarzt übernimmt.", Instant.EPOCH),
+                    ),
+                    readiness = AiReadiness.READY,
+                ),
+                input = "Und bei Kindern?",
+                actions = mockk(relaxed = true),
+                onBack = {},
+                onOpenSettings = {},
+            )
+        }
+
+    @Test
+    fun chatDocumentNeededLight() = chatDocumentNeeded(dark = false)
+
+    @Test
+    fun chatDocumentNeededDark() = chatDocumentNeeded(dark = true)
+
+    private fun chatDocumentNeeded(dark: Boolean) =
+        captureDialog("chat_document_needed", dark) {
+            CardChatScreen(
+                CardChatUiState.Content(stroke, emptyList(), readiness = AiReadiness.READY, documentNeeded = true),
+                input = "",
                 actions = mockk(relaxed = true),
                 onBack = {},
                 onOpenSettings = {},
@@ -381,7 +514,7 @@ class ScreenshotTest {
                             passages = passages,
                         ),
                     ),
-                    hasKey = true,
+                    readiness = AiReadiness.READY,
                     hasDocument = true,
                     scope = DocumentScope.PASSAGES,
                 ),
@@ -399,7 +532,7 @@ class ScreenshotTest {
                 CardChatUiState.Content(
                     stroke,
                     emptyList(),
-                    hasKey = true,
+                    readiness = AiReadiness.READY,
                     hasDocument = true,
                     scope = DocumentScope.WHOLE,
                     wholeDocumentTokens = 66_412,
@@ -507,6 +640,63 @@ class ScreenshotTest {
             )
         }
 
+    @Test
+    fun decksEmpty() =
+        capture("decks_empty") {
+            DecksScreen(
+                DecksUiState.Empty,
+                onStart = { _, _ -> },
+                onBrowse = {},
+                onAcknowledgeKeyLoss = {},
+                onRetry = {},
+                onOpenApiKey = {},
+                onImportFile = {},
+                onGenerateFile = {},
+                onExport = {},
+                message = null,
+                onMessageShown = {},
+                management = mockk(relaxed = true),
+                options = null,
+                optionsActions = mockk(relaxed = true),
+            )
+        }
+
+    @Test
+    fun catalog() =
+        capture("catalog") {
+            CatalogScreen(
+                CatalogUiState.Content(
+                    listOf(
+                        CatalogItem(
+                            CatalogDeck(
+                                DeckId("rs-silber"),
+                                "Rettungsschwimmen Silber",
+                                "Lernkarten zum Deutschen Rettungsschwimmabzeichen Silber.",
+                                DeckCategory.RETTUNGSSCHWIMMEN,
+                                96,
+                                0,
+                            ),
+                            added = false,
+                        ),
+                        CatalogItem(
+                            CatalogDeck(
+                                sanA.id,
+                                sanA.title,
+                                "Lernkarten zur DLRG-Sanitätsausbildung A (Sanitätshelfer) auf Grundlage der Teilnehmerunterlage " +
+                                    "„Sanitätsausbildung A“, 3. Auflage (aktualisiert) Oktober 2021.",
+                                DeckCategory.SANITAETSWESEN,
+                                434,
+                                125,
+                            ),
+                            added = true,
+                        ),
+                    ),
+                ),
+                actions = mockk(relaxed = true),
+                onBack = {},
+            )
+        }
+
     /** Captures [content] as `<name>_light.png` and `<name>_dark.png`. */
     @Test
     fun chatDocumentScopeAtLargeFont() =
@@ -514,7 +704,13 @@ class ScreenshotTest {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
                 CardChatScreen(
-                    CardChatUiState.Content(stroke, emptyList(), hasKey = true, hasDocument = true, scope = DocumentScope.PASSAGES),
+                    CardChatUiState.Content(
+                        stroke,
+                        emptyList(),
+                        readiness = AiReadiness.READY,
+                        hasDocument = true,
+                        scope = DocumentScope.PASSAGES,
+                    ),
                     input = "",
                     actions = mockk(relaxed = true),
                     onBack = {},
@@ -522,6 +718,110 @@ class ScreenshotTest {
                 )
             }
         }
+
+    @Test
+    fun deckDocuments() =
+        capture("deck_documents") {
+            DeckDocumentsScreen(
+                DeckDocumentsUiState.Content(
+                    sanA.title,
+                    listOf(
+                        SourceDocumentInfo(4, "Teilnehmerunterlage San A.pdf", SourceKind.PDF, 82, 169_000, now),
+                        SourceDocumentInfo(5, "Notizen Lehrgang.md", SourceKind.TEXT, null, 3_456, now),
+                    ),
+                    full = false,
+                    adding = false,
+                ),
+                NoDocumentActions,
+                onAdd = {},
+                onBack = {},
+            )
+        }
+
+    @Test
+    fun deckDocumentsEmpty() =
+        capture("deck_documents_empty") {
+            DeckDocumentsScreen(
+                DeckDocumentsUiState.Content(sanA.title, emptyList(), full = false, adding = false),
+                NoDocumentActions,
+                onAdd = {},
+                onBack = {},
+            )
+        }
+
+    @Test
+    fun deckDocumentRemoveLight() = deckDocumentRemove(dark = false)
+
+    @Test
+    fun deckDocumentRemoveDark() = deckDocumentRemove(dark = true)
+
+    private fun deckDocumentRemove(dark: Boolean) =
+        captureDialog("deck_document_remove", dark) {
+            RemoveDocumentDialog("Teilnehmerunterlage San A.pdf", onConfirm = {}, onDismiss = {})
+        }
+
+    private object NoDocumentActions : DeckDocumentsActions {
+        override fun add(uri: String) = Unit
+
+        override fun remove(documentId: Long) = Unit
+
+        override fun messageShown() = Unit
+
+        override fun retry() = Unit
+    }
+
+    @Test
+    fun receivedDocumentWithInterruptedJobLight() = receivedDocumentWithInterruptedJob(dark = false)
+
+    @Test
+    fun receivedDocumentWithInterruptedJobDark() = receivedDocumentWithInterruptedJob(dark = true)
+
+    private fun receivedDocumentWithInterruptedJob(dark: Boolean) =
+        captureDialog("incoming_document_interrupted_job", dark) {
+            IncomingFileDialogs(
+                IncomingUiState.ChooseAction(
+                    "content://files.example/1",
+                    PendingJob.Interrupted(JobSummary("Skript Rettungsschwimmen", nextChunk = 2, chunks = 5, cards = 14)),
+                ),
+                generationOpen = false,
+                generation = GenerationAccess.AVAILABLE,
+                actions = NoActions,
+                onCreate = {},
+            )
+        }
+
+    @Test
+    fun receivedDocumentChoiceLight() = receivedDocumentChoice(dark = false)
+
+    @Test
+    fun receivedDocumentChoiceDark() = receivedDocumentChoice(dark = true)
+
+    private fun receivedDocumentChoice(dark: Boolean) =
+        captureDialog("incoming_document_choice", dark) {
+            IncomingFileDialogs(
+                IncomingUiState.ChooseAction("content://files.example/1", PendingJob.None),
+                generationOpen = false,
+                generation = GenerationAccess.AVAILABLE,
+                actions = NoActions,
+                onCreate = {},
+            )
+        }
+
+    private object NoActions : IncomingFileActions {
+        override fun chooseDeck() = Unit
+
+        override fun attach(deck: DeckId) = Unit
+
+        override fun dismiss() = Unit
+
+        override fun resumeJob() = Unit
+
+        override fun askDiscard() = Unit
+
+        override fun discardAndCreate() = Unit
+
+        override fun cancelDiscard() = Unit
+    }
 
     private fun capture(
         name: String,
@@ -534,6 +834,21 @@ class ScreenshotTest {
             compose.onRoot().captureRoboImage("${name}_${if (it) "dark" else "light"}.png", OPTIONS)
             compose.onRoot().checkRoboAccessibility(AccessibilityChecks)
         }
+    }
+
+    /**
+     * Like [capture] for a dialog, which lives in its own window and semantics root; that window does not follow a
+     * theme switch in place, so each theme is its own test.
+     */
+    private fun captureDialog(
+        name: String,
+        dark: Boolean,
+        content: @Composable () -> Unit,
+    ) {
+        compose.setContent { DlrgTheme(darkTheme = dark, content = content) }
+        val dialog = compose.onAllNodes(isRoot()).onLast()
+        dialog.captureRoboImage("${name}_${if (dark) "dark" else "light"}.png", OPTIONS)
+        dialog.checkRoboAccessibility(AccessibilityChecks)
     }
 
     private companion object {

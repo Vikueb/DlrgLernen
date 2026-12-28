@@ -6,7 +6,7 @@ import org.gradle.api.Project
  * (minor and patch stay below 100), so every release raises it.
  */
 internal object AppVersion {
-    const val NAME = "0.1.0"
+    const val NAME = "0.3.0"
 
     val code: Int =
         NAME.split('.').map(String::toInt).let { (major, minor, patch) ->
@@ -33,4 +33,19 @@ internal fun Project.configureReleaseSigning(android: ApplicationExtension) {
             keyPassword = required("DLRG_KEY_PASSWORD")
         }
     android.buildTypes.getByName("release").signingConfig = signing
+}
+
+/**
+ * `-Pdlrg.deviceCheck`: the release build (R8 as shipped) for a test on a phone that has the real app installed. It
+ * gets its own package (`.check`), the debug signature and `debuggable` (for `run-as`), so it installs next to the real
+ * app and leaves its data alone. Never for a published build.
+ */
+internal fun Project.configureDeviceCheck(android: ApplicationExtension) {
+    if (!providers.gradleProperty("dlrg.deviceCheck").isPresent) return
+    android.buildTypes.getByName("release") {
+        applicationIdSuffix = ".check"
+        versionNameSuffix = "-check"
+        isDebuggable = true
+        signingConfig = android.signingConfigs.getByName("debug")
+    }
 }

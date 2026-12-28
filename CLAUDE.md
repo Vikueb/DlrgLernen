@@ -26,6 +26,11 @@ Claude-Skill (`skills/dlrg-lernsatz/`): Nach Änderungen an `generation-rules.md
 Kartenart-/Bereichs-Texten in `strings.xml` oder `docs/deck-format.schema.json` `python3 scripts/build_skill.py`
 ausführen und die neu erzeugten Skill-Dateien samt ZIP mitcommitten; `checkSkill` (Teil von `build`) erzwingt das.
 
+App-Symbol und Start-Animation: aus `art/intro/eagle-intro.mp4` erzeugt `python3 scripts/build_intro.py` (Pillow,
+GStreamer) `res/raw/intro.webp` und die Symbol-Ebenen in `res/drawable-nodpi/`; Ausschnitt und Tempo stehen im Skript.
+Neu erzeugte Dateien mitcommitten (nicht in CI geprüft). Auf dem Emulator sind Animationen aus (Intro übersprungen);
+zum Ansehen `settings put global animator_duration_scale 1`, danach wieder `0`.
+
 Release: `assembleRelease` mit R8; Version nur in `build-logic/.../AppRelease.kt` (`AppVersion`); signiert nur mit
 den Umgebungsvariablen `DLRG_KEYSTORE_FILE`, `DLRG_KEYSTORE_PASSWORD`, `DLRG_KEY_ALIAS`, `DLRG_KEY_PASSWORD`.
 
@@ -35,6 +40,9 @@ Gerätetests: Emulator `dlrg37` (`~/Android/Sdk/emulator/emulator -avd dlrg37 -n
 `./gradlew --stop`, dann Emulator starten und per `adb install -r app/build/outputs/apk/debug/app-debug.apk`
 installieren. Vor dem nächsten Build den Emulator beenden. Einzige Ausnahme: `connectedDebugAndroidTest`, kurz und
 ohne weitere Builds.
+Auf dem Handy des Nutzers ist die echte App installiert: nie deinstallieren, nie überschreiben. Zum Testen
+`./gradlew -Pdlrg.deviceCheck assembleRelease` (R8 wie im Release, Paket `de.vikueb.dlrglernen.check`, Debug-Signatur,
+`debuggable` für `run-as`), dann `adb install -r app/build/outputs/apk/release/app-release.apk`.
 Für interaktive Tests mit Fenster und `-gpu host` starten: `-gpu swiftshader_indirect` zeigt die App auf API 37
 schwarz, das Standard-`auto` ist einmal abgestürzt.
 

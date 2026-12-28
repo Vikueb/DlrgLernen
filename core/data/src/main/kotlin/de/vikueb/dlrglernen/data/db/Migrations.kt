@@ -70,3 +70,15 @@ internal val MIGRATION_5_6 =
             db.execSQL("ALTER TABLE decks ADD COLUMN passPercent INTEGER")
         }
     }
+
+/** The exam settings last used per deck (question count, pass mark), deleted with the deck. */
+internal val MIGRATION_6_7 =
+    object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `exam_settings` (`deckId` TEXT NOT NULL, `questions` INTEGER NOT NULL, " +
+                    "`passPercent` INTEGER NOT NULL, PRIMARY KEY(`deckId`), " +
+                    "FOREIGN KEY(`deckId`) REFERENCES `decks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+            )
+        }
+    }

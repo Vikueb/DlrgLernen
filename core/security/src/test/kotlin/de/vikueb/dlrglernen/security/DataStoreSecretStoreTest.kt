@@ -6,13 +6,16 @@ import androidx.datastore.preferences.core.byteArrayPreferencesKey
 import androidx.datastore.preferences.core.edit
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiProvider.ANTHROPIC
 import de.vikueb.dlrglernen.domain.ai.AiProvider.GEMINI
 import de.vikueb.dlrglernen.domain.ai.AiProvider.OPENAI
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -79,6 +82,17 @@ class DataStoreSecretStoreTest {
 
             assertThat(storeWithNewKeyset.apiKey(ANTHROPIC)).isNull()
             storeWithNewKeyset.hasApiKey(ANTHROPIC).test { assertThat(awaitItem()).isFalse() }
+        }
+
+    @Test
+    fun theOnDeviceModelHasNoKeyAndTakesNone() =
+        runTest {
+            val store = DataStoreSecretStore(dataStore(), testEncryptor(), StandardTestDispatcher(testScheduler))
+
+            assertThat(store.hasApiKey(AiProvider.ON_DEVICE).first()).isFalse()
+            assertThat(store.apiKey(AiProvider.ON_DEVICE)).isNull()
+            assertThrows(IllegalArgumentException::class.java) { runBlocking { store.saveApiKey(AiProvider.ON_DEVICE, key) } }
+            store.clearApiKey(AiProvider.ON_DEVICE)
         }
 
     @Test

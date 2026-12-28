@@ -8,6 +8,9 @@ import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.ai.CardTutor
 import de.vikueb.dlrglernen.domain.ai.GeminiConsent
+import de.vikueb.dlrglernen.domain.ai.OnDeviceModel
+import de.vikueb.dlrglernen.domain.ai.OnDeviceModelState
+import de.vikueb.dlrglernen.domain.ai.OnDeviceModels
 import de.vikueb.dlrglernen.domain.ai.TutorRequest
 import de.vikueb.dlrglernen.domain.document.DocumentLimits
 import de.vikueb.dlrglernen.domain.document.DocumentRejection
@@ -17,6 +20,8 @@ import de.vikueb.dlrglernen.domain.document.PassageRef
 import de.vikueb.dlrglernen.domain.document.SourceDocumentInfo
 import de.vikueb.dlrglernen.domain.document.SourceKind
 import de.vikueb.dlrglernen.domain.document.SourcePassage
+import de.vikueb.dlrglernen.domain.exam.ExamSettings
+import de.vikueb.dlrglernen.domain.exam.ExamSettingsRepository
 import de.vikueb.dlrglernen.domain.fsrs.ReviewResult
 import de.vikueb.dlrglernen.domain.generation.GenerationJob
 import de.vikueb.dlrglernen.domain.generation.GenerationJobStore
@@ -61,6 +66,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -150,7 +156,7 @@ class FakeDeckRepository(
 
     override suspend fun delete(id: DeckId) {
         write()
-        userDeck(id)
+        check(id in decks || summaries.value.any { it.id == id }) { "no deck" }
         deleted += id
         decks -= id
         summaries.value = summaries.value.filterNot { it.id == id }
@@ -430,6 +436,20 @@ class FakeGeminiConsent(
     }
 }
 
+/** Holds the exam settings per deck in memory. */
+class FakeExamSettingsRepository : ExamSettingsRepository {
+    val stored = mutableMapOf<DeckId, ExamSettings>()
+
+    override suspend fun get(deckId: DeckId): ExamSettings? = stored[deckId]
+
+    override suspend fun save(
+        deckId: DeckId,
+        settings: ExamSettings,
+    ) {
+        stored[deckId] = settings
+    }
+}
+
 /** Holds the design in memory. */
 class FakeAppearanceSettings(
     mode: ThemeMode = ThemeMode.DEFAULT,
@@ -579,5 +599,34 @@ open class FakeGenerationJobStore : GenerationJobStore {
     override suspend fun discard() {
         stored.value = null
         document = null
+    }
+}
+
+/** Starts without a model on a device that suits [suited]; tests set [current], or replace it with [states]. */
+class FakeOnDeviceModels(
+    override val suited: OnDeviceModel? = OnDeviceModel.E4B,
+    val current: MutableStateFlow<OnDeviceModelState> =
+        MutableStateFlow(suited?.let { OnDeviceModelState.Absent(it) } ?: OnDeviceModelState.Unsupported),
+    states: Flow<OnDeviceModelState> = current,
+) : OnDeviceModels {
+    val calls = mutableListOf<String>()
+
+    override val state = states
+
+    override suspend fun installedFile(): File? = null
+
+    override suspend fun download(
+        model: OnDeviceModel,
+        wifiOnly: Boolean,
+    ) {
+        calls += "download $model wifiOnly=$wifiOnly"
+    }
+
+    override suspend fun cancel() {
+        calls += "cancel"
+    }
+
+    override suspend fun delete() {
+        calls += "delete"
     }
 }

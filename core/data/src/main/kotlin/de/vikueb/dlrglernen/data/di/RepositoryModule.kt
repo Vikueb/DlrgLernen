@@ -7,9 +7,11 @@ import dagger.hilt.components.SingletonComponent
 import de.vikueb.dlrglernen.data.repository.IndexedDocumentSearch
 import de.vikueb.dlrglernen.data.repository.RoomChatRepository
 import de.vikueb.dlrglernen.data.repository.RoomDeckRepository
+import de.vikueb.dlrglernen.data.repository.RoomExamSettingsRepository
 import de.vikueb.dlrglernen.data.repository.RoomReviewRepository
 import de.vikueb.dlrglernen.data.repository.RoomSourceDocumentRepository
 import de.vikueb.dlrglernen.domain.document.DocumentSearch
+import de.vikueb.dlrglernen.domain.exam.ExamSettingsRepository
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
@@ -29,6 +31,9 @@ internal interface RepositoryModule {
 
     @Binds
     fun sourceDocumentRepository(repository: RoomSourceDocumentRepository): SourceDocumentRepository
+
+    @Binds
+    fun examSettingsRepository(repository: RoomExamSettingsRepository): ExamSettingsRepository
 
     @Binds
     fun documentSearch(search: IndexedDocumentSearch): DocumentSearch

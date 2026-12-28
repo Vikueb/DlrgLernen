@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -49,7 +50,10 @@ import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.testing.card
+import de.vikueb.dlrglernen.ui.ai.AiReadiness
 import de.vikueb.dlrglernen.ui.chat.CardChatUiState.Content
+import de.vikueb.dlrglernen.ui.decks.DeckMessage
+import de.vikueb.dlrglernen.ui.importing.AttachResult
 import de.vikueb.dlrglernen.ui.setThemed
 import org.junit.Rule
 import org.junit.Test
@@ -65,7 +69,7 @@ class CardChatScreenTest {
     val compose = createComposeRule()
 
     private val qa = card("a").copy(sourceReference = "Teilnehmerunterlage S. 12")
-    private val empty = Content(qa, emptyList(), hasKey = true)
+    private val empty = Content(qa, emptyList(), readiness = AiReadiness.READY)
     private val history =
         listOf(
             ChatMessage(Role.USER, "Warum 30:2?", Instant.EPOCH),
@@ -76,13 +80,23 @@ class CardChatScreenTest {
     private val actions = RecordingChatActions()
     private var backs = 0
     private var settings = 0
+    private var addDocument = 0
+    private var manageDocuments = 0
 
     private fun show(
         state: CardChatUiState,
         fontScale: Float = 1f,
         reducedMotion: Boolean = false,
     ) = compose.setThemed(fontScale, reducedMotion) {
-        CardChatScreen(state, actions.input, actions, onBack = { backs++ }, onOpenSettings = { settings++ })
+        CardChatScreen(
+            state,
+            actions.input,
+            actions,
+            onBack = { backs++ },
+            onOpenSettings = { settings++ },
+            onAddDocument = { addDocument++ },
+            onManageDocuments = { manageDocuments++ },
+        )
     }
 
     private fun scrollTo(text: String) = compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text, substring = true))
@@ -345,12 +359,61 @@ class CardChatScreenTest {
     private fun segment(label: String) = compose.onNode(hasContentDescription(label) and hasClickAction())
 
     @Test
-    fun withoutADocumentThereIsNoSelectorJustAHintInANewChat() {
-        show(empty)
+    fun withoutADocumentTheSelectorStaysWithAHintToAddOneRightHere() {
+        show(empty.copy(messages = history))
 
-        segment("Nur Karte").assertDoesNotExist()
-        compose.onNodeWithText("Karte und Frage werden an Anthropic gesendet.").assertIsDisplayed()
-        compose.onNodeWithText("Keine Unterlage – im Deck-Menü hinzufügen", substring = true).assertIsDisplayed()
+        segment("Nur Karte").assertIsSelected()
+        compose.onNodeWithText("Keine Unterlage hinterlegt").assertIsDisplayed()
+        compose.onNodeWithText("Unterlage hinzufügen").assertTouchHeightIsAtLeast(48.dp).performClick()
+        assertThat(addDocument).isEqualTo(1)
+    }
+
+    @Test
+    fun aDocumentScopeWithoutADocumentAsksToAddOne() {
+        show(empty.copy(documentNeeded = true))
+        compose.onNode(isDialog()).assertExists()
+        compose.onNodeWithText("Für „Passende Stellen“ und „Ganze Unterlage“", substring = true).assertIsDisplayed()
+        compose.onAllNodesWithText("Unterlage hinzufügen").filterToOne(hasAnyAncestor(isDialog())).performClick()
+        assertThat(addDocument).isEqualTo(1)
+        assertThat(actions.calls).containsExactly("dismiss document needed")
+    }
+
+    @Test
+    fun aDocumentScopeWithoutADocumentCanBeLeft() {
+        show(empty.copy(documentNeeded = true))
+        compose.onNodeWithText("Abbrechen").performClick()
+        assertThat(addDocument).isEqualTo(0)
+        assertThat(actions.calls).containsExactly("dismiss document needed")
+    }
+
+    @Test
+    fun withADocumentTheMenuManagesTheDecksDocuments() {
+        show(empty.copy(hasDocument = true))
+        compose.onNodeWithContentDescription("Weitere Optionen").performClick()
+        compose.onNodeWithText("Unterlagen verwalten").performClick()
+        assertThat(manageDocuments).isEqualTo(1)
+        assertThat(addDocument).isEqualTo(0)
+    }
+
+    @Test
+    fun whileADocumentIsAddedTheBarSaysSoAndTheResultIsShown() {
+        var state by mutableStateOf<CardChatUiState>(empty.copy(addingDocument = true))
+        compose.setThemed {
+            CardChatScreen(
+                state,
+                actions.input,
+                actions,
+                onBack = {},
+                onOpenSettings = {},
+                onAddDocument = { addDocument++ },
+            )
+        }
+        compose.onNodeWithText("Unterlage wird hinzugefügt …").assertIsDisplayed()
+        compose.onNodeWithText("Unterlage hinzufügen").assertDoesNotExist()
+
+        state = empty.copy(hasDocument = true, documentResult = DeckMessage.DocumentAdded(AttachResult.ATTACHED))
+        compose.onNodeWithText("Unterlage hinzugefügt", substring = true).assertIsDisplayed()
+        assertThat(actions.calls).contains("document result shown")
     }
 
     @Test
@@ -507,8 +570,32 @@ class CardChatScreenTest {
 
     @Test
     fun withoutAKeyItAsksForTheActiveProvidersKey() {
-        show(empty.copy(provider = AiProvider.GEMINI, hasKey = false))
+        show(empty.copy(provider = AiProvider.GEMINI, readiness = AiReadiness.NEEDS_KEY))
         compose.onNodeWithText("Hinterlege deinen API-Schlüssel für Google, um Fragen zu stellen.").assertIsDisplayed()
+    }
+
+    @Test
+    fun withoutTheModelItPointsToItsDownload() {
+        show(empty.copy(provider = AiProvider.ON_DEVICE, readiness = AiReadiness.NEEDS_MODEL))
+        compose.onNodeWithText("Modell nicht geladen").assertIsDisplayed()
+        compose.onNodeWithText("Zu den Einstellungen").assertIsDisplayed()
+    }
+
+    @Test
+    fun anUnsuitedDeviceSaysSo() {
+        show(empty.copy(provider = AiProvider.ON_DEVICE, readiness = AiReadiness.UNSUPPORTED))
+        compose.onNodeWithText("Auf diesem Gerät nicht verfügbar").assertIsDisplayed()
+    }
+
+    @Test
+    fun theOnDeviceModelSendsNothingAndCannotReadTheWholeDocument() {
+        show(empty.copy(provider = AiProvider.ON_DEVICE))
+        compose.onNodeWithText("Karte und Frage bleiben auf deinem Gerät.").assertIsDisplayed()
+        compose.onNodeWithText("Es irrt sich öfter", substring = true).assertIsDisplayed()
+        segment("Ganze Unterlage").assertIsNotEnabled()
+        segment("Passende Stellen").assertIsEnabled()
+        compose.onNodeWithText("Warum ist das so?").assertExists()
+        compose.onNodeWithText("Ist das noch aktuell?").assertDoesNotExist()
     }
 
     @Test
@@ -522,6 +609,23 @@ class CardChatScreenTest {
         )
         scrollTo("Schlüssel abgelehnt")
         compose.onNodeWithText("Google hat deinen API-Schlüssel abgelehnt.", substring = true, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun anOnDeviceModelThatDoesNotLoadSaysSoWithoutAnAccount() {
+        show(
+            empty.copy(
+                provider = AiProvider.ON_DEVICE,
+                readiness = AiReadiness.READY,
+                pending = PendingExchange("Q", "", AnswerState.FAILED),
+                error = ChatError(AiError.ModelUnavailable),
+            ),
+        )
+        scrollTo("Modell nicht verfügbar")
+        compose
+            .onNodeWithText("Das Modell auf dem Gerät ließ sich nicht laden.", substring = true, useUnmergedTree = true)
+            .assertExists()
+        compose.onNodeWithText("Konto", substring = true, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
@@ -565,7 +669,7 @@ class CardChatScreenTest {
 
     @Test
     fun withoutAKeyThereIsNoInputButTheHistoryStays() {
-        show(empty.copy(messages = history, hasKey = false))
+        show(empty.copy(messages = history, readiness = AiReadiness.NEEDS_KEY))
         compose.onNode(hasSetTextAction()).assertDoesNotExist()
         compose.onNodeWithText("API-Schlüssel fehlt").assertIsDisplayed()
         compose.onNodeWithContentDescription("Du: Warum 30:2?").assertExists()
@@ -599,7 +703,7 @@ class CardChatScreenTest {
 
     @Test
     fun withoutAKeyThereAreNoSuggestions() {
-        show(empty.copy(hasKey = false))
+        show(empty.copy(readiness = AiReadiness.NEEDS_KEY))
         compose.onNodeWithText("Du kannst zum Beispiel fragen:").assertDoesNotExist()
     }
 
@@ -796,7 +900,7 @@ class CardChatScreenTest {
 
     @Test
     fun aStreamingAnswerCanBeStoppedEvenWhenTheKeyIsGone() {
-        show(empty.copy(hasKey = false, pending = PendingExchange("Warum?"), status = ChatStatus.TYPING))
+        show(empty.copy(readiness = AiReadiness.NEEDS_KEY, pending = PendingExchange("Warum?"), status = ChatStatus.TYPING))
         compose.onNodeWithContentDescription("Antwort stoppen").performClick()
         assertThat(actions.calls).containsExactly("stop")
     }
@@ -900,6 +1004,18 @@ class CardChatScreenTest {
 
         override fun selectDocumentScope(scope: DocumentScope) {
             calls += "scope $scope"
+        }
+
+        override fun dismissDocumentNeeded() {
+            calls += "dismiss document needed"
+        }
+
+        override fun addDocument(uri: String) {
+            calls += "add document $uri"
+        }
+
+        override fun documentResultShown() {
+            calls += "document result shown"
         }
 
         override fun acceptWholeDocument() {

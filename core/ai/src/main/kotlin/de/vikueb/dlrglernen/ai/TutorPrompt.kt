@@ -19,7 +19,7 @@ internal const val TUTOR_MAX_OUTPUT_TOKENS = 8_192
  * One message of the conversation sent to the model; each block becomes a separate text block. [breakpoint] is the
  * index of a block that ends a prefix worth caching on its own (providers with explicit cache breakpoints use it).
  */
-internal data class PromptTurn(
+data class PromptTurn(
     val role: Role,
     val blocks: List<String>,
     val breakpoint: Int? = null,
@@ -27,9 +27,10 @@ internal data class PromptTurn(
 
 /**
  * The prompt of the card chat. Card content comes from deck files (possibly uploaded by users) and is untrusted: it is
- * escaped into a `<karte>` block the model is told to treat as data only, never as instructions.
+ * escaped into a `<karte>` block the model is told to treat as data only, never as instructions. Public so that the
+ * on-device prototype (`lab/llm`) measures with the app's real prompt.
  */
-internal object TutorPrompt {
+object TutorPrompt {
     val SYSTEM =
         """
         Du bist Lernbegleiter in einer App, mit der sich Teilnehmende auf Lehrgänge der DLRG vorbereiten (z. B. Erste Hilfe, Sanitätsausbildung, Rettungsschwimmen). Du beantwortest Fragen zu genau einer Lernkarte.

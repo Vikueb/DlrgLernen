@@ -56,10 +56,12 @@ import de.vikueb.dlrglernen.domain.generation.JobSummary
 import de.vikueb.dlrglernen.domain.model.DeckCategory
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.security.KeyLoss
+import de.vikueb.dlrglernen.ui.ai.GenerationAccess
 import de.vikueb.dlrglernen.ui.components.Banner
 import de.vikueb.dlrglernen.ui.components.Disclaimer
 import de.vikueb.dlrglernen.ui.components.EmptyState
 import de.vikueb.dlrglernen.ui.components.ErrorState
+import de.vikueb.dlrglernen.ui.components.IconNote
 import de.vikueb.dlrglernen.ui.components.LoadingState
 import de.vikueb.dlrglernen.ui.components.StateAction
 import de.vikueb.dlrglernen.ui.components.TopLevelScaffold
@@ -91,13 +93,12 @@ fun DecksScreen(
     management: DeckManagement,
     options: DeckOptionsState?,
     optionsActions: DeckOptionsActions,
-    documents: DeckDocumentsState? = null,
-    documentActions: DeckDocumentActions? = null,
-    onAddDocument: (DeckId) -> Unit = {},
-    addingDocument: Boolean = false,
+    onManageDocuments: (DeckId) -> Unit = {},
     job: JobSummary? = null,
     onResumeJob: () -> Unit = {},
     onDiscardJob: () -> Unit = {},
+    onDiscover: () -> Unit = {},
+    generation: GenerationAccess = GenerationAccess.AVAILABLE,
 ) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var discardingJob by rememberSaveable { mutableStateOf(false) }
@@ -115,7 +116,6 @@ fun DecksScreen(
             }
         },
     ) { padding ->
-        if (addingDocument) AddingDocumentNote(Modifier.padding(padding))
         Column(Modifier.padding(padding)) {
             job?.let { JobOffer(it, onResumeJob, onDiscard = { discardingJob = true }) }
             DecksContent(
@@ -132,20 +132,12 @@ fun DecksScreen(
 
                             override fun export(deck: DeckItem) = onExport(deck.id)
 
-                            override val addingDocument = addingDocument
-
-                            override fun addDocument(deck: DeckItem) {
-                                if (!addingDocument) onAddDocument(deck.id)
-                            }
-
-                            override fun openDocuments(deck: DeckItem) {
-                                documentActions?.openDocuments(deck)
-                            }
+                            override fun manageDocuments(deck: DeckItem) = onManageDocuments(deck.id)
                         },
                 ),
                 KeyLossActions(onAcknowledgeKeyLoss, onOpenApiKey),
                 onRetry,
-                onAdd = { adding = true },
+                onDiscover,
                 list,
                 Modifier.weight(1f),
             )
@@ -161,9 +153,6 @@ fun DecksScreen(
         )
     }
     dialog?.let { DeckDialogHost(it, management, onDismiss = { dialog = null }) }
-    if (documents != null && documentActions != null) {
-        DeckDocumentsDialog(documents, documentActions::removeDocument, documentActions::closeDocuments)
-    }
     options?.let { opened ->
         DeckOptionsSheet(
             opened,
@@ -176,6 +165,10 @@ fun DecksScreen(
     }
     if (adding) {
         AddDeckSheet(
+            onDiscover = {
+                adding = false
+                onDiscover()
+            },
             onImportFile = {
                 adding = false
                 onImportFile()
@@ -184,6 +177,7 @@ fun DecksScreen(
                 adding = false
                 onGenerateFile()
             },
+            generation = generation,
             onDismiss = { adding = false },
         )
     }
@@ -195,7 +189,7 @@ private fun DecksContent(
     actions: DeckActions,
     keyLoss: KeyLossActions,
     onRetry: () -> Unit,
-    onAdd: () -> Unit,
+    onDiscover: () -> Unit,
     list: LazyListState,
     modifier: Modifier,
 ) {
@@ -226,7 +220,7 @@ private fun DecksContent(
                 stringResource(R.string.decks_empty_title),
                 stringResource(R.string.decks_empty_body),
                 modifier,
-                action = StateAction(stringResource(R.string.decks_add), onAdd),
+                action = StateAction(stringResource(R.string.catalog_title), onDiscover),
             )
         }
 
@@ -242,90 +236,111 @@ private fun MessageSnackbar(
     snackbar: SnackbarHostState,
     onShown: (DeckMessage) -> Unit,
 ) {
-    val text =
-        when (message) {
-            null -> {
-                return
-            }
-
-            is DeckMessage.Imported -> {
-                stringResource(R.string.import_done, message.title)
-            }
-
-            is DeckMessage.Updated -> {
-                stringResource(R.string.import_updated, message.title)
-            }
-
-            is DeckMessage.Deleted -> {
-                stringResource(R.string.deck_deleted)
-            }
-
-            is DeckMessage.Generated -> {
-                val saved = pluralStringResource(R.plurals.review_saved, message.count, message.count)
-                message.document?.let { stringResource(R.string.generated_with_document, saved, stringResource(it.text)) } ?: saved
-            }
-
-            is DeckMessage.DocumentAdded -> {
-                stringResource(if (message.result == AttachResult.ATTACHED) R.string.document_added else message.result.text)
-            }
-
-            is DeckMessage.DocumentUnusable -> {
-                stringResource(message.problem.text)
-            }
-
-            is DeckMessage.DocumentRemoved -> {
-                stringResource(R.string.document_removed)
-            }
-
-            is DeckMessage.DocumentRemoveFailed -> {
-                stringResource(R.string.document_remove_failed)
-            }
-
-            is DeckMessage.ChangeFailed -> {
-                stringResource(R.string.deck_change_failed)
-            }
-
-            is DeckMessage.DeleteFailed -> {
-                stringResource(R.string.deck_delete_failed)
-            }
-
-            is DeckMessage.Exported -> {
-                stringResource(R.string.deck_exported)
-            }
-
-            is DeckMessage.ExportTooLarge -> {
-                stringResource(R.string.deck_export_too_large)
-            }
-
-            is DeckMessage.ExportFailed -> {
-                stringResource(R.string.deck_export_failed)
-            }
-        }
+    if (message == null) return
+    val text = deckMessageText(message)
     LaunchedEffect(message) {
         snackbar.showSnackbar(text)
         onShown(message)
     }
 }
 
-/** The ways to add a deck: import a deck file, or create one from a document with the AI. */
+/** The text of [message], as the snackbar of the deck list shows it (also used for files shared with the app). */
+@Composable
+internal fun deckMessageText(message: DeckMessage): String =
+    when (message) {
+        is DeckMessage.Imported -> {
+            stringResource(R.string.import_done, message.title)
+        }
+
+        is DeckMessage.Updated -> {
+            stringResource(R.string.import_updated, message.title)
+        }
+
+        is DeckMessage.Deleted -> {
+            stringResource(R.string.deck_deleted)
+        }
+
+        is DeckMessage.Generated -> {
+            val saved = pluralStringResource(R.plurals.review_saved, message.count, message.count)
+            message.document?.let { stringResource(R.string.generated_with_document, saved, stringResource(it.text)) } ?: saved
+        }
+
+        is DeckMessage.DocumentAdded -> {
+            stringResource(if (message.result == AttachResult.ATTACHED) R.string.document_added else message.result.text)
+        }
+
+        is DeckMessage.DocumentUnusable -> {
+            stringResource(message.problem.text)
+        }
+
+        is DeckMessage.DocumentRemoved -> {
+            stringResource(R.string.document_removed)
+        }
+
+        is DeckMessage.DocumentRemoveFailed -> {
+            stringResource(R.string.document_remove_failed)
+        }
+
+        is DeckMessage.ChangeFailed -> {
+            stringResource(R.string.deck_change_failed)
+        }
+
+        is DeckMessage.DeleteFailed -> {
+            stringResource(R.string.deck_delete_failed)
+        }
+
+        is DeckMessage.Exported -> {
+            stringResource(R.string.deck_exported)
+        }
+
+        is DeckMessage.ExportTooLarge -> {
+            stringResource(R.string.deck_export_too_large)
+        }
+
+        is DeckMessage.ExportFailed -> {
+            stringResource(R.string.deck_export_failed)
+        }
+    }
+
+/**
+ * The ways to add a deck: a shipped one from the catalog, import a deck file, or create one from a document with the AI.
+ * Without [generation] the last is greyed out, with the reason below it at full contrast.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddDeckSheet(
+    onDiscover: () -> Unit,
     onImportFile: () -> Unit,
     onGenerateFile: () -> Unit,
+    generation: GenerationAccess,
     onDismiss: () -> Unit,
 ) = ModalBottomSheet(onDismissRequest = onDismiss) {
+    ListItem(
+        onClick = onDiscover,
+        supportingContent = { Text(stringResource(R.string.add_discover_body)) },
+        leadingContent = { Icon(painterResource(R.drawable.ic_decks), contentDescription = null) },
+    ) { Text(stringResource(R.string.add_discover_title)) }
     ListItem(
         onClick = onImportFile,
         supportingContent = { Text(stringResource(R.string.add_import_body)) },
         leadingContent = { Icon(painterResource(R.drawable.ic_upload_file), contentDescription = null) },
     ) { Text(stringResource(R.string.add_import_title)) }
+    val missing =
+        when (generation) {
+            GenerationAccess.AVAILABLE -> null
+            GenerationAccess.NEEDS_KEY -> R.string.add_generate_needs_key
+            GenerationAccess.NOT_WITH_PROVIDER -> R.string.add_generate_not_on_device
+        }
     ListItem(
         onClick = onGenerateFile,
+        enabled = missing == null,
         supportingContent = { Text(stringResource(R.string.add_generate_body)) },
         leadingContent = { Icon(painterResource(R.drawable.ic_auto_awesome), contentDescription = null) },
-        modifier = Modifier.padding(bottom = Spacing.l),
+        modifier = Modifier.padding(bottom = if (missing == null) Spacing.l else 0.dp),
     ) { Text(stringResource(R.string.add_generate_title)) }
+    missing?.let {
+        IconNote(R.drawable.ic_info, stringResource(it), Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.l))
+    }
 }
 
 @Composable
@@ -483,26 +498,3 @@ private fun JobOffer(
         TextButton(onClick = onResume) { Text(stringResource(R.string.generate_resume)) }
     }
 }
-
-/** Shown while a picked document is read and stored (a big PDF takes a moment); announced politely. */
-@Composable
-private fun AddingDocumentNote(modifier: Modifier) =
-    Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        shape = MaterialTheme.shapes.medium,
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.l)
-                .zIndex(1f)
-                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-    ) {
-        Row(
-            Modifier.padding(Spacing.m),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
-            Text(stringResource(R.string.document_adding), style = MaterialTheme.typography.bodyMedium)
-        }
-    }

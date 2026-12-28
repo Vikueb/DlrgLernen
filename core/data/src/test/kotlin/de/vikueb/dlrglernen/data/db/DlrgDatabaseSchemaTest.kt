@@ -129,6 +129,28 @@ class DlrgDatabaseSchemaTest {
         }
     }
 
+    @Test
+    fun migration6To7AddsExamSettingsThatGoWithTheirDeck() {
+        helper.createDatabase(NAME, 6).use {
+            it.execSQL("INSERT INTO decks (id, origin, version, title, description, category) VALUES ('d', 'USER', 1, 'D', '', 'SAN')")
+        }
+
+        helper.runMigrationsAndValidate(NAME, 7, true, *DlrgDatabase.MIGRATIONS).use {
+            it.execSQL("PRAGMA foreign_keys = ON")
+            it.execSQL("INSERT INTO exam_settings (deckId, questions, passPercent) VALUES ('d', 45, 80)")
+            it.query("SELECT questions, passPercent FROM exam_settings").use { row ->
+                assertThat(row.moveToFirst()).isTrue()
+                assertThat(row.getInt(0)).isEqualTo(45)
+                assertThat(row.getInt(1)).isEqualTo(80)
+            }
+            it.execSQL("DELETE FROM decks")
+            it.query("SELECT COUNT(*) FROM exam_settings").use { row ->
+                row.moveToFirst()
+                assertThat(row.getInt(0)).isEqualTo(0)
+            }
+        }
+    }
+
     private companion object {
         const val NAME = "schema-test.db"
     }
