@@ -6,12 +6,14 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import de.vikueb.dlrglernen.BuildConfig
 import de.vikueb.dlrglernen.domain.format.DeckFormat
 import de.vikueb.dlrglernen.domain.fsrs.FsrsScheduler
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
 import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import de.vikueb.dlrglernen.domain.repository.SourceDocumentRepository
 import de.vikueb.dlrglernen.domain.session.ObserveDeckOverviews
+import de.vikueb.dlrglernen.domain.update.ReleaseVersion
 import de.vikueb.dlrglernen.time.ClockTicker
 import de.vikueb.dlrglernen.time.Ticker
 import de.vikueb.dlrglernen.ui.decks.ContentDeckExporter
@@ -49,6 +51,10 @@ object AppModule {
 
     @Provides
     fun ticker(clock: Clock): Ticker = ClockTicker(clock)
+
+    @Provides
+    @InstalledVersion
+    fun installedVersion(): ReleaseVersion = checkNotNull(ReleaseVersion.parse(BuildConfig.VERSION_NAME.substringBefore('-')))
 
     @Provides
     @IoDispatcher

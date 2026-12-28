@@ -10,7 +10,10 @@ import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.settings.ThemeMode
+import de.vikueb.dlrglernen.domain.update.ReleaseVersion
+import de.vikueb.dlrglernen.domain.update.UpdateCheck
 import de.vikueb.dlrglernen.testing.FakeAiSettings
+import de.vikueb.dlrglernen.testing.FakeAppUpdates
 import de.vikueb.dlrglernen.testing.FakeAppearanceSettings
 import de.vikueb.dlrglernen.testing.FakeChatRepository
 import de.vikueb.dlrglernen.testing.FakeOnDeviceModels
@@ -24,6 +27,8 @@ import org.junit.Rule
 import org.junit.Test
 import java.time.Instant
 
+private val INSTALLED = ReleaseVersion(0, 3, 0)
+
 class SettingsViewModelTest {
     @get:Rule
     val main = MainDispatcherRule()
@@ -35,7 +40,9 @@ class SettingsViewModelTest {
 
     private val onDevice = FakeOnDeviceModels()
 
-    private fun viewModel() = SettingsViewModel(secrets, settings, chats, appearance, onDevice)
+    private var updates = FakeAppUpdates()
+
+    private fun viewModel() = SettingsViewModel(secrets, settings, chats, appearance, onDevice, updates, INSTALLED)
 
     private fun message() = ChatMessage(ChatMessage.Role.USER, "Frage", Instant.EPOCH)
 
@@ -53,6 +60,41 @@ class SettingsViewModelTest {
                 secrets.key.value = TEST_KEY
                 assertThat(awaitItem().keySuffix).isEqualTo("AB12")
             }
+        }
+
+    @Test
+    fun theUpdateSwitchStoresTheChoiceAndANewerReleaseIsShown() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.state.test {
+                assertThat(expectMostRecentItem().updateCheck).isFalse()
+
+                viewModel.setUpdateCheck(true)
+                assertThat(expectMostRecentItem().updateCheck).isTrue()
+                assertThat(updates.check.value).isEqualTo(UpdateCheck.ON)
+
+                updates.latest.value = ReleaseVersion(0, 4, 0)
+                assertThat(expectMostRecentItem().update).isEqualTo(ReleaseVersion(0, 4, 0))
+
+                updates.latest.value = INSTALLED
+                assertThat(expectMostRecentItem().update).isNull()
+
+                viewModel.setUpdateCheck(false)
+                assertThat(expectMostRecentItem().updateCheck).isFalse()
+                assertThat(updates.check.value).isEqualTo(UpdateCheck.OFF)
+            }
+        }
+
+    @Test
+    fun turningTheSwitchOnChecksAtOnce() =
+        runTest {
+            val updates = FakeAppUpdates(found = ReleaseVersion(0, 4, 0)).also { this@SettingsViewModelTest.updates = it }
+            val viewModel = viewModel()
+
+            viewModel.setUpdateCheck(true)
+
+            viewModel.state.test { assertThat(expectMostRecentItem().update).isEqualTo(ReleaseVersion(0, 4, 0)) }
+            assertThat(updates.checks).isEqualTo(1)
         }
 
     @Test
@@ -158,7 +200,16 @@ class SettingsViewModelTest {
             secrets.key.value = TEST_KEY
             secrets.failing = true
             chats.failing = true
-            val viewModel = SettingsViewModel(secrets, settings, chats, appearance, FakeOnDeviceModels(states = flow { error("disk") }))
+            val viewModel =
+                SettingsViewModel(
+                    secrets,
+                    settings,
+                    chats,
+                    appearance,
+                    FakeOnDeviceModels(states = flow { error("disk") }),
+                    updates,
+                    INSTALLED,
+                )
             viewModel.state.test {
                 assertThat(
                     expectMostRecentItem(),

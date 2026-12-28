@@ -1,18 +1,25 @@
 package de.vikueb.dlrglernen.ui.settings
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -24,6 +31,7 @@ import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.OnDeviceModel
 import de.vikueb.dlrglernen.domain.ai.OnDeviceModelState
 import de.vikueb.dlrglernen.domain.settings.ThemeMode
+import de.vikueb.dlrglernen.domain.update.ReleaseVersion
 import de.vikueb.dlrglernen.ui.setThemed
 import org.junit.Rule
 import org.junit.Test
@@ -57,7 +65,13 @@ class SettingsScreenTest {
             override fun noticeShown() {
                 calls += "notice shown"
             }
+
+            override fun setUpdateCheck(on: Boolean) {
+                calls += "update check $on"
+            }
         }
+
+    private val opened = mutableListOf<String>()
 
     // Reachability (F.15): the last choice ("Dunkel") and the note at the end are in the tree while off screen,
     // inside the scrolling column, and scroll on screen at 200 % font; choosing still works there.
@@ -75,14 +89,57 @@ class SettingsScreenTest {
         state: SettingsUiState = SettingsUiState(),
         fontScale: Float = 1f,
     ) = compose.setThemed(fontScale) {
-        SettingsScreen(
-            "1.2.3",
-            state,
-            actions,
-            onOpenApiKey = { calls += "api key" },
-            onOpenPrivacy = { calls += "privacy" },
-            onOpenOnDeviceModel = { calls += "model" },
-        )
+        val uriHandler =
+            object : UriHandler {
+                override fun openUri(uri: String) {
+                    opened += uri
+                }
+            }
+        CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+            SettingsScreen(
+                "1.2.3",
+                state,
+                actions,
+                onOpenApiKey = { calls += "api key" },
+                onOpenPrivacy = { calls += "privacy" },
+                onOpenOnDeviceModel = { calls += "model" },
+            )
+        }
+    }
+
+    @Test
+    fun theUpdateSwitchTurnsTheCheckOnAndOff() {
+        show(fontScale = 2f)
+        compose
+            .onNode(hasText("Nach Updates suchen") and hasAnyAncestor(hasScrollAction()))
+            .performScrollTo()
+        compose
+            .onNode(isToggleable() and hasText("Nach Updates suchen", substring = true))
+            .assertIsOff()
+            .performClick()
+        assertThat(calls).containsExactly("update check true")
+    }
+
+    @Test
+    fun aNewerReleaseIsShownAtTheVersionAndOpensItsPage() {
+        show(SettingsUiState(updateCheck = true, update = ReleaseVersion(1, 3, 0)), fontScale = 2f)
+        compose
+            .onNode(isToggleable() and hasText("Nach Updates suchen", substring = true))
+            .performScrollTo()
+            .assertIsOn()
+        compose
+            .onNodeWithText("Update auf 1.3.0 verfügbar", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        assertThat(opened).containsExactly("https://github.com/Vikueb/DlrgLernen/releases/tag/v1.3.0")
+    }
+
+    @Test
+    fun withoutAnUpdateTheVersionIsNoButton() {
+        show(fontScale = 2f)
+        compose.onNodeWithText("1.2.3").performScrollTo().assertHasNoClickAction()
+        compose.onAllNodesWithText("verfügbar", substring = true).assertCountEquals(0)
     }
 
     @Test

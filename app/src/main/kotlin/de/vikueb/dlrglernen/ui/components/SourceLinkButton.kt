@@ -1,7 +1,5 @@
 package de.vikueb.dlrglernen.ui.components
 
-import android.content.ActivityNotFoundException
-import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -16,8 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -44,24 +40,10 @@ fun SourceLinkButton(
     @StringRes description: Int = if (aiSuggested) R.string.source_link_ai_description else R.string.source_link_description,
     title: String? = null,
 ) {
-    val uriHandler = LocalUriHandler.current
-    val context = LocalContext.current
+    val open = rememberLinkOpener()
     val spoken = title?.let { stringResource(R.string.titled_link_description, it, link.host) } ?: stringResource(description, link.host)
-    val noBrowser = stringResource(R.string.source_link_no_browser)
     TextButton(
-        onClick = {
-            // AndroidUriHandler wraps ActivityNotFoundException in an IllegalArgumentException.
-            val opened =
-                try {
-                    uriHandler.openUri(link.url)
-                    true
-                } catch (_: IllegalArgumentException) {
-                    false
-                } catch (_: ActivityNotFoundException) {
-                    false
-                }
-            if (!opened) Toast.makeText(context, noBrowser, Toast.LENGTH_LONG).show()
-        },
+        onClick = { open(link.url) },
         // Text colour of the surrounding banner (primary would clash with its container); icon aligned with the text.
         colors =
             ButtonDefaults.textButtonColors(
