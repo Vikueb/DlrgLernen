@@ -49,6 +49,9 @@ import de.vikueb.dlrglernen.domain.session.DailyCounts
 import de.vikueb.dlrglernen.domain.session.StudyItem
 import de.vikueb.dlrglernen.domain.settings.AppearanceSettings
 import de.vikueb.dlrglernen.domain.settings.ThemeMode
+import de.vikueb.dlrglernen.domain.update.AppUpdates
+import de.vikueb.dlrglernen.domain.update.ReleaseVersion
+import de.vikueb.dlrglernen.domain.update.UpdateCheck
 import de.vikueb.dlrglernen.security.ApiKey
 import de.vikueb.dlrglernen.security.KeyLoss
 import de.vikueb.dlrglernen.security.KeyLossSignal
@@ -628,5 +631,31 @@ class FakeOnDeviceModels(
 
     override suspend fun delete() {
         calls += "delete"
+    }
+}
+
+/** [found] is what a due check finds; nothing is found before the first one. */
+class FakeAppUpdates(
+    check: UpdateCheck = UpdateCheck.UNDECIDED,
+    private val found: ReleaseVersion? = null,
+) : AppUpdates {
+    override val check = MutableStateFlow(check)
+    override val latest = MutableStateFlow<ReleaseVersion?>(null)
+    override val dismissed = MutableStateFlow<ReleaseVersion?>(null)
+    var checks = 0
+
+    override suspend fun setCheck(check: UpdateCheck) {
+        this.check.value = check
+        if (check != UpdateCheck.ON) latest.value = null
+    }
+
+    override suspend fun dismiss(version: ReleaseVersion) {
+        dismissed.value = version
+    }
+
+    override suspend fun checkIfDue() {
+        if (check.value != UpdateCheck.ON) return
+        checks++
+        latest.value = found
     }
 }

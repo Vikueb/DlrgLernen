@@ -57,6 +57,7 @@ import de.vikueb.dlrglernen.domain.model.SourceLink
 import de.vikueb.dlrglernen.domain.session.StudyCounts
 import de.vikueb.dlrglernen.domain.session.StudyOptions
 import de.vikueb.dlrglernen.domain.stats.summarizeStats
+import de.vikueb.dlrglernen.domain.update.ReleaseVersion
 import de.vikueb.dlrglernen.ui.ai.AiReadiness
 import de.vikueb.dlrglernen.ui.ai.GenerationAccess
 import de.vikueb.dlrglernen.ui.browser.CardBrowserScreen
@@ -113,6 +114,8 @@ import de.vikueb.dlrglernen.ui.study.StudyScreen
 import de.vikueb.dlrglernen.ui.study.StudyUiState
 import de.vikueb.dlrglernen.ui.theme.DlrgTheme
 import de.vikueb.dlrglernen.ui.theme.Spacing
+import de.vikueb.dlrglernen.ui.update.UpdateDialogs
+import de.vikueb.dlrglernen.ui.update.UpdatePrompt
 import io.mockk.mockk
 import org.junit.Rule
 import org.junit.Test
@@ -806,6 +809,24 @@ class ScreenshotTest {
                 onCreate = {},
             )
         }
+
+    @Test
+    fun updateQuestionLight() = updateDialog(UpdatePrompt.AskToCheck, "update_question", dark = false)
+
+    @Test
+    fun updateQuestionDark() = updateDialog(UpdatePrompt.AskToCheck, "update_question", dark = true)
+
+    @Test
+    fun updateOfferLight() = updateDialog(UpdatePrompt.Offer(ReleaseVersion(0, 4, 0)), "update_offer", dark = false)
+
+    @Test
+    fun updateOfferDark() = updateDialog(UpdatePrompt.Offer(ReleaseVersion(0, 4, 0)), "update_offer", dark = true)
+
+    private fun updateDialog(
+        prompt: UpdatePrompt,
+        name: String,
+        dark: Boolean,
+    ) = captureDialog(name, dark) { UpdateDialogs(prompt, ReleaseVersion(0, 3, 0), mockk(relaxed = true)) }
 
     private object NoActions : IncomingFileActions {
         override fun chooseDeck() = Unit

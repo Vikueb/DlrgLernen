@@ -124,6 +124,9 @@ Die APK-Datei (`dlrg-lernen-<Version>.apk`) lädst du unter
   Jede Version ist digital signiert, und Android nimmt ein Update nur an, wenn die Signatur zur installierten App passt.
   So kann niemand eine veränderte App als Update unterschieben. Eine Kopie aus einer anderen Quelle müsstest du erst
   deinstallieren – dabei gehen Lernstand und eigene Decks verloren.
+- **Update-Hinweis** (ab 0.4.0): Beim ersten Start fragt die App, ob sie einmal am Tag bei GitHub nach einer neuen
+  Version suchen darf (änderbar unter Einstellungen → Nach Updates suchen). Gibt es eine, öffnet „Aktualisieren“ die
+  Seite der Version; herunterladen und installieren musst du sie selbst.
 - **Prüfen (optional):** Jedes Release nennt die SHA-256-Prüfsumme der APK und den Fingerabdruck des
   Signaturzertifikats; wie du beides prüfst, steht in den Release-Notes. Das Zertifikat ist bei jeder Version gleich.
 
@@ -339,6 +342,7 @@ Gerätetests, Dependency-Verification): [`CLAUDE.md`](CLAUDE.md).
 | AI-Chat mit Gemma 4 auf dem Gerät (ohne Schlüssel, ohne Internet) | experimentell |
 | Import (JSON), Erweitern/Ersetzen/Updaten, Export, Erstellen aus PDF/TXT/MD (Claude, Gemini oder OpenAI) | fertig |
 | App-Symbol und Start-Animation (denkender Adler) | fertig |
+| Update-Hinweis für neue Versionen auf GitHub (optional, einmal am Tag) | fertig |
 | Release (R8, Versionierung, Signierung, signierte APK per GitHub Release) | fertig (0.3.0) |
 
 ### Build

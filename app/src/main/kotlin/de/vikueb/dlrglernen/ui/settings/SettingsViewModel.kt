@@ -3,6 +3,7 @@ package de.vikueb.dlrglernen.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.vikueb.dlrglernen.di.InstalledVersion
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.AiSettings
@@ -12,6 +13,10 @@ import de.vikueb.dlrglernen.domain.ai.selection
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
 import de.vikueb.dlrglernen.domain.settings.AppearanceSettings
 import de.vikueb.dlrglernen.domain.settings.ThemeMode
+import de.vikueb.dlrglernen.domain.update.AppUpdates
+import de.vikueb.dlrglernen.domain.update.ReleaseVersion
+import de.vikueb.dlrglernen.domain.update.UpdateCheck
+import de.vikueb.dlrglernen.domain.update.available
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.SecretStore
 import kotlinx.coroutines.flow.Flow
@@ -41,6 +46,10 @@ data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.DEFAULT,
     /** Where the on-device model stands; null while unknown. */
     val onDevice: OnDeviceModelState? = null,
+    /** Whether the app asks GitHub for new versions (F.23). */
+    val updateCheck: Boolean = false,
+    /** A release newer than the installed app; null if none is known. */
+    val update: ReleaseVersion? = null,
 ) {
     /** The suffix of the active provider's key. */
     val keySuffix: String? get() = keySuffixes[provider]
@@ -60,6 +69,9 @@ interface SettingsActions {
 
     fun selectThemeMode(mode: ThemeMode)
 
+    /** Turns asking GitHub for new versions on (checks at once if due) or off. */
+    fun setUpdateCheck(on: Boolean)
+
     /** The [SettingsUiState.notice] was shown. */
     fun noticeShown()
 }
@@ -73,6 +85,8 @@ class SettingsViewModel
         private val chats: ChatRepository,
         private val appearance: AppearanceSettings,
         onDeviceModels: OnDeviceModels,
+        private val updates: AppUpdates,
+        @InstalledVersion installed: ReleaseVersion,
     ) : ViewModel(),
         SettingsActions {
         private val chatCount =
@@ -101,14 +115,31 @@ class SettingsViewModel
                 },
             ) { selection, suffixes, onDevice -> Triple(selection, suffixes, onDevice) }
 
+        private val update =
+            combine(updates.check, updates.available(installed)) { check, available ->
+                (check == UpdateCheck.ON) to
+                    available
+            }
+
         val state: StateFlow<SettingsUiState> =
             combine(
                 ai,
                 chatCount,
                 notice,
                 appearance.themeMode.catch { emit(ThemeMode.DEFAULT) },
-            ) { (selection, suffixes, onDevice), chatCount, notice, themeMode ->
-                SettingsUiState(selection.provider, suffixes, selection.model, chatCount, notice, themeMode, onDevice)
+                update,
+            ) { (selection, suffixes, onDevice), chatCount, notice, themeMode, (updateCheck, available) ->
+                SettingsUiState(
+                    selection.provider,
+                    suffixes,
+                    selection.model,
+                    chatCount,
+                    notice,
+                    themeMode,
+                    onDevice,
+                    updateCheck,
+                    available,
+                )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SettingsUiState())
 
         override fun selectProvider(provider: AiProvider) {
@@ -138,6 +169,15 @@ class SettingsViewModel
         override fun selectThemeMode(mode: ThemeMode) {
             viewModelScope.launch {
                 suspendRunCatching { appearance.setThemeMode(mode) }.onFailure { Timber.e(it, "Cannot store the design") }
+            }
+        }
+
+        override fun setUpdateCheck(on: Boolean) {
+            viewModelScope.launch {
+                suspendRunCatching {
+                    updates.setCheck(if (on) UpdateCheck.ON else UpdateCheck.OFF)
+                    if (on) updates.checkIfDue()
+                }.onFailure { Timber.e(it, "Cannot store the update choice") }
             }
         }
 

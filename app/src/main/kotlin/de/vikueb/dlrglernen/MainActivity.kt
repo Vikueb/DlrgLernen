@@ -23,6 +23,8 @@ import de.vikueb.dlrglernen.ui.intro.IntroOverlay
 import de.vikueb.dlrglernen.ui.intro.holdSplashScreenUntil
 import de.vikueb.dlrglernen.ui.intro.playsIntro
 import de.vikueb.dlrglernen.ui.theme.AppTheme
+import de.vikueb.dlrglernen.ui.update.UpdateDialogs
+import de.vikueb.dlrglernen.ui.update.UpdateViewModel
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -32,6 +34,7 @@ class MainActivity : ComponentActivity() {
 
     private val incoming: IncomingFileViewModel by viewModels()
     private val generation: GenerationAccessViewModel by viewModels()
+    private val updates: UpdateViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,6 +57,11 @@ class MainActivity : ComponentActivity() {
                         val state by incoming.state.collectAsStateWithLifecycle()
                         val generationAccess by generation.state.collectAsStateWithLifecycle()
                         DlrgLernenRoot(incoming = state, incomingActions = incoming, generation = generationAccess)
+                        // One dialog at a time: a file opened with the app comes first.
+                        if (state == null) {
+                            val prompt by updates.state.collectAsStateWithLifecycle()
+                            UpdateDialogs(prompt, updates.installed, updates)
+                        }
                     }
                 }
                 if (showIntro) {

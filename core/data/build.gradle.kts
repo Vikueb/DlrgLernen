@@ -22,5 +22,7 @@ dependencies {
     implementation(libs.sqlcipher)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.timber)
+    implementation(libs.okhttp) // update check (F.23)
     testImplementation(libs.room.testing)
+    testImplementation(libs.okhttp.mockwebserver)
 }

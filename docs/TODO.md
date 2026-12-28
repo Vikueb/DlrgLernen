@@ -439,7 +439,9 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Neuaufbau der Activity. Der Startbildschirm bleibt bis zum ersten Intro-Bild und verschwindet ohne Überblendung;
       die App baut sich erst beim stehenden letzten Bild auf (kein Ruckeln). Quelle `art/intro/eagle-intro.mp4`,
       erzeugt von `scripts/build_intro.py`.
-- [ ] F.23 Update-Hinweis für neue Versionen auf GitHub (Wunsch 12/2026): Die App erkennt ein neueres Release und
+- [x] F.23 Update-Hinweis für neue Versionen auf GitHub (Wunsch 12/2026; umgesetzt 28.12.: Frage beim ersten Start
+      statt Voreinstellung, „Aktualisieren“ öffnet die Release-Seite statt selbst zu installieren – keine Berechtigung
+      `REQUEST_INSTALL_PACKAGES`, kein Download in der App): Die App erkennt ein neueres Release und
       zeigt einen Dialog „Neue Version verfügbar“ mit „Aktualisieren“, „Nicht jetzt“ (und Wegklicken). Danach steht
       unter Einstellungen → Über die App bei der Version „Update verfügbar“, dort lässt es sich ebenfalls anstoßen.
       Zu klären/umsetzen:

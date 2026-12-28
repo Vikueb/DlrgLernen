@@ -437,6 +437,20 @@
     <string name="settings_theme_dark">Dunkel</string>
     <string name="settings_section_about">Über die App</string>
     <string name="settings_version">Version</string>
+    <!-- F.23: %1$s the installed version, %2$s the newer one (both like 0.4.0). -->
+    <string name="settings_version_update">%1$s · Update auf %2$s verfügbar</string>
+    <string name="settings_version_update_description">Version %1$s auf GitHub öffnen</string>
+    <string name="settings_update_check">Nach Updates suchen</string>
+    <string name="settings_update_check_supporting">Einmal am Tag beim Start bei GitHub nachsehen, ob es eine neue Version gibt</string>
+    <string name="update_ask_title">Nach Updates suchen?</string>
+    <string name="update_ask_body">DLRG Lernen kann einmal am Tag beim Start bei GitHub nachsehen, ob es eine neue Version gibt. GitHub sieht dabei deine IP-Adresse; sonst wird nichts gesendet. Du kannst das jederzeit in den Einstellungen ändern.</string>
+    <string name="update_ask_yes">Ja, suchen</string>
+    <string name="update_ask_no">Nein</string>
+    <!-- %1$s the newer version, %2$s the installed one. -->
+    <string name="update_offer_title">Neue Version verfügbar</string>
+    <string name="update_offer_body">Version %1$s ist erschienen (installiert: %2$s). Auf GitHub kannst du sie herunterladen und installieren; deine Lernstände bleiben erhalten.</string>
+    <string name="update_offer_open">Aktualisieren</string>
+    <string name="update_offer_later">Nicht jetzt</string>
 
     <!-- Dialog actions -->
     <string name="action_cancel">Abbrechen</string>

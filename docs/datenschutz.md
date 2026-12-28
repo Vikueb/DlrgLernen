@@ -1,6 +1,6 @@
 # Datenschutzhinweise für DLRG Lernen
 
-Stand: 27.12.2026
+Stand: 28.12.2026
 
 Diese Hinweise erklären, welche Daten die Android-App DLRG Lernen verarbeitet, wo sie liegen und wann etwas das Gerät verlässt. Sie sind eine Information, keine Rechtsberatung. Die App zeigt denselben Text unter Einstellungen → Datenschutz.
 
@@ -9,17 +9,17 @@ Diese Hinweise erklären, welche Daten die Android-App DLRG Lernen verarbeitet, 
 - **Kein Server, kein Konto.** Die App hat keinen eigenen Server und braucht keine Anmeldung. Der Betreiber der App erhält keine Daten von dir und speichert keine personenbezogenen Daten von Nutzenden.
 - **Kein Tracking.** Die App enthält keine Werbung, keine Analyse-, Telemetrie- oder Absturzberichts-Dienste.
 - **Deine Daten bleiben auf dem Gerät**, verschlüsselt und ohne Backup.
-- **Nur du sendest etwas.** Inhalte gehen nur an einen AI-Anbieter, wenn du eine AI-Funktion nutzt, und nur mit deinem eigenen API-Schlüssel. Mit dem Modell auf dem Gerät verlassen Fragen, Karten und Unterlagen das Gerät gar nicht. Ohne AI-Funktionen, Modell-Download und Quellen-Links baut die App keine Verbindung auf.
+- **Nur du sendest etwas.** Inhalte gehen nur an einen AI-Anbieter, wenn du eine AI-Funktion nutzt, und nur mit deinem eigenen API-Schlüssel. Mit dem Modell auf dem Gerät verlassen Fragen, Karten und Unterlagen das Gerät gar nicht. Ohne AI-Funktionen, Modell-Download, Update-Suche und Quellen-Links baut die App keine Verbindung auf.
 
 ## Was auf dem Gerät gespeichert wird
 
 - **Lernstand, Statistik, eigene Decks, Chat-Verläufe und Unterlagen** liegen in einer verschlüsselten Datenbank (SQLCipher). Ihr Schlüssel ist mit dem Android Keystore geschützt.
 - **Deine API-Schlüssel** speichert die App verschlüsselt (Tink, Schlüssel im Android Keystore). Sie erscheinen nicht in Protokollen.
-- **Einstellungen**, etwa Anbieter, Modell und Design. Bei Google Gemini außerdem Zeitpunkt und Stand der Bedingungen, die du einmal bestätigt hast.
+- **Einstellungen**, etwa Anbieter, Modell und Design. Bei Google Gemini außerdem Zeitpunkt und Stand der Bedingungen, die du einmal bestätigt hast. Für die Update-Suche: ob sie an ist, die zuletzt gefundene Version, wann zuletzt gesucht wurde und welche Version du mit „Nicht jetzt“ zurückgestellt hast.
 - **Modell auf dem Gerät:** Lädst du es herunter, liegt die Modelldatei (2,5 bis 3,5 GB) im internen Speicher der App, ohne Backup, nach dem ersten Start zusammen mit einem Zwischenspeicher für den Grafikprozessor (etwa 2 GB); du kannst beides in den Einstellungen löschen.
 - **Unterbrochene Erstellung:** Damit du sie fortsetzen kannst, bewahrt die App Einstellungen und bisherige Karten in der verschlüsselten Datenbank auf und eine verschlüsselte Kopie des Dokuments im App-Speicher – bis du speicherst oder verwirfst, höchstens 7 Tage.
 - **Kein Backup:** Die App schließt alle ihre Daten von Android-Backups (auch Cloud-Backup) und von der Übertragung auf ein neues Gerät aus. Bei einem Gerätewechsel oder nach dem Deinstallieren sind sie weg. Eigene Decks kannst du vorher exportieren, den Lernstand nicht.
-- **Zugriffe auf dein Gerät:** Die App braucht nur Internetzugang, und zwar ausschließlich für die AI-Funktionen (Chat, Karten aus Dokumenten erstellen, Schlüssel prüfen und das Aufräumen liegengebliebener Uploads) und den Download des Modells auf dem Gerät. Lernen und Prüfen funktionieren ohne Internet; Quellen-Links öffnet dein Browser. Auf Kontakte, Standort, Kamera, Mikrofon oder deinen Speicher greift die App nicht zu; Dateien öffnet sie nur, wenn du sie selbst über die Android-Dateiauswahl auswählst oder aus einer anderen App mit „Teilen“ bzw. „Öffnen mit“ an DLRG Lernen gibst; sie liest dann nur diese eine Datei und behält keinen dauerhaften Zugriff darauf.
+- **Zugriffe auf dein Gerät:** Die App braucht nur Internetzugang, und zwar ausschließlich für die AI-Funktionen (Chat, Karten aus Dokumenten erstellen, Schlüssel prüfen und das Aufräumen liegengebliebener Uploads) den Download des Modells auf dem Gerät und, wenn du zustimmst, die Suche nach Updates. Lernen und Prüfen funktionieren ohne Internet; Quellen-Links öffnet dein Browser. Auf Kontakte, Standort, Kamera, Mikrofon oder deinen Speicher greift die App nicht zu; Dateien öffnet sie nur, wenn du sie selbst über die Android-Dateiauswahl auswählst oder aus einer anderen App mit „Teilen“ bzw. „Öffnen mit“ an DLRG Lernen gibst; sie liest dann nur diese eine Datei und behält keinen dauerhaften Zugriff darauf.
 
 ## Was das Gerät verlässt, wann und an wen
 
@@ -58,6 +58,12 @@ Alle Verbindungen zu den AI-Anbietern laufen verschlüsselt über HTTPS. Dein AP
 - **Was:** der Abruf der Modelldatei (Gemma 4 von Google, Lizenz Apache 2.0) von Hugging Face (`huggingface.co`, weitergeleitet an dessen Download-Server) über den Download-Dienst von Android. Hugging Face sieht dabei, wie bei jedem Download, deine IP-Adresse und welche Datei geladen wird; Inhalte aus der App oder ein Schlüssel werden nicht übertragen. Es gilt die [Datenschutzerklärung von Hugging Face](https://huggingface.co/privacy).
 - **Wann:** nur wenn du unter Einstellungen → Modell auf dem Gerät „Herunterladen“ tippst. Der Download läuft im Hintergrund weiter und zeigt seinen Fortschritt als Benachrichtigung.
 - **Danach:** Die App prüft die Datei anhand einer festen Prüfsumme, bevor sie sie nutzt. Fragen beantwortet das Modell dann auf dem Gerät, ohne Verbindung.
+
+### Nach Updates suchen
+
+- **Was:** eine Anfrage an die Schnittstelle von GitHub (`api.github.com`) nach der Liste der veröffentlichten Versionen dieser App. GitHub sieht dabei deine IP-Adresse und dass die Liste abgerufen wird; die App sendet kein Konto, kein Token, keine Kennung und keine Inhalte. Es gilt das [Privacy Statement von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+- **Wann:** nur wenn du beim ersten Start „Ja, suchen“ gewählt oder unter Einstellungen → Nach Updates suchen den Schalter eingeschaltet hast: gleich danach und dann höchstens einmal am Tag beim Start. Ausgeschaltet stellt die App keine Anfrage.
+- **Danach:** Gibt es eine neuere Version, fragt die App, ob du sie öffnen willst; „Aktualisieren“ öffnet die Seite der Version auf GitHub in deinem Browser. Herunterladen und installieren musst du sie selbst; die App lädt und installiert nichts.
 
 ### Quellen-Links
 

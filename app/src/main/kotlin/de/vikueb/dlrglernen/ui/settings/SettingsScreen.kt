@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -20,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,10 +46,12 @@ import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.OnDeviceModelState
 import de.vikueb.dlrglernen.domain.settings.ThemeMode
+import de.vikueb.dlrglernen.domain.update.ReleaseVersion
 import de.vikueb.dlrglernen.ui.components.Banner
 import de.vikueb.dlrglernen.ui.components.ConfirmDeleteDialog
 import de.vikueb.dlrglernen.ui.components.TopLevelScaffold
 import de.vikueb.dlrglernen.ui.components.contentWidth
+import de.vikueb.dlrglernen.ui.components.rememberLinkOpener
 import de.vikueb.dlrglernen.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
@@ -108,7 +112,8 @@ fun SettingsScreen(
                 trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
                 modifier = Modifier.clickable(role = Role.Button, onClick = onOpenPrivacy),
             ) { Text(stringResource(R.string.settings_privacy)) }
-            Item(stringResource(R.string.settings_version), versionName)
+            UpdateSwitch(state.updateCheck, actions::setUpdateCheck)
+            VersionItem(versionName, state.update)
             Text(
                 stringResource(R.string.disclaimer_long),
                 style = MaterialTheme.typography.bodyMedium,
@@ -318,5 +323,33 @@ private fun Item(
     supportingContent = { Text(supporting) },
     modifier = Modifier.semantics(mergeDescendants = true) {},
 ) { Text(headline) }
+
+@Composable
+private fun UpdateSwitch(
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) = ListItem(
+    supportingContent = { Text(stringResource(R.string.settings_update_check_supporting)) },
+    // The item toggles; the switch only shows the state (one TalkBack stop).
+    trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+    modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+) { Text(stringResource(R.string.settings_update_check)) }
+
+/** The installed version; with a newer [update] it says so and opens that release on GitHub. */
+@Composable
+private fun VersionItem(
+    versionName: String,
+    update: ReleaseVersion?,
+) {
+    if (update == null) return Item(stringResource(R.string.settings_version), versionName)
+    val open = rememberLinkOpener()
+    val description = stringResource(R.string.settings_version_update_description, update.toString())
+    ListItem(
+        supportingContent = { Text(stringResource(R.string.settings_version_update, versionName, update.toString())) },
+        trailingContent = { Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null) },
+        modifier =
+            Modifier.clickable(role = Role.Button, onClickLabel = description) { open(update.releasePage) },
+    ) { Text(stringResource(R.string.settings_version)) }
+}
 
 private const val DISABLED_ALPHA = 0.38f
