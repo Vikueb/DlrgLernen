@@ -9,6 +9,8 @@ dependencies {
     compileOnly(libs.ksp.gradle.plugin)
     compileOnly(libs.hilt.gradle.plugin)
     compileOnly(libs.kover.gradle.plugin)
+    testImplementation(libs.junit)
+    testImplementation(libs.truth)
 }
 
 gradlePlugin {

@@ -1,0 +1,14 @@
+# LF everywhere, also when the repository is checked out with Windows Git (core.autocrlf): gradlew and the Python
+# scripts must run in Linux/WSL, and checkSkillDrift compares the generated skill files byte for byte.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.jar binary
+*.zip binary
+*.png binary
+*.webp binary
+*.jpg binary
+*.mp4 binary
+*.pdf binary
+*.ttf binary

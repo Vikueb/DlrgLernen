@@ -5,7 +5,7 @@ The video (640 x 360, 10 fps) is cleaned up frame by frame:
 - two colours only (DLRG yellow and red), which removes the compression noise and gives crisp, upscaled lines;
 - the pale corners outside the opening circle become transparent;
 - a square crop follows the eagle from the head (first frame, also the launcher icon) to the whole bird;
-- lines fade out where the video or the crop cuts them off.
+- lines fade out where the video or the crop cuts them off, in the icon also towards a circle (launcher masks).
 
 Writes (commit them):
 - `app/src/main/res/raw/intro.webp` - the animation, played once by the intro screen;
@@ -35,6 +35,8 @@ BODY = (390, 185, 450)  # crop once the whole eagle is visible (reaches beyond t
 PAN = (10, 22)  # frames during which the crop moves from HEAD to BODY
 # Display time per frame in ms: the zoom runs a little faster than the video, the wink (frames 25, 26) slower.
 DURATIONS = [90] * 22 + [120] * 3 + [220] * 2 + [130] * 3
+ROUND_FADE = (0.76, 0.92)  # icon lines fade between these radii (fractions of half the visible side): gone within
+# the 66 dp safe zone, which some launchers zoom to
 ICON = 432  # adaptive icon layer at xxxhdpi (108 dp); the visible part is the middle 72 dp
 
 
@@ -53,6 +55,16 @@ def edge_fade(size, border):
     draw = ImageDraw.Draw(mask)
     for k in range(border):
         draw.rectangle((k, k, size[0] - 1 - k, size[1] - 1 - k), outline=round(255 * k / border))
+    return mask
+
+
+def round_fade(size, inner, outer):
+    """White inside a centred circle of radius `inner`, fading to black at `outer` (fractions of half the side)."""
+    half = size / 2
+    ramp = [round(255 * smooth(min(1, max(0, (outer - d / 100) / (outer - inner))))) for d in range(142)]
+    mask = Image.new("L", (size, size))
+    mask.putdata([ramp[min(141, round(100 * ((x + 0.5 - half) ** 2 + (y + 0.5 - half) ** 2) ** 0.5 / half))]
+                  for y in range(size) for x in range(size)])
     return mask
 
 
@@ -115,6 +127,9 @@ def main():
                    quality=90, method=6)
 
     first_ink, _ = cleaned[0]
+    # Launchers mask the icon with a circle, squircle or rounded square, the splash screen with a circle: lines must
+    # fade out within the circle, or a mask's corner cuts them off hard (the wing at the lower right).
+    first_ink = ImageChops.multiply(first_ink, round_fade(OUT, ROUND_FADE[0], ROUND_FADE[1]))
     nodpi = RES / "drawable-nodpi"
     nodpi.mkdir(exist_ok=True)
     # The yellow comes from the icon background, so the foreground carries only the red lines.

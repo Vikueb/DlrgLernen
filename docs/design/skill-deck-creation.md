@@ -141,12 +141,13 @@ core/domain/src/test/.../SkillFixturesParityTest.kt   the app's reader against t
 - `SkillFixturesParityTest` runs in `:core:domain:test`; `core/domain/build.gradle.kts` passes `skillFixtures`.
 - Convention plugin `dlrg.skill` (`build-logic/.../SkillConventionPlugin.kt`), applied in the root
   `build.gradle.kts`: it applies `base` to the root project (so `./gradlew build` runs the root `check`) and
-  registers two `Exec` tasks that `check` depends on:
+  registers two `Exec` tasks that `check` depends on (`python3` stands for the first of `python3`, `python`, `py -3`
+  that reports Python 3, see `PythonCommand.kt`, or the Gradle property `dlrg.python`):
   - `checkSkillDrift`: `python3 -I -B scripts/build_skill.py --check`;
   - `checkSkill` (after the drift check): `python3 -I -B -m unittest discover -s skills/tests`.
 
   Inputs are `skills/**`, `scripts/build_skill.py`, `generation-rules.md`, `card-mix-rules.txt`, `CardMix.kt`,
-  `strings.xml`, `docs/deck-format.schema.json` and the bundled decks; the `python3 --version` output is an input
+  `strings.xml`, `docs/deck-format.schema.json` and the bundled decks; the Python version is an input
   too; each task writes a marker under `build/skill/`, so both are up to date until an input changes. Configuration-cache compatible. CI runs on
   `ubuntu-latest`, whose image ships `python3`; the workflow needs no change.
 - After changing the rules, the card-mix texts, the labels or the schema: `python3 scripts/build_skill.py`, then

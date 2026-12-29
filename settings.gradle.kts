@@ -7,6 +7,12 @@ pluginManagement {
     }
 }
 
+plugins {
+    // Downloads JDK 21 for the Gradle daemon (gradle/gradle-daemon-jvm.properties) when none is installed, also in
+    // IntelliJ. The version catalog is not available here, so the version is written out.
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
