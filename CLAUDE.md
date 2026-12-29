@@ -5,15 +5,24 @@ Plan und Fortschritt: `docs/TODO.md`.
 
 ## Build
 
+Das Projekt liegt in WSL unter `~/IdeaProjects/DlrgLernen` (nicht unter `/mnt/c`: Zugriffe über die
+Windows-Grenze sind langsam). IntelliJ unter Windows öffnet es über `\\wsl.localhost\<Distribution>\home\<Benutzer>\IdeaProjects\DlrgLernen`
+und baut dann mit Gradle in WSL.
+
+Einrichtung auf einem neuen Rechner: JDK 21 (Temurin) lädt Gradle selbst (Foojay, `gradle/gradle-daemon-jvm.properties`),
+kein `JAVA_HOME` nötig. Python 3 muss als `python3`, `python` oder `py -3` da sein (sonst `-Pdlrg.python=<Pfad>`).
+Android SDK unter `~/Android/Sdk`: `cmdline-tools/latest` von developer.android.com entpacken, dann
+`sdkmanager "platforms;android-37.1" "platform-tools"`, Pfad in `local.properties` (`sdk.dir=…`, nicht in Git).
+Build-Tools lädt das Android-Gradle-Plugin selbst.
+
 ```bash
-export JAVA_HOME=~/.local/opt/jdk-21.0.13.1+2   # lokal; CI nutzt Temurin 21
 ./gradlew build          # kompiliert, Unit-Tests, Android Lint, Kover-Gate (80 %)
 ./gradlew spotlessApply  # ktlint-Formatierung
 ```
 
 Abhängigkeiten werden per `gradle/verification-metadata.xml` (SHA-256) verifiziert. Nach jeder Versionsänderung
 (auch Dependabot-PRs) neu erzeugen: `./gradlew --write-verification-metadata sha256 build assembleAndroidTest spotlessCheck`.
-Mit leerem Cache erzeugen (sonst fehlen Einträge, die nur CI auflöst): `GRADLE_USER_HOME=~/.cache/dlrg-gradle-scratch` (nicht unter `/tmp`: tmpfs zu klein; mit Kopie von
+Mit leerem Cache erzeugen (sonst fehlen Einträge, die nur CI auflöst): `GRADLE_USER_HOME=~/.cache/dlrg-gradle-scratch` (nicht unter `/tmp`: tmpfs zu klein; falls vorhanden, mit Kopie von
 `~/.gradle/gradle.properties`), `--no-configuration-cache --no-daemon`; danach den Scratch-Ordner löschen. Nie parallel
 zu einem anderen Build: jeder Gradle-Home startet einen eigenen Daemon (bis 3 GB).
 
@@ -48,8 +57,9 @@ schwarz, das Standard-`auto` ist einmal abgestürzt.
 
 Speicher: Immer nur ein Gradle-Build gleichzeitig (auch kein zweites Terminal, keine IDE-Synchronisierung parallel).
 Gradle-Daemon max. 3 GB, nach 10 min Leerlauf beendet, Kotlin läuft im Daemon (kein eigener Kotlin-Daemon), Test-JVMs max. 1 GB.
-Daemon-JVM ist per `gradle/gradle-daemon-jvm.properties` auf JDK 21 festgelegt, damit IntelliJ und CLI denselben
-Daemon teilen (JDK-Pfad in `~/.gradle/gradle.properties` → `org.gradle.java.installations.paths`).
+Daemon-JVM ist per `gradle/gradle-daemon-jvm.properties` auf Temurin 21 festgelegt, damit IntelliJ und CLI denselben
+Daemon teilen; fehlt es, lädt Gradle es nach `~/.gradle/jdks`. Neu erzeugen (z. B. für ein neueres 21er-Update):
+`./gradlew updateDaemonJvm --jvm-version=21 --jvm-vendor=adoptium`.
 
 Android SDK: `~/Android/Sdk` (compileSdk 37.1). Kotlin ist auf 2.4.x gepinnt, bis Hilt/Room Kotlin-2.5-Metadaten lesen.
 

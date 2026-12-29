@@ -26,6 +26,9 @@ spotless {
     }
 }
 
+// The convention plugins live in an included build, whose tests `./gradlew build` would not run otherwise.
+tasks.named("check") { dependsOn(gradle.includedBuild("build-logic").task(":convention:check")) }
+
 dependencies {
     // The prototype lab (:lab:llm) wraps native model runtimes that only run on a phone; its pure parts have unit
     // tests, but it is not counted towards the app's coverage gate.
