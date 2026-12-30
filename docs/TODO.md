@@ -472,7 +472,8 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       App ohne mitgelieferte Decks: „Decks entdecken“ ausgeblendet, leere Liste führt zum Import; gespeicherte
       mitgelieferte Decks werden zu eigenen (Lernstand bleibt). `v0.5.0` am 30.12.
       ohne Deck erschienen. Neues öffentliches Repo mit bereinigter Historie (Pull-Request-Kopien alter Commits lassen
-      sich auf GitHub nicht löschen); das alte ist als `DlrgLernen-Archiv` privat, mit den Releases bis 0.4.1.
+      sich auf GitHub nicht löschen); das alte ist gelöscht, Historie und Releases bis 0.4.1
+      liegen als lokales Backup beim Maintainer.
 - [x] F.25 Signier-Secrets im neuen Repo eintragen (Environment `release`, `docs/release.md`), vor dem nächsten Release.
 - [x] F.26 Weitergabe des San-A-Decks im Lehrgang mit der DLRG klären.
 - [x] F.27 Claude-Modelle auf 5.6 umgestellt (`ModelConfig.kt`): `claude-sonnet-5-6` (Ausgewogen), `claude-opus-5-6`
