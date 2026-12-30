@@ -55,6 +55,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isSensitiveData
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -314,7 +315,8 @@ private fun KeyEntryField(
     InterceptPlatformTextInput(NoPersonalizedLearning) {
         OutlinedSecureTextField(
             state = field,
-            modifier = Modifier.fillMaxWidth(),
+            // SecureWindow hides the screen's content, but Compose's text events carry what is typed: mark them, too.
+            modifier = Modifier.fillMaxWidth().semantics { isSensitiveData = true },
             enabled = !verifying,
             inputTransformation = InputTransformation.maxLengthTrim(MAX_INPUT_CHARS),
             label = { Text(stringResource(R.string.api_key_field_label)) },

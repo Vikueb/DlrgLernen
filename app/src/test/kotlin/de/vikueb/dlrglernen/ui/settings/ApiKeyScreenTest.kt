@@ -453,6 +453,13 @@ class ApiKeyScreenTest {
         assertThat(info.inputType and InputType.TYPE_MASK_VARIATION).isEqualTo(InputType.TYPE_TEXT_VARIATION_PASSWORD)
     }
 
+    /** Android withholds events of a sensitive field from accessibility services that are no accessibility tools. */
+    @Test
+    fun whatIsTypedIsMarkedSensitiveForAccessibilityServices() {
+        show(noKey)
+        field().assert(SemanticsMatcher.expectValue(SemanticsProperties.IsSensitiveData, true))
+    }
+
     @Test
     fun theTypedKeyIsLostOnRecreation() {
         val restoration = StateRestorationTester(compose)
