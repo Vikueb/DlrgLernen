@@ -99,6 +99,7 @@ class DecksScreenTest {
         }
 
     private var discovered = 0
+    private var shipsDecks = true
     private val managedDocuments = mutableListOf<DeckId>()
 
     private fun show(
@@ -131,7 +132,7 @@ class DecksScreenTest {
             job = job,
             onResumeJob = { jobCalls += "resume" },
             onDiscardJob = { jobCalls += "discard" },
-            onDiscover = { discovered++ },
+            onDiscover = if (shipsDecks) ({ discovered++ }) else null,
             generation = generation,
         )
     }
@@ -300,6 +301,24 @@ class DecksScreenTest {
         // A visible, labelled button in the empty list besides the "+" above, so new users find it.
         compose.onNodeWithText("Decks entdecken").assertIsDisplayed().performClick()
         assertThat(discovered).isEqualTo(1)
+    }
+
+    @Test
+    fun withoutShippedDecksTheEmptyListLeadsToTheImport() {
+        shipsDecks = false
+        show(DecksUiState.Empty)
+        compose.onNodeWithText("Decks entdecken", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Deck-Datei importieren").assertIsDisplayed().performClick()
+        assertThat(importedFiles).isEqualTo(1)
+    }
+
+    @Test
+    fun withoutShippedDecksTheAddSheetHasNoCatalog() {
+        shipsDecks = false
+        show(DecksUiState.Content(listOf(own)))
+        compose.onNodeWithContentDescription("Deck hinzufügen").performClick()
+        compose.onNodeWithText("Decks entdecken").assertDoesNotExist()
+        compose.onNodeWithText("Deck-Datei importieren").assertIsDisplayed()
     }
 
     @Test

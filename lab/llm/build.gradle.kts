@@ -8,8 +8,6 @@ plugins {
 android {
     namespace = "de.vikueb.dlrglernen.lab"
     defaultConfig.applicationId = "de.vikueb.dlrglernen.llmlab"
-    // The quality check (9.4) uses cards of the app's bundled San A deck.
-    sourceSets.named("main") { assets.directories.add(rootProject.file("app/src/main/assets/decks").path) }
 }
 
 dependencies {

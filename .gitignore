@@ -19,3 +19,6 @@ __pycache__/
 
 # Source materials (e.g. DLRG participant handbooks) stay local: copyright of their owners. See material/README.md.
 material/**/*.pdf
+# The San A deck is not public either: private repo DlrgLernen-Decks.
+san-a.json
+san-a-flag-links*

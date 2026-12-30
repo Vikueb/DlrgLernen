@@ -49,6 +49,29 @@ class SyncBundledDecksTest {
         }
 
     @Test
+    fun aDeckNoLongerShippedBecomesTheUsersOwnWithAllItsCards() =
+        runTest {
+            // Only the user's own decks take an update from a file (importTarget); progress hangs on the cards.
+            val stored = bundled(version = 2, card("1", "a"), card("2", "b").copy(archived = true))
+            val decks = FakeDeckRepository(stored)
+
+            sync(decks)
+
+            assertThat(decks.deck(sanA)).isEqualTo(stored.copy(origin = Deck.Origin.USER))
+        }
+
+    @Test
+    fun withAnUnreadableFileNoDeckCountsAsNoLongerShipped() =
+        runTest {
+            val stored = bundled(version = 2, card("1", "a"))
+            val decks = FakeDeckRepository(stored)
+
+            sync(decks, BundledDeckFile("san-a.json", "not json"), strict = false)
+
+            assertThat(decks.deck(sanA)).isEqualTo(stored)
+        }
+
+    @Test
     fun leavesAnUpToDateDeckUntouched() =
         runTest {
             val decks = FakeDeckRepository(bundled(version = 2, card("1", "a")))

@@ -180,6 +180,7 @@ object HiltAppScreens : AppScreens {
         val state by viewModel.state.collectAsStateWithLifecycle()
         val message by viewModel.message.collectAsStateWithLifecycle()
         val options by viewModel.options.collectAsStateWithLifecycle()
+        val offersCatalog by viewModel.offersCatalog.collectAsStateWithLifecycle()
         val offer: JobOfferViewModel = hiltViewModel()
         val job by offer.job.collectAsStateWithLifecycle()
         val generation by hiltViewModel<GenerationAccessViewModel>().state.collectAsStateWithLifecycle()
@@ -206,7 +207,7 @@ object HiltAppScreens : AppScreens {
             job = job,
             onResumeJob = { onGenerate(RESUME_JOB_URI) },
             onDiscardJob = offer::discard,
-            onDiscover = onDiscover,
+            onDiscover = onDiscover.takeIf { offersCatalog },
             generation = generation,
         )
     }

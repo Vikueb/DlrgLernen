@@ -8,6 +8,7 @@ import de.vikueb.dlrglernen.data.firstReview
 import de.vikueb.dlrglernen.data.inMemoryDatabase
 import de.vikueb.dlrglernen.data.qa
 import de.vikueb.dlrglernen.data.rowCount
+import de.vikueb.dlrglernen.domain.bundled.SyncBundledDecks
 import de.vikueb.dlrglernen.domain.merge.CardChange
 import de.vikueb.dlrglernen.domain.merge.ImportStrategy
 import de.vikueb.dlrglernen.domain.merge.MergeResult
@@ -63,6 +64,19 @@ class RoomDeckRepositoryTest {
             decks.create(stored)
 
             assertThat(decks.deck(sanA)).isEqualTo(stored)
+        }
+
+    @Test
+    fun aDeckNoLongerShippedIsHandedOverWithItsProgress() =
+        runTest {
+            val stored = deck(qa("1"), qa("2"))
+            decks.create(stored)
+            reviews.saveReview(sanA, CardId("1"), firstReview())
+
+            SyncBundledDecks({ emptyList() }, decks, failOnInvalidFile = true)()
+
+            assertThat(decks.deck(sanA)).isEqualTo(stored.copy(origin = Deck.Origin.USER))
+            assertThat(reviews.studyItems(sanA).single { it.card.id.value == "1" }.review).isNotNull()
         }
 
     @Test

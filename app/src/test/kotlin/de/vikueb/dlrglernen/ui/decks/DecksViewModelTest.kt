@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import dagger.Lazy
 import de.vikueb.dlrglernen.data.bundled.BundledDeckSync
+import de.vikueb.dlrglernen.domain.bundled.BundledDeckFile
 import de.vikueb.dlrglernen.domain.bundled.SyncBundledDecks
 import de.vikueb.dlrglernen.domain.exam.ExamSettings
 import de.vikueb.dlrglernen.domain.model.Deck
@@ -65,12 +66,12 @@ class DecksViewModelTest {
 
     private val examSettings = FakeExamSettingsRepository()
 
-    private fun viewModel() =
+    private fun viewModel(sync: BundledDeckSync = BundledDeckSync(Lazy<SyncBundledDecks> { error("not started") }, TestScope())) =
         DecksViewModel(
             ObserveDeckOverviews(decks, reviews, clock.zone),
             decks,
             ticker,
-            BundledDeckSync(Lazy<SyncBundledDecks> { error("not started") }, TestScope()),
+            sync,
             { keyLoss },
             main.dispatcher,
             clock,
@@ -294,6 +295,24 @@ class DecksViewModelTest {
                 viewModel.refresh()
                 assertThat(awaitItem()).isEqualTo(DecksUiState.SettingUp)
                 assertThat(awaitItem()).isInstanceOf(DecksUiState.Content::class.java)
+            }
+        }
+
+    @Test
+    fun theCatalogIsOfferedOnlyWhenTheAppShipsDecks() =
+        runTest {
+            val file =
+                BundledDeckFile(
+                    "a.json",
+                    """{"formatVersion": 1, "deck": {"id": "a", "title": "A", "description": "", "version": 1}, "cards": [
+                    {"id": "1", "type": "qa", "question": "F?", "answer": "A", "provenance": "author"}]}""",
+                )
+            listOf(emptyList<BundledDeckFile>() to false, listOf(file) to true).forEach { (shipped, offered) ->
+                val sync = BundledDeckSync(Lazy { SyncBundledDecks({ shipped }, decks, failOnInvalidFile = true) }, this)
+                sync.start()
+                testScheduler.advanceUntilIdle()
+
+                viewModel(sync).offersCatalog.test { assertThat(expectMostRecentItem()).isEqualTo(offered) }
             }
         }
 

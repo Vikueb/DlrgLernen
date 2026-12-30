@@ -466,6 +466,11 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       – „Nicht jetzt“ merkt sich die Version (kein erneuter Dialog für dieselbe Version); Schalter in den
         Einstellungen „Nach Updates suchen“ (aus = keine Anfrage an GitHub)
       – Datenschutzhinweis ergänzen (GitHub sieht die IP-Adresse bei der Abfrage) und Berechtigungsliste anpassen
+- [~] F.24 San A nicht mehr öffentlich (Entscheidung 30.12.: Urheberrecht, Kreis der Empfänger): Deck und Quellen-Links
+      liegen im privaten Repo `DlrgLernen-Decks`, Verteilung über den internen Bereich des Lehrgangs, Import als Datei.
+      App ohne mitgelieferte Decks: „Decks entdecken“ ausgeblendet, leere Liste führt zum Import; gespeicherte
+      mitgelieferte Decks werden zu eigenen (Lernstand bleibt). Offen: Release 0.5.0, danach alte Release-APKs und die
+      Git-Historie bereinigen (nur nach Rückfrage), Weitergabe im Lehrgang mit der DLRG klären.
 - [x] F.12 Internetsuche im Chat: gestrichen (außerhalb des Umfangs).
 
 ## Phase 9 – Lokales Modell auf dem Gerät (Prototyp, Branch `prototype/local-llm`)

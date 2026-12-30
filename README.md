@@ -45,12 +45,10 @@ die App je Deck für die nächste Prüfung. Bei Fragen mit mehreren richtigen An
 Auswahl. Üben und Prüfungen ändern deinen Wiederholungsplan nicht
 und zählen nicht in der Statistik.
 
-**Zum Hinzufügen: Sanitätsausbildung A.** 434 Karten (davon 125 Multiple Choice) auf Grundlage der
-Teilnehmerunterlage „Sanitätsausbildung A“ (3. Auflage, Oktober 2021), mit Kapitel und Seite als Quelle an jeder
-Karte. Die Lernsätze sind in der App enthalten, aber nichts wird automatisch angelegt: Unter „Decks entdecken“ (über
-„+“ oder in der leeren Deck-Liste) fügst du hinzu, was du lernen willst – ohne Internet. Hinzugefügte Decks werden mit
-App-Updates aktualisiert, dein Lernstand bleibt dabei erhalten. Brauchst du eins nicht mehr, löschst du es über das
-Deck-Menü (samt Lernstand und Chats) und kannst es später neu hinzufügen. Weitere Lehrgänge können dazukommen.
+**Lernsätze hinzufügen.** Die App enthält selbst keine Lernsätze. Du importierst eine Deck-Datei (über „+“ → „Deck-Datei
+importieren“ oder in der leeren Deck-Liste), z. B. aus dem internen Bereich deines Lehrgangs, oder erstellst ein Deck aus
+deiner eigenen Unterlage. Bekommst du eine neue Fassung der Datei, wählst du beim Import „Updaten“: Dein Lernstand bleibt
+erhalten.
 
 **Fragen zur Unterlage.** Hänge an ein Deck deine Unterlage an (Deck-Menü „Unterlagen verwalten“ oder direkt im Chat
 zur Karte; bis zu 5 je Deck: PDF ab Android 15, Text- oder Markdown-Datei; beim Erstellen aus einem Dokument wird es
@@ -60,12 +58,12 @@ du dann über dem Eingabefeld, was mitgeht: „Nur Karte“ (Voreinstellung), �
 Gerät, auch über gängige Abkürzungen und Synonyme wie „Reanimation“ für „HLW“, und unter der Antwort steht, welche
 verwendet wurden: „Verwendete Stellen: S. 22, S. 23“) oder „Ganze Unterlage“ (die ganze Unterlage geht mit jeder
 Frage mit; vorher zeigt die App die geschätzten Kosten). Eine Zeile darunter sagt, was die Wahl an der Antwort
-ändert; eine zweite, kleinere Zeile sagt, was an welchen Anbieter geht. Keine der Optionen sucht im Internet. Die
-Teilnehmerunterlage San A liegt der App nicht bei: Hänge deine eigene PDF an.
+ändert; eine zweite, kleinere Zeile sagt, was an welchen Anbieter geht. Keine der Optionen sucht im Internet.
+Die Unterlagen liegen der App nicht bei: Hänge deine eigene PDF an.
 
 **Hinweise auf veraltete Inhalte.** Wo die Unterlage nicht mehr dem aktuellen Stand entspricht (z. B. nach den
 ERC-Leitlinien 2025), bleibt die Karte unverändert, bekommt aber einen gelben Hinweis mit Begründung und Quelle. Über
-„Quelle öffnen“ öffnest du die Leitlinie oder Studie im Browser. In San A sind 29 Karten so markiert. Diese Hinweise
+„Quelle öffnen“ öffnest du die Leitlinie oder Studie im Browser. Diese Hinweise
 wurden mit AI-Hilfe erstellt; ihre Quellen-Links wurden geprüft. Hinweise ohne Quellen-Link (z. B. aus „Aus Dokument
 erstellen“) tragen den Zusatz „Automatisch erstellt – bitte mit aktuellen Leitlinien prüfen.“ In
 der Kartenliste („Karten“) findest du sie über den Filter „Mit Hinweis“.
@@ -315,7 +313,7 @@ Datenschutz
 ## Lizenz
 
 - **Code:** [GNU General Public License v3.0](LICENSE) (GPL-3.0).
-- **Lernsätze und Kartentexte** (`app/src/main/assets/decks/*.json`, auch die Hinweise mit ihren Quellenangaben):
+- **Beispiel-Lernsatz** (`skills/dlrg-lernsatz/examples/`):
   [Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0 International](LICENSES/CC-BY-SA-4.0.txt)
   (CC BY-SA 4.0).
 - **App-Symbol und Start-Animation** (`art/`, daraus erzeugt `app/src/main/res/raw/intro.webp` und die
@@ -336,7 +334,6 @@ Gerätetests, Dependency-Verification): [`CLAUDE.md`](CLAUDE.md).
 | Bereich | Status |
 |---|---|
 | Deck-Übersicht mit Bereichen, Lernmodus (Karteikarte, Multiple Choice), Kartenbrowser, Statistik | fertig |
-| Deck Sanitätsausbildung A (434 Karten, 31 Hinweise mit Quellen-Links) | fertig |
 | Üben und Prüfungssimulation (Fragenanzahl und Bestehensgrenze je Deck) | fertig |
 | AI-Chat zu Karten (BYOK, Claude, Gemini oder OpenAI; Claude und OpenAI noch ungetestet mit echtem Schlüssel) | fertig |
 | AI-Chat mit Gemma 4 auf dem Gerät (ohne Schlüssel, ohne Internet) | experimentell |
@@ -373,7 +370,7 @@ Entwurf per Tag `v<Version>`, Einrichtung von Keystore und Secrets): [`docs/rele
 |---|---|
 | `:app` | Compose-UI (Material 3), Navigation, Hilt-Wiring |
 | `:core:domain` | reines Kotlin: Modelle, FSRS, Lernplanung, Merge-Strategien, Deck-Format, AI-Port |
-| `:core:data` | Room + SQLCipher, Repositories, mitgelieferte Decks |
+| `:core:data` | Room + SQLCipher, Repositories |
 | `:core:ai` | Anbindung an die Anthropic-API (Streaming, Prompts, Structured Outputs, Fehler-Mapping) und an die Gemini- und OpenAI-API (Chat und Kartenerstellung über REST/SSE mit OkHttp, Files API; OpenAI über die Responses API) |
 | `:core:security` | Android Keystore, verschlüsselte Speicherung eines API-Keys pro Anbieter |
 
@@ -383,11 +380,11 @@ Gemeinsame Build-Logik liegt in `build-logic/` (Convention Plugins).
 
 - Format und JSON-Schema: [`docs/deck-format.md`](docs/deck-format.md),
   [`docs/deck-format.schema.json`](docs/deck-format.schema.json)
-- Mitgelieferte Decks: `app/src/main/assets/decks/`
+- Mitgelieferte Decks: derzeit keine. Ein Deck in `app/src/main/assets/decks/` erschiene unter „Decks entdecken“.
 - Neuen Lehrgang ergänzen: [`docs/adding-courses.md`](docs/adding-courses.md)
 - Claude-Skill zum Erstellen von Lernsätzen: [`skills/dlrg-lernsatz/`](skills/dlrg-lernsatz/), Aufbau und Pflege in
   [`docs/design/skill-deck-creation.md`](docs/design/skill-deck-creation.md)
-- Geprüfte Quellen-Links der Hinweise: [`docs/sources/`](docs/sources/), eingetragen mit `scripts/add_flag_links.py`
+- Quellen-Links in die Hinweise eines Decks eintragen: `scripts/add_flag_links.py`
 - Design-Spezifikationen: [`docs/design/`](docs/design/)
 
 Hochgeladene Inhalte und AI-Antworten werden als nicht vertrauenswürdige Daten behandelt und vor dem Speichern

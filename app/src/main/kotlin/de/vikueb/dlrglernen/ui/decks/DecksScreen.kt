@@ -73,7 +73,7 @@ import de.vikueb.dlrglernen.ui.importing.AttachResult
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
 /**
- * The deck list. "Deck hinzufügen" (the "+" in the top bar, and a button in the empty list) opens a sheet whose
+ * The deck list. Without shipped decks [onDiscover] is null and the catalog is not offered. "Deck hinzufügen" (the "+" in the top bar, and a button in the empty list) opens a sheet whose
  * import entry calls [onImportFile] (the file picker);
  * "Exportieren" in a deck's menu calls [onExport] (the document creator); [message] is shown once as a snackbar, then reported via [onMessageShown].
  */
@@ -97,7 +97,7 @@ fun DecksScreen(
     job: JobSummary? = null,
     onResumeJob: () -> Unit = {},
     onDiscardJob: () -> Unit = {},
-    onDiscover: () -> Unit = {},
+    onDiscover: (() -> Unit)? = null,
     generation: GenerationAccess = GenerationAccess.AVAILABLE,
 ) {
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -138,6 +138,7 @@ fun DecksScreen(
                 KeyLossActions(onAcknowledgeKeyLoss, onOpenApiKey),
                 onRetry,
                 onDiscover,
+                onImportFile,
                 list,
                 Modifier.weight(1f),
             )
@@ -165,10 +166,13 @@ fun DecksScreen(
     }
     if (adding) {
         AddDeckSheet(
-            onDiscover = {
-                adding = false
-                onDiscover()
-            },
+            onDiscover =
+                onDiscover?.let {
+                    {
+                        adding = false
+                        it()
+                    }
+                },
             onImportFile = {
                 adding = false
                 onImportFile()
@@ -189,7 +193,8 @@ private fun DecksContent(
     actions: DeckActions,
     keyLoss: KeyLossActions,
     onRetry: () -> Unit,
-    onDiscover: () -> Unit,
+    onDiscover: (() -> Unit)?,
+    onImportFile: () -> Unit,
     list: LazyListState,
     modifier: Modifier,
 ) {
@@ -218,9 +223,14 @@ private fun DecksContent(
         DecksUiState.Empty -> {
             EmptyState(
                 stringResource(R.string.decks_empty_title),
-                stringResource(R.string.decks_empty_body),
+                stringResource(if (onDiscover != null) R.string.decks_empty_body else R.string.decks_empty_body_no_catalog),
                 modifier,
-                action = StateAction(stringResource(R.string.catalog_title), onDiscover),
+                action =
+                    if (onDiscover != null) {
+                        StateAction(stringResource(R.string.catalog_title), onDiscover)
+                    } else {
+                        StateAction(stringResource(R.string.add_import_title), onImportFile)
+                    },
             )
         }
 
@@ -303,23 +313,25 @@ internal fun deckMessageText(message: DeckMessage): String =
     }
 
 /**
- * The ways to add a deck: a shipped one from the catalog, import a deck file, or create one from a document with the AI.
+ * The ways to add a deck: a shipped one from the catalog (if there are any), import a deck file, or create one from a document with the AI.
  * Without [generation] the last is greyed out, with the reason below it at full contrast.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddDeckSheet(
-    onDiscover: () -> Unit,
+    onDiscover: (() -> Unit)?,
     onImportFile: () -> Unit,
     onGenerateFile: () -> Unit,
     generation: GenerationAccess,
     onDismiss: () -> Unit,
 ) = ModalBottomSheet(onDismissRequest = onDismiss) {
-    ListItem(
-        onClick = onDiscover,
-        supportingContent = { Text(stringResource(R.string.add_discover_body)) },
-        leadingContent = { Icon(painterResource(R.drawable.ic_decks), contentDescription = null) },
-    ) { Text(stringResource(R.string.add_discover_title)) }
+    onDiscover?.let {
+        ListItem(
+            onClick = it,
+            supportingContent = { Text(stringResource(R.string.add_discover_body)) },
+            leadingContent = { Icon(painterResource(R.drawable.ic_decks), contentDescription = null) },
+        ) { Text(stringResource(R.string.add_discover_title)) }
+    }
     ListItem(
         onClick = onImportFile,
         supportingContent = { Text(stringResource(R.string.add_import_body)) },

@@ -47,7 +47,8 @@ class LabViewModel(
 
     /**
      * Quality (9.4): every item of [QUALITY_SET] with the app's chat prompt, once with the card only and once with
-     * the passages the app would select from `san-a.txt` (pushed by adb, the text of the San A handbook). [local]
+     * the passages the app would select from `san-a.txt` (pushed by adb, the text of the San A handbook), with the cards of
+     * `san-a.json` (pushed by adb, too; the deck is not public). [local]
      * uses [LOCAL_SYSTEM] instead of the app's prompt; [passagesOnly] skips the mode "Nur Karte".
      */
     fun measureQuality(
@@ -57,12 +58,9 @@ class LabViewModel(
     ) = withGemma(gpu = true, model) { runner, engine, loadSeconds ->
         val document = File(folder, "san-a.txt")
         if (!document.isFile) return@withGemma report("Unterlage fehlt: ${document.path}")
-        val deck =
-            getApplication<Application>()
-                .assets
-                .open("san-a.json")
-                .reader()
-                .use { sanADeck(it.readText()) }
+        val deckFile = File(folder, "san-a.json")
+        if (!deckFile.isFile) return@withGemma report("Deck fehlt: ${deckFile.path}")
+        val deck = sanADeck(deckFile.readText())
         val index = Bm25Index(documentPassages(document.readText()))
         QUALITY_SET.forEachIndexed { number, item ->
             val card = deck.cards.single { it.id.value == item.cardId }

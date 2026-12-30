@@ -28,6 +28,7 @@
     <string name="decks_load_failed_body">Deine gespeicherten Daten ließen sich gerade nicht lesen.</string>
     <string name="decks_empty_title">Noch keine Decks</string>
     <string name="decks_empty_body">Füge mitgelieferte Lernsätze unter „Decks entdecken“ hinzu – oder importiere über „+“ eine Deck-Datei oder erstelle ein Deck aus einem Dokument.</string>
+    <string name="decks_empty_body_no_catalog">Importiere eine Deck-Datei, z. B. aus deinem Lehrgang – oder erstelle über „+“ ein Deck aus einem Dokument.</string>
     <string name="decks_sync_partial">Einige mitgelieferte Decks konnten nicht aktualisiert werden. Dein Lernfortschritt ist davon nicht betroffen.</string>
     <!-- German adjectives after numbers do not inflect ("1 fällig", "3 fällig"). -->
     <string name="deck_due_new" tools:ignore="PluralsCandidate">%1$d fällig · %2$d neu</string>
@@ -936,6 +937,6 @@
     <string name="catalog_blocked">Ein eigenes Deck nutzt schon diese Kennung. Lösche es oder benenne es um, um das mitgelieferte hinzuzufügen.</string>
     <string name="catalog_add_failed">Das Deck konnte nicht hinzugefügt werden.</string>
     <string name="add_discover_title">Decks entdecken</string>
-    <string name="add_discover_body">Mitgelieferte Lernsätze, z. B. Sanitätsausbildung A</string>
+    <string name="add_discover_body">In der App enthaltene Lernsätze</string>
     <string name="deck_delete_body_bundled">„%1$s“ wird mit deinem Lernstand und den Chats zu diesen Karten gelöscht. Deine Lernstatistik bleibt erhalten. Du kannst es unter „Decks entdecken“ jederzeit neu hinzufügen, dann ohne Lernstand.</string>
 </resources>

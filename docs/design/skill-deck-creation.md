@@ -108,7 +108,7 @@ core/domain/src/test/.../SkillFixturesParityTest.kt   the app's reader against t
   guidelines (e.g. ERC/GRC 2025) get a flag with `reference`; links only if Claude opened the page in this conversation
   and it is the guideline or supports the note. Never DOIs from memory, never links from the uploaded document.
   Preferred: DOI, AWMF register, publisher pages (erc.edu, grc-org.de). A DOI whose target blocks bots counts as
-  checked if doi.org redirects and the metadata match (as in `docs/sources/san-a-flag-links-verification.md`).
+  checked if doi.org redirects and the metadata match.
 - No host allowlist: the app has none for deck links (https only, no user information, host shown next to the link).
   Adding one only in the skill would reject decks the app accepts and invite drift.
 

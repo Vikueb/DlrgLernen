@@ -1,6 +1,6 @@
 # Deck file format
 
-Decks (bundled in `app/src/main/assets/decks/`, user imports and exports) are UTF-8 JSON files.
+Decks (imports, exports and, if any, those bundled in `app/src/main/assets/decks/`) are UTF-8 JSON files.
 Schema: [`deck-format.schema.json`](deck-format.schema.json) (kept in sync with the code by `DeckFormatSchemaTest`).
 Reader/encoder: `DeckFormat` in `:core:domain` (`de.vikueb.dlrglernen.domain.format`).
 

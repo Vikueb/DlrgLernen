@@ -2,6 +2,11 @@
 
 Stand: 24.12.2026
 
+**Nachtrag 30.12.2026:** Die App liefert kein Deck mehr mit. San A liegt im privaten Repo `DlrgLernen-Decks` und wird über
+den internen Bereich des Lehrgangs verteilt (Rechte an der Unterlage: DLRG). Ohne mitgelieferte Decks blendet die App
+„Decks entdecken“ aus, die leere Deck-Liste führt zum Import. Ein gespeichertes mitgeliefertes Deck, das nicht mehr in der
+APK ist, wird beim Start zum eigenen Deck (Lernstand und Chats bleiben) und lässt sich danach per Datei „Updaten“.
+
 ## Ziel
 
 Die mitgelieferten Decks bleiben in der APK (`app/src/main/assets/decks/`), werden aber nicht mehr automatisch

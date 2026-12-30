@@ -2,7 +2,9 @@ package de.vikueb.dlrglernen.domain.bundled
 
 import de.vikueb.dlrglernen.domain.format.DeckFormat
 import de.vikueb.dlrglernen.domain.format.DeckParseResult
+import de.vikueb.dlrglernen.domain.merge.CardChange
 import de.vikueb.dlrglernen.domain.merge.ImportStrategy
+import de.vikueb.dlrglernen.domain.merge.MergeResult
 import de.vikueb.dlrglernen.domain.merge.mergeDeck
 import de.vikueb.dlrglernen.domain.merge.needsBundledUpdate
 import de.vikueb.dlrglernen.domain.model.Deck
@@ -10,6 +12,7 @@ import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.ImportedDeck
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.repository.DeckRepository
+import kotlinx.coroutines.flow.first
 import kotlin.coroutines.cancellation.CancellationException
 
 /** A deck file shipped with the app; [name] identifies it in reports. */
@@ -41,6 +44,9 @@ data class BundledDeckSyncReport(
  * added stay). A bundled deck that is not stored is never installed: the user adds it from the catalog
  * ([AddCatalogDeck]), and one they removed stays removed. A USER deck with the same id is never touched.
  *
+ * A stored bundled deck that is no longer shipped becomes the user's own, with its cards and progress: from then on it
+ * takes updates from a deck file. With an invalid file nothing counts as no longer shipped (it may be that deck).
+ *
  * Invalid files and decks that fail to sync are skipped and reported. With [failOnInvalidFile] (debug builds,
  * tests) they are programming errors instead: an invalid file throws before anything is written, a failing deck
  * rethrows.
@@ -63,16 +69,13 @@ class SyncBundledDecks(
         val outcomes = mutableMapOf<Outcome, MutableList<DeckId>>()
         val assets = parsed.mapNotNull { (it.second as? DeckParseResult.Success)?.deck }
         for (asset in assets) {
-            val outcome =
-                try {
-                    sync(asset)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    if (failOnInvalidFile) throw e
-                    Outcome.FAILED
-                }
-            outcomes.getOrPut(outcome, ::mutableListOf) += asset.id
+            outcomes.getOrPut(attempt { sync(asset) }, ::mutableListOf) += asset.id
+        }
+        if (invalid.isEmpty()) {
+            val shipped = assets.map { it.id }.toSet()
+            for (deck in decks.observeSummaries().first().filter { it.origin == Deck.Origin.BUNDLED && it.id !in shipped }) {
+                outcomes.getOrPut(attempt { handOver(deck.id) }, ::mutableListOf) += deck.id
+            }
         }
         return BundledDeckSyncReport(
             updated = outcomes[Outcome.UPDATED].orEmpty(),
@@ -81,6 +84,22 @@ class SyncBundledDecks(
             failed = outcomes[Outcome.FAILED].orEmpty(),
             assetIds = assets.map { it.id },
         )
+    }
+
+    private suspend fun attempt(write: suspend () -> Outcome): Outcome =
+        try {
+            write()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (failOnInvalidFile) throw e
+            Outcome.FAILED
+        }
+
+    /** Makes the no longer shipped deck [id] the user's own; its cards stay as they are. */
+    private suspend fun handOver(id: DeckId): Outcome {
+        decks.update(id) { stored -> MergeResult(stored.copy(origin = Deck.Origin.USER), stored.cards.map(CardChange::Unchanged)) }
+        return Outcome.HANDED_OVER
     }
 
     private suspend fun sync(asset: ImportedDeck): Outcome {
@@ -108,5 +127,5 @@ class SyncBundledDecks(
             else -> Outcome.UP_TO_DATE
         }
 
-    private enum class Outcome { NOT_INSTALLED, UPDATED, UP_TO_DATE, BLOCKED_BY_USER_DECK, FAILED }
+    private enum class Outcome { NOT_INSTALLED, UPDATED, UP_TO_DATE, BLOCKED_BY_USER_DECK, HANDED_OVER, FAILED }
 }

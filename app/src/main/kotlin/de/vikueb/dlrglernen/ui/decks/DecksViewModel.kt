@@ -110,6 +110,12 @@ class DecksViewModel
             }.retryOnRefresh(refreshes, DecksUiState.LoadFailed, DecksUiState.SettingUp, "Cannot load the deck list")
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), DecksUiState.SettingUp)
 
+        /** Whether the app ships decks to offer under „Decks entdecken“. */
+        val offersCatalog: StateFlow<Boolean> =
+            bundledDeckSync.state
+                .map { it is BundledDeckSync.State.Done && it.report.assetIds.isNotEmpty() }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
+
         private val mutableOptions = MutableStateFlow<DeckOptionsState?>(null)
 
         /** The open sheet „Lernoptionen“, or null. */
