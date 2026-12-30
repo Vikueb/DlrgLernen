@@ -241,7 +241,9 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       (`SkillFixturesParityTest`) dasselbe Ergebnis liefern müssen; reproduzierbare ZIP im Repo; `checkSkill`
       (Convention-Plugin `dlrg.skill`, Teil von `build`) prüft Aktualität von Referenzen und ZIP und führt die
       Python-Tests aus; README-Abschnitt „Lernsatz mit Claude erstellen“. ZIP hängt der Release-Workflow an (7.2).
-      Offen: Praxistest in claude.ai und Claude Code mit einer echten Unterlage.
+      Praxistest in Claude Code (29.12., ZIP, San-A-Unterlage Kapitel 4): fragt erst nach den Angaben, dann 52 Karten,
+      Prüfskript ohne Befund, Karten geben die Unterlage richtig wieder, 4 Hinweise mit Links. Übersehen: Hinweis zur
+      Sauerstoffgabe nach ERC 2025 (im mitgelieferten Deck vorhanden). Offen: Praxistest in claude.ai.
 
 ## Phase 6 – Inhalte
 
@@ -272,7 +274,8 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Signierung aus `DLRG_KEYSTORE_*`-Umgebungsvariablen, sonst unsigniert. Keystore und Secrets angelegt (12/2026).
 - [x] 7.2 GitHub Release mit signierter APK – Workflow fertig; Repo öffentlich, Environment `release` (Required
       Reviewer, nur Tags `v*`), Rulesets `release-tags` und `main`, Secrets und `DLRG_CERT_SHA256` eingerichtet
-      (12/2026). `v0.1.0` als Pre-release erschienen (Anthropic und OpenAI ohne Live-Test), `v0.2.0`, `v0.3.0` erschienen, `v0.4.0` folgt.
+      (12/2026). `v0.1.0` als Pre-release erschienen (Anthropic und OpenAI ohne Live-Test), `v0.2.0`, `v0.3.0`, `v0.4.0` erschienen,
+      `v0.4.1` folgt.
       `.github/workflows/release.yml`: Tag `v*` muss `AppVersion` entsprechen, Commit auf `main` mit grüner CI
       (kein zweites `build`), signierter Build im Environment `release` (Secrets nur dort, Keystore in `$RUNNER_TEMP`
       mit umask 077, immer gelöscht, ohne Configuration-/Build-Cache), `apksigner`-Prüfung gegen die Variable
@@ -292,9 +295,12 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       (`\p{Cf}`) ab, außer weichem Trennstrich und ZWJ (`InvisibleCharacters`, geteilt mit `UntrustedText`);
       Key-Screen-Texte korrigiert (Dokument-Erstellung braucht den Schlüssel und sendet das Dokument, Claude Console
       unter platform.claude.com). Release-APK geprüft: keine `Log.d`/`Log.v`-Aufrufe, Timber entfernt.
-      Offen: Anforderungen an den Release-Workflow (7.2: Signierung, Prüfsumme der APK veröffentlichen); auf dem
-      Emulator prüfen (uiautomator dump), dass das Key-Feld/der Key-Screen für Nicht-Accessibility-Tools nicht lesbar
-      ist und Autofill nichts anbietet; Dialoge (z. B. Löschen bestätigen) sind eigene Fenster ohne diese Flags
+      Signierung und Prüfsumme der APK: erledigt mit 7.2. Emulator-Prüfung (29.12., API 37) mit einer Test-App, die
+      einen normalen Bedienungshilfe-Dienst, einen mit `isAccessibilityTool` und einen Autofill-Dienst enthält
+      (`uiautomator dump` taugt dafür nicht, es gilt selbst als Accessibility-Tool): Der normale Dienst kann den
+      Key-Screen nicht auslesen, bekam aber jede Eingabe im Klartext über die Text-Ereignisse von Compose. Behoben mit
+      `isSensitiveData` am Key-Feld (nur Accessibility-Tools bekommen sie noch, nachgeprüft). Autofill erhält nur eine
+      leere Anfrage ohne Inhalt. Weiterhin: Dialoge (z. B. Löschen bestätigen) sind eigene Fenster ohne diese Flags
 - [x] 7.4 README für Nutzer fertigstellen (Funktionen, Installation, API-Key, Kosten, Datenschutz, Disclaimer) mit
       Screenshots (hell/dunkel: Übersicht, Lernmodus mit Hinweis, Browser, Statistik, Chat, Einstellungen), automatisch
       erzeugt per Screenshot-Tests (z. B. Roborazzi auf Robolectric), in CI gegen Referenzbilder geprüft
@@ -335,7 +341,8 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Room v4; Review-Runde
       12/2026 umgesetzt (Cache-Breakpoints, PDF-Limits beim Lesen, Duplikate, Anker, 2,5 Zeichen/Token, Fortschritt,
       Nachfrage beim Entfernen); 8.6 Synonyme (32 Gruppen, nur Anfrage, Gewicht 0,5; Synonym-Fragen 27 % → 82 %,
-      abgestimmtes Set unverändert 97 %). Offen: Live-Test mit beiden Anbietern, Index beim Schließen freigeben.
+      abgestimmtes Set unverändert 97 %). Index wird beim Schließen des Chats freigegeben (29.12.).
+      Offen: Live-Test mit beiden Anbietern.
       Details: `docs/design/phase8-document-search.md` Abschnitt 8.
 - [x] F.11 Prüfungssimulation in den Lernoptionen: 10 / 20 / 30 / Alle MC-Fragen (Vorauswahl 30), zufällig, ohne
       Rückmeldung, Zurück/Weiter, Abgeben mit Rückfrage; Ergebnis „24 von 30 richtig (80 %)“ mit den falschen Antworten
@@ -343,8 +350,10 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Bestanden-Aussage, kein Timer, kein Einfluss auf Lernplan und Statistik; übersteht Drehen und Prozesstod
       (SavedStateHandle, aktuelle Karte per ID), Zurück fragt nach („Prüfung beenden“ / „Weiter prüfen“).
       Nachtrag: optionale **Bestehensgrenze je Deck** (`deck.passPercent`, 1–100, Room v6, Merge-Regeln, Skill-Parität);
-      nur wenn gesetzt „Bestanden“/„Nicht bestanden“ mit „Bestehensgrenze: 70 %“. Offen: offizieller Wert für San A
-      (Maintainer) – bisher setzt kein mitgeliefertes Deck eine Grenze, die AI-Erstellung nie.
+      nur wenn gesetzt „Bestanden“/„Nicht bestanden“ mit „Bestehensgrenze: 70 %“. Offizieller Wert für San A: in den
+      Ausführungsbestimmungen zur APO Medizin (3. Auflage 2025, 331.2) und in der Teilnehmerunterlage steht keiner, nur
+      „bundeseinheitlicher Fragebogen“ (Bezug über das ISC). Offen: dort nachsehen (Maintainer) – bisher setzt kein
+      mitgeliefertes Deck eine Grenze, die AI-Erstellung nie.
       Nachtrag 2 (Emulatortest Maintainer): Prüfungseinstellungen je Deck in den Lernoptionen – Anzahl 20 / 30 / 50 /
       Alle oder „Eigene Anzahl“ (1 bis verfügbar), „Bestehensgrenze in %“ (1–100), beide mit Fehlertext und
       gesperrtem Start bei ungültiger Eingabe; Vorbelegung: zuletzt für dieses Deck genutzt (Tabelle `exam_settings`,
