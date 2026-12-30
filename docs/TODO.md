@@ -475,6 +475,9 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       sich auf GitHub nicht löschen); das alte ist als `DlrgLernen-Archiv` privat, mit den Releases bis 0.4.1.
 - [x] F.25 Signier-Secrets im neuen Repo eintragen (Environment `release`, `docs/release.md`), vor dem nächsten Release.
 - [x] F.26 Weitergabe des San-A-Decks im Lehrgang mit der DLRG klären.
+- [ ] F.27 Claude-Modelle auf 5.6 umstellen: `claude-sonnet-5-6` (Ausgewogen) und `claude-opus-5-6` (Gründlich) statt
+      5.5 in `ModelConfig.kt`; vorher Preise für die Kostenschätzung, Fallback-Modell und Parameter in der
+      Anthropic-Doku prüfen, danach Tests, README und Datenschutztext abgleichen.
 
 ## Phase 9 – Lokales Modell auf dem Gerät (Prototyp, Branch `prototype/local-llm`)
 
