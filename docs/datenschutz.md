@@ -1,6 +1,6 @@
 # Datenschutzhinweise für DLRG Lernen
 
-Stand: 28.12.2026
+Stand: 30.12.2026
 
 Diese Hinweise erklären, welche Daten die Android-App DLRG Lernen verarbeitet, wo sie liegen und wann etwas das Gerät verlässt. Sie sind eine Information, keine Rechtsberatung. Die App zeigt denselben Text unter Einstellungen → Datenschutz.
 
@@ -76,7 +76,7 @@ Die AI-Funktionen nutzen deinen eigenen API-Schlüssel („Bring your own key“
 
 ### Anthropic
 
-Wie lange Anthropic Daten aufbewahrt, steht in [API and data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention). Es gelten die [Commercial Terms](https://www.anthropic.com/legal/commercial-terms) und die [Datenschutzerklärung von Anthropic](https://www.anthropic.com/legal/privacy).
+Wie lange Anthropic Daten aufbewahrt, steht in [API and data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention). Für das Modell „Gründlich“ (Claude Opus 5.6) setzt Anthropic voraus, dass Anfragen und Antworten 30 Tage gespeichert werden; hat deine Organisation mit Anthropic vereinbart, dass nichts gespeichert wird, lehnt Anthropic Anfragen an dieses Modell in der Regel ab. Es gelten die [Commercial Terms](https://www.anthropic.com/legal/commercial-terms) und die [Datenschutzerklärung von Anthropic](https://www.anthropic.com/legal/privacy).
 
 ### Google Gemini
 

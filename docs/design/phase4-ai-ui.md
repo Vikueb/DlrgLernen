@@ -88,8 +88,8 @@ Titel (`bodyLarge`) + Beschreibung und Kostenhinweis (`bodyMedium`, `onSurfaceVa
 
 | Option (Enum `AiModelChoice`) | Titel | Beschreibung |
 |---|---|---|
-| `BALANCED` (Sonnet, aktuell 5.5) | „Ausgewogen (Sonnet)“ | „Gute Erklärungen, zügig. Mittlere Kosten.“ |
-| `THOROUGH` (Opus, aktuell 5.5) | „Gründlich (Opus)“ | „Für knifflige Fragen. Höchste Kosten.“ |
+| `BALANCED` (Sonnet, aktuell 5.6) | „Ausgewogen (Sonnet)“ | „Gute Erklärungen, zügig. Mittlere Kosten.“ |
+| `THOROUGH` (Opus, aktuell 5.6) | „Gründlich (Opus)“ | „Für knifflige Fragen. Höchste Kosten.“ |
 | `FAST` (Haiku, aktuell 5.5) | „Schnell (Haiku)“ | „Kurze Antworten, sehr schnell. Geringste Kosten.“ |
 
 - Default: `BALANCED` (Entwickler darf begründet abweichen). Gespeichert als Enum-Name (DataStore, unverschlüsselt

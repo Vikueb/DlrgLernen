@@ -7,8 +7,8 @@ import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 internal val AiModelChoice.modelId: String
     get() =
         when (this) {
-            AiModelChoice.BALANCED -> "claude-sonnet-5-5"
-            AiModelChoice.THOROUGH -> "claude-opus-5-5"
+            AiModelChoice.BALANCED -> "claude-sonnet-5-6"
+            AiModelChoice.THOROUGH -> "claude-opus-5-6"
             AiModelChoice.FAST -> "claude-haiku-5-5"
         }
 

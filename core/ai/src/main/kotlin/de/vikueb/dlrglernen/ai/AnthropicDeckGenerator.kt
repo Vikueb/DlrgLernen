@@ -98,7 +98,11 @@ internal class AnthropicDeckGenerator(
                     ChunkAnswer.Refused
                 }
 
-                BetaStopReason.MAX_TOKENS, BetaStopReason.MODEL_CONTEXT_WINDOW_EXCEEDED -> {
+                // The last one: a 200 whose output never matched the schema (5.6 models), possibly cut-off JSON.
+                BetaStopReason.MAX_TOKENS,
+                BetaStopReason.MODEL_CONTEXT_WINDOW_EXCEEDED,
+                BetaStopReason.SCHEMA_ENFORCEMENT_FAILED,
+                -> {
                     ChunkAnswer.Truncated
                 }
 

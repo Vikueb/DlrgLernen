@@ -174,7 +174,7 @@ class AnthropicCardTutorTest {
         assertThat(sent.path).startsWith("/v1/messages")
         assertThat(sent.getHeader("Authorization")).isEqualTo("Bearer ${TEST_KEY.value}")
         assertThat(sent.getHeader("anthropic-beta")).contains("server-side-fallback-2026-07-01")
-        assertThat(body).contains("\"model\":\"claude-opus-5-5\"")
+        assertThat(body).contains("\"model\":\"claude-opus-5-6\"")
         assertThat(body).contains("\"fallbacks\":\"default\"")
         assertThat(body).contains("\"stream\":true")
         assertThat(body).contains("\"effort\":\"medium\"")
@@ -204,7 +204,7 @@ class AnthropicCardTutorTest {
 
         ask(AiModelChoice.BALANCED)
 
-        assertThat(server.takeRequest().body.readUtf8()).contains("\"model\":\"claude-sonnet-5-5\"")
+        assertThat(server.takeRequest().body.readUtf8()).contains("\"model\":\"claude-sonnet-5-6\"")
     }
 
     @Test
@@ -282,7 +282,7 @@ class AnthropicCardTutorTest {
                 textDelta("Drück ", 0),
                 blockStop(0),
                 "content_block_start" to
-                    """{"type":"content_block_start","index":1,"content_block":{"type":"fallback","from":{"model":"claude-opus-5-5"},"to":{"model":"claude-opus-4-8"}}}""",
+                    """{"type":"content_block_start","index":1,"content_block":{"type":"fallback","from":{"model":"claude-opus-5-6"},"to":{"model":"claude-opus-5-5"}}}""",
                 blockStop(1),
                 textStart(2),
                 textDelta("fest.", 2),

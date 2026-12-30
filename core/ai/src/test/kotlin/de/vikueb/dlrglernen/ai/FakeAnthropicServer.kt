@@ -53,7 +53,7 @@ internal fun sse(vararg events: Pair<String, String>): MockResponse =
 
 internal fun messageStart() =
     "message_start" to
-        """{"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-5",""" +
+        """{"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-6",""" +
         """"content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":10,"output_tokens":1}}}"""
 
 internal fun textStart(index: Int = 0) =

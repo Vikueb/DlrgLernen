@@ -230,6 +230,23 @@ class AnthropicDeckGeneratorTest {
     }
 
     @Test
+    fun aChunkWhoseAnswerDoesNotMatchTheSchemaIsAskedAgainInHalves() {
+        // The JSON may be cut off and must not be read; the answer is a 200, so nothing else tells.
+        server.enqueue(uploaded("file_1"))
+        server.enqueue(answer("{\\\"cards\\\": [", stopReason = "schema_enforcement_failed"))
+        server.enqueue(cards(qa("Erste Hälfte?")))
+        server.enqueue(cards(qa("Zweite Hälfte?")))
+        server.enqueue(cards(qa("Rest?")))
+        server.enqueue(deleted("file_1"))
+
+        val events = generate(pdf())
+
+        assertThat(events.chunkCards(0).map { it.question }).containsExactly("Erste Hälfte?", "Zweite Hälfte?").inOrder()
+        assertThat(events).contains(GenerationEvent.ChunkDone(0, events.chunkCards(0), 0, 0, incomplete = false))
+        assertThat(events.last()).isEqualTo(GenerationEvent.Finished())
+    }
+
+    @Test
     fun textIsSentAsAnEscapedDataBlockWithoutUpload() {
         server.enqueue(cards(qa("Text?")))
 

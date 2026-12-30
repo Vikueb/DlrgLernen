@@ -14,8 +14,8 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
   `:core:security` (Keystore, Secret-Storage).
 - **DI**: Hilt. **Async**: Coroutines/Flow. **Serialisierung**: kotlinx.serialization.
 - **AI**: BYOK – jeder Nutzer hinterlegt seinen eigenen Anthropic-API-Key. Direktaufruf der Messages-API via
-  offiziellem `com.anthropic:anthropic-java` SDK. Default-Modell Sonnet (`claude-sonnet-5-5`), in Einstellungen wählbar
-  (Opus 5.5 / Sonnet 5.5 / Haiku 5.5). Streaming für Chat, Structured Outputs für Kartengenerierung,
+  offiziellem `com.anthropic:anthropic-java` SDK. Default-Modell Sonnet (`claude-sonnet-5-6`), in Einstellungen wählbar
+  (Opus 5.6 / Sonnet 5.6 / Haiku 5.5). Streaming für Chat, Structured Outputs für Kartengenerierung,
   PDFs werden als `document`-Block direkt übergeben (kein lokales PDF-Parsing nötig).
 - **Lernalgorithmus**: FSRS (aktuelle Version), rein in `:core:domain`, vollständig unit-getestet.
 - **Mitgelieferte Datensätze**: versionierte JSON-Dateien unter `app/src/main/assets/decks/`, erzeugt aus
@@ -98,9 +98,9 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
       – umgesetzt: `AnthropicClients` (Client pro Anfrage, SDK-Logging/Telemetrie aus, 1 Retry, Timeouts),
       `AnthropicCardTutor` (Streaming über den Beta-Endpunkt, `fallbacks: "default"` für Opus/Sonnet,
       Abbruch schließt den Stream), Fehler-Mapping nach Status/`error.type`/`error_code` (nie nach Text),
-      `ApiKeyVerifier` (`GET /v1/models?limit=1`, kostet keine Tokens). Modelle: BALANCED → `claude-sonnet-5-5`
+      `ApiKeyVerifier` (`GET /v1/models?limit=1`, kostet keine Tokens). Modelle: BALANCED → `claude-sonnet-5-6`
       (Default),
-      THOROUGH → `claude-opus-5-5`, FAST → `claude-haiku-5-5`; Mapping nur in `:core:ai`.
+      THOROUGH → `claude-opus-5-6`, FAST → `claude-haiku-5-5`; Mapping nur in `:core:ai`.
 - [~] 4.3 **Code fertig; offen nur Live-Test mit echtem Anthropic-/OpenAI-Schlüssel.** Karten-Chat: Fragen zur aktuellen
       Karte, Streaming-Antworten, Kontext = Karte + Deck-Quelle;
       Systemprompt: Material ist Groundtruth, Abweichungen zu aktuellen Leitlinien (z. B. ERC/GRC) hervorheben
@@ -475,9 +475,10 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       sich auf GitHub nicht löschen); das alte ist als `DlrgLernen-Archiv` privat, mit den Releases bis 0.4.1.
 - [x] F.25 Signier-Secrets im neuen Repo eintragen (Environment `release`, `docs/release.md`), vor dem nächsten Release.
 - [x] F.26 Weitergabe des San-A-Decks im Lehrgang mit der DLRG klären.
-- [ ] F.27 Claude-Modelle auf 5.6 umstellen: `claude-sonnet-5-6` (Ausgewogen) und `claude-opus-5-6` (Gründlich) statt
-      5.5 in `ModelConfig.kt`; vorher Preise für die Kostenschätzung, Fallback-Modell und Parameter in der
-      Anthropic-Doku prüfen, danach Tests, README und Datenschutztext abgleichen.
+- [x] F.27 Claude-Modelle auf 5.6 umgestellt (`ModelConfig.kt`): `claude-sonnet-5-6` (Ausgewogen), `claude-opus-5-6`
+      (Gründlich). Preise, Denktiefe und `fallbacks: "default"` unverändert (Anthropic-Doku, 30.12.). Neu: Antwortet das
+      Modell nicht im Kartenformat (`schema_enforcement_failed`), wird der Abschnitt in Hälften erneut angefragt. Opus
+      5.6 verlangt 30 Tage Speicherung bei Anthropic (Datenschutzhinweise ergänzt). Live-Test: siehe 4.3.
 
 ## Phase 9 – Lokales Modell auf dem Gerät (Prototyp, Branch `prototype/local-llm`)
 

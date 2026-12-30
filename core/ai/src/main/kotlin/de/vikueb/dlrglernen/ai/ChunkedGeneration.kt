@@ -57,7 +57,7 @@ internal sealed interface ChunkAnswer {
         val json: String,
     ) : ChunkAnswer
 
-    /** Cut off at the output limit: the JSON is incomplete. */
+    /** Cut off at the output limit or not matching the card schema: the JSON may be incomplete, so it is not read. */
     data object Truncated : ChunkAnswer
 
     /** Declined by the provider's safety filters. */

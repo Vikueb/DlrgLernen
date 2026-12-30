@@ -21,7 +21,7 @@ class AnthropicKeyVerifierTest {
             MockResponse()
                 .setHeader("content-type", "application/json")
                 .setBody(
-                    """{"data":[{"type":"model","id":"claude-opus-5-5","display_name":"Claude Opus 5.5","created_at":"2026-11-01T00:00:00Z"}],"has_more":true,"first_id":"claude-opus-5-5","last_id":"claude-opus-5-5"}""",
+                    """{"data":[{"type":"model","id":"claude-opus-5-6","display_name":"Claude Opus 5.6","created_at":"2026-11-01T00:00:00Z"}],"has_more":true,"first_id":"claude-opus-5-6","last_id":"claude-opus-5-6"}""",
                 ),
         )
 
