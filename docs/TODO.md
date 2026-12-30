@@ -278,7 +278,7 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
 - [x] 7.2 GitHub Release mit signierter APK – Workflow fertig; Repo öffentlich, Environment `release` (Required
       Reviewer, nur Tags `v*`), Rulesets `release-tags` und `main`, Secrets und `DLRG_CERT_SHA256` eingerichtet
       (12/2026). `v0.1.0` als Pre-release erschienen (Anthropic und OpenAI ohne Live-Test), `v0.2.0`, `v0.3.0`, `v0.4.0` erschienen,
-      `v0.4.1` am 30.12. erschienen, `v0.5.0` folgt.
+      `v0.4.1` und `v0.5.0` am 30.12. erschienen.
       `.github/workflows/release.yml`: Tag `v*` muss `AppVersion` entsprechen, Commit auf `main` mit grüner CI
       (kein zweites `build`), signierter Build im Environment `release` (Secrets nur dort, Keystore in `$RUNNER_TEMP`
       mit umask 077, immer gelöscht, ohne Configuration-/Build-Cache), `apksigner`-Prüfung gegen die Variable
@@ -466,11 +466,14 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       – „Nicht jetzt“ merkt sich die Version (kein erneuter Dialog für dieselbe Version); Schalter in den
         Einstellungen „Nach Updates suchen“ (aus = keine Anfrage an GitHub)
       – Datenschutzhinweis ergänzen (GitHub sieht die IP-Adresse bei der Abfrage) und Berechtigungsliste anpassen
-- [~] F.24 San A nicht mehr öffentlich (Entscheidung 30.12.: Urheberrecht, Kreis der Empfänger): Deck und Quellen-Links
+- [x] F.24 San A nicht mehr öffentlich (Entscheidung 30.12.: Urheberrecht, Kreis der Empfänger): Deck und Quellen-Links
       liegen im privaten Repo `DlrgLernen-Decks`, Verteilung über den internen Bereich des Lehrgangs, Import als Datei.
       App ohne mitgelieferte Decks: „Decks entdecken“ ausgeblendet, leere Liste führt zum Import; gespeicherte
-      mitgelieferte Decks werden zu eigenen (Lernstand bleibt). Offen: Release 0.5.0, danach alte Release-APKs und die
-      Git-Historie bereinigen (nur nach Rückfrage), Weitergabe im Lehrgang mit der DLRG klären.
+      mitgelieferte Decks werden zu eigenen (Lernstand bleibt). `v0.5.0` am 30.12.
+      ohne Deck erschienen. Neues öffentliches Repo mit bereinigter Historie (Pull-Request-Kopien alter Commits lassen
+      sich auf GitHub nicht löschen); das alte ist als `DlrgLernen-Archiv` privat, mit den Releases bis 0.4.1.
+- [ ] F.25 Signier-Secrets im neuen Repo eintragen (Environment `release`, `docs/release.md`), vor dem nächsten Release.
+- [ ] F.26 Weitergabe des San-A-Decks im Lehrgang mit der DLRG klären.
 - [x] F.12 Internetsuche im Chat: gestrichen (außerhalb des Umfangs).
 
 ## Phase 9 – Lokales Modell auf dem Gerät (Prototyp, Branch `prototype/local-llm`)
