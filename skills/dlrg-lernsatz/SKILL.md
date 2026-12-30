@@ -97,6 +97,8 @@ Wann ein Hinweis (`flags`) nötig ist, regelt `references/generation-rules.md`. 
 - Bevorzugt stabile Links: DOI (`https://doi.org/…`), AWMF-Register (`https://register.awmf.org/…`), Seiten der
   Herausgeber (z. B. `https://www.erc.edu/…`, `https://www.grc-org.de/…`). Keine Suchergebnis-Seiten, Kurzlinks oder
   Tracking-Parameter; nur `https://`.
+- Keine Kopien auf fremden Seiten und keine temporären Pfade (z. B. `/tmp/`): Verlinke das Original beim Herausgeber.
+  Findest du nur eine Kopie, lass den Link weg und behalte `reference`.
 - Blockiert die Zielseite den Abruf (z. B. 403), zählt eine DOI als geprüft, wenn `doi.org` weiterleitet und Titel
   und Jahr in den Metadaten passen. Sonst den Link weglassen.
 - Ohne Webzugriff: `reference` behalten, `links` weglassen und das in der Zusammenfassung sagen. Die App zeigt den

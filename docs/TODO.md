@@ -243,7 +243,10 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Python-Tests aus; README-Abschnitt „Lernsatz mit Claude erstellen“. ZIP hängt der Release-Workflow an (7.2).
       Praxistest in Claude Code (29.12., ZIP, San-A-Unterlage Kapitel 4): fragt erst nach den Angaben, dann 52 Karten,
       Prüfskript ohne Befund, Karten geben die Unterlage richtig wieder, 4 Hinweise mit Links. Übersehen: Hinweis zur
-      Sauerstoffgabe nach ERC 2025 (im mitgelieferten Deck vorhanden). Offen: Praxistest in claude.ai.
+      Sauerstoffgabe nach ERC 2025 (im mitgelieferten Deck vorhanden). Praxistest in
+      claude.ai (30.12., dieselbe Unterlage, „Überwiegend Multiple Choice“): 63 Karten (50 MC), Prüfskript ohne Befund,
+      Karten richtig, 5 Hinweise, auch der zur Sauerstoffgabe. Ein Link führte auf eine Kopie in einem `/tmp/`-Ordner,
+      daher neue Link-Regel im Skill (nur Original beim Herausgeber).
 
 ## Phase 6 – Inhalte
 
