@@ -365,6 +365,7 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Review-Runde 12/2026 umgesetzt: „Vorherige Frage“, „Abgeben“ oben, Fokus auf das Ergebnis, Fragenzahl als
       Segmente (RadioButton), Filter beim Lernen sichtbar, MC-Regeln in `MultipleChoice`, gemeinsame Session-Teile,
       eigene Route für das Üben falscher Antworten
+- [x] F.12 Internetsuche im Chat: gestrichen (außerhalb des Umfangs).
 - [x] F.13 Erstellung robust und fortsetzbar (Live-Test 12/2026: Gemini Helium, kostenlose Stufe, 8 Seiten – viermal
       „Zu viele Anfragen“/„Überlastet“, beim vierten Mal kein „Erneut versuchen“; Spezifikation
       `docs/design/phase5b-providers.md` §5.10). Ursache: höchstens 3 Wiederholungen je Abschnitt im ViewModel, auch für
@@ -472,9 +473,8 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       mitgelieferte Decks werden zu eigenen (Lernstand bleibt). `v0.5.0` am 30.12.
       ohne Deck erschienen. Neues öffentliches Repo mit bereinigter Historie (Pull-Request-Kopien alter Commits lassen
       sich auf GitHub nicht löschen); das alte ist als `DlrgLernen-Archiv` privat, mit den Releases bis 0.4.1.
-- [ ] F.25 Signier-Secrets im neuen Repo eintragen (Environment `release`, `docs/release.md`), vor dem nächsten Release.
-- [ ] F.26 Weitergabe des San-A-Decks im Lehrgang mit der DLRG klären.
-- [x] F.12 Internetsuche im Chat: gestrichen (außerhalb des Umfangs).
+- [x] F.25 Signier-Secrets im neuen Repo eintragen (Environment `release`, `docs/release.md`), vor dem nächsten Release.
+- [x] F.26 Weitergabe des San-A-Decks im Lehrgang mit der DLRG klären.
 
 ## Phase 9 – Lokales Modell auf dem Gerät (Prototyp, Branch `prototype/local-llm`)
 
