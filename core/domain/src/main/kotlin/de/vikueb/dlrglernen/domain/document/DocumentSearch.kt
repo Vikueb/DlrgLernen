@@ -9,4 +9,7 @@ fun interface DocumentSearch {
         deckId: DeckId,
         query: PassageQuery,
     ): List<SourcePassage>
+
+    /** Frees what earlier searches keep in memory; the next [search] builds it again. */
+    fun release() = Unit
 }

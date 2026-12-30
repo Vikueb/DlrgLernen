@@ -16,6 +16,8 @@ import de.vikueb.dlrglernen.domain.ai.OnDeviceModel
 import de.vikueb.dlrglernen.domain.ai.OnDeviceModelState
 import de.vikueb.dlrglernen.domain.document.Bm25Index
 import de.vikueb.dlrglernen.domain.document.DocumentSearch
+import de.vikueb.dlrglernen.domain.document.PassageQuery
+import de.vikueb.dlrglernen.domain.document.SourcePassage
 import de.vikueb.dlrglernen.domain.document.WholeDocument
 import de.vikueb.dlrglernen.domain.document.selectPassages
 import de.vikueb.dlrglernen.domain.model.CardId
@@ -23,6 +25,7 @@ import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.ChatMessage.Role
 import de.vikueb.dlrglernen.domain.model.ChatMessage.Status
 import de.vikueb.dlrglernen.domain.model.Deck
+import de.vikueb.dlrglernen.domain.model.DeckId
 import de.vikueb.dlrglernen.domain.model.DeckSummary
 import de.vikueb.dlrglernen.domain.session.StudyItem
 import de.vikueb.dlrglernen.testing.FakeAiSettings
@@ -136,6 +139,29 @@ class CardChatViewModelTest {
     private val CardChatViewModel.content get() = state.value as Content
 
     private fun stored() = chats.chats.value[deck to CardId("a")].orEmpty()
+
+    @Test
+    fun leavingReleasesTheSearchIndex() =
+        runTest {
+            var releases = 0
+            search =
+                object : DocumentSearch {
+                    override suspend fun search(
+                        deckId: DeckId,
+                        query: PassageQuery,
+                    ) = emptyList<SourcePassage>()
+
+                    override fun release() {
+                        releases++
+                    }
+                }
+            viewModel()
+            assertThat(releases).isEqualTo(0)
+
+            leave()
+
+            assertThat(releases).isEqualTo(1)
+        }
 
     @Test
     fun loadsTheCardItsChatAndWhetherAKeyExists() =

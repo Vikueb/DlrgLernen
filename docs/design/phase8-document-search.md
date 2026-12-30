@@ -216,8 +216,8 @@ weg (wie bei jeder fehlgeschlagenen Frage bleiben Frage und Fehler sichtbar, „
   dem Rechner des Maintainers**, nicht auf CI (CI installiert kein poppler-utils mehr). Gleiches gilt für den
   Gerätetest `SanAHandbookOnDeviceTest`.
 - Beim Import „Ersetzen“ bleiben die Unterlagen des Decks erhalten.
-- Der Suchindex bleibt im Speicher (ein Deck), bis ein anderes Deck gesucht wird; er wird beim Schließen des Chats nicht
-  freigegeben.
+- Der Suchindex bleibt im Speicher (ein Deck), bis ein anderes Deck gesucht oder der Chat geschlossen wird
+  (`DocumentSearch.release`).
 - Kein Screenshot des Unterlagen-Dialogs und des Kosten-Dialogs (eigene Fenster, Roborazzi erfasst sie nicht);
   abgedeckt durch Compose-Tests.
 

@@ -18,7 +18,7 @@ import javax.inject.Singleton
 
 /**
  * [DocumentSearch] over an in-memory [Bm25Index] of one deck's passages, built on [dispatcher] at the first search and
- * kept until the deck or its documents change (one deck is open at a time, so one index is enough).
+ * kept until [release] or until the deck or its documents change (one deck is open at a time, so one index is enough).
  */
 @Singleton
 internal class IndexedDocumentSearch(
@@ -29,6 +29,8 @@ internal class IndexedDocumentSearch(
     constructor(documents: SourceDocumentRepository) : this(documents, Dispatchers.Default)
 
     private val mutex = Mutex()
+
+    @Volatile
     private var cached: Pair<Key, Bm25Index>? = null
 
     override suspend fun search(
@@ -37,6 +39,10 @@ internal class IndexedDocumentSearch(
     ): List<SourcePassage> {
         val index = index(deckId) ?: return emptyList()
         return withContext(dispatcher) { selectPassages(index, query) }
+    }
+
+    override fun release() {
+        cached = null
     }
 
     private suspend fun index(deckId: DeckId): Bm25Index? =

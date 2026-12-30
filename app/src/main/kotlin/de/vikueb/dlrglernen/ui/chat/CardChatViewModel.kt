@@ -366,7 +366,10 @@ class CardChatViewModel
         }
 
         /** Leaving the screen stops a streaming answer like [stop]; its text so far is stored on [appScope]. */
-        override fun onCleared() = stop()
+        override fun onCleared() {
+            stop()
+            documentSearch.release()
+        }
 
         private suspend fun load(): Loaded? {
             val summary = decks.summary(deckId) ?: return null
