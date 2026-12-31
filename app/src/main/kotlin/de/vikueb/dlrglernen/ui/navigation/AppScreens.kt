@@ -49,6 +49,7 @@ import de.vikueb.dlrglernen.ui.settings.SettingsScreen
 import de.vikueb.dlrglernen.ui.settings.SettingsViewModel
 import de.vikueb.dlrglernen.ui.stats.StatsScreen
 import de.vikueb.dlrglernen.ui.stats.StatsViewModel
+import de.vikueb.dlrglernen.ui.study.AnswerInputViewModel
 import de.vikueb.dlrglernen.ui.study.StudyScreen
 import de.vikueb.dlrglernen.ui.study.StudyViewModel
 import kotlinx.coroutines.Dispatchers
@@ -268,7 +269,9 @@ object HiltAppScreens : AppScreens {
     ) {
         val viewModel = hiltViewModel<StudyViewModel, StudyViewModel.Factory> { it.create(deckId, multipleChoiceOnly) }
         val state by viewModel.state.collectAsStateWithLifecycle()
-        StudyScreen(state, viewModel, onBack, onOpenChat)
+        val inputs = hiltViewModel<AnswerInputViewModel>()
+        val input by inputs.state.collectAsStateWithLifecycle()
+        StudyScreen(state, viewModel, onBack, onOpenChat, input, inputs::choose)
     }
 
     @Composable
@@ -282,7 +285,9 @@ object HiltAppScreens : AppScreens {
         val viewModel =
             hiltViewModel<PracticeViewModel, PracticeViewModel.Factory> { it.create(deckId, multipleChoiceOnly, cardIds) }
         val state by viewModel.state.collectAsStateWithLifecycle()
-        PracticeScreen(state, viewModel, onBack, onOpenChat)
+        val inputs = hiltViewModel<AnswerInputViewModel>()
+        val input by inputs.state.collectAsStateWithLifecycle()
+        PracticeScreen(state, viewModel, onBack, onOpenChat, input, inputs::choose)
     }
 
     @Composable

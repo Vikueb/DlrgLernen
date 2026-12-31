@@ -1,5 +1,7 @@
 package de.vikueb.dlrglernen.ui.study
 
+import android.content.Context
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -21,12 +23,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
+import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.ContentFlag.Severity
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
+import de.vikueb.dlrglernen.domain.settings.AnswerInput
 import de.vikueb.dlrglernen.testing.card
 import de.vikueb.dlrglernen.ui.format.Interval
 import de.vikueb.dlrglernen.ui.format.NextDue
@@ -36,6 +40,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class StudyScreenTest {
@@ -246,6 +251,56 @@ class StudyScreenTest {
         compose.waitForIdle()
         swipe(-1f)
         assertThat(actions.calls).isEmpty()
+    }
+
+    private fun showWith(
+        input: AnswerInputState,
+        state: StudyUiState = studying.copy(phase = StudyPhase.Answer),
+        chosen: MutableList<AnswerInput> = mutableListOf(),
+    ) = compose.setThemed { StudyScreen(state, actions, onBack = {}, onOpenChat = {}, input, onChooseInput = { chosen += it }) }
+
+    @Test
+    fun withButtonsOnlyTheCardStays() {
+        showWith(AnswerInputState(AnswerInput.BUTTONS))
+        swipe(1f)
+        assertThat(actions.calls).isEmpty()
+        compose.onNodeWithText("Gewusst").performClick()
+        assertThat(actions.calls).containsExactly("answer true")
+    }
+
+    @Test
+    fun withSwipingOnlyAHintReplacesTheButtons() {
+        showWith(AnswerInputState(AnswerInput.SWIPE))
+        compose.onNodeWithText("Gewusst").assertDoesNotExist()
+        compose.onNodeWithText("← Nicht gewusst · Gewusst →").assertIsDisplayed()
+        swipe(-1f)
+        assertThat(actions.calls).containsExactly("answer false")
+    }
+
+    @Test
+    fun withTalkBackTheButtonsStayEvenWithSwipingOnly() {
+        val manager = ApplicationProvider.getApplicationContext<Context>().getSystemService(AccessibilityManager::class.java)
+        shadowOf(manager).setTouchExplorationEnabled(true)
+        showWith(AnswerInputState(AnswerInput.SWIPE))
+        compose.onNodeWithText("Gewusst").assertIsDisplayed()
+        shadowOf(manager).setTouchExplorationEnabled(false)
+    }
+
+    @Test
+    fun theFirstRevealedCardAsksHowToAnswer() {
+        val chosen = mutableListOf<AnswerInput>()
+        showWith(AnswerInputState(ask = true), chosen = chosen)
+        compose.onNodeWithText("Wie möchtest du antworten?").assertIsDisplayed()
+        compose.onNodeWithText("Nur Knöpfe").performClick()
+        assertThat(chosen).isEmpty()
+        compose.onNodeWithText("Übernehmen").performClick()
+        assertThat(chosen).containsExactly(AnswerInput.BUTTONS)
+    }
+
+    @Test
+    fun theQuestionSideDoesNotAsk() {
+        showWith(AnswerInputState(ask = true), studying)
+        compose.onNodeWithText("Wie möchtest du antworten?").assertDoesNotExist()
     }
 
     @Test

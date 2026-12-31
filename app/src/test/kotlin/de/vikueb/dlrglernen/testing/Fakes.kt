@@ -47,6 +47,8 @@ import de.vikueb.dlrglernen.domain.repository.ReviewRepository
 import de.vikueb.dlrglernen.domain.repository.SourceDocumentRepository
 import de.vikueb.dlrglernen.domain.session.DailyCounts
 import de.vikueb.dlrglernen.domain.session.StudyItem
+import de.vikueb.dlrglernen.domain.settings.AnswerInput
+import de.vikueb.dlrglernen.domain.settings.AnswerSettings
 import de.vikueb.dlrglernen.domain.settings.AppearanceSettings
 import de.vikueb.dlrglernen.domain.settings.ThemeMode
 import de.vikueb.dlrglernen.domain.update.AppUpdates
@@ -460,6 +462,19 @@ class FakeExamSettingsRepository : ExamSettingsRepository {
         settings: ExamSettings,
     ) {
         stored[deckId] = settings
+    }
+}
+
+/** Holds the answer input in memory. */
+class FakeAnswerSettings(
+    input: AnswerInput? = null,
+) : AnswerSettings {
+    override val answerInput = MutableStateFlow(input)
+    var failing = false
+
+    override suspend fun setAnswerInput(input: AnswerInput) {
+        check(!failing) { "disk full" }
+        answerInput.value = input
     }
 }
 

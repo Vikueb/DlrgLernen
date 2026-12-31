@@ -532,9 +532,22 @@ Dokument-Suche („Phase 8“ in den Design-Dokumenten) steht unter F.10, F.19 u
       (Gründlich). Preise, Denktiefe und `fallbacks: "default"` unverändert (Anthropic-Doku, 30.12.). Neu: Antwortet das
       Modell nicht im Kartenformat (`schema_enforcement_failed`), wird der Abschnitt in Hälften erneut angefragt. Opus
       5.6 verlangt 30 Tage Speicherung bei Anthropic (Datenschutzhinweise ergänzt). Live-Test: siehe 4.3.
-- [~] F.28 Karten durch Wischen beantworten (Wunsch 31.12.; Spezifikation: `docs/design/f28-swipe-to-answer.md`):
+- [x] F.28 Karten durch Wischen beantworten (Wunsch 31.12.; Spezifikation: `docs/design/f28-swipe-to-answer.md`):
       nach dem Aufdecken rechts = gewusst, links = nicht gewusst, mit grüner/roter Färbung, Symbol und Text; gewertet
       erst beim Loslassen. Statt vier Bewertungen zwei Knöpfe „Nicht gewusst“ (AGAIN) / „Gewusst“ (GOOD, ab 40 s
       Bedenkzeit HARD; EASY entfällt); falsche MC-Auswahl nur „Weiter“. „Rückgängig“ für die letzte Antwort. Auch beim
-      Üben. Screenshots `study_swipe_known`, `study_swipe_not_known`. Offen: Test auf dem Gerät (Zurück-Geste am
-      Bildschirmrand, TalkBack).
+      Üben. Screenshots `study_swipe_known`, `study_swipe_not_known`. Test auf dem Gerät
+      am 31.12. bestanden.
+- [x] F.29 Antwortweise einstellbar (Wunsch 31.12.): Einstellungen → Lernen → „Karten beantworten“: „Wischen und Knöpfe“
+      (Standard) / „Nur wischen“ (statt der Knöpfe ein Hinweis; mit TalkBack bleiben sie) / „Nur Knöpfe“. Einmalige
+      Frage als Dialog beim ersten Aufdecken, Wegklicken = Standard. Gilt für Lernen und Üben. Details:
+      `docs/design/f28-swipe-to-answer.md`. Screenshots `answer_input`, `study_swipe_only`, `settings_learning`.
+- [ ] F.30 Testversionen am App-Symbol erkennen (Wunsch 31.12.): schwarzer Schriftzug „Test“ quer über dem App-Symbol
+      aller Testversionen (`-Pdlrg.deviceCheck`, auch `:lab:llm`), damit auf dem Handy klar ist, welche App gelöscht
+      werden kann. Das echte Symbol und die Release-APK bleiben unverändert; auch das einfarbige Symbol (Android 13+)
+      und den App-Namen berücksichtigen.
+- [ ] F.31 Tutorial beim ersten Öffnen (Wunsch 31.12.): führt durch die App und zeigt die Funktionen; überspringbar und
+      in den Einstellungen jederzeit erneut startbar. Enthält eine Anleitung in der App, wie man Updates von GitHub
+      installiert (Release-Seite, APK laden, „Unbekannte Apps installieren“ erlauben, installieren), für Laien
+      verständlich, möglichst mit Screenshots. Zu klären: Reihenfolge mit Intro (F.22), Frage nach der Update-Suche (F.23)
+      und Frage zur Antwortweise (F.29), damit beim ersten Start nicht mehrere Dialoge nacheinander kommen.

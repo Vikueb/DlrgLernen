@@ -40,7 +40,7 @@ import de.vikueb.dlrglernen.ui.theme.Spacing
 /**
  * A card being studied or practised, scrolling: the question (focused for keyboard and TalkBack), the answer or the
  * checked options once revealed, then its flags and source; before that only a teaser for a warning. A revealed card
- * is answered by swiping it away, unless [saving]; a new [failedSave] brings it back.
+ * is answered by swiping it away (with [swipe]), unless [saving]; a new [failedSave] brings it back.
  */
 @Composable
 fun StudyCardContent(
@@ -52,7 +52,14 @@ fun StudyCardContent(
     modifier: Modifier = Modifier,
     saving: Boolean = false,
     failedSave: FailedSave? = null,
-) = SwipeToAnswer(phase.canBeKnown(card.content), enabled = phase.revealed && !saving, onAnswer, resetKey = failedSave, modifier) {
+    swipe: Boolean = true,
+) = SwipeToAnswer(
+    phase.canBeKnown(card.content),
+    enabled = swipe && phase.revealed && !saving,
+    onAnswer,
+    resetKey = failedSave,
+    modifier,
+) {
     CardColumn(card, phase, onReveal, onToggle)
 }
 

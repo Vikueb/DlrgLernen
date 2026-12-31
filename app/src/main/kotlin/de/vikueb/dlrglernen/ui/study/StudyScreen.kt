@@ -43,6 +43,7 @@ import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
+import de.vikueb.dlrglernen.domain.settings.AnswerInput
 import de.vikueb.dlrglernen.ui.components.AnswerBar
 import de.vikueb.dlrglernen.ui.components.BackTopAppBar
 import de.vikueb.dlrglernen.ui.components.CenteredState
@@ -89,7 +90,10 @@ fun StudyScreen(
     actions: StudyActions,
     onBack: () -> Unit,
     onOpenChat: (CardId) -> Unit,
+    answerInput: AnswerInputState = AnswerInputState(),
+    onChooseInput: (AnswerInput) -> Unit = {},
 ) {
+    if (answerInput.ask && state is Studying && state.phase.revealed) AnswerInputDialog(onChooseInput)
     val snackbar = remember { SnackbarHostState() }
     SaveErrorSnackbar(state, snackbar, actions)
     UndoSnackbar(state.lastAnswer, snackbar, onUndo = actions::undo, onShown = actions::lastAnswerShown)
@@ -107,7 +111,7 @@ fun StudyScreen(
                 if (state is Studying) SessionProgress(state)
             }
         },
-        bottomBar = { if (state is Studying) StudyActionBar(state, actions) },
+        bottomBar = { if (state is Studying) StudyActionBar(state, actions, answerInput.input) },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         val modifier = Modifier.padding(padding)
@@ -136,6 +140,7 @@ fun StudyScreen(
                         modifier,
                         state.saving,
                         state.failedSave,
+                        answerInput.input.swipe,
                     )
                 }
             }
@@ -187,6 +192,7 @@ private fun SessionProgress(state: Studying) {
 private fun StudyActionBar(
     state: Studying,
     actions: StudyActions,
+    input: AnswerInput,
 ) = Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
     val modifier = Modifier.navigationBarsPadding().contentWidth().padding(Spacing.l)
     if (state.phase.revealed) {
@@ -197,6 +203,7 @@ private fun StudyActionBar(
             modifier = modifier,
             notKnownInterval = state.intervals?.notKnown,
             knownInterval = state.intervals?.known,
+            input = input,
         )
     } else {
         RevealButton(state.phase, actions::reveal, modifier)

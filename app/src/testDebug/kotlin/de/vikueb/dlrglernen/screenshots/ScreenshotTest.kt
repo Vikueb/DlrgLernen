@@ -16,7 +16,9 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -59,6 +61,7 @@ import de.vikueb.dlrglernen.domain.model.ReviewState
 import de.vikueb.dlrglernen.domain.model.SourceLink
 import de.vikueb.dlrglernen.domain.session.StudyCounts
 import de.vikueb.dlrglernen.domain.session.StudyOptions
+import de.vikueb.dlrglernen.domain.settings.AnswerInput
 import de.vikueb.dlrglernen.domain.stats.summarizeStats
 import de.vikueb.dlrglernen.domain.update.ReleaseVersion
 import de.vikueb.dlrglernen.ui.ai.AiReadiness
@@ -112,6 +115,7 @@ import de.vikueb.dlrglernen.ui.settings.SettingsScreen
 import de.vikueb.dlrglernen.ui.settings.SettingsUiState
 import de.vikueb.dlrglernen.ui.stats.StatsScreen
 import de.vikueb.dlrglernen.ui.stats.StatsUiState
+import de.vikueb.dlrglernen.ui.study.AnswerInputState
 import de.vikueb.dlrglernen.ui.study.AnswerIntervals
 import de.vikueb.dlrglernen.ui.study.StudyPhase
 import de.vikueb.dlrglernen.ui.study.StudyScreen
@@ -218,6 +222,30 @@ class ScreenshotTest {
     ) {
         StudyScreen(revealedStroke, mockk(relaxed = true), onBack = {}, onOpenChat = {})
     }
+
+    @Test
+    fun studySwipeOnly() =
+        capture("study_swipe_only") {
+            StudyScreen(revealedStroke, mockk(relaxed = true), {}, {}, AnswerInputState(AnswerInput.SWIPE))
+        }
+
+    @Test
+    fun answerInputLight() = answerInput(dark = false)
+
+    @Test
+    fun answerInputDark() = answerInput(dark = true)
+
+    private fun answerInput(dark: Boolean) =
+        captureDialog("answer_input", dark) {
+            StudyScreen(revealedStroke, mockk(relaxed = true), {}, {}, AnswerInputState(ask = true))
+        }
+
+    // Scrolled to how cards are answered.
+    @Test
+    fun settingsLearning() =
+        capture("settings_learning", prepare = { compose.onNodeWithText("Nur Knöpfe").performScrollTo() }) {
+            SettingsScreen("0.1.0", SettingsUiState(), mockk(relaxed = true), {}, {}, {})
+        }
 
     @Test
     fun practice() =

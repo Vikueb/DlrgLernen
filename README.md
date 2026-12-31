@@ -31,6 +31,7 @@ Alle Bilder, auch im dunklen Design: [`docs/screenshots/`](docs/screenshots/).
 
 **Lernen mit Wiederholungsplan.** Du siehst die Frage, tippst auf „Antwort zeigen“ und wischst die Karte weg: nach
 rechts, wenn du die Antwort gewusst hast, nach links, wenn nicht (oder du tippst auf „Gewusst“ / „Nicht gewusst“).
+Ob du wischst, tippst oder beides nutzt, legst du in den Einstellungen fest.
 Verwischt? „Rückgängig“ holt die Karte zurück. Daraus und aus deiner Bedenkzeit (ab 40 Sekunden) berechnet die App, wann die Karte wieder dran ist (Verfahren FSRS):
 Schwierige Karten kommen bald wieder, sichere erst nach Tagen oder Wochen. Neben Frage-Antwort-Karten gibt es
 Multiple-Choice-Karten, bei denen du deine Auswahl mit „Prüfen“ kontrollierst; eine falsche Auswahl zählt immer als

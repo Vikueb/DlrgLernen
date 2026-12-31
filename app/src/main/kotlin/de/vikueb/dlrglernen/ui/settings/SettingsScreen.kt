@@ -2,23 +2,16 @@ package de.vikueb.dlrglernen.ui.settings
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
@@ -31,16 +24,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
@@ -49,15 +39,19 @@ import de.vikueb.dlrglernen.domain.settings.ThemeMode
 import de.vikueb.dlrglernen.domain.update.ReleaseVersion
 import de.vikueb.dlrglernen.ui.components.Banner
 import de.vikueb.dlrglernen.ui.components.ConfirmDeleteDialog
+import de.vikueb.dlrglernen.ui.components.DISABLED_ALPHA
+import de.vikueb.dlrglernen.ui.components.RadioGroup
+import de.vikueb.dlrglernen.ui.components.RadioOption
 import de.vikueb.dlrglernen.ui.components.TopLevelScaffold
 import de.vikueb.dlrglernen.ui.components.contentWidth
 import de.vikueb.dlrglernen.ui.components.rememberLinkOpener
+import de.vikueb.dlrglernen.ui.study.answerInputOptions
 import de.vikueb.dlrglernen.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
 /**
  * The settings overview: AI provider with its key status, the active provider's key and model, deleting all chats,
- * theme, the privacy notice, version and disclaimer.
+ * how cards are answered, theme, the privacy notice, version and disclaimer.
  */
 @Composable
 fun SettingsScreen(
@@ -104,6 +98,8 @@ fun SettingsScreen(
                 OnDeviceItem(state.onDevice, onOpenOnDeviceModel)
             }
             DeleteAllChatsItem(state.chatCount, actions::deleteAllChats)
+            Section(R.string.settings_section_learning)
+            RadioGroup(R.string.answer_input_title, answerInputOptions(state.answerInput, actions::selectAnswerInput))
             Section(R.string.settings_section_appearance)
             ThemeChoice(state.themeMode, actions::selectThemeMode)
             Section(R.string.settings_section_about)
@@ -221,49 +217,6 @@ private fun ThemeChoice(
     },
 )
 
-private class RadioOption(
-    val title: String,
-    val description: String?,
-    val selected: Boolean,
-    val enabled: Boolean = true,
-    val onSelect: () -> Unit,
-)
-
-/** A titled group of radio rows, each row selectable as a whole (at least 56 dp high). */
-@Composable
-private fun RadioGroup(
-    @StringRes title: Int,
-    options: List<RadioOption>,
-) {
-    Text(
-        stringResource(title),
-        style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(start = Spacing.l, end = Spacing.l, top = Spacing.m).semantics { heading() },
-    )
-    Column(Modifier.selectableGroup()) {
-        options.forEach { option ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .selectable(selected = option.selected, enabled = option.enabled, role = Role.RadioButton, onClick = option.onSelect)
-                    .padding(horizontal = Spacing.l, vertical = Spacing.s),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-            ) {
-                RadioButton(selected = option.selected, onClick = null, enabled = option.enabled)
-                val alpha = if (option.enabled) 1f else DISABLED_ALPHA
-                Column(Modifier.weight(1f).alpha(alpha)) {
-                    Text(option.title, style = MaterialTheme.typography.bodyLarge)
-                    option.description?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun DeleteAllChatsItem(
     chatCount: Int,
@@ -351,5 +304,3 @@ private fun VersionItem(
             Modifier.clickable(role = Role.Button, onClickLabel = description) { open(update.releasePage) },
     ) { Text(stringResource(R.string.settings_version)) }
 }
-
-private const val DISABLED_ALPHA = 0.38f

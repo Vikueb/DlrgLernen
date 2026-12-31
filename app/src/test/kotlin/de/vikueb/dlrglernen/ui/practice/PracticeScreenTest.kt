@@ -1,5 +1,8 @@
 package de.vikueb.dlrglernen.ui.practice
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
@@ -10,10 +13,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
+import de.vikueb.dlrglernen.domain.settings.AnswerInput
 import de.vikueb.dlrglernen.testing.card
 import de.vikueb.dlrglernen.ui.practice.PracticeUiState.Practicing
 import de.vikueb.dlrglernen.ui.practice.PracticeUiState.RoundFinished
 import de.vikueb.dlrglernen.ui.setThemed
+import de.vikueb.dlrglernen.ui.study.AnswerInputState
 import de.vikueb.dlrglernen.ui.study.LastAnswer
 import de.vikueb.dlrglernen.ui.study.StudyPhase
 import org.junit.Rule
@@ -101,6 +106,23 @@ class PracticeScreenTest {
         }
         compose.waitForIdle()
         assertThat(actions.calls).containsExactly("answer false")
+    }
+
+    @Test
+    fun theFirstRevealedCardAsksHowToAnswerAndTheChoiceApplies() {
+        val chosen = mutableListOf<AnswerInput>()
+        var input by mutableStateOf(AnswerInputState(ask = true))
+        compose.setThemed {
+            PracticeScreen(qa.copy(phase = StudyPhase.Answer), actions, onBack = {}, onOpenChat = {}, input, onChooseInput = {
+                chosen += it
+                input = AnswerInputState(it)
+            })
+        }
+        compose.onNodeWithText("Nur wischen").performClick()
+        compose.onNodeWithText("Übernehmen").performClick()
+        assertThat(chosen).containsExactly(AnswerInput.SWIPE)
+        compose.onNodeWithText("Wie möchtest du antworten?").assertDoesNotExist()
+        compose.onNodeWithText("Nicht gewusst").assertDoesNotExist()
     }
 
     @Test

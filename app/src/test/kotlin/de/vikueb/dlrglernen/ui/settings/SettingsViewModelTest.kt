@@ -9,10 +9,12 @@ import de.vikueb.dlrglernen.domain.ai.OnDeviceModelState
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ChatMessage
 import de.vikueb.dlrglernen.domain.model.DeckId
+import de.vikueb.dlrglernen.domain.settings.AnswerInput
 import de.vikueb.dlrglernen.domain.settings.ThemeMode
 import de.vikueb.dlrglernen.domain.update.ReleaseVersion
 import de.vikueb.dlrglernen.domain.update.UpdateCheck
 import de.vikueb.dlrglernen.testing.FakeAiSettings
+import de.vikueb.dlrglernen.testing.FakeAnswerSettings
 import de.vikueb.dlrglernen.testing.FakeAppUpdates
 import de.vikueb.dlrglernen.testing.FakeAppearanceSettings
 import de.vikueb.dlrglernen.testing.FakeChatRepository
@@ -37,12 +39,13 @@ class SettingsViewModelTest {
     private val settings = FakeAiSettings()
     private val chats = FakeChatRepository()
     private val appearance = FakeAppearanceSettings()
+    private val answers = FakeAnswerSettings()
 
     private val onDevice = FakeOnDeviceModels()
 
     private var updates = FakeAppUpdates()
 
-    private fun viewModel() = SettingsViewModel(secrets, settings, chats, appearance, onDevice, updates, INSTALLED)
+    private fun viewModel() = SettingsViewModel(secrets, settings, chats, appearance, answers, onDevice, updates, INSTALLED)
 
     private fun message() = ChatMessage(ChatMessage.Role.USER, "Frage", Instant.EPOCH)
 
@@ -107,6 +110,18 @@ class SettingsViewModelTest {
                 assertThat(expectMostRecentItem().themeMode).isEqualTo(ThemeMode.DARK)
             }
             assertThat(appearance.themeMode.value).isEqualTo(ThemeMode.DARK)
+        }
+
+    @Test
+    fun selectingHowToAnswerStoresAndShowsIt() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.state.test {
+                assertThat(expectMostRecentItem().answerInput).isEqualTo(AnswerInput.BOTH)
+                viewModel.selectAnswerInput(AnswerInput.SWIPE)
+                assertThat(expectMostRecentItem().answerInput).isEqualTo(AnswerInput.SWIPE)
+            }
+            assertThat(answers.answerInput.value).isEqualTo(AnswerInput.SWIPE)
         }
 
     @Test
@@ -206,6 +221,7 @@ class SettingsViewModelTest {
                     settings,
                     chats,
                     appearance,
+                    answers,
                     FakeOnDeviceModels(states = flow { error("disk") }),
                     updates,
                     INSTALLED,

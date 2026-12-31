@@ -240,6 +240,19 @@
     <string name="answer_counted_not_known">Als „Nicht gewusst“ gewertet</string>
     <string name="answer_undo">Rückgängig</string>
     <string name="answer_undo_failed">Bewertung konnte nicht zurückgenommen werden.</string>
+    <string name="answer_swipe_hint">← Nicht gewusst · Gewusst →</string>
+    <string name="answer_swipe_hint_wrong">← Nach links wischen für die nächste Karte</string>
+    <string name="answer_input_title">Karten beantworten</string>
+    <string name="answer_input_both">Wischen und Knöpfe</string>
+    <string name="answer_input_both_body">Beides ist möglich.</string>
+    <string name="answer_input_swipe">Nur wischen</string>
+    <string name="answer_input_swipe_body">Mehr Platz für die Karte. Mit TalkBack bleiben die Knöpfe.</string>
+    <string name="answer_input_buttons">Nur Knöpfe</string>
+    <string name="answer_input_buttons_body">Karten lassen sich nicht wegwischen.</string>
+    <string name="answer_input_question">Wie möchtest du antworten?</string>
+    <string name="answer_input_explanation">Wische die Karte nach rechts, wenn du die Antwort gewusst hast, und nach links, wenn nicht. Oder nimm die Knöpfe unten.</string>
+    <string name="answer_input_settings_note">Du kannst das jederzeit in den Einstellungen ändern.</string>
+    <string name="answer_input_confirm">Übernehmen</string>
     <string name="answer_description">%1$s, nächste Wiederholung in %2$s</string>
 
     <!-- Content flags and sources -->
@@ -430,6 +443,7 @@
 
     <!-- Settings -->
     <string name="settings_section_ai">AI-Assistent</string>
+    <string name="settings_section_learning">Lernen</string>
     <string name="settings_section_appearance">Darstellung</string>
     <string name="settings_theme">Design</string>
     <string name="settings_theme_system">Wie im System</string>

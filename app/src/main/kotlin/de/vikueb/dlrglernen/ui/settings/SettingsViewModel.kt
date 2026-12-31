@@ -11,6 +11,8 @@ import de.vikueb.dlrglernen.domain.ai.OnDeviceModelState
 import de.vikueb.dlrglernen.domain.ai.OnDeviceModels
 import de.vikueb.dlrglernen.domain.ai.selection
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
+import de.vikueb.dlrglernen.domain.settings.AnswerInput
+import de.vikueb.dlrglernen.domain.settings.AnswerSettings
 import de.vikueb.dlrglernen.domain.settings.AppearanceSettings
 import de.vikueb.dlrglernen.domain.settings.ThemeMode
 import de.vikueb.dlrglernen.domain.update.AppUpdates
@@ -35,7 +37,7 @@ import javax.inject.Inject
 /**
  * What the settings overview shows: the active [provider] with its [model] tier and, per provider, only the suffix of
  * the stored key ([keySuffixes], absent without a key), never a key; the on-device model ([onDevice]); the design
- * ([themeMode]). [notice] is shown once.
+ * ([themeMode]) and how cards are answered ([answerInput]). [notice] is shown once.
  */
 data class SettingsUiState(
     val provider: AiProvider = AiProvider.DEFAULT,
@@ -44,6 +46,7 @@ data class SettingsUiState(
     val chatCount: Int = 0,
     val notice: SettingsNotice? = null,
     val themeMode: ThemeMode = ThemeMode.DEFAULT,
+    val answerInput: AnswerInput = AnswerInput.DEFAULT,
     /** Where the on-device model stands; null while unknown. */
     val onDevice: OnDeviceModelState? = null,
     /** Whether the app asks GitHub for new versions (F.23). */
@@ -69,6 +72,8 @@ interface SettingsActions {
 
     fun selectThemeMode(mode: ThemeMode)
 
+    fun selectAnswerInput(input: AnswerInput)
+
     /** Turns asking GitHub for new versions on (checks at once if due) or off. */
     fun setUpdateCheck(on: Boolean)
 
@@ -84,6 +89,7 @@ class SettingsViewModel
         private val aiSettings: AiSettings,
         private val chats: ChatRepository,
         private val appearance: AppearanceSettings,
+        private val answers: AnswerSettings,
         onDeviceModels: OnDeviceModels,
         private val updates: AppUpdates,
         @InstalledVersion installed: ReleaseVersion,
@@ -121,14 +127,23 @@ class SettingsViewModel
                     available
             }
 
+        private val choices =
+            combine(
+                appearance.themeMode.catch { emit(ThemeMode.DEFAULT) },
+                answers.answerInput.catch {
+                    Timber.e(it, "Cannot read how to answer")
+                    emit(null)
+                },
+            ) { themeMode, answerInput -> themeMode to (answerInput ?: AnswerInput.DEFAULT) }
+
         val state: StateFlow<SettingsUiState> =
             combine(
                 ai,
                 chatCount,
                 notice,
-                appearance.themeMode.catch { emit(ThemeMode.DEFAULT) },
+                choices,
                 update,
-            ) { (selection, suffixes, onDevice), chatCount, notice, themeMode, (updateCheck, available) ->
+            ) { (selection, suffixes, onDevice), chatCount, notice, (themeMode, answerInput), (updateCheck, available) ->
                 SettingsUiState(
                     selection.provider,
                     suffixes,
@@ -136,6 +151,7 @@ class SettingsViewModel
                     chatCount,
                     notice,
                     themeMode,
+                    answerInput,
                     onDevice,
                     updateCheck,
                     available,
@@ -169,6 +185,12 @@ class SettingsViewModel
         override fun selectThemeMode(mode: ThemeMode) {
             viewModelScope.launch {
                 suspendRunCatching { appearance.setThemeMode(mode) }.onFailure { Timber.e(it, "Cannot store the design") }
+            }
+        }
+
+        override fun selectAnswerInput(input: AnswerInput) {
+            viewModelScope.launch {
+                suspendRunCatching { answers.setAnswerInput(input) }.onFailure { Timber.e(it, "Cannot store how to answer") }
             }
         }
 

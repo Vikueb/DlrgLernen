@@ -28,6 +28,15 @@ Gilt für den Lernmodus und „Trotzdem üben“ (dort ohne Einfluss auf den Ler
 - „Gewusst“ ist auch als Knopf grün: Das DLRG-Rot eines Hauptknopfs sähe nach „nicht gewusst“ aus.
 - Die Knöpfe (`AnswerBar`) bleiben für TalkBack, Schalterzugriff und zum Entdecken.
 
+## Antwortweise wählen (F.29)
+
+- `AnswerInput` (`AnswerSettings`, DataStore `app_settings`): BOTH (Standard), SWIPE, BUTTONS; ohne Wert wurde noch nicht
+  gefragt.
+- Die Frage kommt beim ersten Aufdecken im Lernen oder Üben: Dann geht es ums Antworten, und die Bedenkzeit läuft nicht
+  mehr. Wegklicken speichert den Standard. Lässt sich die Wahl nicht speichern, gilt sie für die Sitzung.
+- SWIPE ersetzt die Knöpfe durch einen Hinweis. Mit TalkBack (Touch-Erkundung) bleiben die Knöpfe, sonst ließe sich
+  keine Karte beantworten.
+
 ## Rückgängig
 
 Nach jeder Antwort Snackbar „Als „Gewusst“ gewertet“ mit „Rückgängig“ (nur die letzte Antwort, auch vom Abschluss aus).

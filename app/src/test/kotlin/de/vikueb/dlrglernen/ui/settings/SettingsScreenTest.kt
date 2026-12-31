@@ -30,6 +30,7 @@ import de.vikueb.dlrglernen.domain.ai.AiModelChoice
 import de.vikueb.dlrglernen.domain.ai.AiProvider
 import de.vikueb.dlrglernen.domain.ai.OnDeviceModel
 import de.vikueb.dlrglernen.domain.ai.OnDeviceModelState
+import de.vikueb.dlrglernen.domain.settings.AnswerInput
 import de.vikueb.dlrglernen.domain.settings.ThemeMode
 import de.vikueb.dlrglernen.domain.update.ReleaseVersion
 import de.vikueb.dlrglernen.ui.setThemed
@@ -60,6 +61,10 @@ class SettingsScreenTest {
 
             override fun selectThemeMode(mode: ThemeMode) {
                 calls += "theme $mode"
+            }
+
+            override fun selectAnswerInput(input: AnswerInput) {
+                calls += "answer $input"
             }
 
             override fun noticeShown() {
@@ -175,6 +180,15 @@ class SettingsScreenTest {
 
         compose.onNode(radio and hasText("Hell")).performClick()
         assertThat(calls).containsExactly("theme LIGHT")
+    }
+
+    @Test
+    fun howToAnswerIsARadioGroup() {
+        show()
+        val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        compose.onNode(radio and hasText("Wischen und Knöpfe")).performScrollTo().assertIsSelected()
+        compose.onNode(radio and hasText("Nur Knöpfe")).performScrollTo().performClick()
+        assertThat(calls).containsExactly("answer BUTTONS")
     }
 
     @Test

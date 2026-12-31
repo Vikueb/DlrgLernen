@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.domain.settings.AnswerInput
 import de.vikueb.dlrglernen.ui.components.AnswerBar
 import de.vikueb.dlrglernen.ui.components.BackTopAppBar
 import de.vikueb.dlrglernen.ui.components.Banner
@@ -36,6 +37,8 @@ import de.vikueb.dlrglernen.ui.components.SessionStatusView
 import de.vikueb.dlrglernen.ui.components.StateAction
 import de.vikueb.dlrglernen.ui.components.contentWidth
 import de.vikueb.dlrglernen.ui.practice.PracticeUiState.Practicing
+import de.vikueb.dlrglernen.ui.study.AnswerInputDialog
+import de.vikueb.dlrglernen.ui.study.AnswerInputState
 import de.vikueb.dlrglernen.ui.study.ChatAction
 import de.vikueb.dlrglernen.ui.study.RevealButton
 import de.vikueb.dlrglernen.ui.study.StudyCardContent
@@ -49,16 +52,20 @@ fun PracticeScreen(
     actions: PracticeActions,
     onBack: () -> Unit,
     onOpenChat: (CardId) -> Unit,
+    answerInput: AnswerInputState = AnswerInputState(),
+    onChooseInput: (AnswerInput) -> Unit = {},
 ) {
+    if (answerInput.ask && state is Practicing && state.phase.revealed) AnswerInputDialog(onChooseInput)
     val snackbar = remember { SnackbarHostState() }
     UndoSnackbar(state.lastAnswer, snackbar, onUndo = actions::undo, onShown = actions::lastAnswerShown)
-    PracticeScaffold(state, actions, snackbar, onBack, onOpenChat)
+    PracticeScaffold(state, actions, answerInput.input, snackbar, onBack, onOpenChat)
 }
 
 @Composable
 private fun PracticeScaffold(
     state: PracticeUiState,
     actions: PracticeActions,
+    input: AnswerInput,
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onOpenChat: (CardId) -> Unit,
@@ -72,7 +79,7 @@ private fun PracticeScaffold(
             if (state is Practicing || state is PracticeUiState.RoundFinished) PracticeBanner()
         }
     },
-    bottomBar = { if (state is Practicing) PracticeActionBar(state, actions) },
+    bottomBar = { if (state is Practicing) PracticeActionBar(state, actions, input) },
     snackbarHost = { SnackbarHost(snackbar) },
 ) { padding ->
     val modifier = Modifier.padding(padding)
@@ -92,7 +99,15 @@ private fun PracticeScaffold(
         // A new card (also the same card coming back) starts unturned at the top.
         is Practicing -> {
             key(state.card.id, state.position) {
-                StudyCardContent(state.card, state.phase, actions::reveal, actions::toggle, actions::answer, modifier)
+                StudyCardContent(
+                    state.card,
+                    state.phase,
+                    actions::reveal,
+                    actions::toggle,
+                    actions::answer,
+                    modifier,
+                    swipe = input.swipe,
+                )
             }
         }
 
@@ -135,10 +150,17 @@ private fun RoundProgress(state: Practicing) {
 private fun PracticeActionBar(
     state: Practicing,
     actions: PracticeActions,
+    input: AnswerInput,
 ) = Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
     val modifier = Modifier.navigationBarsPadding().contentWidth().padding(Spacing.l)
     if (state.phase.revealed) {
-        AnswerBar(state.phase.canBeKnown(state.card.content), enabled = true, onAnswer = actions::answer, modifier = modifier)
+        AnswerBar(
+            state.phase.canBeKnown(state.card.content),
+            enabled = true,
+            onAnswer = actions::answer,
+            modifier = modifier,
+            input = input,
+        )
     } else {
         RevealButton(state.phase, actions::reveal, modifier)
     }

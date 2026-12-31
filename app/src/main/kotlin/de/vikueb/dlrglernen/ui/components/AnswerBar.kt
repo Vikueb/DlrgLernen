@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.vikueb.dlrglernen.R
+import de.vikueb.dlrglernen.domain.settings.AnswerInput
 import de.vikueb.dlrglernen.ui.format.Interval
 import de.vikueb.dlrglernen.ui.format.description
 import de.vikueb.dlrglernen.ui.format.shortText
@@ -26,7 +27,8 @@ import de.vikueb.dlrglernen.ui.theme.LocalKnownColors
 /**
  * „Nicht gewusst“ and „Gewusst“, the same as swiping the card left or right ([SwipeToAnswer]); each with the interval
  * it would schedule, if given. Without [canBeKnown] (a wrong multiple-choice answer) only „Weiter“, which counts as
- * not known. Disabled while not [enabled] (an answer is being saved).
+ * not known. Disabled while not [enabled] (an answer is being saved). If
+ * the [input] has no buttons, a hint how to swipe stands here, but with TalkBack the buttons stay: it cannot swipe cards.
  */
 @Composable
 fun AnswerBar(
@@ -36,8 +38,16 @@ fun AnswerBar(
     modifier: Modifier = Modifier,
     notKnownInterval: Interval? = null,
     knownInterval: Interval? = null,
+    input: AnswerInput = AnswerInput.DEFAULT,
 ) {
-    if (canBeKnown) {
+    if (!input.buttons && !touchExplorationEnabled()) {
+        Text(
+            stringResource(if (canBeKnown) R.string.answer_swipe_hint else R.string.answer_swipe_hint_wrong),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            modifier = modifier.fillMaxWidth(),
+        )
+    } else if (canBeKnown) {
         ButtonPair(
             first = {
                 val label = answerLabel(R.string.answer_not_known, notKnownInterval)

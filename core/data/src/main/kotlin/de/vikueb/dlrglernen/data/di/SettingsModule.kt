@@ -10,12 +10,14 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import de.vikueb.dlrglernen.data.settings.DataStoreAiSettings
+import de.vikueb.dlrglernen.data.settings.DataStoreAnswerSettings
 import de.vikueb.dlrglernen.data.settings.DataStoreAppearanceSettings
 import de.vikueb.dlrglernen.data.settings.DataStoreGeminiConsent
 import de.vikueb.dlrglernen.data.settings.DataStorePendingUploads
 import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.ai.GeminiConsent
 import de.vikueb.dlrglernen.domain.generation.PendingUploads
+import de.vikueb.dlrglernen.domain.settings.AnswerSettings
 import de.vikueb.dlrglernen.domain.settings.AppearanceSettings
 import kotlinx.coroutines.CoroutineScope
 import javax.inject.Qualifier
@@ -56,6 +58,11 @@ internal object SettingsModule {
     fun appearanceSettings(
         @AppPreferences preferences: DataStore<Preferences>,
     ): AppearanceSettings = DataStoreAppearanceSettings(preferences)
+
+    @Provides
+    fun answerSettings(
+        @AppPreferences preferences: DataStore<Preferences>,
+    ): AnswerSettings = DataStoreAnswerSettings(preferences)
 
     @Provides
     fun pendingUploads(
