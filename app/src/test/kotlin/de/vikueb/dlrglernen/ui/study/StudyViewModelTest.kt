@@ -45,6 +45,9 @@ class StudyViewModelTest {
         multipleChoiceOnly: Boolean = false,
     ) = StudyViewModel(rawDeckId, multipleChoiceOnly, decks, reviews, chats, FsrsScheduler(), clock)
 
+    /** Known long enough that one more good answer finishes it for today. */
+    private val mature = ReviewState(ReviewState.Phase.REVIEW, 3.0, 5.0, clock.now - Duration.ofHours(1), Instant.EPOCH, 2, 0, 0)
+
     private val StudyViewModel.studying get() = state.value as Studying
 
     @Test
@@ -56,8 +59,137 @@ class StudyViewModelTest {
         assertThat(studying.phase).isEqualTo(StudyPhase.Question)
         assertThat(studying.reviewed).isEqualTo(0)
         assertThat(studying.remaining).isEqualTo(2)
-        assertThat(studying.intervals[Rating.AGAIN]).isEqualTo(Interval.Minutes(1))
-        assertThat(studying.intervals[Rating.EASY]).isInstanceOf(Interval.Days::class.java)
+        assertThat(studying.intervals).isNull()
+    }
+
+    @Test
+    fun revealingShowsWhatEachAnswerWouldSchedule() {
+        val viewModel = viewModel()
+        viewModel.reveal()
+        assertThat(viewModel.studying.intervals).isEqualTo(AnswerIntervals(Interval.Minutes(1), Interval.Minutes(10)))
+    }
+
+    @Test
+    fun aKnownCardIsGoodOrHardAfterLongThinkingAndAMissedOneAgain() {
+        reviews.items.value = listOf("a", "b", "c").map { StudyItem(card(it), null) }
+        val viewModel = viewModel()
+        viewModel.questionVisible()
+
+        clock.now += Duration.ofSeconds(39)
+        viewModel.reveal()
+        clock.now += Duration.ofMinutes(3) // reading the answer does not count
+        viewModel.answer(knew = true)
+
+        clock.now += Duration.ofSeconds(40)
+        viewModel.reveal()
+        viewModel.answer(knew = true)
+
+        clock.now += Duration.ofSeconds(1)
+        viewModel.reveal()
+        viewModel.answer(knew = false)
+
+        assertThat(reviews.saved.map { it.log.rating }).containsExactly(Rating.GOOD, Rating.HARD, Rating.AGAIN).inOrder()
+    }
+
+    @Test
+    fun timeInTheBackgroundDoesNotCountAsThinking() {
+        val viewModel = viewModel()
+        viewModel.questionVisible()
+        clock.now += Duration.ofSeconds(5)
+        viewModel.questionHidden()
+        clock.now += Duration.ofMinutes(10)
+        viewModel.questionVisible()
+        viewModel.reveal()
+        viewModel.answer(knew = true)
+        assertThat(
+            reviews.saved
+                .single()
+                .log.rating,
+        ).isEqualTo(Rating.GOOD)
+    }
+
+    @Test
+    fun undoBringsTheCardBackRevealedAsIfItHadNotBeenRated() {
+        val viewModel = viewModel()
+        viewModel.reveal()
+        val before = viewModel.studying
+        viewModel.answer(knew = false)
+        assertThat(viewModel.studying.card.id.value).isEqualTo("b")
+        assertThat(viewModel.studying.lastAnswer).isEqualTo(LastAnswer(knew = false, number = 1))
+
+        viewModel.undo()
+
+        assertThat(viewModel.studying).isEqualTo(before)
+        assertThat(reviews.saved).isEmpty()
+        assertThat(
+            reviews.items.value
+                .first()
+                .review,
+        ).isNull()
+
+        viewModel.answer(knew = true)
+        assertThat(
+            reviews.saved
+                .single()
+                .log.rating,
+        ).isEqualTo(Rating.GOOD)
+        assertThat(viewModel.studying.lastAnswer).isEqualTo(LastAnswer(knew = true, number = 2))
+    }
+
+    @Test
+    fun theLastCardCanBeUndoneFromTheFinishedScreen() {
+        reviews.items.value = listOf(StudyItem(card("a"), mature))
+        val viewModel = viewModel()
+        viewModel.reveal()
+        viewModel.answer(knew = true)
+        assertThat((viewModel.state.value as StudyUiState.Finished).lastAnswer).isEqualTo(LastAnswer(knew = true, number = 1))
+
+        viewModel.undo()
+        assertThat(viewModel.studying.card.id.value).isEqualTo("a")
+        viewModel.answer(knew = true)
+        assertThat((viewModel.state.value as StudyUiState.Finished).reviewed).isEqualTo(1)
+    }
+
+    @Test
+    fun undoEndsWithItsMessageAndHappensOnlyOnce() {
+        val viewModel = viewModel()
+        viewModel.undo()
+        viewModel.reveal()
+        viewModel.answer(knew = true)
+        viewModel.lastAnswerShown()
+        assertThat(viewModel.studying.lastAnswer).isNull()
+        viewModel.undo()
+        assertThat(reviews.saved).hasSize(1)
+    }
+
+    @Test
+    fun aFailedUndoIsOfferedAgain() {
+        val viewModel = viewModel()
+        viewModel.reveal()
+        viewModel.answer(knew = true)
+        reviews.failSaving = true
+        viewModel.undo()
+
+        assertThat(viewModel.studying.card.id.value).isEqualTo("b")
+        assertThat(viewModel.studying.saving).isFalse()
+        assertThat(viewModel.studying.lastAnswer).isEqualTo(LastAnswer(knew = true, number = 2, undoFailed = true))
+
+        reviews.failSaving = false
+        viewModel.undo()
+        assertThat(viewModel.studying.card.id.value).isEqualTo("a")
+        assertThat(reviews.saved).isEmpty()
+    }
+
+    @Test
+    fun aWronglyCheckedMultipleChoiceCardCannotBeKnown() {
+        reviews.items.value = listOf(StudyItem(card("mc", MultipleChoice("Welche?", listOf("x", "y"), setOf(1))), null))
+        val viewModel = viewModel()
+        viewModel.toggle(0)
+        viewModel.reveal()
+        viewModel.answer(knew = true)
+        assertThat(reviews.saved).isEmpty()
+        viewModel.answer(knew = false)
+        assertThat(reviews.saved).hasSize(1)
     }
 
     @Test
@@ -69,7 +201,7 @@ class StudyViewModelTest {
         assertThat(viewModel.studying.hasChat).isTrue()
 
         viewModel.reveal()
-        viewModel.rate(Rating.EASY)
+        viewModel.answer(knew = true)
         assertThat(viewModel.studying.card.id.value).isEqualTo("b")
         assertThat(viewModel.studying.hasChat).isFalse()
     }
@@ -77,7 +209,7 @@ class StudyViewModelTest {
     @Test
     fun ratingIsIgnoredBeforeTheAnswerIsShown() {
         val viewModel = viewModel()
-        viewModel.rate(Rating.GOOD)
+        viewModel.answer(knew = true)
         assertThat(reviews.saved).isEmpty()
     }
 
@@ -87,7 +219,7 @@ class StudyViewModelTest {
         viewModel.reveal()
         assertThat(viewModel.studying.phase).isEqualTo(StudyPhase.Answer)
 
-        viewModel.rate(Rating.AGAIN)
+        viewModel.answer(knew = false)
 
         assertThat(reviews.saved).hasSize(1)
         assertThat(viewModel.studying.card.id.value).isEqualTo("b")
@@ -95,16 +227,16 @@ class StudyViewModelTest {
         assertThat(viewModel.studying.remaining).isEqualTo(2)
 
         viewModel.reveal()
-        viewModel.rate(Rating.EASY)
+        viewModel.answer(knew = true)
         assertThat(viewModel.studying.card.id.value).isEqualTo("a")
     }
 
     @Test
     fun finishesWithTheNextDueTime() {
-        reviews.items.value = reviews.items.value.take(1)
+        reviews.items.value = listOf(StudyItem(card("a"), mature))
         val viewModel = viewModel()
         viewModel.reveal()
-        viewModel.rate(Rating.EASY)
+        viewModel.answer(knew = true)
 
         val finished = viewModel.state.value as StudyUiState.Finished
         assertThat(finished.reviewed).isEqualTo(1)
@@ -123,20 +255,20 @@ class StudyViewModelTest {
         viewModel.reveal()
         reviews.failSaving = true
 
-        viewModel.rate(Rating.GOOD)
+        viewModel.answer(knew = true)
 
         assertThat(viewModel.studying.card.id.value).isEqualTo("a")
         assertThat(viewModel.studying.saving).isFalse()
-        assertThat(viewModel.studying.failedSave).isEqualTo(FailedSave(Rating.GOOD, attempt = 1))
+        assertThat(viewModel.studying.failedSave).isEqualTo(FailedSave(knew = true, attempt = 1))
         viewModel.saveErrorShown()
         assertThat(viewModel.studying.failedSave).isNull()
 
         // The same rating failing again is a new event, so the message is shown again.
-        viewModel.rate(Rating.GOOD)
-        assertThat(viewModel.studying.failedSave).isEqualTo(FailedSave(Rating.GOOD, attempt = 2))
+        viewModel.answer(knew = true)
+        assertThat(viewModel.studying.failedSave).isEqualTo(FailedSave(knew = true, attempt = 2))
 
         reviews.failSaving = false
-        viewModel.rate(Rating.GOOD)
+        viewModel.answer(knew = true)
         assertThat(viewModel.studying.card.id.value).isEqualTo("b")
     }
 
@@ -147,9 +279,9 @@ class StudyViewModelTest {
         val viewModel = viewModel()
         viewModel.reveal()
 
-        viewModel.rate(Rating.GOOD)
+        viewModel.answer(knew = true)
         assertThat(viewModel.studying.saving).isTrue()
-        viewModel.rate(Rating.EASY)
+        viewModel.answer(knew = true)
 
         gate.complete(Unit)
         assertThat(reviews.saved).hasSize(1)
@@ -162,12 +294,12 @@ class StudyViewModelTest {
         reviews.items.value = listOf("a", "b", "c").map { StudyItem(card(it), null) }
         val viewModel = viewModel()
         viewModel.reveal()
-        viewModel.rate(Rating.AGAIN)
+        viewModel.answer(knew = false)
         assertThat(viewModel.studying.card.id.value).isEqualTo("b")
 
         clock.now += Duration.ofMinutes(2)
         viewModel.reveal()
-        viewModel.rate(Rating.GOOD)
+        viewModel.answer(knew = true)
         assertThat(viewModel.studying.card.id.value).isEqualTo("a")
     }
 
@@ -179,7 +311,7 @@ class StudyViewModelTest {
 
         clock.now = Instant.parse("2026-12-20T23:10:00Z")
         viewModel.reveal()
-        viewModel.rate(Rating.GOOD)
+        viewModel.answer(knew = true)
         assertThat(reviews.studiedSinceCalls.last()).isEqualTo(Instant.parse("2026-12-20T23:00:00Z"))
     }
 
@@ -187,9 +319,9 @@ class StudyViewModelTest {
     fun finishedCountsDistinctCardsNotRatings() {
         reviews.items.value = reviews.items.value.take(1)
         val viewModel = viewModel()
-        listOf(Rating.AGAIN, Rating.GOOD, Rating.GOOD).forEach {
+        listOf(false, true, true).forEach {
             viewModel.reveal()
-            viewModel.rate(it)
+            viewModel.answer(it)
         }
 
         assertThat(reviews.saved).hasSize(3)
@@ -213,14 +345,14 @@ class StudyViewModelTest {
     @Test
     fun theMultipleChoiceFilterPlansOnlyMultipleChoiceCards() {
         val multipleChoice = card("mc", MultipleChoice("Welche?", listOf("x", "y"), setOf(1)))
-        reviews.items.value = listOf(StudyItem(card("a"), null), StudyItem(multipleChoice, null))
+        reviews.items.value = listOf(StudyItem(card("a"), null), StudyItem(multipleChoice, mature))
         val viewModel = viewModel(DECK_ID.value, multipleChoiceOnly = true)
 
         assertThat(viewModel.studying.card).isEqualTo(multipleChoice)
         assertThat(viewModel.studying.remaining).isEqualTo(1)
         viewModel.toggle(1)
         viewModel.reveal()
-        viewModel.rate(Rating.EASY)
+        viewModel.answer(knew = true)
 
         assertThat(reviews.saved).hasSize(1)
         assertThat(viewModel.state.value).isInstanceOf(StudyUiState.Finished::class.java)
@@ -237,9 +369,12 @@ class StudyViewModelTest {
         assertThat(viewModel.studying.multipleChoiceOnly).isTrue()
         assertThat(viewModel.studying.remaining).isEqualTo(1)
         reviews.studied = DailyCounts(newCards = 20)
-        viewModel.toggle(0)
-        viewModel.reveal()
-        viewModel.rate(Rating.EASY)
+        repeat(2) {
+            // a new card comes back once in its first session
+            viewModel.toggle(0)
+            viewModel.reveal()
+            viewModel.answer(knew = true)
+        }
 
         val finished = viewModel.state.value as StudyUiState.Finished
         assertThat(finished.multipleChoiceOnly).isTrue()
@@ -248,11 +383,11 @@ class StudyViewModelTest {
 
     @Test
     fun withoutOtherDueCardsTheFilteredFinishSaysNothingMore() {
-        reviews.items.value = listOf(StudyItem(card("mc", MultipleChoice("Welche?", listOf("x", "y"), setOf(0))), null))
+        reviews.items.value = listOf(StudyItem(card("mc", MultipleChoice("Welche?", listOf("x", "y"), setOf(0))), mature))
         val viewModel = viewModel(DECK_ID.value, multipleChoiceOnly = true)
         viewModel.toggle(0)
         viewModel.reveal()
-        viewModel.rate(Rating.EASY)
+        viewModel.answer(knew = true)
         assertThat((viewModel.state.value as StudyUiState.Finished).othersDue).isFalse()
     }
 

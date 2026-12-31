@@ -36,6 +36,12 @@ class FakeReviewRepository : ReviewRepository {
         result: ReviewResult,
     ) = error("not used")
 
+    override suspend fun undoLastReview(
+        deckId: DeckId,
+        cardId: CardId,
+        previous: ReviewState?,
+    ) = error("not used")
+
     override suspend fun reviewLogs(since: Instant): List<ReviewLog> = error("not used")
 
     override suspend fun reviewDays(zone: ZoneId): Set<LocalDate> = error("not used")

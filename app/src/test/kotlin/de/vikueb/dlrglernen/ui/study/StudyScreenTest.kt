@@ -3,6 +3,7 @@ package de.vikueb.dlrglernen.ui.study
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -19,13 +20,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.ContentFlag.Severity
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.Provenance
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
-import de.vikueb.dlrglernen.domain.model.Rating
 import de.vikueb.dlrglernen.testing.card
 import de.vikueb.dlrglernen.ui.format.Interval
 import de.vikueb.dlrglernen.ui.format.NextDue
@@ -41,15 +42,9 @@ class StudyScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val intervals =
-        mapOf(
-            Rating.AGAIN to Interval.LessThanMinute,
-            Rating.HARD to Interval.Minutes(10),
-            Rating.GOOD to Interval.Days(3),
-            Rating.EASY to Interval.Months(2),
-        )
+    private val intervals = AnswerIntervals(notKnown = Interval.LessThanMinute, known = Interval.Days(3))
     private val qa = card("qa").copy(sourceReference = "Teilnehmerunterlage S. 12")
-    private val studying = Studying("San A", qa, StudyPhase.Question, intervals, reviewed = 2, remaining = 8)
+    private val studying = Studying("San A", qa, StudyPhase.Question, reviewed = 2, remaining = 8, intervals = intervals)
     private val single = MultipleChoice("Notruf?", listOf("110", "112", "19222"), setOf(1), explanation = "112 ist europaweit.")
     private val multiple = MultipleChoice("Welche?", listOf("A", "B", "C"), setOf(0, 2))
 
@@ -67,7 +62,7 @@ class StudyScreenTest {
         show(studying)
         compose.onNodeWithText("Frage qa").assertIsDisplayed()
         compose.onNodeWithText("Antwort qa").assertDoesNotExist()
-        compose.onNodeWithText("Gut").assertDoesNotExist()
+        compose.onNodeWithText("Gewusst").assertDoesNotExist()
         compose.onNodeWithText("Quelle: Teilnehmerunterlage S. 12").assertDoesNotExist()
 
         compose.onNodeWithText("Antwort zeigen").performClick()
@@ -81,8 +76,9 @@ class StudyScreenTest {
         compose.onNodeWithText("Frage qa").assertIsDisplayed()
         compose.onNodeWithText("Antwort qa").assertIsDisplayed()
         compose.onNodeWithText("Quelle: Teilnehmerunterlage S. 12").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Gut, nächste Wiederholung in 3 Tagen").performClick()
-        assertThat(actions.calls).containsExactly("rate GOOD")
+        compose.onNodeWithContentDescription("Nicht gewusst, nächste Wiederholung in weniger als einer Minute").performClick()
+        compose.onNodeWithContentDescription("Gewusst, nächste Wiederholung in 3 Tagen").performClick()
+        assertThat(actions.calls).containsExactly("answer false", "answer true").inOrder()
     }
 
     @Test
@@ -153,7 +149,7 @@ class StudyScreenTest {
     @Test
     fun ratingsAreDisabledWhileSaving() {
         show(studying.copy(phase = StudyPhase.Answer, saving = true))
-        compose.onNodeWithContentDescription("Gut", substring = true).assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Gewusst,", substring = true).assertIsNotEnabled()
     }
 
     @Test
@@ -217,7 +213,82 @@ class StudyScreenTest {
         compose.onNodeWithText("112 ist europaweit.").assertIsDisplayed()
         // Locked, but not announced as "deaktiviert".
         compose.onNodeWithText("110").assertHasNoClickAction().assertIsEnabled()
-        compose.onNodeWithText("Gut").assertIsDisplayed()
+        // A wrong choice was not known, whatever the learner thinks.
+        compose.onNodeWithText("Gewusst").assertDoesNotExist()
+        compose.onNodeWithText("Weiter").performClick()
+        swipe(1f)
+        swipe(-1f)
+        assertThat(actions.calls).containsExactly("answer false", "answer false")
+    }
+
+    private fun swipe(widths: Float) {
+        compose.onNode(hasScrollAction()).performTouchInput {
+            down(Offset(centerX, bottom - 50f))
+            repeat(10) { moveBy(Offset(width * widths * 0.05f, 0f)) }
+            up()
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun swipingTheRevealedCardAnswersIt() {
+        show(studying.copy(phase = StudyPhase.Answer))
+        swipe(1f)
+        assertThat(actions.calls).containsExactly("answer true")
+    }
+
+    @Test
+    fun theQuestionSideAndASavingCardCannotBeSwiped() {
+        var state by mutableStateOf<StudyUiState>(studying)
+        compose.setThemed { StudyScreen(state, actions, onBack = {}, onOpenChat = {}) }
+        swipe(1f)
+        state = studying.copy(phase = StudyPhase.Answer, saving = true)
+        compose.waitForIdle()
+        swipe(-1f)
+        assertThat(actions.calls).isEmpty()
+    }
+
+    @Test
+    fun theSameCardComingBackStartsAfresh() {
+        var state by mutableStateOf<StudyUiState>(studying.copy(phase = StudyPhase.Answer))
+        compose.setThemed { StudyScreen(state, actions, onBack = {}, onOpenChat = {}) }
+        swipe(-1f)
+        state = studying.copy(reviewed = 3)
+        compose.onNodeWithText("Frage qa").assertIsDisplayed()
+    }
+
+    @Test
+    fun theLastAnswerCanBeUndone() {
+        show(studying.copy(lastAnswer = LastAnswer(knew = false, number = 1)))
+        compose.onNodeWithText("Als „Nicht gewusst“ gewertet").assertIsDisplayed()
+        compose.onNodeWithText("Rückgängig").performClick()
+        compose.waitForIdle()
+        assertThat(actions.calls).containsExactly("undo")
+    }
+
+    @Test
+    fun theUndoMessageGoesAwayByItself() {
+        show(StudyUiState.Finished("San A", 5, NextDue.Tomorrow, lastAnswer = LastAnswer(knew = true, number = 1)))
+        compose.onNodeWithText("Als „Gewusst“ gewertet").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(15_000)
+        compose.waitForIdle()
+        assertThat(actions.calls).containsExactly("lastAnswerShown")
+    }
+
+    @Test
+    fun aFailedUndoOffersARetry() {
+        show(studying.copy(lastAnswer = LastAnswer(knew = true, number = 2, undoFailed = true)))
+        compose.onNodeWithText("Bewertung konnte nicht zurückgenommen werden.").assertIsDisplayed()
+        compose.onNodeWithText("Erneut versuchen").performClick()
+        compose.waitForIdle()
+        assertThat(actions.calls).containsExactly("undo")
+    }
+
+    @Test
+    fun theThinkingTimeRunsWhileTheScreenIsStarted() {
+        show(studying)
+        compose.waitForIdle()
+        assertThat(actions.visibility).containsExactly("visible")
     }
 
     @Test
@@ -262,11 +333,11 @@ class StudyScreenTest {
 
     @Test
     fun failedSaveOffersARetry() {
-        show(studying.copy(phase = StudyPhase.Answer, failedSave = FailedSave(Rating.HARD, attempt = 1)))
+        show(studying.copy(phase = StudyPhase.Answer, failedSave = FailedSave(knew = true, attempt = 1)))
         compose.onNodeWithText("Bewertung konnte nicht gespeichert werden.").assertIsDisplayed()
         compose.onNodeWithText("Erneut versuchen").performClick()
         compose.waitForIdle()
-        assertThat(actions.calls).containsExactly("rate HARD")
+        assertThat(actions.calls).containsExactly("answer true")
     }
 
     @Test
@@ -329,11 +400,12 @@ class StudyScreenTest {
     @Test
     fun ratingsStayReachableWithDoubleFontSize() {
         show(studying.copy(phase = StudyPhase.Answer), fontScale = 2f)
-        listOf("Nochmal", "Schwer", "Gut", "Einfach").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        listOf("Nicht gewusst", "Gewusst").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
     }
 
     private class RecordingActions : StudyActions {
         val calls = mutableListOf<String>()
+        val visibility = mutableListOf<String>()
 
         override fun reveal() {
             calls += "reveal"
@@ -343,8 +415,24 @@ class StudyScreenTest {
             calls += "toggle $option"
         }
 
-        override fun rate(rating: Rating) {
-            calls += "rate $rating"
+        override fun answer(knew: Boolean) {
+            calls += "answer $knew"
+        }
+
+        override fun undo() {
+            calls += "undo"
+        }
+
+        override fun lastAnswerShown() {
+            calls += "lastAnswerShown"
+        }
+
+        override fun questionVisible() {
+            visibility += "visible"
+        }
+
+        override fun questionHidden() {
+            visibility += "hidden"
         }
 
         override fun saveErrorShown() {

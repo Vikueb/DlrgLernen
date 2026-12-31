@@ -134,6 +134,12 @@ internal interface ReviewDao : CardRowLookup {
     @Insert
     suspend fun insert(log: ReviewLogEntity)
 
+    @Query("DELETE FROM review_states WHERE cardRowId = :cardRowId")
+    suspend fun deleteState(cardRowId: Long)
+
+    @Query("DELETE FROM review_logs WHERE id = (SELECT MAX(id) FROM review_logs WHERE cardRowId = :cardRowId)")
+    suspend fun deleteLatestLog(cardRowId: Long)
+
     /** Phase names are pinned by StoredNamesTest. */
     @Query(
         """

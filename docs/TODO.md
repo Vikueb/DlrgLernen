@@ -532,3 +532,9 @@ Dokument-Suche („Phase 8“ in den Design-Dokumenten) steht unter F.10, F.19 u
       (Gründlich). Preise, Denktiefe und `fallbacks: "default"` unverändert (Anthropic-Doku, 30.12.). Neu: Antwortet das
       Modell nicht im Kartenformat (`schema_enforcement_failed`), wird der Abschnitt in Hälften erneut angefragt. Opus
       5.6 verlangt 30 Tage Speicherung bei Anthropic (Datenschutzhinweise ergänzt). Live-Test: siehe 4.3.
+- [~] F.28 Karten durch Wischen beantworten (Wunsch 31.12.; Spezifikation: `docs/design/f28-swipe-to-answer.md`):
+      nach dem Aufdecken rechts = gewusst, links = nicht gewusst, mit grüner/roter Färbung, Symbol und Text; gewertet
+      erst beim Loslassen. Statt vier Bewertungen zwei Knöpfe „Nicht gewusst“ (AGAIN) / „Gewusst“ (GOOD, ab 40 s
+      Bedenkzeit HARD; EASY entfällt); falsche MC-Auswahl nur „Weiter“. „Rückgängig“ für die letzte Antwort. Auch beim
+      Üben. Screenshots `study_swipe_known`, `study_swipe_not_known`. Offen: Test auf dem Gerät (Zurück-Geste am
+      Bildschirmrand, TalkBack).

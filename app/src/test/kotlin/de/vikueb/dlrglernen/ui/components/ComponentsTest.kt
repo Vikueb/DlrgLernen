@@ -1,12 +1,9 @@
 package de.vikueb.dlrglernen.ui.components
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -18,7 +15,6 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
@@ -32,9 +28,7 @@ import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.ContentFlag.Severity
 import de.vikueb.dlrglernen.domain.model.Provenance
-import de.vikueb.dlrglernen.domain.model.Rating
 import de.vikueb.dlrglernen.domain.model.SourceLink
-import de.vikueb.dlrglernen.ui.format.Interval
 import de.vikueb.dlrglernen.ui.setThemed
 import org.junit.Rule
 import org.junit.Test
@@ -47,14 +41,6 @@ class ComponentsTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val intervals =
-        mapOf(
-            Rating.AGAIN to Interval.LessThanMinute,
-            Rating.HARD to Interval.Minutes(10),
-            Rating.GOOD to Interval.Days(3),
-            Rating.EASY to Interval.Months(2),
-        )
-
     @Test
     fun progressBarReportsItsProgressAndDescription() {
         compose.setThemed { ProgressBar(0.25f, description = "1 von 4 Karten") }
@@ -65,34 +51,16 @@ class ComponentsTest {
     }
 
     @Test
-    fun ratingBarShowsIntervalsWithSpelledOutDescriptions() {
-        val rated = mutableListOf<Rating>()
-        compose.setThemed { RatingBar(intervals, enabled = true, onRate = { rated += it }) }
-
-        listOf("< 1 min", "10 min", "3 T.", "2 Mon.").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
-        compose.onNodeWithContentDescription("Nochmal, nächste Wiederholung in weniger als einer Minute").assertIsEnabled()
-        compose.onNodeWithContentDescription("Schwer, nächste Wiederholung in 10 Minuten").assertHeightIsAtLeast(56.dp)
-        compose.onNodeWithContentDescription("Einfach, nächste Wiederholung in 2 Monaten").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Gut, nächste Wiederholung in 3 Tagen").performClick()
-        assertThat(rated).containsExactly(Rating.GOOD)
+    fun answerBarStacksWithDoubleFontSizeKnownOnTop() {
+        compose.setThemed(fontScale = 2f) { AnswerBar(canBeKnown = true, enabled = true, onAnswer = {}) }
+        compose.onNodeWithText("Gewusst").assertIsDisplayed()
+        assertThat(top("Nicht gewusst")).isGreaterThan(top("Gewusst"))
     }
 
     @Test
-    fun ratingBarIsDisabledWhileSaving() {
-        compose.setThemed { RatingBar(intervals, enabled = false, onRate = {}) }
-        listOf("Nochmal", "Schwer", "Gut", "Einfach").forEach {
-            compose.onNodeWithContentDescription(it, substring = true).assertIsNotEnabled()
-        }
-    }
-
-    @Test
-    fun ratingBarIsOneRowOnA360DpPhoneAndAGridBelow() {
-        var width by mutableStateOf(328.dp) // 360 dp minus the screen margins
-        compose.setThemed { Box(Modifier.width(width)) { RatingBar(intervals, enabled = true, onRate = {}) } }
-        assertThat(top("Einfach")).isEqualTo(top("Nochmal"))
-
-        width = 300.dp
-        assertThat(top("Einfach")).isGreaterThan(top("Nochmal"))
+    fun answerBarIsDisabledWhileSaving() {
+        compose.setThemed { AnswerBar(canBeKnown = true, enabled = false, onAnswer = {}) }
+        listOf("Nicht gewusst", "Gewusst").forEach { compose.onNodeWithText(it).assertIsNotEnabled() }
     }
 
     private fun top(text: String) =
@@ -105,12 +73,6 @@ class ComponentsTest {
     fun contentPaddingCentresTheContentOnWideScreens() {
         assertThat(contentPadding(360.dp)).isEqualTo(16.dp)
         assertThat(contentPadding(1000.dp)).isEqualTo(216.dp)
-    }
-
-    @Test
-    fun ratingBarStillShowsAllButtonsWithDoubleFontSize() {
-        compose.setThemed(fontScale = 2f) { RatingBar(intervals, enabled = true, onRate = {}) }
-        listOf("Nochmal", "Schwer", "Gut", "Einfach").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
     }
 
     @Test

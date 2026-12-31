@@ -10,7 +10,6 @@ import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.ContentFlag.Severity
 import de.vikueb.dlrglernen.domain.model.Provenance
-import de.vikueb.dlrglernen.domain.model.Rating
 import de.vikueb.dlrglernen.domain.model.SourceLink
 import de.vikueb.dlrglernen.ui.format.Interval
 
@@ -28,17 +27,14 @@ private fun FlipCardAnswerPreview() =
 
 @LightDarkPreviews
 @Composable
-private fun RatingBarPreview() =
+private fun AnswerBarPreview() =
     PreviewTheme {
-        RatingBar(
-            mapOf(
-                Rating.AGAIN to Interval.LessThanMinute,
-                Rating.HARD to Interval.Minutes(10),
-                Rating.GOOD to Interval.Days(3),
-                Rating.EASY to Interval.Months(2),
-            ),
+        AnswerBar(
+            canBeKnown = true,
             enabled = true,
-            onRate = {},
+            onAnswer = {},
+            notKnownInterval = Interval.LessThanMinute,
+            knownInterval = Interval.Days(3),
         )
     }
 

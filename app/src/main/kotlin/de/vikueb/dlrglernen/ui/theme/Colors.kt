@@ -2,6 +2,7 @@ package de.vikueb.dlrglernen.ui.theme
 
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
@@ -61,3 +62,15 @@ internal val DarkColors =
         onSurfaceVariant = Color(0xFFD8C2BF),
         outline = Color(0xFFA08C8A),
     )
+
+/** Green for a known card: its button and swiping it away (Material 3 has no such role); its counterpart is `error`. */
+data class KnownColors(
+    val color: Color,
+    val onColor: Color,
+)
+
+internal val LightKnownColors = KnownColors(color = Color(0xFF1B6E2D), onColor = Color(0xFFFFFFFF))
+internal val DarkKnownColors = KnownColors(color = Color(0xFF8BD99A), onColor = Color(0xFF00390F))
+
+/** Provided by [DlrgTheme]. */
+val LocalKnownColors = staticCompositionLocalOf { LightKnownColors }

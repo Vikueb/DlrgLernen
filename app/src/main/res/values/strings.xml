@@ -232,12 +232,15 @@
         <item quantity="other">%s Jahren</item>
     </plurals>
 
-    <!-- Rating -->
-    <string name="rating_again">Nochmal</string>
-    <string name="rating_hard">Schwer</string>
-    <string name="rating_good">Gut</string>
-    <string name="rating_easy">Einfach</string>
-    <string name="rating_description">%1$s, nächste Wiederholung in %2$s</string>
+    <!-- Answering a card (study and practice) -->
+    <string name="answer_known">Gewusst</string>
+    <string name="answer_not_known">Nicht gewusst</string>
+    <string name="answer_continue">Weiter</string>
+    <string name="answer_counted_known">Als „Gewusst“ gewertet</string>
+    <string name="answer_counted_not_known">Als „Nicht gewusst“ gewertet</string>
+    <string name="answer_undo">Rückgängig</string>
+    <string name="answer_undo_failed">Bewertung konnte nicht zurückgenommen werden.</string>
+    <string name="answer_description">%1$s, nächste Wiederholung in %2$s</string>
 
     <!-- Content flags and sources -->
     <string name="flag_info">Hinweis</string>
@@ -295,9 +298,6 @@
     <string name="practice_banner">Übungsmodus – zählt nicht für den Lernplan</string>
     <string name="practice_progress" tools:ignore="PluralsCandidate">Karte %1$d von %2$d</string>
     <string name="practice_retry">Wiederholung</string>
-    <string name="practice_knew">Gewusst</string>
-    <string name="practice_not_knew">Nicht gewusst</string>
-    <string name="practice_next">Weiter</string>
     <string name="practice_round_title">Runde geschafft</string>
     <string name="practice_round_result" tools:ignore="PluralsCandidate">%1$d von %2$d auf Anhieb gewusst</string>
     <string name="practice_nothing">Hier gibt es nichts zu üben.</string>

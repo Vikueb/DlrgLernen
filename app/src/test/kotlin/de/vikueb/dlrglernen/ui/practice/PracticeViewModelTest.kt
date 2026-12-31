@@ -17,6 +17,7 @@ import de.vikueb.dlrglernen.testing.MainDispatcherRule
 import de.vikueb.dlrglernen.testing.card
 import de.vikueb.dlrglernen.ui.practice.PracticeUiState.Practicing
 import de.vikueb.dlrglernen.ui.practice.PracticeUiState.RoundFinished
+import de.vikueb.dlrglernen.ui.study.LastAnswer
 import de.vikueb.dlrglernen.ui.study.StudyPhase
 import org.junit.Rule
 import org.junit.Test
@@ -69,7 +70,8 @@ class PracticeViewModelTest {
         viewModel.toggle(0)
         viewModel.reveal()
         assertThat(viewModel.practicing.phase).isEqualTo(StudyPhase.Checked(setOf(0)))
-        viewModel.next()
+        viewModel.answer(knew = true) // wrong, so ignored
+        viewModel.answer(knew = false)
 
         assertThat(viewModel.practicing.card.id.value).isEqualTo("a")
         assertThat(viewModel.practicing.retry).isTrue()
@@ -79,17 +81,37 @@ class PracticeViewModelTest {
         assertThat(viewModel.practicing.retry).isTrue()
         viewModel.toggle(1)
         viewModel.reveal()
-        viewModel.next()
+        viewModel.answer(knew = true)
+        viewModel.lastAnswerShown()
 
         assertThat(viewModel.state.value).isEqualTo(RoundFinished("San A", known = 1, total = 3, hasMore = false))
         assertThat(reviews.saved).isEmpty()
     }
 
     @Test
+    fun undoBringsTheTurnedCardBack() {
+        reviews.items.value = listOf(StudyItem(card("a"), null))
+        val viewModel = viewModel()
+        viewModel.undo()
+        viewModel.reveal()
+        val before = viewModel.practicing
+        viewModel.answer(knew = false)
+        assertThat((viewModel.state.value as RoundFinished).lastAnswer).isEqualTo(LastAnswer(knew = false, number = 1))
+
+        viewModel.undo()
+        assertThat(viewModel.practicing).isEqualTo(before)
+
+        viewModel.answer(knew = true)
+        assertThat((viewModel.state.value as RoundFinished).known).isEqualTo(1)
+        viewModel.lastAnswerShown()
+        viewModel.undo()
+        assertThat(viewModel.state.value).isInstanceOf(RoundFinished::class.java)
+    }
+
+    @Test
     fun answeringNeedsTheRightPhase() {
         val viewModel = viewModel(multipleChoiceOnly = true)
-        viewModel.next()
-        viewModel.answer(knew = true)
+        viewModel.answer(knew = false)
         assertThat(viewModel.practicing.position).isEqualTo(1)
         assertThat(viewModel.practicing.card).isEqualTo(multipleChoice)
         assertThat(viewModel.practicing.roundSize).isEqualTo(1)
@@ -110,6 +132,7 @@ class PracticeViewModelTest {
             viewModel.reveal()
             viewModel.answer(knew = true)
         }
+        viewModel.lastAnswerShown()
         assertThat(viewModel.state.value).isEqualTo(RoundFinished("San A", known = 20, total = 20, hasMore = true))
 
         viewModel.nextRound()

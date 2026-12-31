@@ -2,6 +2,7 @@ package de.vikueb.dlrglernen.data.repository
 
 import de.vikueb.dlrglernen.data.db.DatabaseAccess
 import de.vikueb.dlrglernen.data.db.QUARTER_HOUR_MILLIS
+import de.vikueb.dlrglernen.data.db.ReviewDao
 import de.vikueb.dlrglernen.domain.fsrs.ReviewResult
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
@@ -36,10 +37,26 @@ internal class RoomReviewRepository
             result: ReviewResult,
         ) = db.transaction {
             val dao = reviewDao()
-            val rowId = checkNotNull(dao.cardRowId(deckId.value, cardId.value)) { "the reviewed card is not stored" }
+            val rowId = dao.reviewedRowId(deckId, cardId)
             dao.upsert(result.state.toEntity(rowId))
             dao.insert(result.log.toEntity(deckId, cardId, rowId))
         }
+
+        override suspend fun undoLastReview(
+            deckId: DeckId,
+            cardId: CardId,
+            previous: ReviewState?,
+        ) = db.transaction {
+            val dao = reviewDao()
+            val rowId = dao.reviewedRowId(deckId, cardId)
+            dao.deleteLatestLog(rowId)
+            if (previous == null) dao.deleteState(rowId) else dao.upsert(previous.toEntity(rowId))
+        }
+
+        private suspend fun ReviewDao.reviewedRowId(
+            deckId: DeckId,
+            cardId: CardId,
+        ) = checkNotNull(cardRowId(deckId.value, cardId.value)) { "the reviewed card is not stored" }
 
         override suspend fun studiedSince(
             deckId: DeckId,

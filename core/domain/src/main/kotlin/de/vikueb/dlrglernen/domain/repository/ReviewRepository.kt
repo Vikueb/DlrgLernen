@@ -30,6 +30,16 @@ interface ReviewRepository {
     )
 
     /**
+     * Takes back the latest review of the card, in one transaction: removes its log and restores the state
+     * [previous] to it (null: the card is new again).
+     */
+    suspend fun undoLastReview(
+        deckId: DeckId,
+        cardId: CardId,
+        previous: ReviewState?,
+    )
+
+    /**
      * What was studied in [deckId] since [since], for the daily limits: first reviews of new cards count as new
      * cards, reviews of cards in the REVIEW phase as reviews. (Re)learning step repeats count for neither, because
      * `planStudySession` exempts step cards from the daily limits.

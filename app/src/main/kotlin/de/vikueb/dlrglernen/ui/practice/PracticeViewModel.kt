@@ -9,7 +9,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.DeckId
-import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.practice.PracticeSession
 import de.vikueb.dlrglernen.domain.practice.practiceOrder
 import de.vikueb.dlrglernen.domain.repository.ChatRepository
@@ -20,6 +19,7 @@ import de.vikueb.dlrglernen.domain.session.StudyItem
 import de.vikueb.dlrglernen.domain.session.multipleChoiceOnly
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.ui.practice.PracticeUiState.Practicing
+import de.vikueb.dlrglernen.ui.study.LastAnswer
 import de.vikueb.dlrglernen.ui.study.StudyPhase
 import de.vikueb.dlrglernen.ui.study.observeCardsWithChat
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,11 +35,13 @@ interface PracticeActions {
 
     fun toggle(option: Int)
 
-    /** Self-assessment of a question-answer card after turning it over. */
+    /** Self-assessment of the revealed card; a wrong multiple-choice answer cannot be known. */
     fun answer(knew: Boolean)
 
-    /** Moves on after a checked multiple-choice card, which is assessed automatically. */
-    fun next()
+    /** Takes back the last answer and shows its card again. */
+    fun undo()
+
+    fun lastAnswerShown()
 
     fun nextRound()
 }
@@ -80,6 +82,10 @@ class PracticeViewModel
         private var session = PracticeSession.start(emptyList())
         private var cardsWithChat = emptySet<CardId>()
 
+        /** The session and the shown card before the last answer. */
+        private var undoable: Pair<PracticeSession, Practicing>? = null
+        private var answers = 0
+
         init {
             viewModelScope.launch { load() }
             observeCardsWithChat(chats, requestedDeck) { cards ->
@@ -94,25 +100,33 @@ class PracticeViewModel
 
         override fun answer(knew: Boolean) {
             val practicing = mutableState.value as? Practicing ?: return
-            if (practicing.phase == StudyPhase.Answer) move(knew)
+            if (!practicing.phase.revealed || (knew && !practicing.phase.canBeKnown(practicing.card.content))) return
+            undoable = session to practicing.copy(lastAnswer = null)
+            session = session.answer(knew)
+            show(LastAnswer(knew, ++answers))
         }
 
-        override fun next() {
-            val practicing = mutableState.value as? Practicing ?: return
-            val checked = practicing.phase as? StudyPhase.Checked ?: return
-            val content = practicing.card.content as? MultipleChoice ?: return
-            move(knew = content.isAnsweredBy(checked.selected))
+        override fun undo() {
+            if (mutableState.value.lastAnswer == null) return
+            val (previous, practicing) = undoable ?: return
+            undoable = null
+            session = previous
+            mutableState.value = practicing.copy(hasChat = practicing.card.id in cardsWithChat)
         }
+
+        override fun lastAnswerShown() =
+            mutableState.update {
+                when (it) {
+                    is Practicing -> it.copy(lastAnswer = null)
+                    is PracticeUiState.RoundFinished -> it.copy(lastAnswer = null)
+                    else -> it
+                }
+            }
 
         override fun nextRound() {
             val finished = mutableState.value as? PracticeUiState.RoundFinished ?: return
             if (!finished.hasMore) return
             session = session.nextRound()
-            show()
-        }
-
-        private fun move(knew: Boolean) {
-            session = session.answer(knew)
             show()
         }
 
@@ -141,11 +155,11 @@ class PracticeViewModel
             return cardIds.distinct().mapNotNull(active::get)
         }
 
-        private fun show() {
+        private fun show(lastAnswer: LastAnswer? = null) {
             val id = session.current
             mutableState.value =
                 if (id == null) {
-                    PracticeUiState.RoundFinished(deckTitle, session.knownFirstTry, session.firstTries, session.hasMoreRounds)
+                    PracticeUiState.RoundFinished(deckTitle, session.knownFirstTry, session.firstTries, session.hasMoreRounds, lastAnswer)
                 } else {
                     val card = cards.getValue(id)
                     Practicing(
@@ -156,6 +170,7 @@ class PracticeViewModel
                         roundSize = session.roundSize,
                         retry = session.isRetry,
                         hasChat = id in cardsWithChat,
+                        lastAnswer = lastAnswer,
                     )
                 }
         }

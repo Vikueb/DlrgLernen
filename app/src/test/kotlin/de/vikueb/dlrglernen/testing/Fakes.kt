@@ -225,6 +225,16 @@ class FakeReviewRepository(
         items.value = items.value.map { if (it.card.id == cardId) it.copy(review = result.state) else it }
     }
 
+    override suspend fun undoLastReview(
+        deckId: DeckId,
+        cardId: CardId,
+        previous: ReviewState?,
+    ) {
+        check(!failSaving) { "disk full" }
+        saved.removeAt(saved.lastIndex)
+        items.value = items.value.map { if (it.card.id == cardId) it.copy(review = previous) else it }
+    }
+
     override suspend fun studiedSince(
         deckId: DeckId,
         since: Instant,

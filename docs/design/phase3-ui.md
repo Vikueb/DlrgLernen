@@ -133,16 +133,11 @@ Jede Komponente ist zustandslos (State hoch, Events als Lambdas) und hat eine Pr
   (`CompositionLocal`, Default liest Settings), damit Tests ihn setzen können.
 - Nach dem Umdrehen: Fokus/TalkBack-Ansage der Antwort (`liveRegion = Polite` am Antworttext).
 
-**RatingBar**
-- Vier `FilledTonalButton` in Reihenfolge Nochmal · Schwer · Gut · Einfach, gleich breit (`weight(1f)`),
-  Mindesthöhe 56 dp, zweizeilig: Label (`labelLarge`) + Intervall (`labelMedium`), z. B. „Gut“ / „3 T.“.
-- Keine Farbcodierung, keine Vorauswahl.
-- Layout: eine Zeile; bei `fontScale ≥ 1.5` **oder** verfügbarer Breite < 360 dp ein 2×2-Raster
-  (Nochmal|Schwer / Gut|Einfach).
-- `contentDescription` je Button: „Gut, nächste Wiederholung in 3 Tagen“ (Plurals, ausgeschriebene Einheit).
-- Während das Speichern läuft: alle vier `enabled = false` (verhindert Doppelbewertung).
-- Intervall-Hinweis = `FsrsScheduler.review(...)` für jede Bewertung mit demselben `now`, Differenz
-  `due - now`, formatiert mit `formatInterval` (siehe 1.6).
+**AnswerBar** (F.28, ersetzt die RatingBar mit vier Bewertungen; Regeln: `f28-swipe-to-answer.md`)
+- `OutlinedButton` „Nicht gewusst“ und `Button` „Gewusst“, Mindesthöhe 56 dp, im Lernmodus zweizeilig mit Intervall
+  („Gewusst“ / „3 T.“), `contentDescription` „Gewusst, nächste Wiederholung in 3 Tagen“. Ab `fontScale ≥ 1.5`
+  untereinander. Nach falscher MC-Auswahl nur „Weiter“ (zählt als nicht gewusst).
+- Während das Speichern läuft: `enabled = false` (verhindert Doppelbewertung).
 
 **ContentFlagBanner** (`ContentFlag` → ein Banner je Flag, untereinander, WARNING vor INFO)
 - `Surface` (Shape `medium`) in `secondaryContainer` (INFO) bzw. `tertiaryContainer` (WARNING), Padding `m`.
@@ -291,7 +286,7 @@ direkt darunter `LinearProgressIndicator(progress = reviewed / (reviewed + remai
 `stateDescription` „{reviewed} von {reviewed + remaining} Karten“. Text rechts in der TopAppBar-Unterzeile
 oder unter dem Balken: `study_remaining` „Noch {remaining}“.
 Inhalt: `verticalScroll`-Column (max. 600 dp). `bottomBar`: Aktionsbereich (Button „Antwort zeigen“/„Prüfen“
-bzw. RatingBar) – immer sichtbar, auch bei 200 % Schrift.
+bzw. AnswerBar) – immer sichtbar, auch bei 200 % Schrift.
 
 **Sitzungslogik (für die UI relevant)**: Plan per `planStudySession`; nach jeder Bewertung neu planen
 (Karten mit Lernschritt ≤ 20 min erscheinen wieder). `reviewed` = Bewertungen dieser Sitzung,
@@ -303,7 +298,7 @@ bzw. RatingBar) – immer sichtbar, auch bei 200 % Schrift.
 
 **Frage/Antwort**
 1. `Question`: FlipCard Vorderseite; bottomBar: `Button` „Antwort zeigen“ (`study_show_answer`), volle Breite.
-2. `Answer`: FlipCard Rückseite; darunter ContentFlagBanner(s), dann SourceReference; bottomBar: RatingBar.
+2. `Answer`: FlipCard Rückseite; darunter ContentFlagBanner(s), dann SourceReference; bottomBar: AnswerBar.
 
 **Multiple Choice**
 1. `Choosing`: Frage (`titleLarge`). Bei genau einer richtigen Antwort: `RadioButton`-Zeilen
@@ -319,7 +314,7 @@ bzw. RatingBar) – immer sichtbar, auch bei 200 % Schrift.
    Über den Optionen Ergebnis (`titleMedium`, `liveRegion = Polite`): „Richtig beantwortet“
    (`study_mc_correct`) bzw. „Nicht ganz richtig“ (`study_mc_wrong`) – richtig heißt: Auswahl == correctIndices.
    Danach Erklärung (falls vorhanden) mit Label „Erklärung“, ContentFlagBanner(s), SourceReference.
-   bottomBar: RatingBar (keine automatische Bewertung).
+   bottomBar: AnswerBar (falsche Auswahl: nur „Weiter“).
 
 **Hinweise (ContentFlags)**: erst nach dem Aufdecken (Answer/Checked), da sie sich auf die Lösung beziehen.
 Zusätzlich auf der Frageseite, wenn ein WARNING-Flag existiert: kleiner Text mit Icon `ic_warning`
@@ -336,7 +331,7 @@ Zusätzlich auf der Frageseite, wenn ein WARNING-Flag existiert: kleiner Text mi
 - Laden fehlgeschlagen → `ErrorState` „Lernkarten konnten nicht geladen werden“ + Button „Zurück“.
 - `NotFound` (Deck gelöscht) → `ErrorState` „Deck nicht gefunden“ + „Zurück“.
 - Speichern einer Bewertung fehlgeschlagen → Snackbar „Bewertung konnte nicht gespeichert werden.“ mit Aktion
-  „Erneut versuchen“; Karte und Zustand bleiben, RatingBar wieder aktiv.
+  „Erneut versuchen“; Karte und Zustand bleiben, AnswerBar wieder aktiv.
 - Plan beim Öffnen leer → direkt `Finished(reviewed = 0, …)`.
 
 **Sitzungsende** (`Finished`), zentriert:
@@ -347,12 +342,12 @@ Zusätzlich auf der Frageseite, wenn ein WARNING-Flag existiert: kleiner Text mi
 - `Button` „Zurück zur Übersicht“ → `navigateUp`.
 
 **Akzeptanzkriterien**
-- [ ] QA: „Antwort zeigen“ macht die Antwort sichtbar, die Frage bleibt sichtbar, danach sind 4 Bewertungs-Buttons
-      da; vorher existiert die Antwort nicht im Semantik-Baum.
+- [ ] QA: „Antwort zeigen“ macht die Antwort sichtbar, die Frage bleibt sichtbar, danach sind „Nicht gewusst“ und
+      „Gewusst“ da; vorher existiert die Antwort nicht im Semantik-Baum.
 - [ ] Tap auf die Karte deckt ebenfalls auf.
-- [ ] Buttons zeigen die übergebenen Intervalle („< 1 min“, „10 min“, „3 T.“, „2 Mon.“) und haben die
+- [ ] Buttons zeigen die übergebenen Intervalle („< 1 min“, „3 T.“) und haben die
       ausgeschriebene `contentDescription`.
-- [ ] Klick auf „Gut“ ruft `onRate(GOOD)` genau einmal; während `saving` sind alle 4 disabled.
+- [ ] Klick auf „Gewusst“ ruft `answer(true)` genau einmal; während `saving` sind beide disabled.
 - [ ] MC mit einer richtigen Option zeigt Radio-Rollen, mit mehreren Checkbox-Rollen + Hinweistext.
 - [ ] „Prüfen“ ist ohne Auswahl disabled; nach „Prüfen“ zeigt eine falsch gewählte Option „Falsch“ und eine nicht
       gewählte richtige „Richtige Antwort“; Erklärung ist sichtbar; Optionen sind nicht mehr umschaltbar.
@@ -474,7 +469,7 @@ TopAppBar „Einstellungen“. Inhalt:
   Zustandswechsel (Antwort aufgedeckt, MC-Ergebnis, Trefferzahl, Fehler) über `liveRegion = Polite`.
 - **Touch-Ziele ≥ 48 × 48 dp** (M3-Default nicht unterschreiten; MC-Zeilen und Chips ganz klickbar;
   `minimumInteractiveComponentSize()` bei eigenen Elementen).
-- **Schrift bis 200 %**: keine festen Höhen; alle Inhalte scrollen; RatingBar 2×2 ab `fontScale ≥ 1.5`;
+- **Schrift bis 200 %**: keine festen Höhen; alle Inhalte scrollen; AnswerBar untereinander ab `fontScale ≥ 1.5`;
   Kennzahlen untereinander. Preview/Test mit `fontScale = 2f` je Screen.
 - **Keine Bedeutung nur über Farbe**: Hinweisschwere über Titeltext + Icon; MC-Ergebnis über Icon + Label;
   Fortschritt zusätzlich als Text.

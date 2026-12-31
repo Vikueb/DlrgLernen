@@ -29,14 +29,16 @@ Alle Bilder, auch im dunklen Design: [`docs/screenshots/`](docs/screenshots/).
 
 ## Funktionen
 
-**Lernen mit Wiederholungsplan.** Du siehst die Frage, tippst auf „Antwort zeigen“ und bewertest dich mit
-„Nochmal“, „Schwer“, „Gut“ oder „Einfach“. Daraus berechnet die App, wann die Karte wieder dran ist (Verfahren FSRS):
+**Lernen mit Wiederholungsplan.** Du siehst die Frage, tippst auf „Antwort zeigen“ und wischst die Karte weg: nach
+rechts, wenn du die Antwort gewusst hast, nach links, wenn nicht (oder du tippst auf „Gewusst“ / „Nicht gewusst“).
+Verwischt? „Rückgängig“ holt die Karte zurück. Daraus und aus deiner Bedenkzeit (ab 40 Sekunden) berechnet die App, wann die Karte wieder dran ist (Verfahren FSRS):
 Schwierige Karten kommen bald wieder, sichere erst nach Tagen oder Wochen. Neben Frage-Antwort-Karten gibt es
-Multiple-Choice-Karten, bei denen du deine Auswahl mit „Prüfen“ kontrollierst. Unter „Statistik“ siehst du, wie viel
+Multiple-Choice-Karten, bei denen du deine Auswahl mit „Prüfen“ kontrollierst; eine falsche Auswahl zählt immer als
+nicht gewusst. Unter „Statistik“ siehst du, wie viel
 du gelernt hast, deine Serie (Tage in Folge) und was in den nächsten 7 Tagen fällig wird.
 
 **Trotzdem üben und Prüfungssimulation.** Ist ein Deck für heute erledigt, übst du mit „Trotzdem üben“ weiter: in
-Runden zu 20 Karten, zuerst die, die dir zuletzt schwergefallen sind, mit „Gewusst“ / „Nicht gewusst“. Unter
+Runden zu 20 Karten, zuerst die, die dir zuletzt schwergefallen sind, ebenfalls mit Wischen oder „Gewusst“ / „Nicht gewusst“. Unter
 „Lernoptionen“ an jedem Deck kannst du außerdem nur die Multiple-Choice-Fragen lernen oder üben und eine
 Prüfungssimulation starten: 20, 30, 50, alle oder eine eigene Zahl an Multiple-Choice-Fragen in zufälliger
 Reihenfolge, ohne Rückmeldung, mit Auswertung am Ende („24 von 30 richtig (80 %)“, „Bestanden“ oder „Nicht bestanden“

@@ -15,7 +15,10 @@ fun DlrgTheme(
 ) {
     val context = LocalContext.current
     val reducedMotion = remember(context) { context.prefersReducedMotion() }
-    CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
+    CompositionLocalProvider(
+        LocalReducedMotion provides reducedMotion,
+        LocalKnownColors provides if (darkTheme) DarkKnownColors else LightKnownColors,
+    ) {
         MaterialTheme(colorScheme = if (darkTheme) DarkColors else LightColors, content = content)
     }
 }

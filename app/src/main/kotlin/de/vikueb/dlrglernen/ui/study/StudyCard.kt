@@ -33,12 +33,14 @@ import de.vikueb.dlrglernen.ui.components.ContentFlagBanners
 import de.vikueb.dlrglernen.ui.components.FlipCard
 import de.vikueb.dlrglernen.ui.components.IconNote
 import de.vikueb.dlrglernen.ui.components.SourceReference
+import de.vikueb.dlrglernen.ui.components.SwipeToAnswer
 import de.vikueb.dlrglernen.ui.components.contentWidth
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
 /**
  * A card being studied or practised, scrolling: the question (focused for keyboard and TalkBack), the answer or the
- * checked options once revealed, then its flags and source; before that only a teaser for a warning.
+ * checked options once revealed, then its flags and source; before that only a teaser for a warning. A revealed card
+ * is answered by swiping it away, unless [saving]; a new [failedSave] brings it back.
  */
 @Composable
 fun StudyCardContent(
@@ -46,9 +48,22 @@ fun StudyCardContent(
     phase: StudyPhase,
     onReveal: () -> Unit,
     onToggle: (Int) -> Unit,
+    onAnswer: (knew: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    saving: Boolean = false,
+    failedSave: FailedSave? = null,
+) = SwipeToAnswer(phase.canBeKnown(card.content), enabled = phase.revealed && !saving, onAnswer, resetKey = failedSave, modifier) {
+    CardColumn(card, phase, onReveal, onToggle)
+}
+
+@Composable
+private fun CardColumn(
+    card: Card,
+    phase: StudyPhase,
+    onReveal: () -> Unit,
+    onToggle: (Int) -> Unit,
 ) = Column(
-    modifier
+    Modifier
         .fillMaxSize()
         .verticalScroll(rememberScrollState())
         .contentWidth()

@@ -3,17 +3,19 @@ package de.vikueb.dlrglernen.ui.practice
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -22,9 +24,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.model.CardId
+import de.vikueb.dlrglernen.ui.components.AnswerBar
 import de.vikueb.dlrglernen.ui.components.BackTopAppBar
 import de.vikueb.dlrglernen.ui.components.Banner
-import de.vikueb.dlrglernen.ui.components.ButtonPair
 import de.vikueb.dlrglernen.ui.components.CenteredState
 import de.vikueb.dlrglernen.ui.components.ErrorState
 import de.vikueb.dlrglernen.ui.components.LabeledProgress
@@ -37,7 +39,7 @@ import de.vikueb.dlrglernen.ui.practice.PracticeUiState.Practicing
 import de.vikueb.dlrglernen.ui.study.ChatAction
 import de.vikueb.dlrglernen.ui.study.RevealButton
 import de.vikueb.dlrglernen.ui.study.StudyCardContent
-import de.vikueb.dlrglernen.ui.study.StudyPhase
+import de.vikueb.dlrglernen.ui.study.UndoSnackbar
 import de.vikueb.dlrglernen.ui.theme.Spacing
 
 /** Free practice: the study card without ratings, under a banner saying it does not count for the schedule. */
@@ -45,6 +47,19 @@ import de.vikueb.dlrglernen.ui.theme.Spacing
 fun PracticeScreen(
     state: PracticeUiState,
     actions: PracticeActions,
+    onBack: () -> Unit,
+    onOpenChat: (CardId) -> Unit,
+) {
+    val snackbar = remember { SnackbarHostState() }
+    UndoSnackbar(state.lastAnswer, snackbar, onUndo = actions::undo, onShown = actions::lastAnswerShown)
+    PracticeScaffold(state, actions, snackbar, onBack, onOpenChat)
+}
+
+@Composable
+private fun PracticeScaffold(
+    state: PracticeUiState,
+    actions: PracticeActions,
+    snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onOpenChat: (CardId) -> Unit,
 ) = Scaffold(
@@ -58,6 +73,7 @@ fun PracticeScreen(
         }
     },
     bottomBar = { if (state is Practicing) PracticeActionBar(state, actions) },
+    snackbarHost = { SnackbarHost(snackbar) },
 ) { padding ->
     val modifier = Modifier.padding(padding)
     when (state) {
@@ -76,7 +92,7 @@ fun PracticeScreen(
         // A new card (also the same card coming back) starts unturned at the top.
         is Practicing -> {
             key(state.card.id, state.position) {
-                StudyCardContent(state.card, state.phase, actions::reveal, actions::toggle, modifier)
+                StudyCardContent(state.card, state.phase, actions::reveal, actions::toggle, actions::answer, modifier)
             }
         }
 
@@ -121,27 +137,10 @@ private fun PracticeActionBar(
     actions: PracticeActions,
 ) = Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
     val modifier = Modifier.navigationBarsPadding().contentWidth().padding(Spacing.l)
-    when (state.phase) {
-        StudyPhase.Answer -> {
-            ButtonPair(
-                first = {
-                    OutlinedButton(
-                        onClick = { actions.answer(knew = false) },
-                        it,
-                    ) { Text(stringResource(R.string.practice_not_knew)) }
-                },
-                second = { Button(onClick = { actions.answer(knew = true) }, it) { Text(stringResource(R.string.practice_knew)) } },
-                modifier = modifier,
-            )
-        }
-
-        is StudyPhase.Checked -> {
-            Button(onClick = actions::next, modifier.fillMaxWidth()) { Text(stringResource(R.string.practice_next)) }
-        }
-
-        else -> {
-            RevealButton(state.phase, actions::reveal, modifier)
-        }
+    if (state.phase.revealed) {
+        AnswerBar(state.phase.canBeKnown(state.card.content), enabled = true, onAnswer = actions::answer, modifier = modifier)
+    } else {
+        RevealButton(state.phase, actions::reveal, modifier)
     }
 }
 

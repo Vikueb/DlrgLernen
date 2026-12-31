@@ -81,6 +81,34 @@ class RoomReviewRepositoryTest {
         }
 
     @Test
+    fun undoingAReviewRestoresTheStateBeforeAndRemovesOnlyItsLog() =
+        runTest {
+            RoomDeckRepository(db.access()).create(deck(qa("1"), qa("2")))
+            val first = firstReview(Rating.AGAIN)
+            val second = FsrsScheduler().review(first.state, Rating.GOOD, NOW + Duration.ofMinutes(5))
+            reviews.saveReview(sanA, CardId("1"), first)
+            reviews.saveReview(sanA, CardId("2"), firstReview())
+            reviews.saveReview(sanA, CardId("1"), second)
+
+            reviews.undoLastReview(sanA, CardId("1"), previous = first.state)
+
+            assertThat(reviews.studyItems(sanA).first().review).isEqualTo(first.state)
+            assertThat(reviews.reviewLogs(NOW)).containsExactly(first.log, firstReview().log)
+        }
+
+    @Test
+    fun undoingTheFirstReviewMakesTheCardNewAgain() =
+        runTest {
+            RoomDeckRepository(db.access()).create(deck(qa("1")))
+            reviews.saveReview(sanA, CardId("1"), firstReview())
+
+            reviews.undoLastReview(sanA, CardId("1"), previous = null)
+
+            assertThat(reviews.studyItems(sanA)).containsExactly(StudyItem(qa("1"), null))
+            assertThat(reviews.studiedSince(sanA, NOW)).isEqualTo(DailyCounts())
+        }
+
+    @Test
     fun refusesToReviewAnUnknownCardWithoutStoringAnything() =
         runTest {
             RoomDeckRepository(db.access()).create(deck(qa("1")))

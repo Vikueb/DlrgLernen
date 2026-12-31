@@ -1,16 +1,20 @@
 package de.vikueb.dlrglernen.ui.practice
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.testing.card
 import de.vikueb.dlrglernen.ui.practice.PracticeUiState.Practicing
 import de.vikueb.dlrglernen.ui.practice.PracticeUiState.RoundFinished
 import de.vikueb.dlrglernen.ui.setThemed
+import de.vikueb.dlrglernen.ui.study.LastAnswer
 import de.vikueb.dlrglernen.ui.study.StudyPhase
 import org.junit.Rule
 import org.junit.Test
@@ -72,11 +76,39 @@ class PracticeScreenTest {
     }
 
     @Test
-    fun aCheckedMultipleChoiceCardMovesOn() {
-        show(qa.copy(card = mc, phase = StudyPhase.Checked(setOf(1))))
-        compose.onNodeWithText("Richtig beantwortet").assertIsDisplayed()
+    fun aWrongMultipleChoiceCardMovesOnAsMissed() {
+        show(qa.copy(card = mc, phase = StudyPhase.Checked(setOf(0))))
+        compose.onNodeWithText("Nicht ganz richtig").assertIsDisplayed()
         compose.onNodeWithText("Weiter").performClick()
-        assertThat(actions.calls).containsExactly("next")
+        assertThat(actions.calls).containsExactly("answer false")
+    }
+
+    @Test
+    fun aRightMultipleChoiceCardMayHaveBeenGuessed() {
+        show(qa.copy(card = mc, phase = StudyPhase.Checked(setOf(1))))
+        compose.onNodeWithText("Nicht gewusst").performClick()
+        compose.onNodeWithText("Gewusst").performClick()
+        assertThat(actions.calls).containsExactly("answer false", "answer true").inOrder()
+    }
+
+    @Test
+    fun aTurnedCardCanBeSwiped() {
+        show(qa.copy(phase = StudyPhase.Answer))
+        compose.onNode(hasScrollAction()).performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(-width * 0.05f, 0f)) }
+            up()
+        }
+        compose.waitForIdle()
+        assertThat(actions.calls).containsExactly("answer false")
+    }
+
+    @Test
+    fun theLastAnswerCanBeUndone() {
+        show(RoundFinished("San A", known = 1, total = 1, hasMore = false, lastAnswer = LastAnswer(knew = true, number = 1)))
+        compose.onNodeWithText("Rückgängig").performClick()
+        compose.waitForIdle()
+        assertThat(actions.calls).containsExactly("undo")
     }
 
     @Test
@@ -120,8 +152,12 @@ class PracticeScreenTest {
             calls += "answer $knew"
         }
 
-        override fun next() {
-            calls += "next"
+        override fun undo() {
+            calls += "undo"
+        }
+
+        override fun lastAnswerShown() {
+            calls += "lastAnswerShown"
         }
 
         override fun nextRound() {

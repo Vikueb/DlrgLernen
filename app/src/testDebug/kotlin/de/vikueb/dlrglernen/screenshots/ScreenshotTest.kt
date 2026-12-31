@@ -9,12 +9,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -109,6 +112,7 @@ import de.vikueb.dlrglernen.ui.settings.SettingsScreen
 import de.vikueb.dlrglernen.ui.settings.SettingsUiState
 import de.vikueb.dlrglernen.ui.stats.StatsScreen
 import de.vikueb.dlrglernen.ui.stats.StatsUiState
+import de.vikueb.dlrglernen.ui.study.AnswerIntervals
 import de.vikueb.dlrglernen.ui.study.StudyPhase
 import de.vikueb.dlrglernen.ui.study.StudyScreen
 import de.vikueb.dlrglernen.ui.study.StudyUiState
@@ -186,12 +190,34 @@ class ScreenshotTest {
     fun studyWithWarning() =
         capture("study") {
             StudyScreen(
-                StudyUiState.Studying("Sanitätsausbildung A", stroke, StudyPhase.Answer, intervals, reviewed = 4, remaining = 16),
+                revealedStroke,
                 mockk(relaxed = true),
                 onBack = {},
                 onOpenChat = {},
             )
         }
+
+    @Test
+    fun studySwipedRight() = captureSwiped("study_swipe_known", direction = 1)
+
+    @Test
+    fun studySwipedLeft() = captureSwiped("study_swipe_not_known", direction = -1)
+
+    /** The finger is still down, past the point where lifting it counts. */
+    private fun captureSwiped(
+        name: String,
+        direction: Int,
+    ) = capture(
+        name,
+        prepare = {
+            compose.onNode(hasScrollAction()).performTouchInput {
+                down(center)
+                repeat(10) { moveBy(Offset(direction * width * 0.045f, 0f)) }
+            }
+        },
+    ) {
+        StudyScreen(revealedStroke, mockk(relaxed = true), onBack = {}, onOpenChat = {})
+    }
 
     @Test
     fun practice() =
@@ -846,10 +872,12 @@ class ScreenshotTest {
 
     private fun capture(
         name: String,
+        prepare: () -> Unit = {},
         content: @Composable () -> Unit,
     ) {
         var dark by mutableStateOf(false)
         compose.setContent { DlrgTheme(darkTheme = dark, content = content) }
+        prepare()
         listOf(false, true).forEach {
             dark = it
             compose.onRoot().captureRoboImage("${name}_${if (it) "dark" else "light"}.png", OPTIONS)
@@ -962,12 +990,14 @@ class ScreenshotTest {
 
         fun Card.question() = (content as QuestionAnswer).question
 
-        val intervals =
-            mapOf(
-                Rating.AGAIN to Interval.LessThanMinute,
-                Rating.HARD to Interval.Minutes(10),
-                Rating.GOOD to Interval.Days(3),
-                Rating.EASY to Interval.Days(8),
+        val revealedStroke =
+            StudyUiState.Studying(
+                "Sanitätsausbildung A",
+                stroke,
+                StudyPhase.Answer,
+                reviewed = 4,
+                remaining = 16,
+                intervals = AnswerIntervals(notKnown = Interval.Minutes(10), known = Interval.Days(3)),
             )
 
         val stats =

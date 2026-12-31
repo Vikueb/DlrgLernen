@@ -37,12 +37,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.compose.LifecycleStartEffect
 import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.model.CardId
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
-import de.vikueb.dlrglernen.domain.model.Rating
+import de.vikueb.dlrglernen.ui.components.AnswerBar
 import de.vikueb.dlrglernen.ui.components.BackTopAppBar
 import de.vikueb.dlrglernen.ui.components.CenteredState
 import de.vikueb.dlrglernen.ui.components.ContentFlagBanners
@@ -51,7 +52,6 @@ import de.vikueb.dlrglernen.ui.components.FlipCard
 import de.vikueb.dlrglernen.ui.components.IconNote
 import de.vikueb.dlrglernen.ui.components.LabeledProgress
 import de.vikueb.dlrglernen.ui.components.ProgressBar
-import de.vikueb.dlrglernen.ui.components.RatingBar
 import de.vikueb.dlrglernen.ui.components.SessionStatus
 import de.vikueb.dlrglernen.ui.components.SessionStatusView
 import de.vikueb.dlrglernen.ui.components.SourceReference
@@ -67,9 +67,20 @@ interface StudyActions {
 
     fun toggle(option: Int)
 
-    fun rate(rating: Rating)
+    /** Self-assessment of the revealed card; a wrong multiple-choice answer cannot be known. */
+    fun answer(knew: Boolean)
 
     fun saveErrorShown()
+
+    /** Takes back the last answer and shows its card again. */
+    fun undo()
+
+    fun lastAnswerShown()
+
+    /** The screen came to the front or left it: the thinking time only runs in front. */
+    fun questionVisible()
+
+    fun questionHidden()
 }
 
 @Composable
@@ -81,6 +92,11 @@ fun StudyScreen(
 ) {
     val snackbar = remember { SnackbarHostState() }
     SaveErrorSnackbar(state, snackbar, actions)
+    UndoSnackbar(state.lastAnswer, snackbar, onUndo = actions::undo, onShown = actions::lastAnswerShown)
+    LifecycleStartEffect(actions) {
+        actions.questionVisible()
+        onStopOrDispose { actions.questionHidden() }
+    }
     Scaffold(
         topBar = {
             Column {
@@ -96,16 +112,37 @@ fun StudyScreen(
     ) { padding ->
         val modifier = Modifier.padding(padding)
         when (state) {
-            StudyUiState.Loading -> SessionStatusView(SessionStatus.LOADING, onBack, modifier)
+            StudyUiState.Loading -> {
+                SessionStatusView(SessionStatus.LOADING, onBack, modifier)
+            }
 
-            StudyUiState.NotFound -> SessionStatusView(SessionStatus.NOT_FOUND, onBack, modifier)
+            StudyUiState.NotFound -> {
+                SessionStatusView(SessionStatus.NOT_FOUND, onBack, modifier)
+            }
 
-            StudyUiState.LoadFailed -> SessionStatusView(SessionStatus.LOAD_FAILED, onBack, modifier)
+            StudyUiState.LoadFailed -> {
+                SessionStatusView(SessionStatus.LOAD_FAILED, onBack, modifier)
+            }
 
-            // A new card starts unturned at the top, with fresh scroll and animation state.
-            is Studying -> key(state.card.id) { StudyCardContent(state.card, state.phase, actions::reveal, actions::toggle, modifier) }
+            // A new card (also the same card coming back) starts at the top, with fresh scroll and animation state.
+            is Studying -> {
+                key(state.card.id, state.reviewed) {
+                    StudyCardContent(
+                        state.card,
+                        state.phase,
+                        actions::reveal,
+                        actions::toggle,
+                        actions::answer,
+                        modifier,
+                        state.saving,
+                        state.failedSave,
+                    )
+                }
+            }
 
-            is StudyUiState.Finished -> Finished(state, onBack, modifier)
+            is StudyUiState.Finished -> {
+                Finished(state, onBack, modifier)
+            }
         }
     }
 }
@@ -132,7 +169,7 @@ private fun SaveErrorSnackbar(
     val retry = stringResource(R.string.retry)
     LaunchedEffect(failed) {
         val result = snackbar.showSnackbar(message, retry, duration = SnackbarDuration.Long)
-        if (result == SnackbarResult.ActionPerformed) actions.rate(failed.rating) else actions.saveErrorShown()
+        if (result == SnackbarResult.ActionPerformed) actions.answer(failed.knew) else actions.saveErrorShown()
     }
 }
 
@@ -153,7 +190,14 @@ private fun StudyActionBar(
 ) = Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
     val modifier = Modifier.navigationBarsPadding().contentWidth().padding(Spacing.l)
     if (state.phase.revealed) {
-        RatingBar(state.intervals, enabled = !state.saving, onRate = actions::rate, modifier = modifier)
+        AnswerBar(
+            state.canBeKnown,
+            enabled = !state.saving,
+            onAnswer = actions::answer,
+            modifier = modifier,
+            notKnownInterval = state.intervals?.notKnown,
+            knownInterval = state.intervals?.known,
+        )
     } else {
         RevealButton(state.phase, actions::reveal, modifier)
     }

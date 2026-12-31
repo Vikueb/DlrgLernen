@@ -43,6 +43,14 @@ sealed interface StudyPhase {
         content: CardContent,
     ): StudyPhase = if (this is Choosing && content is MultipleChoice) Choosing(content.toggle(selected, option)) else this
 
+    /** Whether the learner may say they knew [content]: once it is revealed, unless their choice was wrong. */
+    fun canBeKnown(content: CardContent): Boolean =
+        when (this) {
+            Answer -> true
+            is Checked -> content is MultipleChoice && content.isAnsweredBy(selected)
+            else -> false
+        }
+
     companion object {
         fun start(content: CardContent): StudyPhase =
             when (content) {

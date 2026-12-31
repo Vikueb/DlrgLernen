@@ -34,6 +34,12 @@ class ColorsTest {
             }
         }
 
+    @Test
+    fun theGreenForKnownCardsIsReadableInBothThemes() {
+        assertThat(contrast(LightKnownColors.color, LightKnownColors.onColor)).isAtLeast(4.5)
+        assertThat(contrast(DarkKnownColors.color, DarkKnownColors.onColor)).isAtLeast(4.5)
+    }
+
     private fun assertRoles(
         scheme: ColorScheme,
         expected: String,

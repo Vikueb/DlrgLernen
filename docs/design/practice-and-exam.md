@@ -76,7 +76,9 @@ Lernen (`countStudyCards`), einmal für alle Karten und einmal nur für MC-Karte
   Fortschritt „Karte 3 von 20“. Unten statt der Bewertung:
   - Frage-Antwort: vor dem Umdrehen „Antwort zeigen“, danach „Nicht gewusst“ (`OutlinedButton`) und „Gewusst“
     (`Button`), nebeneinander, bei Schriftgröße ≥ 1,5 untereinander.
-  - Multiple Choice: „Prüfen“ wie gehabt (automatisch bewertet), danach „Weiter“.
+  - Multiple Choice: „Prüfen“ wie gehabt; nach falscher Auswahl nur „Weiter“ (nicht gewusst), nach richtiger
+    dieselben zwei Knöpfe (nur geraten = „Nicht gewusst“).
+  - Wischen und „Rückgängig“ wie im Lernmodus (F.28, `f28-swipe-to-answer.md`).
 - „Falsche Antworten üben“ aus der Prüfung startet das Üben mit genau diesen Karten (Reihenfolge der Prüfung), über
   eine eigene Route `PracticeCardsRoute(deckId, cardIds)`; `PracticeRoute(deckId, multipleChoiceOnly)` übt das Deck.
 - Der Übungsstand lebt im ViewModel (übersteht Drehen), nicht den Prozesstod – es geht nichts verloren.

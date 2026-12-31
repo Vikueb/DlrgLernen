@@ -1,9 +1,13 @@
 package de.vikueb.dlrglernen.ui.practice
 
 import de.vikueb.dlrglernen.domain.model.Card
+import de.vikueb.dlrglernen.ui.study.LastAnswer
 import de.vikueb.dlrglernen.ui.study.StudyPhase
 
 sealed interface PracticeUiState {
+    /** The answer just given, while it can be undone. */
+    val lastAnswer: LastAnswer? get() = null
+
     data object Loading : PracticeUiState
 
     data object NotFound : PracticeUiState
@@ -22,6 +26,7 @@ sealed interface PracticeUiState {
         val roundSize: Int,
         val retry: Boolean = false,
         val hasChat: Boolean = false,
+        override val lastAnswer: LastAnswer? = null,
     ) : PracticeUiState
 
     /** [known] of [total] cards were known on the first try; [hasMore]: a further round can follow. */
@@ -30,5 +35,6 @@ sealed interface PracticeUiState {
         val known: Int,
         val total: Int,
         val hasMore: Boolean,
+        override val lastAnswer: LastAnswer? = null,
     ) : PracticeUiState
 }
