@@ -246,7 +246,9 @@ Spezifikation Gemini und OpenAI: `docs/design/phase5b-providers.md` (§5 Gemini,
       Sauerstoffgabe nach ERC 2025 (im mitgelieferten Deck vorhanden). Praxistest in
       claude.ai (30.12., dieselbe Unterlage, „Überwiegend Multiple Choice“): 63 Karten (50 MC), Prüfskript ohne Befund,
       Karten richtig, 5 Hinweise, auch der zur Sauerstoffgabe. Ein Link führte auf eine Kopie in einem `/tmp/`-Ordner,
-      daher neue Link-Regel im Skill (nur Original beim Herausgeber).
+      daher neue Link-Regel im Skill (nur Original beim Herausgeber). Weiterer Test (31.12., claude.ai): Prüfung auf
+      Aktualität fehlte; Schritt 4 beschreibt sie jetzt ausführlich, die Zusammenfassung nennt ihr Ergebnis und das
+      Prüfskript meldet `NO_FLAGS`, wenn kein Hinweis im Lernsatz steht.
 
 ## Phase 6 – Inhalte
 

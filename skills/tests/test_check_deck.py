@@ -109,7 +109,13 @@ class SkillRulesTest(unittest.TestCase):
 
     def test_missing_category_is_a_hint(self):
         data = json.dumps({"formatVersion": 1, "deck": {"id": "fx", "title": "F", "version": 1}, "cards": [qa()]}).encode()
-        self.assertEqual(self.report(data), ([], [["$.deck.category", "MISSING_CATEGORY"]]))
+        self.assertIn(["$.deck.category", "MISSING_CATEGORY"], self.report(data)[1])
+
+    def test_a_deck_without_any_flag_is_a_hint(self):
+        flag = {"severity": "info", "note": "Neu", "provenance": "ai", "reference": "ERC-Leitlinien 2025", "links": ["https://www.erc.edu/"]}
+        self.assertEqual(self.report(deck(qa(), qa(id="fx.k01.002", question="Was ist ein AED?"))), ([], [["$.cards", "NO_FLAGS"]]))
+        self.assertEqual(self.report(deck(qa(flags=[]))), ([], [["$.cards", "NO_FLAGS"]]))
+        self.assertEqual(self.report(deck(qa(flags=[flag]), qa(id="fx.k01.002", question="Was ist ein AED?"))), ([], []))
 
 
 class CommandLineTest(unittest.TestCase):

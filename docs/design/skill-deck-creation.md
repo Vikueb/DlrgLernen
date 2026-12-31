@@ -93,7 +93,8 @@ core/domain/src/test/.../SkillFixturesParityTest.kt   the app's reader against t
   Python's int-digit limit.
 - Skill rules on top (not app rules): every card has an id (`MISSING_ID`) and every flag a reference
   (`MISSING_REFERENCE`); hints for a missing category, ids without the deck prefix, provenance other than
-  `author`/`ai`, flags without links, HTML/Markdown in text (the app shows plain text) and near-duplicate questions.
+  `author`/`ai`, flags without links, HTML/Markdown in text (the app shows plain text), near-duplicate questions and a deck without
+  any flag (`NO_FLAGS`: was step 4, checking for outdated statements, done?).
 - The app stays the final validator: it checks every file again on import and runs on Android, whose
   `java.net.URI`/regex/Unicode tables can differ in rare edge cases from the JVM and Python. SKILL.md says so.
 - Golden tests: `skills/fixtures/expected.json` lists 71 files (9 valid, 62 invalid) with the expected

@@ -52,7 +52,11 @@ steht in `references/auswahl.md`.
 nach jedem größeren Abschnitt fort, damit nichts verloren geht. Lass Teile aus, die nicht lesbar sind (z. B. Scans
 ohne Text), und nenne sie in der Zusammenfassung.
 
-**4. Hinweise und Links:** siehe unten.
+**4. Hinweise zur Aktualität und Links prüfen.** Geh alle neuen und geänderten Karten durch und notiere die Aussagen, die
+veraltet sein könnten (z. B. Leitlinien, Grenzwerte, Gesetze, Normen, Material, Verhaltensempfehlungen). Schlag sie nach und trag
+nötige Hinweise ein, siehe unten. Das gilt für jeden Lernsatz einzeln, auch für Ergänzungen und Aktualisierungen zu einer
+Unterlage, die du schon einmal geprüft hast: Neue Karten enthalten andere Aussagen. Führ dabei Buch, was du
+nachgeschlagen hast; das brauchst du in Schritt 6.
 
 **5. Datei schreiben und prüfen.** Schreib die Datei (Aufbau unten), dann:
 
@@ -64,12 +68,20 @@ Das Skript prüft mit denselben Regeln wie der Import der App (nur Python-Standa
 - `ERROR …`: Die App würde die Datei ablehnen. Beheben.
 - `SKILL …`: Die App nimmt die Datei an, aber eine Regel dieses Skills ist verletzt. Beheben.
 - `HINT …`: Prüfen und beheben, wenn der Hinweis zutrifft (z. B. Hinweis ohne Link, Markdown im Text).
+- `HINT … NO_FLAGS`: Der Lernsatz enthält keinen einzigen Hinweis zur Aktualität. Hol Schritt 4 nach, falls er fehlt. Ist er
+  erledigt und nichts weicht ab, darf die Meldung stehen bleiben; erfinde keinen Hinweis, nur damit sie verschwindet.
+
+Das Skript prüft nur die Form. Ein `OK:` sagt nichts darüber, ob die Aussagen aktuell sind.
 
 Wiederhole, bis die letzte Zeile mit `OK:` beginnt. Gib nie eine Datei mit `ERROR` oder `SKILL` weiter.
 
 **6. Übergeben.** Stell die Datei als Download bereit (in Claude Code: im aktuellen Ordner speichern) und fasse
 zusammen: Anzahl Karten, Anzahl Hinweise zur Aktualität (davon ohne Link), ausgelassene Teile. Erkläre den Import:
 „Deck hinzufügen“ → „Deck-Datei importieren“ → Datei wählen.
+
+Nenne immer auch das Ergebnis von Schritt 4: welche Aussagen du nachgeschlagen hast, wo etwas abweicht und welche Bereiche
+du nicht geprüft hast. Schreib „keine Abweichungen gefunden“ nur, wenn du wirklich nachgeschlagen hast. War die Prüfung nicht
+möglich (z. B. ohne Webzugriff), sag das ausdrücklich.
 
 ## Aufbau der Datei
 
@@ -80,7 +92,7 @@ Vollständiges Beispiel: `examples/beispiel-lernsatz.json`. Die Felder und Grenz
   neuen Lernsatz), `category` (Wert aus `references/auswahl.md`).
 - `deck.passPercent` (Bestehensgrenze der Prüfungssimulation, ganze Zahl 1–100) setzt du **nie** von dir aus und
   nie aus einer Schätzung. Nur wenn der Nutzer die offizielle Bestehensgrenze des Lehrgangs ausdrücklich nennt,
-  trägst du sie ein; sonst fehlt das Feld (die App zeigt dann nur das Ergebnis).
+  trägst du sie ein; sonst fehlt das Feld (die App schlägt dann 90 % vor, in der App änderbar).
 - `cards[].id`: `<deck-id>.k<Kapitel zweistellig>.<laufende Nummer dreistellig>`, z. B. `san-b.k04.012`. Jede Karte
   hat eine Kennung; eine Kennung bezeichnet immer dieselbe Frage, auch nach Umformulierungen.
 - `cards[].provenance`: `"author"` (Inhalt aus der Unterlage). `flags[].provenance`: `"ai"`.

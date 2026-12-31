@@ -706,6 +706,8 @@ def skill_notes(deck_id: str, cards: List[Tuple[str, Dict[str, Any]]], root: Dic
                 errors.append((flag_path + ".reference", "MISSING_REFERENCE", "every note names its guideline or recommendation"))
             elif not flag.get("links"):
                 hints.append((flag_path + ".links", "NO_LINK", "no link: add one only after opening it and checking that it supports the note"))
+    if cards and not any(card.get("flags") for _, card in cards):
+        hints.append(("$.cards", "NO_FLAGS", "no notes on current guidelines in the whole deck: was step 4 of the skill done for these cards?"))
     return errors, hints
 
 
