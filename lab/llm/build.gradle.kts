@@ -8,6 +8,8 @@ plugins {
 android {
     namespace = "de.vikueb.dlrglernen.lab"
     defaultConfig.applicationId = "de.vikueb.dlrglernen.llmlab"
+    // The "Test" label of the launcher icon, shared with the device check build of the app.
+    sourceSets.named("main") { res.directories.add(rootProject.file("art/test-icon/res").path) }
 }
 
 dependencies {

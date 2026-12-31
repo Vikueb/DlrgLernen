@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Test" across the launcher icon of test builds (F.30), one colour for themed icons; never part of a release. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-30"
+        android:translateX="1.2">
+        <path
+            android:pathData="M25,44 H41 M33,44 V63 M42.8,56.8 H55.2 A6.2,6.2 0 1 0 53.2,61.4 M67.5,52.2 C66,50.6 64.5,50.3 63,50.3 C60.5,50.3 59,51.6 59,53.4 C59,57.6 68,55.4 68,59.6 C68,61.8 66,63 63.2,63 C61.2,63 59.4,62.4 58.2,60.9 M75.5,45.5 V59.5 C75.5,62 77,63 80.5,62.8 M71.5,50.8 H80.5"
+            android:strokeWidth="3.8"
+            android:strokeColor="#000000"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

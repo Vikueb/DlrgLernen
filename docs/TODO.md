@@ -542,10 +542,11 @@ Dokument-Suche („Phase 8“ in den Design-Dokumenten) steht unter F.10, F.19 u
       (Standard) / „Nur wischen“ (statt der Knöpfe ein Hinweis; mit TalkBack bleiben sie) / „Nur Knöpfe“. Einmalige
       Frage als Dialog beim ersten Aufdecken, Wegklicken = Standard. Gilt für Lernen und Üben. Details:
       `docs/design/f28-swipe-to-answer.md`. Screenshots `answer_input`, `study_swipe_only`, `settings_learning`.
-- [ ] F.30 Testversionen am App-Symbol erkennen (Wunsch 31.12.): schwarzer Schriftzug „Test“ quer über dem App-Symbol
-      aller Testversionen (`-Pdlrg.deviceCheck`, auch `:lab:llm`), damit auf dem Handy klar ist, welche App gelöscht
-      werden kann. Das echte Symbol und die Release-APK bleiben unverändert; auch das einfarbige Symbol (Android 13+)
-      und den App-Namen berücksichtigen.
+- [x] F.30 Testversionen am App-Symbol erkennen (Wunsch 31.12.): schwarzer Schriftzug „Test“ quer über dem Adler bei
+      `-Pdlrg.deviceCheck`, App-Name dort „Test DLRG Lernen“; `:lab:llm` zeigt nur den Schriftzug auf Gelb (Name
+      „LLM-Labor“). Einfarbiges Symbol (Android 13+): nur der Schriftzug, auf den Linien des Adlers wäre er unlesbar.
+      Vektoren in `art/test-icon/res`, app-eigene Ressourcen in `app/src/deviceCheck/res`, eingebunden nur über
+      `configureDeviceCheck`; die Release-APK enthält nichts davon.
 - [ ] F.31 Tutorial beim ersten Öffnen (Wunsch 31.12.): führt durch die App und zeigt die Funktionen; überspringbar und
       in den Einstellungen jederzeit erneut startbar. Enthält eine Anleitung in der App, wie man Updates von GitHub
       installiert (Release-Seite, APK laden, „Unbekannte Apps installieren“ erlauben, installieren), für Laien

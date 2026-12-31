@@ -38,7 +38,7 @@ internal fun Project.configureReleaseSigning(android: ApplicationExtension) {
 /**
  * `-Pdlrg.deviceCheck`: the release build (R8 as shipped) for a test on a phone that has the real app installed. It
  * gets its own package (`.check`), the debug signature and `debuggable` (for `run-as`), so it installs next to the real
- * app and leaves its data alone. Never for a published build.
+ * app and leaves its data alone. Its launcher icon and name say "Test" (F.30). Never for a published build.
  */
 internal fun Project.configureDeviceCheck(android: ApplicationExtension) {
     if (!providers.gradleProperty("dlrg.deviceCheck").isPresent) return
@@ -47,5 +47,9 @@ internal fun Project.configureDeviceCheck(android: ApplicationExtension) {
         versionNameSuffix = "-check"
         isDebuggable = true
         signingConfig = android.signingConfigs.getByName("debug")
+    }
+    android.sourceSets.getByName("release") {
+        res.directories.add(file("src/deviceCheck/res").path)
+        res.directories.add(rootProject.file("art/test-icon/res").path)
     }
 }

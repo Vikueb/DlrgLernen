@@ -51,7 +51,7 @@ installieren. Vor dem nächsten Build den Emulator beenden. Einzige Ausnahme: `c
 ohne weitere Builds.
 Auf dem Handy des Nutzers ist die echte App installiert: nie deinstallieren, nie überschreiben. Zum Testen
 `./gradlew -Pdlrg.deviceCheck assembleRelease` (R8 wie im Release, Paket `de.vikueb.dlrglernen.check`, Debug-Signatur,
-`debuggable` für `run-as`), dann `adb install -r app/build/outputs/apk/release/app-release.apk`.
+`debuggable` für `run-as`, App-Symbol und Name mit „Test“), dann `adb install -r app/build/outputs/apk/release/app-release.apk`.
 Für interaktive Tests mit Fenster und `-gpu host` starten: `-gpu swiftshader_indirect` zeigt die App auf API 37
 schwarz, das Standard-`auto` ist einmal abgestürzt.
 
