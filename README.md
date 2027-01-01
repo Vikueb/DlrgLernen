@@ -119,7 +119,7 @@ nach 7 Tagen.
 ## Installation
 
 Die APK-Datei (`dlrg-lernen-<Version>.apk`) lädst du unter
-**[Releases](https://github.com/Vikueb/DlrgLernen/releases)** herunter. Die aktuelle Version 0.5.1 ist eine
+**[Releases](https://github.com/Vikueb/DlrgLernen/releases)** herunter. Die aktuelle Version 0.6.0 ist eine
 **Vorabversion**: Sie ist getestet, aber noch jung; bekannte Einschränkungen stehen in den Release-Notes.
 
 - Voraussetzung: Android 8.0 oder neuer auf einem 64-Bit-Gerät (ab Version 0.4.0; das sind fast alle Handys seit 2017).
@@ -350,7 +350,7 @@ Gerätetests, Dependency-Verification): [`CLAUDE.md`](CLAUDE.md).
 | Import (JSON), Erweitern/Ersetzen/Updaten, Export, Erstellen aus PDF/TXT/MD (Claude, Gemini oder OpenAI) | fertig |
 | App-Symbol und Start-Animation (denkender Adler) | fertig |
 | Update-Hinweis für neue Versionen auf GitHub (optional, einmal am Tag) | fertig |
-| Release (R8, Versionierung, Signierung, signierte APK per GitHub Release) | fertig (0.5.1) |
+| Release (R8, Versionierung, Signierung, signierte APK per GitHub Release) | fertig (0.6.0) |
 
 ### Build
 
