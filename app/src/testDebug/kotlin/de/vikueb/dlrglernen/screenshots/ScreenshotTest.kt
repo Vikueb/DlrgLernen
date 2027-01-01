@@ -229,6 +229,22 @@ class ScreenshotTest {
             StudyScreen(revealedStroke, mockk(relaxed = true), {}, {}, AnswerInputState(AnswerInput.SWIPE))
         }
 
+    /** The finger is still down, far enough to show the answer. */
+    @Test
+    fun studySwipedUp() =
+        capture(
+            "study_swipe_up",
+            prepare = {
+                compose.onNode(hasScrollAction()).performTouchInput {
+                    down(center)
+                    repeat(10) { moveBy(Offset(0f, -height * 0.025f)) }
+                }
+            },
+        ) {
+            val question = revealedStroke.copy(phase = StudyPhase.Question)
+            StudyScreen(question, mockk(relaxed = true), {}, {}, AnswerInputState(AnswerInput.SWIPE))
+        }
+
     @Test
     fun answerInputLight() = answerInput(dark = false)
 

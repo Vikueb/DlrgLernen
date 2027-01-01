@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeUp
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.domain.model.DeckCategory
@@ -241,7 +242,8 @@ class TutorialScreensTest {
         showTrialCard(AnswerInputState(AnswerInput.SWIPE))
         compose.onNodeWithContentDescription("Zurück").performClick()
         assertThat(calls).isEmpty()
-        click("Antwort zeigen")
+        compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        compose.waitForIdle()
         compose.onNodeWithText("112").assertIsDisplayed()
         compose.onNode(hasScrollAction()).performTouchInput { swipeRight() }
         compose.waitForIdle()

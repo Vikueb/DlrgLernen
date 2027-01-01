@@ -28,7 +28,16 @@ Gilt für den Lernmodus und „Trotzdem üben“ (dort ohne Einfluss auf den Ler
 - „Gewusst“ ist auch als Knopf grün: Das DLRG-Rot eines Hauptknopfs sähe nach „nicht gewusst“ aus.
 - Die Knöpfe (`AnswerBar`) bleiben für TalkBack, Schalterzugriff und zum Entdecken.
 
+## Aufdecken durch Wischen nach oben (F.32, `SwipeToReveal`)
+
+- Nach oben wischen entspricht „Antwort zeigen“ bzw. „Prüfen“ (erst mit einer Auswahl). Antippen der Karte bleibt.
+- Scrollen geht vor: Nur ein Wisch, der am Ende der Karte beginnt, deckt auf. Wer eine lange Karte liest und über das
+  Ende hinaus wischt, deckt sie nicht versehentlich auf.
+- Die Karte folgt dem Finger gebremst, damit die Frage sichtbar bleibt; unten erscheint „↑ Antwort zeigen“ / „↑ Prüfen“. Gewertet wird beim Loslassen ab 96 dp.
+
 ## Antwortweise wählen (F.29)
+
+- Gilt seit F.32 auch fürs Aufdecken.
 
 - `AnswerInput` (`AnswerSettings`, DataStore `app_settings`): BOTH (Standard), SWIPE, BUTTONS; ohne Wert wurde noch nicht
   gefragt.

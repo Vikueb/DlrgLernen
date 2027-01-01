@@ -162,7 +162,7 @@ private fun PracticeActionBar(
             input = input,
         )
     } else {
-        RevealButton(state.phase, actions::reveal, modifier)
+        RevealButton(state.phase, actions::reveal, modifier, input)
     }
 }
 

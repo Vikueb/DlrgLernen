@@ -1,5 +1,6 @@
 package de.vikueb.dlrglernen.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -30,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -109,14 +111,29 @@ fun SwipeToAnswer(
     }
 }
 
-/** What lifting the finger will count as; hidden from TalkBack, which uses the buttons. */
 @Composable
 private fun AnswerBadge(
     knew: Boolean,
     modifier: Modifier,
+) = SwipeBadge(
+    if (knew) R.drawable.ic_check else R.drawable.ic_close,
+    stringResource(if (knew) R.string.answer_known else R.string.answer_not_known),
+    if (knew) LocalKnownColors.current.color else MaterialTheme.colorScheme.error,
+    if (knew) LocalKnownColors.current.onColor else MaterialTheme.colorScheme.onError,
+    modifier,
+)
+
+/** What lifting the finger will do; hidden from TalkBack, which uses the buttons. */
+@Composable
+internal fun SwipeBadge(
+    @DrawableRes icon: Int,
+    label: String,
+    color: Color,
+    onColor: Color,
+    modifier: Modifier,
 ) = Surface(
-    color = if (knew) LocalKnownColors.current.color else MaterialTheme.colorScheme.error,
-    contentColor = if (knew) LocalKnownColors.current.onColor else MaterialTheme.colorScheme.onError,
+    color = color,
+    contentColor = onColor,
     shape = MaterialTheme.shapes.medium,
     shadowElevation = Spacing.xs,
     modifier = modifier.clearAndSetSemantics {},
@@ -126,8 +143,8 @@ private fun AnswerBadge(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
-        Icon(painterResource(if (knew) R.drawable.ic_check else R.drawable.ic_close), contentDescription = null)
-        Text(stringResource(if (knew) R.string.answer_known else R.string.answer_not_known), style = MaterialTheme.typography.titleMedium)
+        Icon(painterResource(icon), contentDescription = null)
+        Text(label, style = MaterialTheme.typography.titleMedium)
     }
 }
 

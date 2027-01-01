@@ -40,13 +40,8 @@ fun AnswerBar(
     knownInterval: Interval? = null,
     input: AnswerInput = AnswerInput.DEFAULT,
 ) {
-    if (!input.buttons && !touchExplorationEnabled()) {
-        Text(
-            stringResource(if (canBeKnown) R.string.answer_swipe_hint else R.string.answer_swipe_hint_wrong),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            modifier = modifier.fillMaxWidth(),
-        )
+    if (!input.showsButtons()) {
+        SwipeHint(if (canBeKnown) R.string.answer_swipe_hint else R.string.answer_swipe_hint_wrong, modifier)
     } else if (canBeKnown) {
         ButtonPair(
             first = {
@@ -71,6 +66,22 @@ fun AnswerBar(
         Button({ onAnswer(false) }, modifier.fillMaxWidth().answerButton(label), enabled) { AnswerText(label) }
     }
 }
+
+/** With TalkBack the buttons stay, whatever the learner chose. */
+@Composable
+internal fun AnswerInput.showsButtons(): Boolean = buttons || touchExplorationEnabled()
+
+/** How to swipe, in place of the buttons. */
+@Composable
+internal fun SwipeHint(
+    @StringRes text: Int,
+    modifier: Modifier,
+) = Text(
+    stringResource(text),
+    style = MaterialTheme.typography.bodyMedium,
+    textAlign = TextAlign.Center,
+    modifier = modifier.fillMaxWidth(),
+)
 
 /** [description] spells out the interval for TalkBack; null without one. */
 private class AnswerLabel(

@@ -29,6 +29,9 @@ sealed interface StudyPhase {
         override val revealed = true
     }
 
+    /** Whether [reveal] leads on: not before something is selected. */
+    val canReveal: Boolean get() = !revealed && (this as? Choosing)?.selected?.isEmpty() != true
+
     /** Turns the card over, or checks a non-empty multiple-choice selection. */
     fun reveal(): StudyPhase =
         when (this) {

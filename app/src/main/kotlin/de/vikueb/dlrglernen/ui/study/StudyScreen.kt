@@ -221,7 +221,7 @@ private fun StudyActionBar(
             input = input,
         )
     } else {
-        RevealButton(state.phase, actions::reveal, modifier)
+        RevealButton(state.phase, actions::reveal, modifier, input)
     }
 }
 

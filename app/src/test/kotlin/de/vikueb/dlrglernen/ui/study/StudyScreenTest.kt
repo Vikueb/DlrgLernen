@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.ContentFlag
@@ -251,6 +252,63 @@ class StudyScreenTest {
         compose.waitForIdle()
         swipe(-1f)
         assertThat(actions.calls).isEmpty()
+    }
+
+    private fun swipeUp() {
+        compose.onNode(hasScrollAction()).performTouchInput {
+            down(Offset(centerX, bottom - 50f))
+            repeat(20) { moveBy(Offset(0f, -10.dp.toPx())) }
+            up()
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun swipingUpShowsTheAnswer() {
+        showWith(AnswerInputState(), studying)
+        compose.onNodeWithText("Antwort zeigen").assertIsDisplayed()
+        swipeUp()
+        assertThat(actions.calls).containsExactly("reveal")
+    }
+
+    @Test
+    fun withButtonsOnlySwipingUpDoesNothing() {
+        showWith(AnswerInputState(AnswerInput.BUTTONS), studying)
+        swipeUp()
+        assertThat(actions.calls).isEmpty()
+        compose.onNodeWithText("Antwort zeigen").performClick()
+        assertThat(actions.calls).containsExactly("reveal")
+    }
+
+    @Test
+    fun withSwipingOnlyAHintReplacesShowAnswer() {
+        showWith(AnswerInputState(AnswerInput.SWIPE), studying)
+        compose.onNodeWithText("Antwort zeigen").assertDoesNotExist()
+        compose.onNodeWithText("↑ Nach oben wischen für die Antwort").assertIsDisplayed()
+        swipeUp()
+        assertThat(actions.calls).containsExactly("reveal")
+    }
+
+    @Test
+    fun aChoiceIsCheckedBySwipingUpOnceSomethingIsSelected() {
+        var state by mutableStateOf<StudyUiState>(studying.copy(card = card("mc", single), phase = StudyPhase.Choosing()))
+        compose.setThemed { StudyScreen(state, actions, onBack = {}, onOpenChat = {}, AnswerInputState(AnswerInput.SWIPE)) }
+        compose.onNodeWithText("Wähle zuerst eine Antwort aus.").assertIsDisplayed()
+        swipeUp()
+        assertThat(actions.calls).isEmpty()
+        state = studying.copy(card = card("mc", single), phase = StudyPhase.Choosing(setOf(1)))
+        compose.onNodeWithText("↑ Nach oben wischen zum Prüfen").assertIsDisplayed()
+        swipeUp()
+        assertThat(actions.calls).containsExactly("reveal")
+    }
+
+    @Test
+    fun withTalkBackShowAnswerStaysEvenWithSwipingOnly() {
+        val manager = ApplicationProvider.getApplicationContext<Context>().getSystemService(AccessibilityManager::class.java)
+        shadowOf(manager).setTouchExplorationEnabled(true)
+        showWith(AnswerInputState(AnswerInput.SWIPE), studying)
+        compose.onNodeWithText("Antwort zeigen").assertIsDisplayed()
+        shadowOf(manager).setTouchExplorationEnabled(false)
     }
 
     private fun showWith(

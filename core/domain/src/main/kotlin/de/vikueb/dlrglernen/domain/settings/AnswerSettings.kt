@@ -2,7 +2,7 @@ package de.vikueb.dlrglernen.domain.settings
 
 import kotlinx.coroutines.flow.Flow
 
-/** How a revealed card is answered: by swiping it away, with the buttons, or either. */
+/** How a card is revealed (swiping up) and answered (swiping it away): by swiping, with the buttons, or either. */
 enum class AnswerInput(
     val swipe: Boolean,
     val buttons: Boolean,

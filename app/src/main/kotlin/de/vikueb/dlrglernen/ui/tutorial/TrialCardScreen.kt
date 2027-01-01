@@ -63,7 +63,7 @@ fun TrialCardScreen(
                 if (revealed) {
                     AnswerBar(canBeKnown = true, enabled = true, onAnswer, modifier, input = answerInput.input)
                 } else {
-                    RevealButton(phase, onReveal, modifier)
+                    RevealButton(phase, onReveal, modifier, answerInput.input)
                 }
             }
         },

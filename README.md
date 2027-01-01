@@ -34,8 +34,9 @@ du tippst; du benutzt dabei die echte App: Was du einstellst oder importierst, i
 „Weiter“ wechselst du zwischen den Schritten. Du kannst es jederzeit überspringen und unter Einstellungen → „Tutorial
 ansehen“ wieder starten.
 
-**Lernen mit Wiederholungsplan.** Du siehst die Frage, tippst auf „Antwort zeigen“ und wischst die Karte weg: nach
-rechts, wenn du die Antwort gewusst hast, nach links, wenn nicht (oder du tippst auf „Gewusst“ / „Nicht gewusst“).
+**Lernen mit Wiederholungsplan.** Du siehst die Frage, wischst nach oben (oder tippst auf „Antwort zeigen“) und
+wischst die Karte dann weg: nach rechts, wenn du die Antwort gewusst hast, nach links, wenn nicht (oder du tippst auf
+„Gewusst“ / „Nicht gewusst“).
 Ob du wischst, tippst oder beides nutzt, legst du in den Einstellungen fest.
 Verwischt? „Rückgängig“ holt die Karte zurück. Daraus und aus deiner Bedenkzeit (ab 40 Sekunden) berechnet die App, wann die Karte wieder dran ist (Verfahren FSRS):
 Schwierige Karten kommen bald wieder, sichere erst nach Tagen oder Wochen. Neben Frage-Antwort-Karten gibt es
@@ -218,6 +219,10 @@ funktioniert. Der Schlüssel wird verschlüsselt und nur auf diesem Gerät gespe
 Android Keystore). Nach dem Speichern zeigt die App nur noch die letzten Zeichen, und er wird nicht protokolliert.
 Steht der Schlüssel noch in der Zwischenablage, leert die App sie nach dem Speichern. Auf derselben Seite kannst du
 ihn ersetzen oder löschen.
+
+**Vor Android 14:** Auf Android 8 bis 13 können andere Apps, denen du in den Android-Einstellungen Zugriff auf die
+Bedienungshilfen gegeben hast, beim Eingeben des Schlüssels mitlesen. Gib diesen Zugriff nur Apps, denen du vertraust.
+Ab Android 14 sperrt die App das für alle außer echten Bedienungshilfen wie TalkBack.
 
 **Modell wählen:** Unter „Einstellungen“ → „Modell“, getrennt für jeden Anbieter:
 

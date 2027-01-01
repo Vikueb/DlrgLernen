@@ -555,3 +555,7 @@ Dokument-Suche („Phase 8“ in den Design-Dokumenten) steht unter F.10, F.19 u
       gespeichert. „Tutorial überspringen“ nennt den Fundort (Einstellungen → Über die App). Die Update-Frage (F.23)
       steht im letzten Schritt. Dazu die Anleitung „So installierst du ein Update“ mit gezeichneten Bildern, offline
       lesbar. Offen: Test mit TalkBack; jemand ohne Vorwissen installiert damit ein Update.
+- [x] F.32 Antwort durch Wischen nach oben zeigen (Wunsch 01.01., für 0.6.1): ergänzt oder ersetzt „Antwort zeigen“ /
+      „Prüfen“, gesteuert über „Karten beantworten“ (F.29). Lange Karten scrollen zuerst; nur ein neuer Wisch am Ende
+      deckt auf. Mit TalkBack bleiben die Knöpfe. Details: `docs/design/f28-swipe-to-answer.md`. Screenshot
+      `study_swipe_up`. Test auf dem Handy am 01.01. bestanden.

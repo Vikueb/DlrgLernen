@@ -1,5 +1,6 @@
 package de.vikueb.dlrglernen.ui.study
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,20 +30,24 @@ import de.vikueb.dlrglernen.domain.model.Card
 import de.vikueb.dlrglernen.domain.model.ContentFlag
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.model.QuestionAnswer
+import de.vikueb.dlrglernen.domain.settings.AnswerInput
 import de.vikueb.dlrglernen.ui.components.ContentFlagBanners
 import de.vikueb.dlrglernen.ui.components.FlipCard
 import de.vikueb.dlrglernen.ui.components.IconNote
 import de.vikueb.dlrglernen.ui.components.SourceReference
+import de.vikueb.dlrglernen.ui.components.SwipeHint
 import de.vikueb.dlrglernen.ui.components.SwipeToAnswer
+import de.vikueb.dlrglernen.ui.components.SwipeToReveal
 import de.vikueb.dlrglernen.ui.components.contentWidth
+import de.vikueb.dlrglernen.ui.components.showsButtons
 import de.vikueb.dlrglernen.ui.theme.Spacing
 import de.vikueb.dlrglernen.ui.tutorial.TutorialTarget
 import de.vikueb.dlrglernen.ui.tutorial.tutorialTarget
 
 /**
  * A card being studied or practised, scrolling: the question (focused for keyboard and TalkBack), the answer or the
- * checked options once revealed, then its flags and source; before that only a teaser for a warning. A revealed card
- * is answered by swiping it away (with [swipe]), unless [saving]; a new [failedSave] brings it back.
+ * checked options once revealed, then its flags and source; before that only a teaser for a warning. With [swipe] it is
+ * revealed by swiping up and then answered by swiping it away, unless [saving]; a new [failedSave] brings it back.
  */
 @Composable
 fun StudyCardContent(
@@ -62,19 +67,24 @@ fun StudyCardContent(
     resetKey = failedSave,
     modifier.tutorialTarget(TutorialTarget.STUDY_CARD),
 ) {
-    CardColumn(card, phase, onReveal, onToggle)
+    SwipeToReveal(stringResource(phase.revealLabel), enabled = swipe && phase.canReveal, onReveal) { lifted ->
+        CardColumn(card, phase, onReveal, onToggle, lifted)
+    }
 }
 
+/** The [modifier] applies inside the scroll. */
 @Composable
 private fun CardColumn(
     card: Card,
     phase: StudyPhase,
     onReveal: () -> Unit,
     onToggle: (Int) -> Unit,
+    modifier: Modifier,
 ) = Column(
     Modifier
         .fillMaxSize()
         .verticalScroll(rememberScrollState())
+        .then(modifier)
         .contentWidth()
         .padding(Spacing.l),
     verticalArrangement = Arrangement.spacedBy(Spacing.m),
@@ -95,16 +105,32 @@ private fun CardColumn(
     }
 }
 
-/** „Antwort zeigen“, or „Prüfen“ for a multiple-choice card (enabled once something is selected). */
+@get:StringRes
+private val StudyPhase.revealLabel get() = if (this is StudyPhase.Choosing) R.string.study_check else R.string.study_show_answer
+
+/**
+ * „Antwort zeigen“, or „Prüfen“ for a multiple-choice card (enabled once something is selected); if the [input] has no
+ * buttons, a hint how to swipe.
+ */
 @Composable
 fun RevealButton(
     phase: StudyPhase,
     onReveal: () -> Unit,
     modifier: Modifier = Modifier,
+    input: AnswerInput = AnswerInput.DEFAULT,
 ) {
-    val choosing = phase as? StudyPhase.Choosing
-    Button(onClick = onReveal, enabled = choosing?.selected?.isNotEmpty() ?: true, modifier = modifier.fillMaxWidth()) {
-        Text(stringResource(if (choosing != null) R.string.study_check else R.string.study_show_answer))
+    if (input.showsButtons()) {
+        Button(onClick = onReveal, enabled = phase.canReveal, modifier = modifier.fillMaxWidth()) {
+            Text(stringResource(phase.revealLabel))
+        }
+    } else {
+        val hint =
+            when {
+                !phase.canReveal -> R.string.reveal_swipe_hint_choose
+                phase is StudyPhase.Choosing -> R.string.reveal_swipe_hint_check
+                else -> R.string.reveal_swipe_hint
+            }
+        SwipeHint(hint, modifier)
     }
 }
 
