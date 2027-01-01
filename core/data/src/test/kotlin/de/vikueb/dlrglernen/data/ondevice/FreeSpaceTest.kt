@@ -7,6 +7,7 @@ import io.mockk.mockk
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.io.IOException
 import java.util.UUID
 
@@ -28,9 +29,13 @@ class FreeSpaceTest {
 
     @Test
     fun aVolumeUnknownToTheSystemFallsBackToItsUnusedSpace() {
-        val dir = folder.root
+        // A fixed value: the real one changes while other tests write files.
+        val dir =
+            object : File(folder.root.path) {
+                override fun getUsableSpace() = 5_000_000_000
+            }
         every { storage.getUuidForPath(dir) } throws IOException("unknown volume")
 
-        assertThat(storage.allocatableBytes(dir)).isEqualTo(dir.usableSpace)
+        assertThat(storage.allocatableBytes(dir)).isEqualTo(5_000_000_000)
     }
 }
