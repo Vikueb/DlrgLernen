@@ -38,6 +38,8 @@ import de.vikueb.dlrglernen.domain.model.Deck
 import de.vikueb.dlrglernen.ui.components.ProgressBar
 import de.vikueb.dlrglernen.ui.format.text
 import de.vikueb.dlrglernen.ui.theme.Spacing
+import de.vikueb.dlrglernen.ui.tutorial.TutorialTarget
+import de.vikueb.dlrglernen.ui.tutorial.tutorialTarget
 
 /** The actions of a deck's overflow menu. */
 interface DeckMenu {
@@ -56,7 +58,7 @@ interface DeckMenu {
  * ([onPractice]) once nothing is left for today, and „Lernoptionen“ ([onOptions]: filter, practice, exam) for a deck
  * with cards. The buttons wrap with large fonts. [onBrowse] null hides "Karten". The
  * overflow menu ([menu]) offers the export and the documents („Unterlagen“) for every deck; renaming, the category and deleting only for the user's own
- * decks (bundled decks come from the app).
+ * decks (bundled decks come from the app). [inTutorial]: this is the deck the tutorial shows.
  */
 @Composable
 fun DeckCard(
@@ -67,6 +69,7 @@ fun DeckCard(
     onBrowse: (() -> Unit)?,
     modifier: Modifier = Modifier,
     menu: DeckMenu? = null,
+    inTutorial: Boolean = false,
 ) = ElevatedCard(
     modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.medium,
@@ -121,11 +124,15 @@ fun DeckCard(
             if (deck.cardCount > 0) {
                 TextButton(
                     onClick = onOptions,
-                    Modifier.readAs(deck.action(R.string.deck_options)),
+                    Modifier.tutorialTarget(TutorialTarget.DECK_OPTIONS, inTutorial).readAs(deck.action(R.string.deck_options)),
                 ) { Text(stringResource(R.string.deck_options)) }
             }
             if (deck.canStudy || deck.cardCount == 0) {
-                Button(onClick = onStudy, Modifier.readAs(deck.action(R.string.deck_study)), enabled = deck.canStudy) {
+                Button(
+                    onClick = onStudy,
+                    Modifier.tutorialTarget(TutorialTarget.STUDY_BUTTON, inTutorial).readAs(deck.action(R.string.deck_study)),
+                    enabled = deck.canStudy,
+                ) {
                     Text(stringResource(R.string.deck_study))
                 }
             } else {

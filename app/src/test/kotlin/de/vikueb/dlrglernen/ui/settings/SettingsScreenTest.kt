@@ -108,8 +108,18 @@ class SettingsScreenTest {
                 onOpenApiKey = { calls += "api key" },
                 onOpenPrivacy = { calls += "privacy" },
                 onOpenOnDeviceModel = { calls += "model" },
+                onOpenUpdateGuide = { calls += "update guide" },
+                onStartTutorial = { calls += "tutorial" },
             )
         }
+    }
+
+    @Test
+    fun theTutorialAndTheUpdateGuideOpenFromTheSettings() {
+        show(fontScale = 2f)
+        compose.onNodeWithText("Tutorial ansehen").performScrollTo().performClick()
+        compose.onNodeWithText("So installierst du ein Update").performScrollTo().performClick()
+        assertThat(calls).containsExactly("tutorial", "update guide").inOrder()
     }
 
     @Test

@@ -16,8 +16,10 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
@@ -103,6 +105,8 @@ import de.vikueb.dlrglernen.ui.incoming.IncomingFileActions
 import de.vikueb.dlrglernen.ui.incoming.IncomingFileDialogs
 import de.vikueb.dlrglernen.ui.incoming.IncomingUiState
 import de.vikueb.dlrglernen.ui.incoming.PendingJob
+import de.vikueb.dlrglernen.ui.navigation.AppNavigationScaffold
+import de.vikueb.dlrglernen.ui.navigation.TopLevelDestination
 import de.vikueb.dlrglernen.ui.practice.PracticeScreen
 import de.vikueb.dlrglernen.ui.practice.PracticeUiState
 import de.vikueb.dlrglernen.ui.privacy.PrivacyScreen
@@ -122,7 +126,18 @@ import de.vikueb.dlrglernen.ui.study.StudyScreen
 import de.vikueb.dlrglernen.ui.study.StudyUiState
 import de.vikueb.dlrglernen.ui.theme.DlrgTheme
 import de.vikueb.dlrglernen.ui.theme.Spacing
+import de.vikueb.dlrglernen.ui.tutorial.LocalTutorialGuide
+import de.vikueb.dlrglernen.ui.tutorial.Spotlight
+import de.vikueb.dlrglernen.ui.tutorial.TrialCardScreen
+import de.vikueb.dlrglernen.ui.tutorial.TutorialBar
+import de.vikueb.dlrglernen.ui.tutorial.TutorialGuide
+import de.vikueb.dlrglernen.ui.tutorial.TutorialHost
+import de.vikueb.dlrglernen.ui.tutorial.TutorialPlace
+import de.vikueb.dlrglernen.ui.tutorial.TutorialScreen
+import de.vikueb.dlrglernen.ui.tutorial.TutorialState
+import de.vikueb.dlrglernen.ui.tutorial.TutorialStop
 import de.vikueb.dlrglernen.ui.update.UpdateDialogs
+import de.vikueb.dlrglernen.ui.update.UpdateGuideScreen
 import de.vikueb.dlrglernen.ui.update.UpdatePrompt
 import io.mockk.mockk
 import org.junit.Rule
@@ -151,22 +166,7 @@ class ScreenshotTest {
     @Test
     fun decks() =
         capture("decks") {
-            DecksScreen(
-                DecksUiState.Content(listOf(sanA, rsSilber, ownDeck)),
-                onStart = { _, _ -> },
-                onBrowse = {},
-                onAcknowledgeKeyLoss = {},
-                onRetry = {},
-                onOpenApiKey = {},
-                onImportFile = {},
-                onGenerateFile = {},
-                onExport = {},
-                message = null,
-                onMessageShown = {},
-                management = mockk(relaxed = true),
-                options = null,
-                optionsActions = mockk(relaxed = true),
-            )
+            DecksWithContent()
         }
 
     // The content of the bottom sheet (a sheet is a window of its own, which the capture would miss); taller, so the
@@ -244,7 +244,7 @@ class ScreenshotTest {
     @Test
     fun settingsLearning() =
         capture("settings_learning", prepare = { compose.onNodeWithText("Nur Knöpfe").performScrollTo() }) {
-            SettingsScreen("0.1.0", SettingsUiState(), mockk(relaxed = true), {}, {}, {})
+            SettingsScreen("0.1.0", SettingsUiState(), mockk(relaxed = true), {}, {}, {}, {}, {})
         }
 
     @Test
@@ -348,7 +348,7 @@ class ScreenshotTest {
     fun settings() =
         capture("settings") {
             SettingsScreen("0.1.0", SettingsUiState(chatCount = 3), mockk(relaxed = true), onOpenApiKey = {
-            }, onOpenPrivacy = {}, onOpenOnDeviceModel = {})
+            }, onOpenPrivacy = {}, onOpenOnDeviceModel = {}, onOpenUpdateGuide = {}, onStartTutorial = {})
         }
 
     @Test
@@ -365,6 +365,8 @@ class ScreenshotTest {
                 onOpenApiKey = {},
                 onOpenPrivacy = {},
                 onOpenOnDeviceModel = {},
+                onOpenUpdateGuide = {},
+                onStartTutorial = {},
             )
         }
 
@@ -382,6 +384,8 @@ class ScreenshotTest {
                 onOpenApiKey = {},
                 onOpenPrivacy = {},
                 onOpenOnDeviceModel = {},
+                onOpenUpdateGuide = {},
+                onStartTutorial = {},
             )
         }
 
@@ -400,6 +404,8 @@ class ScreenshotTest {
                 onOpenApiKey = {},
                 onOpenPrivacy = {},
                 onOpenOnDeviceModel = {},
+                onOpenUpdateGuide = {},
+                onStartTutorial = {},
             )
         }
 
@@ -700,22 +706,7 @@ class ScreenshotTest {
     @Test
     fun decksEmpty() =
         capture("decks_empty") {
-            DecksScreen(
-                DecksUiState.Empty,
-                onStart = { _, _ -> },
-                onBrowse = {},
-                onAcknowledgeKeyLoss = {},
-                onRetry = {},
-                onOpenApiKey = {},
-                onImportFile = {},
-                onGenerateFile = {},
-                onExport = {},
-                message = null,
-                onMessageShown = {},
-                management = mockk(relaxed = true),
-                options = null,
-                optionsActions = mockk(relaxed = true),
-            )
+            EmptyDecks()
         }
 
     @Test
@@ -880,7 +871,117 @@ class ScreenshotTest {
         prompt: UpdatePrompt,
         name: String,
         dark: Boolean,
-    ) = captureDialog(name, dark) { UpdateDialogs(prompt, ReleaseVersion(0, 3, 0), mockk(relaxed = true)) }
+    ) = captureDialog(name, dark) { UpdateDialogs(prompt, ReleaseVersion(0, 3, 0), mockk(relaxed = true), {}) }
+
+    @Test
+    fun tutorialWelcome() = tutorial("tutorial_welcome", TutorialStop.WELCOME)
+
+    @Test
+    fun tutorialAddDeck() = tutorial("tutorial_add_deck", TutorialStop.ADD_DECK)
+
+    @Test
+    fun tutorialLearn() = tutorial("tutorial_learn", TutorialStop.LEARN) { DecksWithContent() }
+
+    @Test
+    fun tutorialStudy() = tutorial("tutorial_study", TutorialStop.STUDY) { TrialCardScreen(AnswerInputState(), {}, {}) }
+
+    @Test
+    fun tutorialAi() = tutorial("tutorial_ai", TutorialStop.AI)
+
+    @Test
+    fun tutorialUpdates() = tutorial("tutorial_updates", TutorialStop.UPDATES)
+
+    @Test
+    fun tutorialLargeFont() = tutorial("tutorial_large_font", TutorialStop.UPDATES, fontScale = 2f)
+
+    /** The stop over the real app: the empty deck list or the settings unless given. */
+    private fun tutorial(
+        name: String,
+        stop: TutorialStop,
+        fontScale: Float = 1f,
+        content: @Composable () -> Unit = { if (stop.tab == TopLevelDestination.SETTINGS) DefaultSettings() else EmptyDecks() },
+    ) = capture(name) {
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+            val studying = stop == TutorialStop.STUDY
+            TutorialHost(
+                TutorialState.Showing(stop),
+                mockk(relaxed = true),
+                TutorialScreen(stop.tab.takeUnless { studying }, studying),
+                mockk(relaxed = true),
+            ) { banner ->
+                AppNavigationScaffold(stop.tab.takeUnless { studying }, onSelect = {}, banner, content)
+            }
+        }
+    }
+
+    @Test
+    fun tutorialSheetLight() = tutorialSheet(dark = false)
+
+    @Test
+    fun tutorialSheetDark() = tutorialSheet(dark = true)
+
+    private fun tutorialSheet(dark: Boolean) =
+        captureDialog("tutorial_sheet", dark, prepare = { compose.onNodeWithContentDescription("Deck hinzufügen").performClick() }) {
+            CompositionLocalProvider(LocalTutorialGuide provides TutorialGuide(TutorialStop.ADD_DECK, {}, {}, {})) { EmptyDecks() }
+        }
+
+    @Composable
+    private fun DefaultSettings() = SettingsScreen("0.1.0", SettingsUiState(), mockk(relaxed = true), {}, {}, {}, {}, {})
+
+    @Composable
+    private fun DecksWithContent() =
+        DecksScreen(
+            DecksUiState.Content(listOf(sanA, rsSilber, ownDeck)),
+            onStart = { _, _ -> },
+            onBrowse = {},
+            onAcknowledgeKeyLoss = {},
+            onRetry = {},
+            onOpenApiKey = {},
+            onImportFile = {},
+            onGenerateFile = {},
+            onExport = {},
+            message = null,
+            onMessageShown = {},
+            management = mockk(relaxed = true),
+            options = null,
+            optionsActions = mockk(relaxed = true),
+        )
+
+    @Composable
+    private fun EmptyDecks() =
+        DecksScreen(
+            DecksUiState.Empty,
+            onStart = { _, _ -> },
+            onBrowse = {},
+            onAcknowledgeKeyLoss = {},
+            onRetry = {},
+            onOpenApiKey = {},
+            onImportFile = {},
+            onGenerateFile = {},
+            onExport = {},
+            message = null,
+            onMessageShown = {},
+            management = mockk(relaxed = true),
+            options = null,
+            optionsActions = mockk(relaxed = true),
+        )
+
+    @Test
+    fun tutorialSkipLight() = tutorialSkip(dark = false)
+
+    @Test
+    fun tutorialSkipDark() = tutorialSkip(dark = true)
+
+    private fun tutorialSkip(dark: Boolean) =
+        captureDialog("tutorial_skip", dark, prepare = { compose.onNodeWithText("Tutorial überspringen").performClick() }) {
+            TutorialBar(TutorialState.Showing(TutorialStop.WELCOME), TutorialPlace(), Spotlight(), mockk(relaxed = true), {}, {}, {})
+        }
+
+    // The whole guide in one picture.
+    @Test
+    @Config(qualifiers = "w360dp-h2700dp-xhdpi")
+    fun updateGuide() = capture("update_guide") { UpdateGuideScreen("https://github.com", onBack = {}) }
 
     private object NoActions : IncomingFileActions {
         override fun chooseDeck() = Unit
@@ -920,9 +1021,11 @@ class ScreenshotTest {
     private fun captureDialog(
         name: String,
         dark: Boolean,
+        prepare: () -> Unit = {},
         content: @Composable () -> Unit,
     ) {
         compose.setContent { DlrgTheme(darkTheme = dark, content = content) }
+        prepare()
         val dialog = compose.onAllNodes(isRoot()).onLast()
         dialog.captureRoboImage("${name}_${if (dark) "dark" else "light"}.png", OPTIONS)
         dialog.checkRoboAccessibility(AccessibilityChecks)

@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -71,6 +72,11 @@ import de.vikueb.dlrglernen.ui.generate.DiscardJobDialog
 import de.vikueb.dlrglernen.ui.generate.text
 import de.vikueb.dlrglernen.ui.importing.AttachResult
 import de.vikueb.dlrglernen.ui.theme.Spacing
+import de.vikueb.dlrglernen.ui.tutorial.AddDeckTutorial
+import de.vikueb.dlrglernen.ui.tutorial.TutorialStop
+import de.vikueb.dlrglernen.ui.tutorial.TutorialTarget
+import de.vikueb.dlrglernen.ui.tutorial.tutorialSheetState
+import de.vikueb.dlrglernen.ui.tutorial.tutorialTarget
 
 /**
  * The deck list. Without shipped decks [onDiscover] is null and the catalog is not offered. "Deck hinzufügen" (the "+" in the top bar, and a button in the empty list) opens a sheet whose
@@ -111,7 +117,7 @@ fun DecksScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         // F.14: in the pinned top bar, so it stays reachable with many decks and covers no deck.
         actions = {
-            IconButton(onClick = { adding = true }) {
+            IconButton(onClick = { adding = true }, modifier = Modifier.tutorialTarget(TutorialTarget.ADD_DECK)) {
                 Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.decks_add))
             }
         },
@@ -324,7 +330,23 @@ private fun AddDeckSheet(
     onGenerateFile: () -> Unit,
     generation: GenerationAccess,
     onDismiss: () -> Unit,
-) = ModalBottomSheet(onDismissRequest = onDismiss) {
+) = ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    // The tutorial's text on top must not leave the import below the fold.
+    sheetState = tutorialSheetState(TutorialStop.ADD_DECK),
+) {
+    AddDeckTutorial(generation, onClose = onDismiss) {
+        Column(Modifier.verticalScroll(rememberScrollState())) { AddDeckEntries(onDiscover, onImportFile, onGenerateFile, generation) }
+    }
+}
+
+@Composable
+private fun AddDeckEntries(
+    onDiscover: (() -> Unit)?,
+    onImportFile: () -> Unit,
+    onGenerateFile: () -> Unit,
+    generation: GenerationAccess,
+) {
     onDiscover?.let {
         ListItem(
             onClick = it,
@@ -336,6 +358,7 @@ private fun AddDeckSheet(
         onClick = onImportFile,
         supportingContent = { Text(stringResource(R.string.add_import_body)) },
         leadingContent = { Icon(painterResource(R.drawable.ic_upload_file), contentDescription = null) },
+        modifier = Modifier.tutorialTarget(TutorialTarget.IMPORT_FILE),
     ) { Text(stringResource(R.string.add_import_title)) }
     val missing =
         when (generation) {
@@ -348,7 +371,10 @@ private fun AddDeckSheet(
         enabled = missing == null,
         supportingContent = { Text(stringResource(R.string.add_generate_body)) },
         leadingContent = { Icon(painterResource(R.drawable.ic_auto_awesome), contentDescription = null) },
-        modifier = Modifier.padding(bottom = if (missing == null) Spacing.l else 0.dp),
+        modifier =
+            Modifier
+                .tutorialTarget(TutorialTarget.GENERATE_FILE, enabled = missing == null)
+                .padding(bottom = if (missing == null) Spacing.l else 0.dp),
     ) { Text(stringResource(R.string.add_generate_title)) }
     missing?.let {
         IconNote(R.drawable.ic_info, stringResource(it), Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.l))
@@ -419,30 +445,35 @@ private fun DeckItems(
     keyLoss: KeyLossActions,
     list: LazyListState,
     padding: PaddingValues,
-) = LazyColumn(
-    modifier = Modifier.fillMaxSize(),
-    state = list,
-    contentPadding = padding,
-    verticalArrangement = Arrangement.spacedBy(Spacing.m),
 ) {
-    if (state.keyLosses.isNotEmpty()) item { KeyLossBanner(state.keyLosses, keyLoss) }
-    if (state.syncPartiallyFailed) item { SyncPartialBanner() }
-    sections.forEach { section ->
-        // No key: the list keeps its first visible item by key, so a keyed heading at the top would scroll a
-        // category added above it (e.g. after an import) out of view.
-        item { SectionHeading(section.category) }
-        items(section.decks, key = { it.id.value }) { deck ->
-            DeckCard(
-                deck,
-                onStudy = { actions.start(deck.id, DeckStart.Study()) },
-                onPractice = { actions.start(deck.id, DeckStart.Practice()) },
-                onOptions = { actions.options(deck) },
-                onBrowse = actions.browse?.let { { it(deck.id) } },
-                menu = actions.menu,
-            )
+    val decks = sections.flatMap { it.decks }
+    val tutorialDeck = (decks.firstOrNull { it.canStudy } ?: decks.firstOrNull { it.cardCount > 0 })?.id
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        state = list,
+        contentPadding = padding,
+        verticalArrangement = Arrangement.spacedBy(Spacing.m),
+    ) {
+        if (state.keyLosses.isNotEmpty()) item { KeyLossBanner(state.keyLosses, keyLoss) }
+        if (state.syncPartiallyFailed) item { SyncPartialBanner() }
+        sections.forEach { section ->
+            // No key: the list keeps its first visible item by key, so a keyed heading at the top would scroll a
+            // category added above it (e.g. after an import) out of view.
+            item { SectionHeading(section.category) }
+            items(section.decks, key = { it.id.value }) { deck ->
+                DeckCard(
+                    deck,
+                    onStudy = { actions.start(deck.id, DeckStart.Study()) },
+                    onPractice = { actions.start(deck.id, DeckStart.Practice()) },
+                    onOptions = { actions.options(deck) },
+                    onBrowse = actions.browse?.let { { it(deck.id) } },
+                    menu = actions.menu,
+                    inTutorial = deck.id == tutorialDeck,
+                )
+            }
         }
+        item { Disclaimer(Modifier.padding(vertical = Spacing.s)) }
     }
-    item { Disclaimer(Modifier.padding(vertical = Spacing.s)) }
 }
 
 @Composable

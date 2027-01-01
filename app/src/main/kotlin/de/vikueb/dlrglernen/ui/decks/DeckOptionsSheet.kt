@@ -36,6 +36,9 @@ import de.vikueb.dlrglernen.R
 import de.vikueb.dlrglernen.domain.exam.ExamSettings
 import de.vikueb.dlrglernen.domain.session.StudyOptions
 import de.vikueb.dlrglernen.ui.theme.Spacing
+import de.vikueb.dlrglernen.ui.tutorial.DeckOptionsTutorial
+import de.vikueb.dlrglernen.ui.tutorial.TutorialStop
+import de.vikueb.dlrglernen.ui.tutorial.tutorialSheetState
 
 /** The sheet „Lernoptionen“ of a deck; choosing a way to start reports it via [onStart]. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,7 +47,12 @@ fun DeckOptionsSheet(
     state: DeckOptionsState,
     onStart: (DeckStart) -> Unit,
     onDismiss: () -> Unit,
-) = ModalBottomSheet(onDismissRequest = onDismiss) { DeckOptionsContent(state, onStart) }
+) = ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetState = tutorialSheetState(TutorialStop.OPTIONS),
+) {
+    DeckOptionsTutorial(onClose = onDismiss) { DeckOptionsContent(state, onStart) }
+}
 
 /**
  * The content of the sheet: the filter „Nur Multiple Choice“ (only for decks that mix card types), regular study

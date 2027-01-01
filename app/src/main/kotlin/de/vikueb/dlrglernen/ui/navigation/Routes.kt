@@ -18,6 +18,14 @@ data object ApiKeyRoute
 @Serializable
 data object PrivacyRoute
 
+/** „So installierst du ein Update“ (F.31). */
+@Serializable
+data object UpdateGuideRoute
+
+/** The tutorial's trial card (F.31). */
+@Serializable
+data object TrialCardRoute
+
 /** „Modell auf dem Gerät“ (docs/design/phase9-on-device.md §4). */
 @Serializable
 data object OnDeviceModelRoute

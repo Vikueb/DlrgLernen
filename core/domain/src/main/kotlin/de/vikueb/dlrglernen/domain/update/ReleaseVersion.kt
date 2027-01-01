@@ -11,10 +11,11 @@ data class ReleaseVersion(
     override fun toString() = "$major.$minor.$patch"
 
     /** The release on the project's GitHub page; the user downloads and installs it from there. */
-    val releasePage: String get() = "$RELEASES/tag/v$this"
+    val releasePage: String get() = "$RELEASES_PAGE/tag/v$this"
 
     companion object {
-        private const val RELEASES = "https://github.com/Vikueb/DlrgLernen/releases"
+        /** All releases, the newest first. (`/latest` leaves out pre-releases, so it can be missing.) */
+        const val RELEASES_PAGE = "https://github.com/Vikueb/DlrgLernen/releases"
 
         // ASCII digits only, at most four per part: a tag is untrusted text.
         private val PATTERN = Regex("v?([0-9]{1,4})\\.([0-9]{1,4})\\.([0-9]{1,4})")

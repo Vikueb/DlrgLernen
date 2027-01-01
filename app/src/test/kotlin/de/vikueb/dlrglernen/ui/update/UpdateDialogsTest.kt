@@ -55,7 +55,7 @@ class UpdateDialogsTest {
                     }
                 }
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
-                UpdateDialogs(prompt, installed = ReleaseVersion(0, 3, 0), actions)
+                UpdateDialogs(prompt, installed = ReleaseVersion(0, 3, 0), actions, onOpenGuide = { calls += "guide" })
             }
         }
 
@@ -101,6 +101,15 @@ class UpdateDialogsTest {
         compose.onNodeWithText("Aktualisieren").performClick()
 
         assertThat(calls).containsExactly("open https://github.com/Vikueb/DlrgLernen/releases/tag/v0.4.0", "not now 0.4.0").inOrder()
+    }
+
+    @Test
+    fun theOfferLeadsToTheGuideAndComesAgain() {
+        show(UpdatePrompt.Offer(ReleaseVersion(0, 4, 0)))
+
+        compose.onNodeWithText("So installierst du ein Update").performClick()
+
+        assertThat(calls).containsExactly("postpone", "guide").inOrder()
     }
 
     @Test

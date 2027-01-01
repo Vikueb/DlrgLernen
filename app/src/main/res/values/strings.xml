@@ -953,4 +953,98 @@
     <string name="add_discover_title">Decks entdecken</string>
     <string name="add_discover_body">In der App enthaltene Lernsätze</string>
     <string name="deck_delete_body_bundled">„%1$s“ wird mit deinem Lernstand und den Chats zu diesen Karten gelöscht. Deine Lernstatistik bleibt erhalten. Du kannst es unter „Decks entdecken“ jederzeit neu hinzufügen, dann ohne Lernstand.</string>
+    <!-- Tutorial over the real app (F.31) -->
+    <string name="tutorial_step" tools:ignore="PluralsCandidate">Tutorial · Schritt %1$d von %2$d</string>
+    <string name="tutorial_skip">Tutorial überspringen</string>
+    <string name="tutorial_skip_title">Tutorial überspringen?</string>
+    <string name="tutorial_skip_body">Du findest es jederzeit wieder unter Einstellungen → Über die App → „Tutorial ansehen“. Was du schon eingestellt oder importiert hast, bleibt gespeichert.</string>
+    <string name="tutorial_skip_confirm">Überspringen</string>
+    <string name="tutorial_skip_stay">Weiter ansehen</string>
+    <string name="tutorial_go_back">Geh zurück, um im Tutorial weiterzumachen.</string>
+    <string name="tutorial_next">Weiter</string>
+    <string name="tutorial_back">Zurück im Tutorial</string>
+    <string name="tutorial_finish">Fertig</string>
+    <string name="tutorial_welcome_title">Willkommen bei DLRG Lernen</string>
+    <string name="tutorial_welcome_body">Lerne mit Karteikarten für deinen Lehrgang. Die App zeigt dir jede Karte zur richtigen Zeit wieder. Ich führe dich einmal durch: Tippe immer auf das, was gelb umrandet ist. Was du einstellst oder importierst, ist gleich gespeichert.</string>
+    <string name="tutorial_add_title">So kommen Karten in die App</string>
+    <string name="tutorial_add_body">Tippe oben auf das umrandete „+“.</string>
+    <string name="tutorial_add_done">Dein Deck ist gespeichert. Weitere fügst du jederzeit über „+“ hinzu.</string>
+    <string name="tutorial_import_title">Datei importieren oder erstellen lassen</string>
+    <string name="tutorial_import_or_ai">Importiere eine Deck-Datei, zum Beispiel aus deinem Lehrgang. Oder lass die AI Karten aus deiner Unterlage erstellen, als neues Deck oder als Ergänzung zu einem vorhandenen. Vor dem Start siehst du die geschätzten Kosten. Hast du noch nichts, tippe auf „Weiter“.</string>
+    <string name="tutorial_import_needs_key">Tippe auf den umrandeten Eintrag und wähle die Datei, zum Beispiel aus deinem Lehrgang. Hast du noch keine, tippe auf „Weiter“. Mit einem API-Schlüssel kann die AI auch Karten aus deiner Unterlage erstellen oder ein Deck ergänzen.</string>
+    <string name="tutorial_import_not_on_device">Tippe auf den umrandeten Eintrag und wähle die Datei, zum Beispiel aus deinem Lehrgang. Hast du noch keine, tippe auf „Weiter“. Ein Anbieter über das Internet kann auch Karten aus deiner Unterlage erstellen oder ein Deck ergänzen. Das Modell auf dem Gerät kann das nicht.</string>
+    <string name="tutorial_learn_title">So lernst du</string>
+    <string name="tutorial_learn_body">Tippe bei deinem Deck auf „Lernen“. Du beantwortest jetzt eine echte Karte; sie zählt schon für deinen Lernplan.</string>
+    <string name="tutorial_learn_trial">Gerade gibt es keine Karte zu lernen. Probiere es mit einer Übungskarte aus; sie zählt nicht.</string>
+    <string name="tutorial_trial_open">Übungskarte ausprobieren</string>
+    <string name="tutorial_question_title">Überlege dir die Antwort</string>
+    <string name="tutorial_question_body">Tippe dann auf den Knopf unter der Karte, um die Lösung zu sehen. Gibt es Antworten zur Auswahl, wähle vorher aus.</string>
+    <string name="tutorial_answer_title">Hast du es gewusst?</string>
+    <string name="tutorial_answer_body">Gewusst: Wische die Karte nach rechts. Nicht gewusst: nach links. Oder nimm die Knöpfe. Danach geht es hier weiter.</string>
+    <string name="tutorial_practice_title">Üben und Prüfung</string>
+    <string name="tutorial_options_body">Tippe auf „Lernoptionen“.</string>
+    <string name="tutorial_practice_body">„Trotzdem üben“ und die Prüfungssimulation ändern deinen Lernplan nicht. Schau dich um und scrolle; starten kannst du sie nach dem Tutorial.</string>
+    <string name="tutorial_options_no_deck">Sobald du ein Deck hast, steht dort „Lernoptionen“. Damit übst du zusätzlich oder simulierst eine Prüfung, ohne deinen Lernplan zu ändern.</string>
+    <string name="tutorial_stats_title">Dein Fortschritt</string>
+    <string name="tutorial_stats_open">Tippe unten auf „Statistik“.</string>
+    <string name="tutorial_stats_body">Hier siehst du, wie viel du gelernt hast, wie viele Tage in Folge und was bald wieder dran ist.</string>
+    <string name="tutorial_ai_title">Hilfe von der AI (freiwillig)</string>
+    <string name="tutorial_ai_open">Tippe unten auf „Einstellungen“.</string>
+    <string name="tutorial_ai_body">Die AI beantwortet Fragen zu deinen Karten. Es gibt zwei Wege: „Auf dem Gerät“ läuft lokal auf deinem Handy, kostenlos, ohne Schlüssel und nach dem Download ohne Internet, aber langsamer und ungenauer. Die anderen Anbieter laufen über das Internet mit deinem eigenen API-Schlüssel, der Geld kosten kann; nur sie erstellen auch Karten aus Unterlagen. Wähle einen aus oder geh einfach weiter.</string>
+    <string name="tutorial_ai_key_title">API-Schlüssel hinterlegen</string>
+    <string name="tutorial_ai_key_body">Hier hinterlegst du den Schlüssel für diesen Anbieter. Tippe darauf, wenn du schon einen hast. Dann kann die AI im nächsten Schritt auch ein Deck für dich erstellen. Du kannst das auch später machen.</string>
+    <string name="tutorial_ai_model_title">Modell herunterladen</string>
+    <string name="tutorial_ai_model_body">Hier lädst du das Modell für dein Handy, etwa 2,5 bis 3,5 GB, am besten im WLAN. Der Download läuft im Hintergrund weiter. Du kannst das auch später machen.</string>
+    <string name="tutorial_updates_title">Immer aktuell</string>
+    <string name="tutorial_updates_ask">Neue Versionen gibt es auf GitHub, nicht im Play Store. Soll die App einmal am Tag beim Start nachsehen? GitHub sieht dabei deine IP-Adresse; sonst wird nichts gesendet.</string>
+    <string name="tutorial_updates_on">Die App sieht einmal am Tag auf GitHub nach und sagt dir, wenn es eine neue Version gibt. Mit dem umrandeten Schalter änderst du das.</string>
+    <string name="tutorial_updates_off">Die App sucht nicht nach neuen Versionen. Mit dem umrandeten Schalter änderst du das.</string>
+    <string name="tutorial_guide_title">Ein Update installieren</string>
+    <string name="tutorial_guide_body">Diese Anleitung zeigt dir jeden Schritt mit Bild. Tippe darauf, um sie anzusehen.</string>
+    <string name="tutorial_finish_title">Geschafft!</string>
+    <string name="tutorial_finish_body">Das Tutorial findest du jederzeit hier wieder. Viel Erfolg beim Lernen!</string>
+    <string name="tutorial_trial_title">Übungskarte</string>
+    <string name="tutorial_trial_subtitle">Zählt nicht für den Lernplan</string>
+    <string name="tutorial_trial_question">Welche Notrufnummer gilt in ganz Europa?</string>
+    <string name="tutorial_trial_answer">112</string>
+    <string name="settings_tutorial">Tutorial ansehen</string>
+    <string name="settings_tutorial_supporting">Zeigt dir Schritt für Schritt, was die App kann</string>
+
+    <!-- Update guide (F.31) -->
+    <string name="settings_update_guide_supporting">Anleitung mit Bildern, auch ohne Internet</string>
+    <string name="update_guide_title">So installierst du ein Update</string>
+    <string name="update_guide_keep_title">Lösche die alte App nicht</string>
+    <string name="update_guide_keep_body">Installiere das Update einfach darüber. Wenn du die App vorher löschst, sind dein Lernstand und deine Decks weg.</string>
+    <string name="update_guide_names_differ">Die Bezeichnungen können auf deinem Handy etwas anders lauten. In den Bildern ist dick umrandet, worauf du tippst.</string>
+    <string name="update_guide_step">%1$d. %2$s</string>
+    <string name="update_guide_page_title">Download-Seite öffnen</string>
+    <string name="update_guide_page_body">Tippe auf den Knopf unter dem Bild. Dein Browser öffnet die Seite der App auf GitHub. Die neueste Version steht oben; ein Konto brauchst du nicht.</string>
+    <string name="update_guide_open_page">Zur Download-Seite</string>
+    <string name="update_guide_file_title">Datei herunterladen</string>
+    <string name="update_guide_file_body">Scrolle zu „Assets“ und tippe auf die Datei, die auf „.apk“ endet. Die anderen Dateien brauchst du nicht. Fragt der Browser nach, erlaube den Download.</string>
+    <string name="update_guide_open_title">Datei öffnen</string>
+    <string name="update_guide_open_body">Tippe auf die Meldung, dass der Download fertig ist. Ist sie weg, findest du die Datei in der App „Dateien“ unter „Downloads“.</string>
+    <string name="update_guide_allow_title">Installation erlauben</string>
+    <string name="update_guide_allow_body">Beim ersten Mal sagt Android, dass es aus dieser Quelle keine Apps installieren darf. Tippe auf „Einstellungen“, schalte die Erlaubnis ein und geh zurück. Kommt keine Frage, überspringe diesen Schritt.</string>
+    <string name="update_guide_install_title">Aktualisieren</string>
+    <string name="update_guide_install_body">Tippe auf „Aktualisieren“ oder „Installieren“. Dein Lernstand und deine Decks bleiben erhalten.</string>
+    <string name="update_guide_revoke_title">Erlaubnis wieder ausschalten</string>
+    <string name="update_guide_revoke_body">Empfohlen: Schalte die Erlaubnis aus Schritt 4 wieder aus. Du findest sie in den Einstellungen deines Handys, wenn du nach „Unbekannte Apps installieren“ suchst.</string>
+    <string name="update_guide_problems">Wenn etwas nicht klappt</string>
+    <string name="update_guide_not_installed_title">„App nicht installiert“</string>
+    <string name="update_guide_not_installed_body">Lade die Datei noch einmal, und zwar nur von der Download-Seite. Android nimmt nur Updates an, die vom selben Absender stammen wie die installierte App.</string>
+    <string name="update_guide_play_protect_title">Google Play Protect fragt nach</string>
+    <string name="update_guide_play_protect_body">Google kennt die App nicht aus dem Play Store. Bietet Android eine Prüfung an, lass die App prüfen. Installiere nur Dateien von der Download-Seite.</string>
+    <string name="update_guide_no_files_title">Unter „Assets“ stehen keine Dateien</string>
+    <string name="update_guide_no_files_body">Tippe auf das Wort „Assets“, um die Liste aufzuklappen.</string>
+    <string name="update_picture_address" translatable="false">github.com/Vikueb/DlrgLernen</string>
+    <string name="update_picture_release">DLRG Lernen: neue Version</string>
+    <string name="update_picture_assets" translatable="false">Assets</string>
+    <string name="update_picture_apk" translatable="false">dlrg-lernen-….apk</string>
+    <string name="update_picture_checksum" translatable="false">dlrg-lernen-….apk.sha256</string>
+    <string name="update_picture_zip" translatable="false">dlrg-lernsatz.zip</string>
+    <string name="update_picture_downloaded">Download abgeschlossen</string>
+    <string name="update_picture_unknown_apps">Unbekannte Apps installieren</string>
+    <string name="update_picture_trust">Dieser Quelle vertrauen</string>
+    <string name="update_picture_question">Möchtest du diese App aktualisieren?</string>
 </resources>

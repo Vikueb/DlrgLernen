@@ -38,6 +38,12 @@ interface AppUpdates {
     suspend fun checkIfDue()
 }
 
+/** Stores the user's answer to whether the app may look for new versions; a yes looks at once if due. */
+suspend fun AppUpdates.answer(check: Boolean) {
+    setCheck(if (check) UpdateCheck.ON else UpdateCheck.OFF)
+    if (check) checkIfDue()
+}
+
 /** The release the last check found if it is newer than [installed] and checking is on; null otherwise. */
 fun AppUpdates.available(installed: ReleaseVersion): Flow<ReleaseVersion?> =
     combine(check, latest) { check, latest -> latest?.takeIf { check == UpdateCheck.ON && it > installed } }

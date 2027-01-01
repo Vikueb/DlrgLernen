@@ -1,6 +1,7 @@
 package de.vikueb.dlrglernen.ui.update
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -19,13 +20,14 @@ import de.vikueb.dlrglernen.ui.components.rememberLinkOpener
 /**
  * The update question (once, until answered) and the offer of a newer release (F.23). „Aktualisieren“ opens the
  * release on GitHub, where the user downloads and installs it; closing a dialog without a choice shows it again at
- * the next start.
+ * the next start. [onOpenGuide] shows how to install it; the offer comes again too.
  */
 @Composable
 fun UpdateDialogs(
     prompt: UpdatePrompt?,
     installed: ReleaseVersion,
     actions: UpdateActions,
+    onOpenGuide: () -> Unit,
 ) {
     when (prompt) {
         null, UpdatePrompt.None -> {}
@@ -53,7 +55,14 @@ fun UpdateDialogs(
                         actions.notNow(version)
                     },
                 dismiss = R.string.update_offer_later to { actions.notNow(version) },
-            )
+            ) {
+                TextButton(
+                    onClick = {
+                        actions.postpone()
+                        onOpenGuide()
+                    },
+                ) { Text(stringResource(R.string.update_guide_title)) }
+            }
         }
     }
 }
@@ -65,10 +74,16 @@ private fun UpdateDialog(
     onClose: () -> Unit,
     confirm: Pair<Int, () -> Unit>,
     dismiss: Pair<Int, () -> Unit>,
+    more: @Composable () -> Unit = {},
 ) = AlertDialog(
     onDismissRequest = onClose,
     title = { Text(stringResource(title), modifier = Modifier.semantics { heading() }) },
-    text = { Text(body, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.verticalScroll(rememberScrollState())) },
+    text = {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            Text(body, style = MaterialTheme.typography.bodyMedium)
+            more()
+        }
+    },
     confirmButton = { TextButton(onClick = confirm.second) { Text(stringResource(confirm.first)) } },
     dismissButton = { TextButton(onClick = dismiss.second) { Text(stringResource(dismiss.first)) } },
 )

@@ -29,6 +29,11 @@ Alle Bilder, auch im dunklen Design: [`docs/screenshots/`](docs/screenshots/).
 
 ## Funktionen
 
+**Tutorial.** Beim ersten Start führt dich ein Tutorial in sechs Schritten durch die App. Umrandet ist, worauf
+du tippst; du benutzt dabei die echte App: Was du einstellst oder importierst, ist gespeichert. Mit „Zurück“ und
+„Weiter“ wechselst du zwischen den Schritten. Du kannst es jederzeit überspringen und unter Einstellungen → „Tutorial
+ansehen“ wieder starten.
+
 **Lernen mit Wiederholungsplan.** Du siehst die Frage, tippst auf „Antwort zeigen“ und wischst die Karte weg: nach
 rechts, wenn du die Antwort gewusst hast, nach links, wenn nicht (oder du tippst auf „Gewusst“ / „Nicht gewusst“).
 Ob du wischst, tippst oder beides nutzt, legst du in den Einstellungen fest.
@@ -128,6 +133,8 @@ Die APK-Datei (`dlrg-lernen-<Version>.apk`) lädst du unter
 - **Update-Hinweis** (ab 0.4.0): Beim ersten Start fragt die App, ob sie einmal am Tag bei GitHub nach einer neuen
   Version suchen darf (änderbar unter Einstellungen → Nach Updates suchen). Gibt es eine, öffnet „Aktualisieren“ die
   Seite der Version; herunterladen und installieren musst du sie selbst.
+- **Anleitung in der App:** Einstellungen → „So installierst du ein Update“ zeigt jeden Schritt mit Bild, auch ohne
+  Internet.
 - **Prüfen (optional):** Jedes Release nennt die SHA-256-Prüfsumme der APK und den Fingerabdruck des
   Signaturzertifikats; wie du beides prüfst, steht in den Release-Notes. Das Zertifikat ist bei jeder Version gleich.
 

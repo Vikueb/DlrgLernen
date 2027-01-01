@@ -61,6 +61,10 @@ import de.vikueb.dlrglernen.ui.components.contentWidth
 import de.vikueb.dlrglernen.ui.format.text
 import de.vikueb.dlrglernen.ui.study.StudyUiState.Studying
 import de.vikueb.dlrglernen.ui.theme.Spacing
+import de.vikueb.dlrglernen.ui.tutorial.ReportToTutorial
+import de.vikueb.dlrglernen.ui.tutorial.StudyMoment
+import de.vikueb.dlrglernen.ui.tutorial.TutorialTarget
+import de.vikueb.dlrglernen.ui.tutorial.tutorialTarget
 
 /** What the study screen can ask its view model to do. */
 interface StudyActions {
@@ -94,6 +98,17 @@ fun StudyScreen(
     onChooseInput: (AnswerInput) -> Unit = {},
 ) {
     if (answerInput.ask && state is Studying && state.phase.revealed) AnswerInputDialog(onChooseInput)
+    when (state) {
+        is Studying -> {
+            ReportToTutorial(if (state.phase.revealed) StudyMoment.REVEALED else StudyMoment.QUESTION)
+        }
+
+        is StudyUiState.Finished -> {
+            ReportToTutorial(StudyMoment.ANSWERED)
+        }
+
+        else -> {}
+    }
     val snackbar = remember { SnackbarHostState() }
     SaveErrorSnackbar(state, snackbar, actions)
     UndoSnackbar(state.lastAnswer, snackbar, onUndo = actions::undo, onShown = actions::lastAnswerShown)
@@ -193,7 +208,7 @@ private fun StudyActionBar(
     state: Studying,
     actions: StudyActions,
     input: AnswerInput,
-) = Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+) = Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.tutorialTarget(TutorialTarget.STUDY_ANSWERS)) {
     val modifier = Modifier.navigationBarsPadding().contentWidth().padding(Spacing.l)
     if (state.phase.revealed) {
         AnswerBar(

@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.compose.rememberNavController
 import dagger.hilt.android.AndroidEntryPoint
 import de.vikueb.dlrglernen.domain.settings.AppearanceSettings
 import de.vikueb.dlrglernen.ui.DlrgLernenRoot
@@ -22,7 +23,10 @@ import de.vikueb.dlrglernen.ui.incoming.incomingFile
 import de.vikueb.dlrglernen.ui.intro.IntroOverlay
 import de.vikueb.dlrglernen.ui.intro.holdSplashScreenUntil
 import de.vikueb.dlrglernen.ui.intro.playsIntro
+import de.vikueb.dlrglernen.ui.openUpdateGuide
 import de.vikueb.dlrglernen.ui.theme.AppTheme
+import de.vikueb.dlrglernen.ui.tutorial.TutorialState
+import de.vikueb.dlrglernen.ui.tutorial.TutorialViewModel
 import de.vikueb.dlrglernen.ui.update.UpdateDialogs
 import de.vikueb.dlrglernen.ui.update.UpdateViewModel
 import javax.inject.Inject
@@ -35,12 +39,14 @@ class MainActivity : ComponentActivity() {
     private val incoming: IncomingFileViewModel by viewModels()
     private val generation: GenerationAccessViewModel by viewModels()
     private val updates: UpdateViewModel by viewModels()
+    private val tutorial: TutorialViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // After recreation (rotation, process death) the view model still holds the file; the intent would repeat it.
         if (savedInstanceState == null) incoming.receive(incomingFile(intent))
+        tutorial.decide(fromLauncher = intent.action == Intent.ACTION_MAIN)
         val intro = playsIntro(intent.action, restored = savedInstanceState != null)
         var introReady = false
         var appComposed = false
@@ -56,11 +62,20 @@ class MainActivity : ComponentActivity() {
                         SideEffect { appComposed = true }
                         val state by incoming.state.collectAsStateWithLifecycle()
                         val generationAccess by generation.state.collectAsStateWithLifecycle()
-                        DlrgLernenRoot(incoming = state, incomingActions = incoming, generation = generationAccess)
-                        // One dialog at a time: a file opened with the app comes first.
-                        if (state == null) {
+                        val tutorialState by tutorial.state.collectAsStateWithLifecycle()
+                        val navController = rememberNavController()
+                        DlrgLernenRoot(
+                            navController = navController,
+                            incoming = state,
+                            incomingActions = incoming,
+                            generation = generationAccess,
+                            tutorial = tutorialState,
+                            tutorialActions = tutorial,
+                        )
+                        // One dialog at a time: a file opened with the app and the tutorial (it asks this itself) come first.
+                        if (state == null && tutorialState == TutorialState.Hidden) {
                             val prompt by updates.state.collectAsStateWithLifecycle()
-                            UpdateDialogs(prompt, updates.installed, updates)
+                            UpdateDialogs(prompt, updates.installed, updates, onOpenGuide = navController::openUpdateGuide)
                         }
                     }
                 }

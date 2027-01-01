@@ -549,8 +549,9 @@ Dokument-Suche („Phase 8“ in den Design-Dokumenten) steht unter F.10, F.19 u
       „LLM-Labor“). Einfarbiges Symbol (Android 13+): nur der Schriftzug, auf den Linien des Adlers wäre er unlesbar.
       Vektoren in `art/test-icon/res`, app-eigene Ressourcen in `app/src/deviceCheck/res`, eingebunden nur über
       `configureDeviceCheck`; die Release-APK enthält nichts davon.
-- [ ] F.31 Tutorial beim ersten Öffnen (Wunsch 31.12.): führt durch die App und zeigt die Funktionen; überspringbar und
-      in den Einstellungen jederzeit erneut startbar. Enthält eine Anleitung in der App, wie man Updates von GitHub
-      installiert (Release-Seite, APK laden, „Unbekannte Apps installieren“ erlauben, installieren), für Laien
-      verständlich, möglichst mit Screenshots. Zu klären: Reihenfolge mit Intro (F.22), Frage nach der Update-Suche (F.23)
-      und Frage zur Antwortweise (F.29), damit beim ersten Start nicht mehrere Dialoge nacheinander kommen.
+- [x] F.31 Tutorial beim ersten Öffnen (Wunsch 31.12., `docs/design/f31-tutorial.md`): sechs Schritte durch die echte
+      App (Willkommen, AI, Deck hinzufügen, Lernen, Üben und Statistik, Updates). Nur der umrandete Teil ist bedienbar,
+      Antippen führt weiter; „Zurück“ und „Weiter“ gibt es an jeder Station. Einstellungen und Decks sind sofort
+      gespeichert. „Tutorial überspringen“ nennt den Fundort (Einstellungen → Über die App). Die Update-Frage (F.23)
+      steht im letzten Schritt. Dazu die Anleitung „So installierst du ein Update“ mit gezeichneten Bildern, offline
+      lesbar. Offen: Test mit TalkBack; jemand ohne Vorwissen installiert damit ein Update.

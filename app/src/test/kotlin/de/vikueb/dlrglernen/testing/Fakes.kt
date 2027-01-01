@@ -51,6 +51,8 @@ import de.vikueb.dlrglernen.domain.settings.AnswerInput
 import de.vikueb.dlrglernen.domain.settings.AnswerSettings
 import de.vikueb.dlrglernen.domain.settings.AppearanceSettings
 import de.vikueb.dlrglernen.domain.settings.ThemeMode
+import de.vikueb.dlrglernen.domain.tutorial.TutorialProgress
+import de.vikueb.dlrglernen.domain.tutorial.TutorialStatus
 import de.vikueb.dlrglernen.domain.update.AppUpdates
 import de.vikueb.dlrglernen.domain.update.ReleaseVersion
 import de.vikueb.dlrglernen.domain.update.UpdateCheck
@@ -475,6 +477,19 @@ class FakeAnswerSettings(
     override suspend fun setAnswerInput(input: AnswerInput) {
         check(!failing) { "disk full" }
         answerInput.value = input
+    }
+}
+
+/** Holds the tutorial's status in memory. */
+class FakeTutorialProgress(
+    status: TutorialStatus? = null,
+) : TutorialProgress {
+    override val status = MutableStateFlow(status)
+    var failing = false
+
+    override suspend fun setStatus(status: TutorialStatus) {
+        check(!failing) { "disk full" }
+        this.status.value = status
     }
 }
 

@@ -47,11 +47,13 @@ import de.vikueb.dlrglernen.ui.components.contentWidth
 import de.vikueb.dlrglernen.ui.components.rememberLinkOpener
 import de.vikueb.dlrglernen.ui.study.answerInputOptions
 import de.vikueb.dlrglernen.ui.theme.Spacing
+import de.vikueb.dlrglernen.ui.tutorial.TutorialTarget
+import de.vikueb.dlrglernen.ui.tutorial.tutorialTarget
 import kotlinx.coroutines.launch
 
 /**
  * The settings overview: AI provider with its key status, the active provider's key and model, deleting all chats,
- * how cards are answered, theme, the privacy notice, version and disclaimer.
+ * how cards are answered, theme, the tutorial, the privacy notice, updates, version and disclaimer.
  */
 @Composable
 fun SettingsScreen(
@@ -61,6 +63,8 @@ fun SettingsScreen(
     onOpenApiKey: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenOnDeviceModel: () -> Unit,
+    onOpenUpdateGuide: () -> Unit,
+    onStartTutorial: () -> Unit,
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -80,7 +84,7 @@ fun SettingsScreen(
                 .contentWidth(),
         ) {
             Section(R.string.settings_section_ai)
-            ProviderChoice(state, actions::selectProvider)
+            Column(Modifier.tutorialTarget(TutorialTarget.AI_PROVIDERS)) { ProviderChoice(state, actions::selectProvider) }
             state.provider.text.dataUse?.let { notice ->
                 Banner(
                     R.drawable.ic_info,
@@ -103,12 +107,20 @@ fun SettingsScreen(
             Section(R.string.settings_section_appearance)
             ThemeChoice(state.themeMode, actions::selectThemeMode)
             Section(R.string.settings_section_about)
-            ListItem(
-                supportingContent = { Text(stringResource(R.string.settings_privacy_supporting)) },
-                trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
-                modifier = Modifier.clickable(role = Role.Button, onClick = onOpenPrivacy),
-            ) { Text(stringResource(R.string.settings_privacy)) }
+            LinkItem(
+                R.string.settings_tutorial,
+                R.string.settings_tutorial_supporting,
+                onStartTutorial,
+                Modifier.tutorialTarget(TutorialTarget.TUTORIAL),
+            )
+            LinkItem(R.string.settings_privacy, R.string.settings_privacy_supporting, onOpenPrivacy)
             UpdateSwitch(state.updateCheck, actions::setUpdateCheck)
+            LinkItem(
+                R.string.update_guide_title,
+                R.string.settings_update_guide_supporting,
+                onOpenUpdateGuide,
+                Modifier.tutorialTarget(TutorialTarget.UPDATE_GUIDE),
+            )
             VersionItem(versionName, state.update)
             Text(
                 stringResource(R.string.disclaimer_long),
@@ -140,7 +152,7 @@ private fun ApiKeyItem(
         )
     },
     trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
-    modifier = Modifier.clickable(role = Role.Button, onClick = onOpen),
+    modifier = Modifier.tutorialTarget(TutorialTarget.API_KEY).clickable(role = Role.Button, onClick = onOpen),
 ) { Text(stringResource(R.string.settings_api_key_for, stringResource(provider.text.name))) }
 
 @Composable
@@ -183,7 +195,7 @@ private fun OnDeviceItem(
 ) = ListItem(
     supportingContent = { Text(onDeviceStatus(state)) },
     trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
-    modifier = Modifier.clickable(role = Role.Button, onClick = onOpen),
+    modifier = Modifier.tutorialTarget(TutorialTarget.ON_DEVICE_MODEL).clickable(role = Role.Button, onClick = onOpen),
 ) { Text(stringResource(R.string.on_device_title)) }
 
 @Composable
@@ -268,6 +280,19 @@ private fun Section(
     modifier = Modifier.padding(start = Spacing.l, end = Spacing.l, top = Spacing.xl, bottom = Spacing.xs).semantics { heading() },
 )
 
+/** Opens another screen. */
+@Composable
+private fun LinkItem(
+    @StringRes title: Int,
+    @StringRes supporting: Int,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) = ListItem(
+    supportingContent = { Text(stringResource(supporting)) },
+    trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
+    modifier = modifier.clickable(role = Role.Button, onClick = onOpen),
+) { Text(stringResource(title)) }
+
 @Composable
 private fun Item(
     headline: String,
@@ -285,7 +310,10 @@ private fun UpdateSwitch(
     supportingContent = { Text(stringResource(R.string.settings_update_check_supporting)) },
     // The item toggles; the switch only shows the state (one TalkBack stop).
     trailingContent = { Switch(checked = checked, onCheckedChange = null) },
-    modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+    modifier =
+        Modifier
+            .tutorialTarget(TutorialTarget.UPDATE_CHECK)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
 ) { Text(stringResource(R.string.settings_update_check)) }
 
 /** The installed version; with a newer [update] it says so and opens that release on GitHub. */

@@ -52,6 +52,9 @@ import de.vikueb.dlrglernen.ui.stats.StatsViewModel
 import de.vikueb.dlrglernen.ui.study.AnswerInputViewModel
 import de.vikueb.dlrglernen.ui.study.StudyScreen
 import de.vikueb.dlrglernen.ui.study.StudyViewModel
+import de.vikueb.dlrglernen.ui.tutorial.TrialCardScreen
+import de.vikueb.dlrglernen.ui.update.UpdateGuideScreen
+import de.vikueb.dlrglernen.ui.update.UpdateGuideViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -142,6 +145,8 @@ interface AppScreens {
         onOpenApiKey: () -> Unit,
         onOpenPrivacy: () -> Unit,
         onOpenOnDeviceModel: () -> Unit,
+        onOpenUpdateGuide: () -> Unit,
+        onStartTutorial: () -> Unit,
     )
 
     @Composable
@@ -152,6 +157,14 @@ interface AppScreens {
 
     @Composable
     fun Privacy(onBack: () -> Unit)
+
+    /** „So installierst du ein Update“ (F.31). */
+    @Composable
+    fun UpdateGuide(onBack: () -> Unit)
+
+    /** The tutorial's trial card (F.31). */
+    @Composable
+    fun TrialCard(onBack: () -> Unit)
 
     /** „Decks entdecken“ (F.20). */
     @Composable
@@ -365,10 +378,21 @@ object HiltAppScreens : AppScreens {
         onOpenApiKey: () -> Unit,
         onOpenPrivacy: () -> Unit,
         onOpenOnDeviceModel: () -> Unit,
+        onOpenUpdateGuide: () -> Unit,
+        onStartTutorial: () -> Unit,
     ) {
         val viewModel: SettingsViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
-        SettingsScreen(BuildConfig.VERSION_NAME, state, viewModel, onOpenApiKey, onOpenPrivacy, onOpenOnDeviceModel)
+        SettingsScreen(
+            BuildConfig.VERSION_NAME,
+            state,
+            viewModel,
+            onOpenApiKey,
+            onOpenPrivacy,
+            onOpenOnDeviceModel,
+            onOpenUpdateGuide,
+            onStartTutorial,
+        )
     }
 
     @Composable
@@ -390,5 +414,18 @@ object HiltAppScreens : AppScreens {
         val context = LocalContext.current
         val text by produceState<String?>(null) { value = withContext(Dispatchers.IO) { readPrivacyNotice(context) } }
         PrivacyScreen(text, onBack)
+    }
+
+    @Composable
+    override fun UpdateGuide(onBack: () -> Unit) {
+        val page by hiltViewModel<UpdateGuideViewModel>().downloadPage.collectAsStateWithLifecycle()
+        UpdateGuideScreen(page, onBack)
+    }
+
+    @Composable
+    override fun TrialCard(onBack: () -> Unit) {
+        val inputs = hiltViewModel<AnswerInputViewModel>()
+        val input by inputs.state.collectAsStateWithLifecycle()
+        TrialCardScreen(input, inputs::choose, onBack)
     }
 }

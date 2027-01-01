@@ -18,6 +18,7 @@ import de.vikueb.dlrglernen.domain.settings.ThemeMode
 import de.vikueb.dlrglernen.domain.update.AppUpdates
 import de.vikueb.dlrglernen.domain.update.ReleaseVersion
 import de.vikueb.dlrglernen.domain.update.UpdateCheck
+import de.vikueb.dlrglernen.domain.update.answer
 import de.vikueb.dlrglernen.domain.update.available
 import de.vikueb.dlrglernen.domain.util.suspendRunCatching
 import de.vikueb.dlrglernen.security.SecretStore
@@ -196,10 +197,7 @@ class SettingsViewModel
 
         override fun setUpdateCheck(on: Boolean) {
             viewModelScope.launch {
-                suspendRunCatching {
-                    updates.setCheck(if (on) UpdateCheck.ON else UpdateCheck.OFF)
-                    if (on) updates.checkIfDue()
-                }.onFailure { Timber.e(it, "Cannot store the update choice") }
+                suspendRunCatching { updates.answer(on) }.onFailure { Timber.e(it, "Cannot store the update choice") }
             }
         }
 

@@ -7,6 +7,7 @@ import de.vikueb.dlrglernen.di.InstalledVersion
 import de.vikueb.dlrglernen.domain.update.AppUpdates
 import de.vikueb.dlrglernen.domain.update.ReleaseVersion
 import de.vikueb.dlrglernen.domain.update.UpdateCheck
+import de.vikueb.dlrglernen.domain.update.answer
 import de.vikueb.dlrglernen.domain.update.available
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -65,10 +66,7 @@ class UpdateViewModel
         }
 
         override fun answer(check: Boolean) {
-            viewModelScope.launch {
-                updates.setCheck(if (check) UpdateCheck.ON else UpdateCheck.OFF)
-                if (check) updates.checkIfDue()
-            }
+            viewModelScope.launch { updates.answer(check) }
         }
 
         /** A dialog was closed without a choice: it comes again at the next start. */

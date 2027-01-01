@@ -14,11 +14,13 @@ import de.vikueb.dlrglernen.data.settings.DataStoreAnswerSettings
 import de.vikueb.dlrglernen.data.settings.DataStoreAppearanceSettings
 import de.vikueb.dlrglernen.data.settings.DataStoreGeminiConsent
 import de.vikueb.dlrglernen.data.settings.DataStorePendingUploads
+import de.vikueb.dlrglernen.data.settings.DataStoreTutorialProgress
 import de.vikueb.dlrglernen.domain.ai.AiSettings
 import de.vikueb.dlrglernen.domain.ai.GeminiConsent
 import de.vikueb.dlrglernen.domain.generation.PendingUploads
 import de.vikueb.dlrglernen.domain.settings.AnswerSettings
 import de.vikueb.dlrglernen.domain.settings.AppearanceSettings
+import de.vikueb.dlrglernen.domain.tutorial.TutorialProgress
 import kotlinx.coroutines.CoroutineScope
 import javax.inject.Qualifier
 import javax.inject.Singleton
@@ -63,6 +65,11 @@ internal object SettingsModule {
     fun answerSettings(
         @AppPreferences preferences: DataStore<Preferences>,
     ): AnswerSettings = DataStoreAnswerSettings(preferences)
+
+    @Provides
+    fun tutorialProgress(
+        @AppPreferences preferences: DataStore<Preferences>,
+    ): TutorialProgress = DataStoreTutorialProgress(preferences)
 
     @Provides
     fun pendingUploads(

@@ -36,6 +36,8 @@ import de.vikueb.dlrglernen.ui.components.SourceReference
 import de.vikueb.dlrglernen.ui.components.SwipeToAnswer
 import de.vikueb.dlrglernen.ui.components.contentWidth
 import de.vikueb.dlrglernen.ui.theme.Spacing
+import de.vikueb.dlrglernen.ui.tutorial.TutorialTarget
+import de.vikueb.dlrglernen.ui.tutorial.tutorialTarget
 
 /**
  * A card being studied or practised, scrolling: the question (focused for keyboard and TalkBack), the answer or the
@@ -58,7 +60,7 @@ fun StudyCardContent(
     enabled = swipe && phase.revealed && !saving,
     onAnswer,
     resetKey = failedSave,
-    modifier,
+    modifier.tutorialTarget(TutorialTarget.STUDY_CARD),
 ) {
     CardColumn(card, phase, onReveal, onToggle)
 }
