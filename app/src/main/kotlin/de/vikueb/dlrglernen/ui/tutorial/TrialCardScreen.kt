@@ -40,9 +40,9 @@ fun TrialCardScreen(
     onBack: () -> Unit,
 ) {
     var moment by rememberSaveable { mutableStateOf(StudyMoment.QUESTION) }
-    ReportToTutorial(moment)
-    // Turned back, the card shows its question again without the tutorial's moment going back.
     var turnedBack by rememberSaveable { mutableStateOf(false) }
+    ReportToTutorial(if (turnedBack) StudyMoment.TURNED_BACK else moment)
+    // Turned back, the card shows its question again; the tutorial does not take it for a new card.
     val revealed = moment != StudyMoment.QUESTION && !turnedBack
     val phase = if (revealed) StudyPhase.Answer else StudyPhase.Question
     val onReveal = {

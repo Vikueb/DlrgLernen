@@ -47,6 +47,9 @@ fun TutorialHost(
     val spotlight = remember { Spotlight() }
     // Not saved: after a restart the card starts with its question again.
     var revealed by remember { mutableStateOf(false) }
+
+    // Stays when the card is turned back: only a question after that is the next card.
+    var answerSeen by remember { mutableStateOf(false) }
     val showing = (state as? TutorialState.Showing)?.takeIf { screen != null }
     val stop = showing?.stop
     val studying = stop == TutorialStop.STUDY && screen?.studying == true
@@ -72,7 +75,12 @@ fun TutorialHost(
             }
         }
     }
-    LaunchedEffect(studying) { if (!studying) revealed = false }
+    LaunchedEffect(studying) {
+        if (!studying) {
+            revealed = false
+            answerSeen = false
+        }
+    }
     if (stop != null && screen != null) FollowScreen(stop, screen, actions, navigator)
     val guide =
         stop?.let {
@@ -80,11 +88,12 @@ fun TutorialHost(
                 it,
                 onStudyMoment = { moment ->
                     if (it == TutorialStop.STUDY) {
-                        if (moment == StudyMoment.REVEALED) {
-                            revealed = true
-                        } else if (revealed || moment == StudyMoment.ANSWERED) {
-                            revealed = false
+                        revealed = moment == StudyMoment.REVEALED
+                        if (moment == StudyMoment.ANSWERED || (moment == StudyMoment.QUESTION && answerSeen)) {
+                            answerSeen = false
                             onNext()
+                        } else if (moment != StudyMoment.QUESTION) {
+                            answerSeen = true
                         }
                     }
                 },

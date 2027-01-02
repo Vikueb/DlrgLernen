@@ -100,6 +100,11 @@ class TutorialFlowTest {
         click("reveal")
         assertShown("Hast du es gewusst?")
         assertShown("Aus Versehen aufgedeckt? Wische nach unten")
+        click("turn back")
+        assertShown("Überlege dir die Antwort")
+        assertThat(showing.stop).isEqualTo(TutorialStop.STUDY)
+        click("reveal")
+        assertShown("Hast du es gewusst?")
         click("answer")
 
         assertShown("decks screen")

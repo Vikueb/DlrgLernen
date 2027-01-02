@@ -21,8 +21,8 @@ import de.vikueb.dlrglernen.ui.ai.GenerationAccess
 /** With large fonts the text above a sheet's content scrolls instead of pushing that out. */
 private const val PANEL_MAX_SHARE = 0.45f
 
-/** Where the learner is with the card on the screen. */
-enum class StudyMoment { QUESTION, REVEALED, ANSWERED }
+/** Where the learner is with the card on the screen; [TURNED_BACK]: its answer was seen, the question shows again. */
+enum class StudyMoment { QUESTION, REVEALED, TURNED_BACK, ANSWERED }
 
 /** The running tutorial, for the few screens that take part beyond a [tutorialTarget]. */
 class TutorialGuide(

@@ -63,10 +63,10 @@ internal object FakeScreens : AppScreens {
     ) = Column {
         var moment by remember { mutableStateOf(StudyMoment.QUESTION) }
         ReportToTutorial(moment)
-        Button(
-            onClick = { moment = StudyMoment.REVEALED },
-            modifier = Modifier.tutorialTarget(TutorialTarget.STUDY_CARD),
-        ) { Text("reveal") }
+        Column(Modifier.tutorialTarget(TutorialTarget.STUDY_CARD)) {
+            Button(onClick = { moment = StudyMoment.REVEALED }) { Text("reveal") }
+            Button(onClick = { moment = StudyMoment.TURNED_BACK }) { Text("turn back") }
+        }
         Button(
             onClick = { moment = StudyMoment.ANSWERED },
             modifier = Modifier.tutorialTarget(TutorialTarget.STUDY_ANSWERS),

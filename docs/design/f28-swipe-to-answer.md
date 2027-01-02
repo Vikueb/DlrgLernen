@@ -45,7 +45,8 @@ Gilt für den Lernmodus und „Trotzdem üben“ (dort ohne Einfluss auf den Ler
 - Die Bedenkzeit vom ersten Aufdecken bleibt (`Studying.answerSeen`); Bewerten geht erst nach erneutem Aufdecken.
 - Nicht während gespeichert wird, nicht bei „Nur Knöpfe“. Für TalkBack gibt es keinen Knopf dafür: Aufdecken geht dort
   nur über den Knopf, versehentliches Aufdecken durch Wischen kommt nicht vor.
-- Das Tutorial wertet eine zurückgedrehte Karte nicht als neue Frage.
+- Das Tutorial zeigt bei einer zurückgedrehten Karte wieder den Text zur Frage (`StudyMoment.TURNED_BACK`), wertet
+  sie aber nicht als neue Karte: Weiter geht es erst nach dem Bewerten.
 
 ## Antwortweise wählen (F.29)
 

@@ -282,7 +282,7 @@ class StudyScreenTest {
         compose.waitForIdle()
         state = studying.copy(phase = StudyPhase.Question, answerSeen = true)
         compose.waitForIdle()
-        assertThat(moments).containsExactly(StudyMoment.QUESTION, StudyMoment.REVEALED).inOrder()
+        assertThat(moments).containsExactly(StudyMoment.QUESTION, StudyMoment.REVEALED, StudyMoment.TURNED_BACK).inOrder()
     }
 
     @Test

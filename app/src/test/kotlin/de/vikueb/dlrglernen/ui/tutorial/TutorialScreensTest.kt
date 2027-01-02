@@ -262,7 +262,9 @@ class TutorialScreensTest {
         compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
         compose.waitForIdle()
         compose.onNodeWithText("112").assertIsDisplayed()
-        assertThat(moments).containsExactly(StudyMoment.QUESTION, StudyMoment.REVEALED).inOrder()
+        assertThat(moments)
+            .containsExactly(StudyMoment.QUESTION, StudyMoment.REVEALED, StudyMoment.TURNED_BACK, StudyMoment.REVEALED)
+            .inOrder()
     }
 
     @Test

@@ -103,8 +103,13 @@ fun StudyScreen(
     if (answerInput.ask && state is Studying && state.phase.revealed) AnswerInputDialog(onChooseInput)
     when (state) {
         is Studying -> {
-            // A card turned back is no new question: the tutorial goes on only with the next card.
-            ReportToTutorial(if (state.phase.revealed || state.answerSeen) StudyMoment.REVEALED else StudyMoment.QUESTION)
+            val moment =
+                when {
+                    state.phase.revealed -> StudyMoment.REVEALED
+                    state.answerSeen -> StudyMoment.TURNED_BACK
+                    else -> StudyMoment.QUESTION
+                }
+            ReportToTutorial(moment)
         }
 
         is StudyUiState.Finished -> {
