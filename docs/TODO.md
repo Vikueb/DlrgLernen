@@ -567,9 +567,12 @@ Dokument-Suche („Phase 8“ in den Design-Dokumenten) steht unter F.10, F.19 u
       Bedenkzeit vom ersten Aufdecken bleibt; das Tutorial springt dabei nicht weiter. Screenshots `study_swipe_up`,
       `study_swipe_down`. Test auf dem Handy am 02.01. bestanden. Das Tutorial nennt das Zurückwischen und zeigt danach wieder den
       Fragetext (ebenfalls auf dem Handy getestet).
-- [ ] F.34 Prüfungsumfang je Deck (Vorschlag 02.01.): optional `deck.examQuestions` (San A: 35), damit die Prüfung mit
-      der offiziellen Fragenzahl vorbelegt ist statt mit 20; Format, Schema, Merge-Regeln, Skill-Parität wie
-      `passPercent`. Bis dahin „Eigene Anzahl“ = 35.
+- [ ] F.34 Prüfungsumfang je Deck (Vorschlag 02.01., bestätigt): neues optionales Feld `deck.examQuestions` in der
+      Deck-JSON (San A: 35). Die Angabe gehört zum Deck selbst, nicht nur in die App: Sie reist mit Export, Import
+      und Updates wie `passPercent`. Fehlt sie, gilt wie bisher 20. Die Lernoptionen belegen damit die Fragenzahl vor,
+      bis jemand für das Deck eine andere Zahl wählt (die App merkt sich diese wie bisher). Umfang: Deck-Format und
+      Schema, Room, Merge-Regeln, Import/Export, Skill-Parität; danach im San-A-Deck setzen. Bis dahin
+      „Eigene Anzahl“ = 35.
 - [ ] F.35 Karten bearbeiten (Wunsch 02.01.): Stiftsymbol neben dem Chat-Symbol, sobald die Antwort zu sehen ist
       (Lernen, Üben, wohl auch Prüfungsergebnis). Öffnet einen Bearbeitungsmodus der Karte: Frage und Antwort (bei
       Multiple Choice auch Optionen, richtige Antworten, Erklärung) änderbar, dazu ein persönlicher Kommentar/Hinweis
