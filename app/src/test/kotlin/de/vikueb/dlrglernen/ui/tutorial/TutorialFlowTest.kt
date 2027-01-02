@@ -99,6 +99,7 @@ class TutorialFlowTest {
         assertShown("Überlege dir die Antwort")
         click("reveal")
         assertShown("Hast du es gewusst?")
+        assertShown("Aus Versehen aufgedeckt? Wische nach unten")
         click("answer")
 
         assertShown("decks screen")

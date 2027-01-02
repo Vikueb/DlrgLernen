@@ -565,7 +565,7 @@ Dokument-Suche („Phase 8“ in den Design-Dokumenten) steht unter F.10, F.19 u
       „↑ Antwort zeigen“ ist jetzt blau statt DLRG-Rot. Nach unten wischen dreht eine aufgedeckte Frage/Antwort-Karte
       zurück („↓ Frage zeigen“), falls versehentlich aufgedeckt; geprüfte Multiple-Choice-Karten bleiben. Die
       Bedenkzeit vom ersten Aufdecken bleibt; das Tutorial springt dabei nicht weiter. Screenshots `study_swipe_up`,
-      `study_swipe_down`. Offen: Test auf dem Handy.
+      `study_swipe_down`. Test auf dem Handy am 02.01. bestanden; das Tutorial nennt das Zurückwischen jetzt auch.
 - [ ] F.34 Prüfungsumfang je Deck (Vorschlag 02.01.): optional `deck.examQuestions` (San A: 35), damit die Prüfung mit
       der offiziellen Fragenzahl vorbelegt ist statt mit 20; Format, Schema, Merge-Regeln, Skill-Parität wie
       `passPercent`. Bis dahin „Eigene Anzahl“ = 35.

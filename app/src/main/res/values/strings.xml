@@ -984,7 +984,7 @@
     <string name="tutorial_question_title">Überlege dir die Antwort</string>
     <string name="tutorial_question_body">Wische die Karte dann nach oben oder tippe auf den Knopf darunter, um die Lösung zu sehen. Gibt es Antworten zur Auswahl, wähle vorher aus.</string>
     <string name="tutorial_answer_title">Hast du es gewusst?</string>
-    <string name="tutorial_answer_body">Gewusst: Wische die Karte nach rechts. Nicht gewusst: nach links. Oder nimm die Knöpfe. Danach geht es hier weiter.</string>
+    <string name="tutorial_answer_body">Gewusst: Wische die Karte nach rechts. Nicht gewusst: nach links. Oder nimm die Knöpfe. Aus Versehen aufgedeckt? Wische nach unten, dann siehst du wieder die Frage. Danach geht es hier weiter.</string>
     <string name="tutorial_practice_title">Üben und Prüfung</string>
     <string name="tutorial_options_body">Tippe auf „Lernoptionen“.</string>
     <string name="tutorial_practice_body">„Trotzdem üben“ und die Prüfungssimulation ändern deinen Lernplan nicht. Schau dich um und scrolle; starten kannst du sie nach dem Tutorial.</string>
