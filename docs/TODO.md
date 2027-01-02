@@ -126,7 +126,7 @@ Reviewer + Critical Reviewer + Security (parallel) → Elegancy-Reworker → Com
   - [x] 5.1b PDF/TXT für 5.2: `ContentSourceReader` erkennt am Inhalt (`%PDF-` sonst striktes UTF-8), PDF ≤ 32 MiB
         als private Kopie in `cacheDir/import/` (neuer Lesevorgang löscht alte Kopien), ≤ 150 Seiten per `PdfRenderer`
         (verschlüsselt/beschädigt erkannt), Text ≤ 1 MiB, Anzeigename bereinigt ≤ 80 Zeichen; Eintrag
-        „Aus Dokument erstellen“ im Sheet (SAF: PDF, Text, Markdown). Gerätetest `RendererPageCounterTest` offen.
+        „Aus Dokument erstellen“ im Sheet (SAF: PDF, Text, Markdown). Gerätetest `RendererPageCounterTest` grün (02.01.2027, Emulator API 37).
 - [x] 5.2 Kartengenerierung via AI (Structured Output, Schema-Validierung, Chunking großer Dokumente,
       Fortschritt + Abbrechen), inkl. Aktualitätsprüfung → `ContentFlag`
   - [x] Ohne UI: Port `DeckGenerator` (kalter Flow, Ereignisse je Abschnitt), `pdfChunks`/`chunkText`,
