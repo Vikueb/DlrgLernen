@@ -38,4 +38,15 @@ class StudyPhaseTest {
         assertThat(Checked(setOf(0)).toggle(1, several)).isEqualTo(Checked(setOf(0)))
         assertThat(Question.toggle(1, QuestionAnswer("F", "A"))).isEqualTo(Question)
     }
+
+    @Test
+    fun onlyATurnedQuestionCardTurnsBackAMultipleChoiceCheckStays() {
+        assertThat(Answer.hide()).isEqualTo(Question)
+        assertThat(Question.hide()).isEqualTo(Question)
+        assertThat(Checked(setOf(1)).hide()).isEqualTo(Checked(setOf(1)))
+        assertThat(Choosing(setOf(1)).hide()).isEqualTo(Choosing(setOf(1)))
+        assertThat(listOf(Question, Answer, Choosing(), Checked(emptySet())).map { it.canHide })
+            .containsExactly(false, true, false, false)
+            .inOrder()
+    }
 }

@@ -109,6 +109,17 @@ class PracticeViewModelTest {
     }
 
     @Test
+    fun aTurnedCardTurnsBackAndCannotBeAnsweredThen() {
+        val viewModel = viewModel()
+        viewModel.reveal()
+        viewModel.hide()
+        assertThat(viewModel.practicing.phase).isEqualTo(StudyPhase.Question)
+        viewModel.answer(knew = true)
+        assertThat(viewModel.practicing.card.id.value).isEqualTo("b")
+        assertThat(viewModel.practicing.lastAnswer).isNull()
+    }
+
+    @Test
     fun answeringNeedsTheRightPhase() {
         val viewModel = viewModel(multipleChoiceOnly = true)
         viewModel.answer(knew = false)

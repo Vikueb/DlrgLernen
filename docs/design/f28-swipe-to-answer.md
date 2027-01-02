@@ -35,6 +35,18 @@ Gilt für den Lernmodus und „Trotzdem üben“ (dort ohne Einfluss auf den Ler
   Ende hinaus wischt, deckt sie nicht versehentlich auf.
 - Die Karte folgt dem Finger gebremst, damit die Frage sichtbar bleibt; unten erscheint „↑ Antwort zeigen“ / „↑ Prüfen“. Gewertet wird beim Loslassen ab 96 dp.
 
+## Einfärben und Zurückwischen (F.33)
+
+- Beim Wischen nach oben färbt sich die Karte zunehmend blau (`secondary`, DLRG-Blau), der Hinweis ebenso: Aufdecken
+  ist keine Antwort, Grün und Rot bleiben „Gewusst“/„Nicht gewusst“, Gelb den Hinweisen vorbehalten.
+- Nach unten wischen dreht eine aufgedeckte Frage/Antwort-Karte zurück, oben erscheint „↓ Frage zeigen“ (gleiche
+  Schwelle, gleiche Färbung). Scrollen geht vor: Nur ein Wisch, der am Anfang der Karte beginnt, zählt.
+- Multiple Choice nicht: Nach „Prüfen“ ist die Lösung zu sehen, eine neue Auswahl wäre keine Prüfung mehr.
+- Die Bedenkzeit vom ersten Aufdecken bleibt (`Studying.answerSeen`); Bewerten geht erst nach erneutem Aufdecken.
+- Nicht während gespeichert wird, nicht bei „Nur Knöpfe“. Für TalkBack gibt es keinen Knopf dafür: Aufdecken geht dort
+  nur über den Knopf, versehentliches Aufdecken durch Wischen kommt nicht vor.
+- Das Tutorial wertet eine zurückgedrehte Karte nicht als neue Frage.
+
 ## Antwortweise wählen (F.29)
 
 - Gilt seit F.32 auch fürs Aufdecken.

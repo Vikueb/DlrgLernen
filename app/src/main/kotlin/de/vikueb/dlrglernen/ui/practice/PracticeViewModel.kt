@@ -33,6 +33,9 @@ import timber.log.Timber
 interface PracticeActions {
     fun reveal()
 
+    /** Turns a revealed question card back, see [StudyPhase.hide]. */
+    fun hide()
+
     fun toggle(option: Int)
 
     /** Self-assessment of the revealed card; a wrong multiple-choice answer cannot be known. */
@@ -95,6 +98,8 @@ class PracticeViewModel
         }
 
         override fun reveal() = updatePracticing { it.copy(phase = it.phase.reveal()) }
+
+        override fun hide() = updatePracticing { it.copy(phase = it.phase.hide()) }
 
         override fun toggle(option: Int) = updatePracticing { it.copy(phase = it.phase.toggle(option, it.card.content)) }
 

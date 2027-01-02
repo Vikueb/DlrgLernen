@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import com.google.common.truth.Truth.assertThat
@@ -248,6 +249,20 @@ class TutorialScreensTest {
         compose.onNode(hasScrollAction()).performTouchInput { swipeRight() }
         compose.waitForIdle()
         assertThat(moments).containsExactly(StudyMoment.QUESTION, StudyMoment.REVEALED, StudyMoment.ANSWERED).inOrder()
+    }
+
+    @Test
+    fun theTrialCardTurnsBackWithoutTheTutorialGoingOn() {
+        showTrialCard(AnswerInputState(AnswerInput.SWIPE))
+        compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        compose.onNode(hasScrollAction()).performTouchInput { swipeDown() }
+        compose.waitForIdle()
+        compose.onNodeWithText("112").assertDoesNotExist()
+        compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        compose.onNodeWithText("112").assertIsDisplayed()
+        assertThat(moments).containsExactly(StudyMoment.QUESTION, StudyMoment.REVEALED).inOrder()
     }
 
     @Test

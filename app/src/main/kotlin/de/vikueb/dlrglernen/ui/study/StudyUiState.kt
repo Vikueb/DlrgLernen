@@ -17,7 +17,7 @@ sealed interface StudyUiState {
 
     /**
      * [remaining] counts the cards still planned including this one. Once revealed, [thinkingTime] is how long that
-     * took and [intervals] what each answer would schedule. While [saving], answers are disabled; [failedSave] is set
+     * took and [intervals] what each answer would schedule; [answerSeen] stays once it is turned back. While [saving], answers are disabled; [failedSave] is set
      * when saving an answer failed (retry offered). [reviewed] counts answers in this session. [hasChat]: the card has a stored chat.
      * [multipleChoiceOnly]: the filter „Nur Multiple Choice“ is on.
      */
@@ -33,6 +33,7 @@ sealed interface StudyUiState {
         val multipleChoiceOnly: Boolean = false,
         val thinkingTime: Duration = Duration.ZERO,
         val intervals: AnswerIntervals? = null,
+        val answerSeen: Boolean = false,
         override val lastAnswer: LastAnswer? = null,
     ) : StudyUiState {
         val total: Int get() = reviewed + remaining

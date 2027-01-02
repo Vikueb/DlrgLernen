@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import de.vikueb.dlrglernen.domain.model.MultipleChoice
 import de.vikueb.dlrglernen.domain.settings.AnswerInput
@@ -109,6 +110,18 @@ class PracticeScreenTest {
     }
 
     @Test
+    fun aTurnedCardTurnsBackBySwipingDown() {
+        show(qa.copy(phase = StudyPhase.Answer))
+        compose.onNode(hasScrollAction()).performTouchInput {
+            down(Offset(centerX, top + 50f))
+            repeat(20) { moveBy(Offset(0f, 10.dp.toPx())) }
+            up()
+        }
+        compose.waitForIdle()
+        assertThat(actions.calls).containsExactly("hide")
+    }
+
+    @Test
     fun theFirstRevealedCardAsksHowToAnswerAndTheChoiceApplies() {
         val chosen = mutableListOf<AnswerInput>()
         var input by mutableStateOf(AnswerInputState(ask = true))
@@ -164,6 +177,10 @@ class PracticeScreenTest {
 
         override fun reveal() {
             calls += "reveal"
+        }
+
+        override fun hide() {
+            calls += "hide"
         }
 
         override fun toggle(option: Int) {

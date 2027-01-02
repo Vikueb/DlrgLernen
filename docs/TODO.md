@@ -559,3 +559,9 @@ Dokument-Suche („Phase 8“ in den Design-Dokumenten) steht unter F.10, F.19 u
       „Prüfen“, gesteuert über „Karten beantworten“ (F.29). Lange Karten scrollen zuerst; nur ein neuer Wisch am Ende
       deckt auf. Mit TalkBack bleiben die Knöpfe. Details: `docs/design/f28-swipe-to-answer.md`. Screenshot
       `study_swipe_up`. Test auf dem Handy am 01.01. bestanden.
+- [x] F.33 Aufdecken einfärben und zurückwischen (Wunsch 02.01.): Beim Wischen zum Aufdecken färbt sich die Karte blau
+      (DLRG-Blau, `secondary`: Grün/Rot heißen „Gewusst“/„Nicht gewusst“, Gelb steht für Hinweise), auch der Hinweis
+      „↑ Antwort zeigen“ ist jetzt blau statt DLRG-Rot. Nach unten wischen dreht eine aufgedeckte Frage/Antwort-Karte
+      zurück („↓ Frage zeigen“), falls versehentlich aufgedeckt; geprüfte Multiple-Choice-Karten bleiben. Die
+      Bedenkzeit vom ersten Aufdecken bleibt; das Tutorial springt dabei nicht weiter. Screenshots `study_swipe_up`,
+      `study_swipe_down`. Offen: Test auf dem Handy.

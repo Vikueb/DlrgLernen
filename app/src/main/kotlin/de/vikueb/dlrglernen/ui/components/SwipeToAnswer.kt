@@ -54,7 +54,9 @@ private const val ANSWER_SHARE = 1f / 3
 /** How far the card leaves, in widths. */
 private const val LEAVE_WIDTHS = 1.1f
 private const val LEAVE_MILLIS = 180
-private const val MAX_TINT = 0.22f
+
+/** How strongly a card pushed far enough is tinted. */
+internal const val MAX_TINT = 0.22f
 
 /**
  * A card answered by swiping it away: right = known, left = not known. It follows the finger, turning greener or

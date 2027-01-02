@@ -2,6 +2,7 @@ package de.vikueb.dlrglernen.ui.study
 
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -37,6 +38,10 @@ import de.vikueb.dlrglernen.ui.format.Interval
 import de.vikueb.dlrglernen.ui.format.NextDue
 import de.vikueb.dlrglernen.ui.setThemed
 import de.vikueb.dlrglernen.ui.study.StudyUiState.Studying
+import de.vikueb.dlrglernen.ui.tutorial.LocalTutorialGuide
+import de.vikueb.dlrglernen.ui.tutorial.StudyMoment
+import de.vikueb.dlrglernen.ui.tutorial.TutorialGuide
+import de.vikueb.dlrglernen.ui.tutorial.TutorialStop
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -254,13 +259,47 @@ class StudyScreenTest {
         assertThat(actions.calls).isEmpty()
     }
 
-    private fun swipeUp() {
+    private fun swipeUp() = swipeVertically(up = true)
+
+    private fun swipeVertically(up: Boolean) {
         compose.onNode(hasScrollAction()).performTouchInput {
-            down(Offset(centerX, bottom - 50f))
-            repeat(20) { moveBy(Offset(0f, -10.dp.toPx())) }
+            down(Offset(centerX, if (up) bottom - 50f else top + 50f))
+            repeat(20) { moveBy(Offset(0f, (if (up) -10 else 10).dp.toPx())) }
             up()
         }
         compose.waitForIdle()
+    }
+
+    @Test
+    fun aCardTurnedBackIsNoNewQuestionForTheTutorial() {
+        val moments = mutableListOf<StudyMoment>()
+        val guide = TutorialGuide(TutorialStop.STUDY, moments::add, onNext = {}, onSkip = {})
+        var state by mutableStateOf<StudyUiState>(studying)
+        compose.setThemed {
+            CompositionLocalProvider(LocalTutorialGuide provides guide) { StudyScreen(state, actions, onBack = {}, onOpenChat = {}) }
+        }
+        state = studying.copy(phase = StudyPhase.Answer, answerSeen = true)
+        compose.waitForIdle()
+        state = studying.copy(phase = StudyPhase.Question, answerSeen = true)
+        compose.waitForIdle()
+        assertThat(moments).containsExactly(StudyMoment.QUESTION, StudyMoment.REVEALED).inOrder()
+    }
+
+    @Test
+    fun swipingDownTurnsTheAnswerBackButNotACheckedChoiceNorWithButtonsOnly() {
+        var state by mutableStateOf<StudyUiState>(studying.copy(phase = StudyPhase.Answer))
+        var input by mutableStateOf(AnswerInputState())
+        compose.setThemed { StudyScreen(state, actions, onBack = {}, onOpenChat = {}, input) }
+        swipeVertically(up = false)
+        assertThat(actions.calls).containsExactly("hide")
+        state = studying.copy(card = card("mc", single), phase = StudyPhase.Checked(setOf(1)))
+        compose.waitForIdle()
+        swipeVertically(up = false)
+        state = studying.copy(phase = StudyPhase.Answer)
+        input = AnswerInputState(AnswerInput.BUTTONS)
+        compose.waitForIdle()
+        swipeVertically(up = false)
+        assertThat(actions.calls).containsExactly("hide")
     }
 
     @Test
@@ -522,6 +561,10 @@ class StudyScreenTest {
 
         override fun reveal() {
             calls += "reveal"
+        }
+
+        override fun hide() {
+            calls += "hide"
         }
 
         override fun toggle(option: Int) {

@@ -40,6 +40,12 @@ sealed interface StudyPhase {
             else -> this
         }
 
+    /** Whether [hide] turns the card back: only a turned question card, a checked choice stays. */
+    val canHide: Boolean get() = this == Answer
+
+    /** Turns a question card back to its question, for an accidental reveal. */
+    fun hide(): StudyPhase = if (canHide) Question else this
+
     /** Selects an option of a multiple-choice [content] (see [MultipleChoice.toggle]); locked once checked. */
     fun toggle(
         option: Int,

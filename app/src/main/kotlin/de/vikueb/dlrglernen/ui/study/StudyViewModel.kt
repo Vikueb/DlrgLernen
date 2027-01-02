@@ -97,10 +97,13 @@ class StudyViewModel
             updateStudying {
                 val phase = it.phase.reveal()
                 if (it.phase.revealed || !phase.revealed) return@updateStudying it
-                val thinkingTime = timer.elapsed()
-                it.copy(phase = phase, thinkingTime = thinkingTime, intervals = intervals(item, thinkingTime))
+                // Turned back and revealed again: the first look at the answer counts.
+                val thinkingTime = if (it.answerSeen) it.thinkingTime else timer.elapsed()
+                it.copy(phase = phase, thinkingTime = thinkingTime, intervals = intervals(item, thinkingTime), answerSeen = true)
             }
         }
+
+        override fun hide() = updateStudying { if (it.saving) it else it.copy(phase = it.phase.hide()) }
 
         override fun toggle(option: Int) = updateStudying { it.copy(phase = it.phase.toggle(option, it.card.content)) }
 

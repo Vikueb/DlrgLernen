@@ -109,6 +109,53 @@ class StudyViewModelTest {
     }
 
     @Test
+    fun turningTheCardBackHidesTheAnswerAndKeepsTheFirstThinkingTime() {
+        val viewModel = viewModel()
+        viewModel.questionVisible()
+        clock.now += Duration.ofSeconds(10)
+        viewModel.reveal()
+        val intervals = viewModel.studying.intervals
+
+        viewModel.hide()
+        assertThat(viewModel.studying.phase).isEqualTo(StudyPhase.Question)
+        viewModel.answer(knew = true)
+        assertThat(reviews.saved).isEmpty()
+
+        clock.now += Duration.ofMinutes(1) // looking at the question again does not count
+        viewModel.reveal()
+        assertThat(viewModel.studying.thinkingTime).isEqualTo(Duration.ofSeconds(10))
+        assertThat(viewModel.studying.intervals).isEqualTo(intervals)
+        viewModel.answer(knew = true)
+        assertThat(
+            reviews.saved
+                .single()
+                .log.rating,
+        ).isEqualTo(Rating.GOOD)
+    }
+
+    @Test
+    fun aCheckedMultipleChoiceCardCannotBeTurnedBack() {
+        reviews.items.value = listOf(StudyItem(card("mc", MultipleChoice("Welche?", listOf("x", "y"), setOf(1))), null))
+        val viewModel = viewModel()
+        viewModel.toggle(1)
+        viewModel.reveal()
+        viewModel.hide()
+        assertThat(viewModel.studying.phase).isEqualTo(StudyPhase.Checked(setOf(1)))
+    }
+
+    @Test
+    fun whileSavingTheCardIsNotTurnedBack() {
+        val pending = CompletableDeferred<Unit>()
+        reviews.saveGate = pending
+        val viewModel = viewModel()
+        viewModel.reveal()
+        viewModel.answer(knew = true)
+        viewModel.hide()
+        assertThat(viewModel.studying.phase).isEqualTo(StudyPhase.Answer)
+        pending.complete(Unit)
+    }
+
+    @Test
     fun undoBringsTheCardBackRevealedAsIfItHadNotBeenRated() {
         val viewModel = viewModel()
         viewModel.reveal()

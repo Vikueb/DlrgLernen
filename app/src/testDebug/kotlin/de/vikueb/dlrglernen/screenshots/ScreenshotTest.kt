@@ -246,6 +246,18 @@ class ScreenshotTest {
         }
 
     @Test
+    fun studySwipedDown() =
+        capture(
+            "study_swipe_down",
+            prepare = {
+                compose.onNode(hasScrollAction()).performTouchInput {
+                    down(Offset(centerX, top + 20f))
+                    repeat(10) { moveBy(Offset(0f, height * 0.025f)) }
+                }
+            },
+        ) { StudyScreen(revealedStroke, mockk(relaxed = true), {}, {}, AnswerInputState(AnswerInput.SWIPE)) }
+
+    @Test
     fun answerInputLight() = answerInput(dark = false)
 
     @Test

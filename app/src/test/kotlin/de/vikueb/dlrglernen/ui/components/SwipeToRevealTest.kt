@@ -32,12 +32,20 @@ class SwipeToRevealTest {
     val compose = createComposeRule()
 
     private var reveals = 0
+    private var hides = 0
 
     private fun show(
         enabled: Boolean = true,
         height: Dp = 200.dp,
+        canHide: Boolean = false,
     ) = compose.setThemed {
-        SwipeToReveal("Antwort zeigen", enabled, { reveals++ }, Modifier.fillMaxSize().testTag("area")) { lifted ->
+        SwipeToReveal(
+            "Antwort zeigen",
+            enabled,
+            { reveals++ },
+            Modifier.fillMaxSize().testTag("area"),
+            hiding = SwipeBack("Frage zeigen", canHide) { hides++ },
+        ) { lifted ->
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).then(lifted)) {
                 Box(Modifier.fillMaxWidth().height(height).testTag("card"))
             }
@@ -126,5 +134,47 @@ class SwipeToRevealTest {
         swipeUp(300.dp)
         assertThat(reveals).isEqualTo(0)
         compose.onNodeWithText("Antwort zeigen").assertDoesNotExist()
+    }
+
+    private fun swipeDown(distance: Dp) =
+        touch {
+            down(Offset(centerX, top + 20.dp.toPx()))
+            drag(-distance)
+            up()
+        }
+
+    @Test
+    fun swipingDownTurnsBackOnceTheFingerIsLiftedWithAHint() {
+        show(enabled = false, canHide = true)
+        touch {
+            down(center)
+            drag((-160).dp)
+        }
+        compose.onNodeWithText("Frage zeigen", useUnmergedTree = true).assertExists()
+        assertThat(cardTop()).isGreaterThan(0f)
+        touch { up() }
+        assertThat(hides).isEqualTo(1)
+        assertThat(cardTop()).isEqualTo(0f)
+        swipeDown(70.dp)
+        assertThat(hides).isEqualTo(1)
+    }
+
+    @Test
+    fun aLongCardScrollsBackFirstAndOnlyANewSwipeAtItsTopTurnsBack() {
+        show(enabled = false, height = 800.dp, canHide = true)
+        swipeUp(300.dp)
+        swipeDown(500.dp)
+        assertThat(cardTop()).isEqualTo(0f)
+        assertThat(hides).isEqualTo(0)
+        swipeDown(160.dp)
+        assertThat(hides).isEqualTo(1)
+    }
+
+    @Test
+    fun withoutHidingSwipingDownDoesNothing() {
+        show(enabled = false)
+        swipeDown(300.dp)
+        assertThat(hides).isEqualTo(0)
+        compose.onNodeWithText("Frage zeigen", useUnmergedTree = true).assertDoesNotExist()
     }
 }

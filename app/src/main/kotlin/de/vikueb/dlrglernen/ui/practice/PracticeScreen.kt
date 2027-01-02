@@ -107,6 +107,7 @@ private fun PracticeScaffold(
                     actions::answer,
                     modifier,
                     swipe = input.swipe,
+                    onHide = actions::hide,
                 )
             }
         }

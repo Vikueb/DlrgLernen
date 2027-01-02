@@ -279,6 +279,7 @@
     <string name="study_answer">Antwort</string>
     <string name="study_show_answer">Antwort zeigen</string>
     <string name="study_check">Prüfen</string>
+    <string name="study_show_question">Frage zeigen</string>
     <string name="study_mc_multiple">Mehrere Antworten sind richtig.</string>
     <string name="study_mc_correct">Richtig beantwortet</string>
     <string name="study_mc_wrong">Nicht ganz richtig</string>

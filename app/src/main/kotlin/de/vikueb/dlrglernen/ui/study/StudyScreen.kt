@@ -70,6 +70,9 @@ import de.vikueb.dlrglernen.ui.tutorial.tutorialTarget
 interface StudyActions {
     fun reveal()
 
+    /** Turns a revealed question card back, see [StudyPhase.hide]. */
+    fun hide()
+
     fun toggle(option: Int)
 
     /** Self-assessment of the revealed card; a wrong multiple-choice answer cannot be known. */
@@ -100,7 +103,8 @@ fun StudyScreen(
     if (answerInput.ask && state is Studying && state.phase.revealed) AnswerInputDialog(onChooseInput)
     when (state) {
         is Studying -> {
-            ReportToTutorial(if (state.phase.revealed) StudyMoment.REVEALED else StudyMoment.QUESTION)
+            // A card turned back is no new question: the tutorial goes on only with the next card.
+            ReportToTutorial(if (state.phase.revealed || state.answerSeen) StudyMoment.REVEALED else StudyMoment.QUESTION)
         }
 
         is StudyUiState.Finished -> {
@@ -156,6 +160,7 @@ fun StudyScreen(
                         state.saving,
                         state.failedSave,
                         answerInput.input.swipe,
+                        actions::hide,
                     )
                 }
             }

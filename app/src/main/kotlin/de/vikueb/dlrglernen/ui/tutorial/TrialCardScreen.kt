@@ -41,9 +41,14 @@ fun TrialCardScreen(
 ) {
     var moment by rememberSaveable { mutableStateOf(StudyMoment.QUESTION) }
     ReportToTutorial(moment)
-    val revealed = moment != StudyMoment.QUESTION
+    // Turned back, the card shows its question again without the tutorial's moment going back.
+    var turnedBack by rememberSaveable { mutableStateOf(false) }
+    val revealed = moment != StudyMoment.QUESTION && !turnedBack
     val phase = if (revealed) StudyPhase.Answer else StudyPhase.Question
-    val onReveal = { moment = StudyMoment.REVEALED }
+    val onReveal = {
+        moment = StudyMoment.REVEALED
+        turnedBack = false
+    }
     val onAnswer = { _: Boolean -> moment = StudyMoment.ANSWERED }
     if (answerInput.ask && revealed) AnswerInputDialog(onChooseInput)
     Scaffold(
@@ -82,6 +87,7 @@ fun TrialCardScreen(
             onAnswer,
             Modifier.padding(padding),
             swipe = answerInput.input.swipe,
+            onHide = { turnedBack = true },
         )
     }
 }

@@ -35,6 +35,7 @@ import de.vikueb.dlrglernen.ui.components.ContentFlagBanners
 import de.vikueb.dlrglernen.ui.components.FlipCard
 import de.vikueb.dlrglernen.ui.components.IconNote
 import de.vikueb.dlrglernen.ui.components.SourceReference
+import de.vikueb.dlrglernen.ui.components.SwipeBack
 import de.vikueb.dlrglernen.ui.components.SwipeHint
 import de.vikueb.dlrglernen.ui.components.SwipeToAnswer
 import de.vikueb.dlrglernen.ui.components.SwipeToReveal
@@ -47,7 +48,8 @@ import de.vikueb.dlrglernen.ui.tutorial.tutorialTarget
 /**
  * A card being studied or practised, scrolling: the question (focused for keyboard and TalkBack), the answer or the
  * checked options once revealed, then its flags and source; before that only a teaser for a warning. With [swipe] it is
- * revealed by swiping up and then answered by swiping it away, unless [saving]; a new [failedSave] brings it back.
+ * revealed by swiping up, turned back by swiping down ([onHide]) and answered by swiping it away, unless [saving]; a
+ * new [failedSave] brings it back.
  */
 @Composable
 fun StudyCardContent(
@@ -60,6 +62,7 @@ fun StudyCardContent(
     saving: Boolean = false,
     failedSave: FailedSave? = null,
     swipe: Boolean = true,
+    onHide: () -> Unit = {},
 ) = SwipeToAnswer(
     phase.canBeKnown(card.content),
     enabled = swipe && phase.revealed && !saving,
@@ -67,7 +70,12 @@ fun StudyCardContent(
     resetKey = failedSave,
     modifier.tutorialTarget(TutorialTarget.STUDY_CARD),
 ) {
-    SwipeToReveal(stringResource(phase.revealLabel), enabled = swipe && phase.canReveal, onReveal) { lifted ->
+    SwipeToReveal(
+        stringResource(phase.revealLabel),
+        enabled = swipe && phase.canReveal,
+        onReveal,
+        hiding = SwipeBack(stringResource(R.string.study_show_question), swipe && phase.canHide && !saving, onHide),
+    ) { lifted ->
         CardColumn(card, phase, onReveal, onToggle, lifted)
     }
 }
