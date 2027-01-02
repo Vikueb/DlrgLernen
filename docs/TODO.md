@@ -409,8 +409,9 @@ Dokument-Suche („Phase 8“ in den Design-Dokumenten) steht unter F.10, F.19 u
       Nachtrag: optionale **Bestehensgrenze je Deck** (`deck.passPercent`, 1–100, Room v6, Merge-Regeln, Skill-Parität);
       nur wenn gesetzt „Bestanden“/„Nicht bestanden“ mit „Bestehensgrenze: 70 %“. Offizieller Wert für San A: in den
       Ausführungsbestimmungen zur APO Medizin (3. Auflage 2025, 331.2) und in der Teilnehmerunterlage steht keiner, nur
-      „bundeseinheitlicher Fragebogen“ (Bezug über das ISC). Offen: dort nachsehen (Maintainer) – bisher setzt kein
-      mitgeliefertes Deck eine Grenze, die AI-Erstellung nie.
+      „bundeseinheitlicher Fragebogen“ (Bezug über das ISC). Laut Maintainer (02.01.2027): 35 Fragen, bestanden ab
+      25 richtigen → `passPercent` 71 im San-A-Deck (`DlrgLernen-Decks`, Version 4; 25/35 besteht, 24/35 nicht). Die
+      AI-Erstellung setzt nie eine Grenze.
       Nachtrag 2 (Emulatortest Maintainer): Prüfungseinstellungen je Deck in den Lernoptionen – Anzahl 20 / 30 / 50 /
       Alle oder „Eigene Anzahl“ (1 bis verfügbar), „Bestehensgrenze in %“ (1–100), beide mit Fehlertext und
       gesperrtem Start bei ungültiger Eingabe; Vorbelegung: zuletzt für dieses Deck genutzt (Tabelle `exam_settings`,
@@ -565,3 +566,14 @@ Dokument-Suche („Phase 8“ in den Design-Dokumenten) steht unter F.10, F.19 u
       zurück („↓ Frage zeigen“), falls versehentlich aufgedeckt; geprüfte Multiple-Choice-Karten bleiben. Die
       Bedenkzeit vom ersten Aufdecken bleibt; das Tutorial springt dabei nicht weiter. Screenshots `study_swipe_up`,
       `study_swipe_down`. Offen: Test auf dem Handy.
+- [ ] F.34 Prüfungsumfang je Deck (Vorschlag 02.01.): optional `deck.examQuestions` (San A: 35), damit die Prüfung mit
+      der offiziellen Fragenzahl vorbelegt ist statt mit 20; Format, Schema, Merge-Regeln, Skill-Parität wie
+      `passPercent`. Bis dahin „Eigene Anzahl“ = 35.
+- [ ] F.35 Karten bearbeiten (Wunsch 02.01.): Stiftsymbol neben dem Chat-Symbol, sobald die Antwort zu sehen ist
+      (Lernen, Üben, wohl auch Prüfungsergebnis). Öffnet einen Bearbeitungsmodus der Karte: Frage und Antwort (bei
+      Multiple Choice auch Optionen, richtige Antworten, Erklärung) änderbar, dazu ein persönlicher Kommentar/Hinweis
+      zur Karte. Ziel: Der Deck-Export erzeugt wie gewohnt die JSON; die Änderungen fließen per Pull Request ins Repo
+      `DlrgLernen-Decks` zurück, um die bestehenden Decks zu verbessern und zu erweitern. Zu klären: Kommentar im
+      Export (neues Feld im Deck-Format?) oder nur lokal; Kennung und Lernstand bleiben beim Bearbeiten; Umgang beim
+      Update eines mitgelieferten/importierten Decks (eigene Änderung vs. neue Fassung, Merge-Regeln); Markierung
+      geänderter Karten, damit ein PR-Diff leicht zu prüfen ist; Validierung wie beim Import.
